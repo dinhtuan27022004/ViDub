@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Thông tin nhân vật</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+[role="tab"]:focus-visible{outline-offset:-3px}
+button,input,select,textarea{font:inherit}
+</style>
+<style>.nv-tabs::-webkit-scrollbar{display:none}</style>
+</helmet>
+<div style="min-height: 800px; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <!-- 5.2 User top bar: "Dự án của tôi" active -->
+  <header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E7;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 24px); box-sizing: border-box; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;">
+      <a href="Dashboard.dc.html" title="Về trang chủ" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt</span>
+      </a>
+      <nav aria-label="Điều hướng chính" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px;">
+        <a href="Jobs.dc.html" aria-current="true" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">Dự án của tôi</a>
+        <a href="Voices.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Giọng đọc</a>
+        <a href="Credits.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Credit</a>
+      </nav>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px;">
+        <a href="Credits.dc.html" aria-label="Số dư 12 credit. Nạp credit" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 5px 0 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #F5F6F8; color: #14171C; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+          <span>12</span>
+          <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #2348C9; color: #FFFFFF;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>
+        </a>
+        <span style="display: inline-flex; align-items: center; gap: 8px; color: #14171C; font-weight: 500; white-space: nowrap;"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">MA</span>Minh Anh</span>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; color: #5A6170; text-decoration: none; font-weight: 500; white-space: nowrap;">Đăng xuất</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5.5 Video header, journey bar (step 3), tabs ("Nhân vật và giọng" active) -->
+  <section aria-labelledby="video-title" style="background: transparent;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 16px clamp(16px, 4vw, 24px) 0; box-sizing: border-box;">
+      <nav aria-label="Vị trí" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #5A6170;">
+        <a href="Jobs.dc.html" style="color: #5A6170; text-decoration: underline; text-underline-offset: 2px;">Dự án của tôi</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style="color: #14171C; font-weight: 500;">Phim mẫu 01</span>
+      </nav>
+      <h1 id="video-title" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Phim mẫu 01</h1>
+      <!-- Journey bar with the page's primary action at the end of the same row (same as "Duyệt phụ đề") -->
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px;">
+        <nav aria-label="Các trang của video" style="flex: 1 1 560px; min-width: 0;">
+          <ol aria-label="Các bước của video" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: stretch; gap: 2px; border-radius: 10px; overflow: hidden; width: 100%;">
+            <li aria-current="{{ s2.current }}" style="flex: 1 1 0; min-width: 0; display: flex;">
+              <sc-if value="{{ pg.speakers.live }}" hint-placeholder-val="{{ true }}"><a href="Speakers.dc.html" title="Mở trang Thông tin nhân vật" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s2.chevBg }}; color: {{ s2.chevFg }}; clip-path: {{ s2.chevClip }}; font-size: 14px; font-weight: {{ s2.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s2.num }}.</span><span>{{ s2.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s2.sr }}</span></span></a></sc-if>
+              <sc-if value="{{ pg.speakers.locked }}" hint-placeholder-val="{{ false }}"><div aria-disabled="true" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s2.chevBg }}; color: {{ s2.chevFg }}; clip-path: {{ s2.chevClip }}; font-size: 14px; font-weight: {{ s2.weight }}; white-space: nowrap; text-decoration: none; cursor: not-allowed;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s2.num }}.</span><span>{{ s2.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s2.sr }}</span></span></div></sc-if>
+            </li>
+            <li style="flex: 1 1 0; min-width: 0; display: flex;"><a href="Address.dc.html" title="Mở trang Ma trận xưng hô" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ sx.bg }}; color: {{ sx.fg }}; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); font-size: 14px; font-weight: {{ sx.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ sx.num }}.</span><span>Ma trận xưng hô<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ sx.sr }}</span></span></a></li>
+            <li aria-current="{{ s3.current }}" style="flex: 1 1 0; min-width: 0; display: flex;">
+              <sc-if value="{{ pg.editor.live }}" hint-placeholder-val="{{ true }}"><a href="Editor.dc.html" title="Mở trang Phụ đề" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s3.chevBg }}; color: {{ s3.chevFg }}; clip-path: {{ s3.chevClip }}; font-size: 14px; font-weight: {{ s3.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s3.num }}.</span><span>{{ s3.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s3.sr }}</span></span></a></sc-if>
+              <sc-if value="{{ pg.editor.locked }}" hint-placeholder-val="{{ false }}"><div aria-disabled="true" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s3.chevBg }}; color: {{ s3.chevFg }}; clip-path: {{ s3.chevClip }}; font-size: 14px; font-weight: {{ s3.weight }}; white-space: nowrap; text-decoration: none; cursor: not-allowed;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s3.num }}.</span><span>{{ s3.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s3.sr }}</span></span></div></sc-if>
+            </li>
+            <li aria-current="{{ s4.current }}" style="flex: 1 1 0; min-width: 0; display: flex;">
+              <sc-if value="{{ pg.result.live }}" hint-placeholder-val="{{ true }}"><a href="Result.dc.html" title="Mở trang Hoàn thành" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s4.chevBg }}; color: {{ s4.chevFg }}; clip-path: {{ s4.chevClip }}; font-size: 14px; font-weight: {{ s4.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s4.num }}.</span><span>{{ s4.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s4.sr }}</span></span></a></sc-if>
+              <sc-if value="{{ pg.result.locked }}" hint-placeholder-val="{{ false }}"><div aria-disabled="true" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s4.chevBg }}; color: {{ s4.chevFg }}; clip-path: {{ s4.chevClip }}; font-size: 14px; font-weight: {{ s4.weight }}; white-space: nowrap; text-decoration: none; cursor: not-allowed;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s4.num }}.</span><span>{{ s4.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s4.sr }}</span></span></div></sc-if>
+            </li>
+          </ol>
+        </nav>
+        <div style="flex: none; margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <button type="button" onClick="{{ saveAllTop }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Tiếp tục<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 24px) 32px; box-sizing: border-box;">
+
+
+    <!-- Tweak "giong_chuan": the whole video uses one shared voice -->
+    <sc-if value="{{ isStd }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+        <div style="flex: 1 1 320px; min-width: 0;">
+          <div style="font-weight: 600; color: #8A4B00;">Video này dùng “Giọng đọc chuẩn”: mọi nhân vật đọc chung một giọng</div>
+          <div style="font-size: 14px; margin-top: 2px;">Giọng đọc chuẩn nhanh và rõ lời nhưng không giữ chất giọng riêng, nên bạn chưa chọn được giọng cho từng nhân vật. Muốn mỗi người một giọng, bạn đổi sang “Giữ giọng nhân vật”. Đổi lúc này không tốn thêm credit.</div>
+        </div>
+        <button type="button" onClick="{{ switchVoice }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer;">Đổi sang Giữ giọng nhân vật</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ switched }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+        <div style="flex: 1 1 auto; min-width: 0;">
+          <div style="font-weight: 600; color: #146C3A;">Đã đổi sang “Giữ giọng nhân vật”</div>
+          <div style="font-size: 14px; margin-top: 2px;">Giờ bạn chọn được giọng riêng cho từng nhân vật. Không tốn thêm credit, chỉ lâu hơn vài phút khi lồng tiếng.</div>
+        </div>
+        <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSwitched }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #146C3A; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+    </sc-if>
+
+    <!-- Save feedback for the header button (the bar has its own copy below) -->
+    <!-- After "Lưu lựa chọn giọng": saved -->
+    <sc-if value="{{ saveOkTop }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+        <div style="flex: 1 1 auto; min-width: 0;">
+          <div style="font-weight: 600; color: #146C3A;">Đã lưu lựa chọn giọng lúc 13:05</div>
+          <ul style="list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px;">
+            <sc-for list="{{ saveLines }}" as="l" hint-placeholder-count="2"><li style="overflow-wrap: anywhere;">{{ l.text }}</li></sc-for>
+          </ul>
+          <div style="font-size: 14px; margin-top: 6px;">Bước tiếp theo: xem lại phụ đề rồi bấm “Tiếp”. <a href="Editor.dc.html" style="font-weight: 600;">Duyệt phụ đề</a></div>
+        </div>
+        <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSave }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #146C3A; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+    </sc-if>
+
+    <!-- Save with nothing new -->
+    <sc-if value="{{ saveNoneTop }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; color: #14171C;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+        <div style="flex: 1 1 auto; min-width: 0;">
+          <div style="font-weight: 600; color: #1A3699;">Không có gì mới cần lưu</div>
+          <div style="font-size: 14px; margin-top: 2px;">Giọng của các nhân vật đã được lưu từ trước. Bạn có thể sang xem lại phụ đề. <a href="Editor.dc.html" style="font-weight: 600;">Duyệt phụ đề</a></div>
+        </div>
+        <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSave }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #1A3699; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+    </sc-if>
+
+    <!-- Save blocked: a character on "Chọn một giọng có sẵn" without a voice -->
+    <sc-if value="{{ saveMissingTop }}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+        <div style="flex: 1 1 auto; min-width: 0;">
+          <div style="font-weight: 600; color: #8A4B00;">{{ missingTitle }}</div>
+          <div style="font-size: 14px; margin-top: 2px;">{{ missingText }}</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 14px;">
+            <sc-for list="{{ missingList }}" as="c" hint-placeholder-count="1"><button type="button" onClick="{{ c.go }}" style="padding: 0; border: 0; background: transparent; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer;">Mở {{ c.displayName }}</button></sc-for>
+          </div>
+        </div>
+        <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSave }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #8A4B00; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+
+      <!-- Characters as tabs: one tab per character, the selected one's card below -->
+      <div style="flex: 3 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+        <!-- A character just merged into another: a short notice above the tabs (the kept character's tab is now open) -->
+        <sc-if value="{{ hasMergeNote }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <div style="font-weight: 600; color: #146C3A; overflow-wrap: anywhere;">{{ mergeNote.title }}</div>
+              <div style="font-size: 14px; margin-top: 2px;">{{ mergeNote.text }}</div>
+            </div>
+            <button type="button" aria-label="Đóng thông báo gộp nhân vật" onClick="{{ dismissMergeNote }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #146C3A; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+          </div>
+        </sc-if>
+        <div style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+          <div class="nv-tabs" role="tablist" aria-label="Nhân vật trong video" style="position: relative; display: flex; flex-wrap: nowrap; gap: 0 4px; padding: 0 clamp(8px, 1.5vw, 16px); box-shadow: inset 0 -1px 0 #DDE1E7; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;">
+            <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+              <button type="button" role="tab" id="tab-{{ t.key }}" aria-selected="{{ t.selected }}" aria-controls="nv-{{ t.key }}" tabindex="{{ t.tabindex }}" onClick="{{ t.pick }}" onKeyDown="{{ t.keys }}" style="flex: 1 0 300px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 6px 14px; box-sizing: border-box; border: 0; border-bottom: 2px solid {{ t.line }}; background: transparent; color: {{ t.color }}; font-size: 15px; font-weight: {{ t.weight }}; text-align: left; white-space: nowrap; cursor: pointer;">
+                <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: {{ t.dot }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">{{ t.initials }}</span>
+                <span style="line-height: 1.3;">{{ t.name }}</span>
+              </button>
+            </sc-for>
+          </div>
+          <sc-for list="{{ chars }}" as="c" hint-placeholder-count="3">
+            <section id="{{ c.anchor }}" role="tabpanel" aria-labelledby="tab-{{ c.key }}" tabindex="0" hidden="{{ c.hidden }}" style="padding: 16px clamp(16px, 2vw, 24px) 20px; min-width: 0;">
+
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-bottom: 12px;">
+                <div style="flex: 1 1 280px; min-width: 0; display: flex; align-items: center; gap: 12px;">
+                  <div style="min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px;">
+                    <h2 id="{{ c.titleId }}" style="margin: 0; font-size: 18px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere;">{{ c.displayName }}</h2>
+                    <p style="margin: 0; font-size: 14px; color: #5A6170;">{{ c.metaLine }}</p>
+                  </div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;">
+                  <sc-if value="{{ c.dirty }}" hint-placeholder-val="{{ false }}">
+                    <span style="display: inline-flex; align-items: center; gap: 4px;">
+                      <span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #8A4B00; background: #FDF0DC;">Chưa lưu</span>
+                      <button type="button" aria-label="{{ c.revertAria }}" onClick="{{ c.revert }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2348C9; font-size: 14px; font-weight: 600; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Hoàn tác</button>
+                    </span>
+                  </sc-if>
+                </div>
+              </div>
+
+
+              <!-- View "Tên và giọng gốc" -->
+              <section id="{{ c.tenPanelId }}" aria-label="Tên và giọng gốc" style="min-width: 0;">
+                <!-- Name, gender and the original voice -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px 24px;">
+                  <div style="display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px; min-width: 0;">
+                    <div style="flex: 2 1 180px; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                      <label for="ten-{{ c.key }}" style="font-size: 14px; font-weight: 500; color: #14171C;">Tên nhân vật</label>
+                      <input id="ten-{{ c.key }}" type="text" value="{{ c.name }}" onChange="{{ c.setName }}" placeholder="{{ c.fallback }}" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                    </div>
+                    <div style="flex: 2 1 220px; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                      <label for="giong-sel-{{ c.key }}" style="font-size: 14px; font-weight: 500; color: #14171C;">Giọng Việt</label>
+                      <div style="position: relative; min-width: 0;">
+                        <button id="giong-sel-{{ c.key }}" type="button" aria-haspopup="listbox" aria-expanded="{{ c.ddOpen }}" disabled="{{ c.modeDisabled }}" onClick="{{ c.toggleDd }}" style="width: 100%; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ c.ddBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font: inherit; font-size: 15px; text-align: left; cursor: pointer;">
+                          <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ c.modeLabel }}</span>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: {{ c.ddRotate }};"><path d="m6 9 6 6 6-6"></path></svg>
+                        </button>
+                        <sc-if value="{{ c.ddOpen }}" hint-placeholder-val="{{ false }}">
+                          <button type="button" aria-label="Đóng danh sách" onClick="{{ c.closeDd }}" style="position: fixed; inset: 0; z-index: 30; border: 0; padding: 0; background: transparent; cursor: default;"></button>
+                          <ul role="listbox" aria-label="Giọng Việt" style="position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 31; list-style: none; margin: 0; padding: 6px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(20,23,28,.12);">
+                            <sc-for list="{{ c.modeOpts }}" as="o" hint-placeholder-count="3">
+                              <li role="option" aria-selected="{{ o.selected }}">
+                                <button type="button" onClick="{{ o.choose }}" style="width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font: inherit; font-size: 15px; font-weight: {{ o.weight }}; text-align: left; cursor: pointer;">
+                                  <span>{{ o.label }}</span>
+                                  <sc-if value="{{ o.selected }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                                </button>
+                              </li>
+                            </sc-for>
+                          </ul>
+                        </sc-if>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Unclear sample (Nhân vật 3) -->
+                <sc-if value="{{ c.sampleBad }}" hint-placeholder-val="{{ false }}">
+                  <div role="status" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+                    <div style="flex: 1 1 260px; min-width: 0;">
+                      <div style="font-weight: 600; color: #8A4B00;">Đoạn mẫu có tiếng ồn, lời chưa rõ</div>
+                      <div style="font-size: 14px; margin-top: 2px;">{{ c.sampleBadText }}</div>
+                    </div>
+                    <button type="button" onClick="{{ c.openRepick }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;">Chọn đoạn mẫu khác</button>
+                  </div>
+                </sc-if>
+              </section>
+
+              <!-- View "Giọng Việt" -->
+              <section id="{{ c.giongPanelId }}" aria-label="Giọng Việt" style="margin-top: 28px; min-width: 0;">
+
+                <!-- "Chọn một giọng có sẵn": voice cards with "Nghe thử" -->
+                <sc-if value="{{ c.isCoSan }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px; min-width: 0;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;">
+                      <h4 id="{{ c.galleryId }}" style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;">{{ c.galleryHead }}</h4>
+                      <a href="Voices.dc.html" style="font-size: 14px; font-weight: 600;">Quản lý giọng đọc</a>
+                    </div>
+                    <sc-if value="{{ c.voiceMissing }}" hint-placeholder-val="{{ false }}">
+                      <p style="margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: #8A4B00;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><span>{{ c.missingHint }}</span></p>
+                    </sc-if>
+                    <div role="group" aria-labelledby="{{ c.galleryId }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px;">
+                      <sc-for list="{{ c.gallery }}" as="v" hint-placeholder-count="4">
+                        <div style="display: flex; flex-direction: column; min-width: 0; border: 1px solid {{ v.border }}; border-radius: 12px; background: {{ v.bg }}; box-shadow: {{ v.ring }};">
+                          <button type="button" aria-pressed="{{ v.pressed }}" onClick="{{ v.pick }}" style="display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 76px; padding: 12px 12px 8px; box-sizing: border-box; border: 0; border-radius: 12px; background: transparent; color: #14171C; text-align: left; cursor: pointer;">
+                            <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; margin-top: 2px; box-sizing: border-box; border-radius: 999px; border: {{ v.dot }}; background: #FFFFFF;"></span>
+                            <span style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+                              <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;">
+                                <span style="font-size: 16px; font-weight: 600;">{{ v.title }}</span>
+                                <sc-if value="{{ v.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #1A3699; background: #E8EDFC;">{{ v.badge }}</span></sc-if>
+                              </span>
+                              <span style="font-size: 14px; color: #5A6170;">{{ v.desc }}</span>
+                              <span style="font-size: 13px; color: #5A6170;">{{ v.meta }}</span>
+                            </span>
+                          </button>
+                          <div style="padding: 0 12px 12px 42px;">
+                            <button type="button" aria-label="{{ v.previewAria }}" onClick="{{ v.preview }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer;">
+                              <sc-if value="{{ v.notListening }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                              <sc-if value="{{ v.listening }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                              {{ v.previewLabel }}
+                            </button>
+                          </div>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <sc-if value="{{ c.hasVoiceConsent }}" hint-placeholder-val="{{ false }}">
+                      <p style="margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: #5A6170;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path></svg><span>{{ c.voiceConsent }}</span></p>
+                    </sc-if>
+                    <sc-if value="{{ c.hasGmp }}" hint-placeholder-val="{{ false }}">
+                      <div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; min-width: 0;">
+                        <button type="button" aria-label="{{ c.gmp.label }}" onClick="{{ c.gmp.toggle }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #2348C9; color: #FFFFFF; cursor: pointer;">
+                          <sc-if value="{{ c.gmp.paused }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                          <sc-if value="{{ c.gmp.playing }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                        </button>
+                        <div style="flex: 1 1 auto; min-width: 0;">
+                          <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px;">
+                            <span style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ c.gmp.title }}</span>
+                            <span style="flex: none; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5A6170;">{{ c.gmp.time }} / {{ c.gmp.total }}</span>
+                          </div>
+                          <div role="progressbar" aria-label="Đã nghe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.gmp.pct }}" style="margin-top: 6px; height: 4px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+                            <div style="height: 4px; width: {{ c.gmp.pct }}%; background: #2348C9;"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+              </section>
+
+              <!-- View "Thêm": re-pick the sample, save to Giọng đọc, merge characters -->
+              <section id="them-{{ c.key }}" aria-label="Công cụ khác" style="margin-top: 28px; min-width: 0;">
+                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+
+                <!-- Re-pick the voice sample -->
+                <sc-if value="{{ c.toolMau }}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; flex-direction: column; gap: 10px; min-width: 0;">
+                    <h4 style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;">{{ c.mauHead }}</h4>
+                    
+                    <ul role="radiogroup" aria-label="Chọn một đoạn mẫu" tabindex="0" style="list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; border: 1px solid #DDE1E7; border-radius: 12px; background: #F5F6F8; scrollbar-width: thin;">
+                      <sc-for list="{{ c.clips }}" as="m" hint-placeholder-count="4">
+                        <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 1px solid {{ m.border }}; border-radius: 10px; background: #FFFFFF; box-shadow: {{ m.ring }}; min-width: 0;">
+                          <button type="button" aria-label="{{ m.playAria }}" onClick="{{ m.togglePlay }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 999px; background: #FFFFFF; color: #14171C; cursor: pointer;">
+                            <sc-if value="{{ m.notPlaying }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                            <sc-if value="{{ m.isPlaying }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                          </button>
+                          <span style="flex: none; width: 104px; display: flex; align-items: baseline; gap: 6px; white-space: nowrap;">
+                            <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 500;">{{ m.time }}</span>
+                            <span style="font-size: 12px; color: #5A6170;">{{ m.len }}</span>
+                          </span>
+                          <span style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                            <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;">
+                              <span lang="zh" style="font-size: 14px;">{{ m.zh }}</span>
+                              
+                              <sc-if value="{{ m.hasFlag }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: {{ m.flagColor }}; background: {{ m.flagBg }};">{{ m.flagLabel }}</span></sc-if>
+                            </span>
+                          </span>
+                          <button type="button" role="radio" aria-checked="{{ m.picked }}" aria-label="{{ m.pickAria }}" onClick="{{ m.toggle }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ m.btnBorder }}; border-radius: 8px; background: {{ m.btnBg }}; color: {{ m.btnColor }}; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer;"><sc-if value="{{ m.picked }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>{{ m.btnLabel }}</button>
+                        </li>
+                      </sc-for>
+                    </ul>
+                    <sc-if value="{{ c.hasPickErr }}" hint-placeholder-val="{{ false }}">
+                      <div role="alert" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 10px; border: 1px solid #F5C2BE; background: #FFFFFF; font-size: 14px; color: #14171C;">
+                        <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #FDE8E7; color: #B42318; display: inline-flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></span>
+                        <span style="min-width: 0;"><span style="display: block; font-weight: 600;">Chưa tạo được đoạn mẫu mới</span>{{ c.pickErrText }}</span>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-if>
+
+
+              <!-- View "Thử nghe câu" -->
+              <section id="{{ c.thuPanelId }}" aria-label="Thử nghe câu" style="margin-top: 16px; min-width: 0;">
+                <!-- Try a sentence -->
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px;">
+                    <label for="thu-{{ c.key }}" style="font-size: 15px; font-weight: 600; color: #14171C;">Nghe Thử</label>
+                    <span style="font-size: 13px; color: {{ c.pvCountColor }}; font-variant-numeric: tabular-nums;">{{ c.pvCount }} / 200 ký tự</span>
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                    <input id="thu-{{ c.key }}" type="text" value="{{ c.pvText }}" onChange="{{ c.setPvText }}" aria-invalid="{{ c.pvBad }}" aria-describedby="thu-help-{{ c.key }}" placeholder="Gõ một câu tiếng Việt" style="flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ c.pvBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                    <button type="button" onClick="{{ c.runPreview }}" disabled="{{ c.pvDisabled }}" aria-label="Nghe thử câu này" title="Nghe thử" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; box-sizing: border-box; border: 1px solid {{ c.pvBtnBorder }}; border-radius: 8px; background: {{ c.pvBtnBg }}; color: {{ c.pvBtnColor }}; cursor: {{ c.pvBtnCursor }};"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></button>
+                  </div>
+                  <sc-if value="{{ c.pvHelpErr }}" hint-placeholder-val="{{ false }}"><span id="thu-help-{{ c.key }}" role="alert" style="font-size: 13px; color: #B42318;">{{ c.pvHelp }}</span></sc-if>
+                  <sc-if value="{{ c.pvPending }}" hint-placeholder-val="{{ false }}">
+                    <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #C9D4F6; border-radius: 10px; background: #E8EDFC; font-size: 14px; color: #14171C;">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                      <span>Đang tạo giọng nghe thử, chờ khoảng 2 giây.</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ c.pvDone }}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; min-width: 0;">
+                      <button type="button" aria-label="{{ c.tmp.label }}" onClick="{{ c.tmp.toggle }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: #2348C9; color: #FFFFFF; cursor: pointer;">
+                        <sc-if value="{{ c.tmp.paused }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                        <sc-if value="{{ c.tmp.playing }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                      </button>
+                      <div style="flex: 1 1 auto; min-width: 0;">
+                        <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px;">
+                          <span style="font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ c.tmp.title }}</span>
+                          <span style="flex: none; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5A6170;">{{ c.tmp.time }} / {{ c.tmp.total }}</span>
+                        </div>
+                        <div role="progressbar" aria-label="Đã nghe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ c.tmp.pct }}" style="margin-top: 6px; height: 4px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+                          <div style="height: 4px; width: {{ c.tmp.pct }}%; background: #2348C9;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+              </section>
+
+                <!-- Merge two characters -->
+                <sc-if value="{{ c.toolGop }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+                    <h4 style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;">Gộp nhân vật</h4>
+                    <sc-if value="{{ c.canMerge }}" hint-placeholder-val="{{ true }}">
+                      <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+                        <div role="group" aria-label="{{ c.mergeLabel }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px;">
+                          <sc-for list="{{ c.mergeOpts }}" as="g" hint-placeholder-count="2">
+                            <button type="button" aria-pressed="{{ g.pressed }}" onClick="{{ g.pick }}" style="display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border: 1px solid {{ g.border }}; border-radius: 10px; background: {{ g.bg }}; box-shadow: {{ g.ring }}; color: #14171C; text-align: left; cursor: pointer;">
+                              <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 999px; border: {{ g.dot }}; background: #FFFFFF;"></span>
+                              <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: {{ g.color }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">{{ g.initials }}</span>
+                              <span style="display: flex; flex-direction: column; min-width: 0;">
+                                <span style="font-size: 15px; font-weight: 600; overflow-wrap: anywhere;">{{ g.name }}</span>
+                                <span style="font-size: 13px; color: #5A6170;">{{ g.lines }}</span>
+                              </span>
+                            </button>
+                          </sc-for>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;">
+                          <button type="button" onClick="{{ c.openMerge }}" disabled="{{ c.mergeBtnDisabled }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid {{ c.mergeBtnBorder }}; border-radius: 8px; background: {{ c.mergeBtnBg }}; color: {{ c.mergeBtnColor }}; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: {{ c.mergeBtnCursor }};">Gộp nhân vật</button>
+                        </div>
+                      </div>
+                      <sc-if value="{{ c.mergeOpen }}" hint-placeholder-val="{{ false }}">
+                        <div role="alertdialog" aria-labelledby="gop-title-{{ c.key }}" aria-describedby="gop-desc-{{ c.key }}" style="padding: 20px; max-width: 520px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #B9C0CA; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+                          <h5 id="gop-title-{{ c.key }}" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere;">{{ c.mergeTitle }}</h5>
+                          <p id="gop-desc-{{ c.key }}" style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">{{ c.mergeDesc }}</p>
+                          <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                            <button type="button" onClick="{{ c.closeMerge }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; cursor: pointer;">Giữ riêng</button>
+                            <button type="button" onClick="{{ c.confirmMerge }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #B42318; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer;">Gộp nhân vật</button>
+                          </div>
+                        </div>
+                      </sc-if>
+                    </sc-if>
+                    <sc-if value="{{ c.cannotMerge }}" hint-placeholder-val="{{ false }}">
+                      <p style="margin: 0; font-size: 14px; color: #14171C;">Chỉ còn một nhân vật nên không có ai để gộp.</p>
+                    </sc-if>
+                  </div>
+                </sc-if>
+                </div>
+              </section>
+
+            </section>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- Side: tabs "Tóm tắt" and "Trước khi lồng tiếng", then saving and the next step -->
+      <aside aria-label="Tóm tắt nhân vật" style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+
+          <!-- Save feedback for the save bar button, shown right above the bar -->
+          <!-- After "Lưu lựa chọn giọng": saved -->
+          <sc-if value="{{ saveOkBar }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600; color: #146C3A;">Đã lưu lựa chọn giọng lúc 13:05</div>
+                <ul style="list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px;">
+                  <sc-for list="{{ saveLines }}" as="l" hint-placeholder-count="2"><li style="overflow-wrap: anywhere;">{{ l.text }}</li></sc-for>
+                </ul>
+              </div>
+              <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSave }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #146C3A; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+          </sc-if>
+
+          <!-- Save with nothing new -->
+          <sc-if value="{{ saveNoneBar }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600; color: #1A3699;">Không có gì mới cần lưu</div>
+                <div style="font-size: 14px; margin-top: 2px;">Giọng của các nhân vật đã được lưu từ trước. Bạn có thể sang xem lại phụ đề. <a href="Editor.dc.html" style="font-weight: 600;">Duyệt phụ đề</a></div>
+              </div>
+              <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSave }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #1A3699; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+          </sc-if>
+
+          <!-- Save blocked: a character on "Chọn một giọng có sẵn" without a voice -->
+          <sc-if value="{{ saveMissingBar }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600; color: #8A4B00;">{{ missingTitle }}</div>
+                <div style="font-size: 14px; margin-top: 2px;">{{ missingText }}</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 14px;">
+                  <sc-for list="{{ missingList }}" as="c" hint-placeholder-count="1"><button type="button" onClick="{{ c.go }}" style="padding: 0; border: 0; background: transparent; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer;">Mở {{ c.displayName }}</button></sc-for>
+                </div>
+              </div>
+              <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSave }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #8A4B00; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+          </sc-if>
+
+        <section aria-label="Tóm tắt và lưu lựa chọn" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+
+          <div id="ben-tom-tat" style="padding: 16px clamp(16px, 2vw, 20px) 0; min-width: 0;">
+          <h2 id="tom-tat" style="margin: 0 0 10px; font-size: 16px; line-height: 1.4; font-weight: 700;">Tóm tắt</h2>
+          <p style="margin: 0 0 12px; font-size: 14px; color: #5A6170;">{{ distSummary }}</p>
+          <div role="img" aria-label="{{ distAria }}" style="display: flex; gap: 2px; height: 28px; border-radius: 8px; overflow: hidden; background: #EEF0F3;">
+            <sc-for list="{{ side }}" as="d" hint-placeholder-count="3">
+              <span style="flex: {{ d.grow }} 1 0px; min-width: 32px; display: flex; align-items: center; padding: 0 8px; box-sizing: border-box; background: {{ d.color }}; color: #FFFFFF; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden;">{{ d.pct }}</span>
+            </sc-for>
+          </div>
+          <ul style="list-style: none; margin: 12px 0 0; padding: 0;">
+            <sc-for list="{{ side }}" as="c" hint-placeholder-count="3">
+              <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 16px 0; border-top: 1px solid #EEF0F3;">
+                <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: {{ c.color }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">{{ c.initials }}</span>
+                <span style="flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column;">
+                  <button type="button" onClick="{{ c.go }}" aria-label="{{ c.goAria }}" style="align-self: flex-start; padding: 0; border: 0; background: transparent; color: #2348C9; font-size: 15px; font-weight: 600; text-align: left; overflow-wrap: anywhere; cursor: pointer;">{{ c.displayName }}</button>
+                  <span style="font-size: 13px; color: #5A6170;">{{ c.linesLabel }}</span>
+                </span>
+                <span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: {{ c.vuColor }}; background: {{ c.vuBg }};">{{ c.vuBadge }}</span>
+              </li>
+            </sc-for>
+          </ul>
+          </div>
+
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 5.6 Footer -->
+  <!-- Processing between steps: shown after "Tiếp tục", opens the next page when done -->
+  <a id="proc-next" href="Address.dc.html" tabindex="-1" aria-hidden="true" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0;">Bước tiếp theo</a>
+  <sc-if value="{{ proc.open }}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-modal="true" aria-labelledby="proc-title" style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(20,23,28,.45);">
+      <div style="width: min(520px, 100%); box-sizing: border-box; padding: 28px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 16px 48px rgba(20,23,28,.24); display: flex; flex-direction: column; gap: 20px;">
+        <div>
+          <h2 id="proc-title" style="margin: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #14171C;">{{ proc.title }}</h2>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #5A6170;">{{ proc.sub }}</p>
+        </div>
+        <div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 14px;"><span style="font-weight: 600;">{{ proc.now }}</span><span style="color: #2348C9; font-weight: 600; font-variant-numeric: tabular-nums;">{{ proc.pct }}%</span></div>
+          <div role="progressbar" aria-label="{{ proc.title }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ proc.pct }}" style="height: 8px; border-radius: 999px; background: #EEF0F3; overflow: hidden;"><div style="height: 8px; width: {{ proc.pct }}%; border-radius: 999px; background: #2348C9; transition: width .1s linear;"></div></div>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+          <sc-for list="{{ proc.steps }}" as="ps" hint-placeholder-count="3">
+            <li style="display: flex; align-items: center; gap: 12px; font-size: 15px; color: {{ ps.color }}; font-weight: {{ ps.weight }};">
+              <span aria-hidden="true" style="flex: none; width: 26px; height: 26px; box-sizing: border-box; border-radius: 999px; border: 2px solid {{ ps.ring }}; background: {{ ps.bg }}; color: {{ ps.ink }}; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">
+                <sc-if value="{{ ps.done }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                <sc-if value="{{ ps.notDone }}" hint-placeholder-val="{{ true }}">{{ ps.num }}</sc-if>
+              </span>
+              <span style="flex: 1 1 auto; min-width: 0;">{{ ps.label }}</span>
+              <span style="flex: none; font-size: 13px; font-weight: 500; color: {{ ps.stateColor }};">{{ ps.state }}</span>
+            </li>
+          </sc-for>
+        </ol>
+      </div>
+    </div>
+  </sc-if>
+
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1700},&quot;voice&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;giu_giong&quot;,&quot;giong_chuan&quot;],&quot;default&quot;:&quot;giu_giong&quot;,&quot;section&quot;:&quot;Giọng lồng tiếng của video&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ten_va_giong_goc&quot;,&quot;giong_viet&quot;,&quot;thu_nghe&quot;,&quot;them_doan_mau&quot;,&quot;them_luu_giong&quot;,&quot;them_gop&quot;],&quot;default&quot;:&quot;ten_va_giong_goc&quot;,&quot;section&quot;:&quot;Phần đang mở của nhân vật&quot;},&quot;nhanvat&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;],&quot;default&quot;:&quot;c1&quot;,&quot;section&quot;:&quot;Nhân vật đang mở&quot;},&quot;ben&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tom_tat&quot;,&quot;kiem_tra&quot;],&quot;default&quot;:&quot;tom_tat&quot;,&quot;section&quot;:&quot;Thẻ bên phải&quot;}}">
+const MONO = "'JetBrains Mono', ui-monospace, monospace";
+const SAVE_TIME = '13:05';
+const BAR_N = 40;
+const IDLE_PLAY = { key: '', pos: 0, dur: 0, playing: false };
+
+// 4-step journey bar (SPEC2 section 8). Speakers shows the review moment: journey(2).
+const JOURNEY = ['Tải lên', 'Thông tin nhân vật', 'Duyệt phụ đề', 'Hoàn thành'];
+const JOURNEY_STYLE = {
+  done: { bar: '#2348C9', ring: '#2348C9', dotBg: '#E8EDFC', dotColor: '#2348C9', color: '#14171C', weight: 500, sr: ' (đã xong)' },
+  current: { bar: '#2348C9', ring: '#2348C9', dotBg: '#2348C9', dotColor: '#FFFFFF', color: '#2348C9', weight: 700, sr: ' (bước hiện tại)' },
+  failed: { bar: '#B42318', ring: '#B42318', dotBg: '#FDE8E7', dotColor: '#B42318', color: '#B42318', weight: 700, sr: ' (gặp sự cố)' },
+  todo: { bar: '#DDE1E7', ring: '#B9C0CA', dotBg: '#FFFFFF', dotColor: '#5A6170', color: '#5A6170', weight: 500, sr: ' (chưa tới)' }
+};
+function journey(current, failed) {
+  return JOURNEY.map((label, i) => {
+    const n = i + 1;
+    const st = n === failed ? 'failed' : n < current ? 'done' : n === current ? 'current' : 'todo';
+    const k = JOURNEY_STYLE[st];
+    return {
+      label: label, num: st === 'failed' ? '!' : String(n - 1 + (n >= 3 ? 1 : 0)),
+      pill: st === 'current' ? '#E8EDFC' : st === 'failed' ? '#FDE8E7' : 'transparent',
+      tabLine: st === 'current' ? '#2348C9' : st === 'failed' ? '#B42318' : 'transparent',
+      chevBg: st === 'current' ? '#2348C9' : st === 'failed' ? '#B42318' : st === 'done' ? '#E8EDFC' : '#EEF0F3',
+      chevFg: st === 'current' || st === 'failed' ? '#FFFFFF' : st === 'done' ? '#2348C9' : '#7A808C',
+      chevClip: n === 2 ? 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)'
+        : n === 4 ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)'
+        : 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)',
+      isDone: st === 'done', showNum: st !== 'done',
+      current: st === 'current' || st === 'failed' ? 'step' : 'false',
+      bar: k.bar, ring: k.ring, dotBg: k.dotBg, dotColor: k.dotColor, color: k.color, weight: k.weight, sr: k.sr
+    };
+  });
+}
+
+// The journey bar doubles as the page menu of a video: each step lists the pages that belong to it.
+const VIDEO_PAGES = ['progress', 'editor', 'speakers', 'result'];
+function videoNav(page, locked, hint) {
+  const out = { lockedHint: hint || '' };
+  VIDEO_PAGES.forEach(k => {
+    const on = k === page;
+    out[k] = { live: !locked, locked: !!locked, current: on ? 'page' : 'false',
+      bg: on ? '#E8EDFC' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500 };
+  });
+  return out;
+}
+function stepVals(list) {
+  const reached = list[2].isDone || list[2].current === 'step';
+  const sx = reached
+    ? { num: '2', bg: '#E8EDFC', fg: '#2348C9', weight: 500, sr: ' (đã xong)' }
+    : { num: '2', bg: '#EEF0F3', fg: '#7A808C', weight: 500, sr: ' (chưa tới)' };
+  return { journey: list, s1: list[0], s2: list[1], sx: sx, s3: list[2], s4: list[3] };
+}
+
+// The voice the whole video was started with (tweak "voice"). tech = "Chi tiết kỹ thuật" only.
+const VIDEO_VOICE = {
+  giu_giong: { title: 'Giữ giọng nhân vật', rtf: 0.42, tech: 'tts.adapter indextts2_vi · duration_mode 2 · clone true' },
+  giong_chuan: { title: 'Giọng đọc chuẩn', rtf: 0.05, tech: 'tts.adapter mms_tts_vie · duration_mode 1 · clone false' }
+};
+
+const MODES = [
+  { key: 'goc', title: 'Giữ giọng gốc của nhân vật', badge: 'Khuyên dùng', desc: 'Giọng Việt giống chất giọng nhân vật trong phim.', tech: 'voice_mode clone' },
+  { key: 'tung_cau', title: 'Giọng gốc theo từng câu', badge: '', desc: 'Mỗi câu lấy chính đoạn âm thanh gốc của câu đó làm giọng mẫu, không cố định một đoạn.', tech: 'voice_mode clone_per_line' },
+  { key: 'co_san', title: 'Chọn một giọng có sẵn', badge: '', desc: 'Dùng một giọng trong mục Giọng đọc cho nhân vật này.', tech: 'voice_mode voice' }
+];
+
+const GENDER_LABEL = { nam: 'Nam', nu: 'Nữ', '': 'Chưa rõ giới tính' };
+
+const FLAG_CHIP = {
+  can_kiem_tra: { label: 'Lời chưa rõ', color: '#8A4B00', bg: '#FDF0DC' },
+  noi_cung_luc: { label: 'Hai người nói cùng lúc', color: '#5B3CC4', bg: '#EFEAFD' }
+};
+
+// Voices in "Giọng đọc" (SPEC2 section 6).
+const VOICES = [
+  { key: 'nu_bac', name: 'Nữ miền Bắc trầm', group: 'Giọng có sẵn', length: '9 giây', desc: 'Giọng nữ trầm và ấm, hợp vai người lớn tuổi.', mine: false, consent: 'Giọng của thành viên nhóm, đã đồng ý cho dùng trong ứng dụng.', tech: 'voice_3h8d1x7k · 9.4 s' },
+  { key: 'nam_nam', name: 'Nam miền Nam', group: 'Giọng có sẵn', length: '7 giây', desc: 'Giọng nam trẻ, rõ ràng, hợp vai dẫn chuyện.', mine: false, consent: 'Người thu âm đã đồng ý bằng văn bản ngày 29/09/2026.', tech: 'voice_9q2m4c1z · 7.1 s' },
+  { key: 'nu_tre', name: 'Nữ trẻ', group: 'Giọng có sẵn', length: '6 giây', desc: 'Giọng nữ trẻ, nhẹ và nhanh.', mine: false, consent: 'Tình nguyện viên thu âm, chỉ dùng trong ứng dụng.', tech: 'voice_5t7w0b3e · 6.2 s' },
+  { key: 'lao_truong', name: 'Lão Trương', group: 'Giọng của bạn', length: '8 giây', desc: 'Lấy từ video Phim mẫu 01.', mine: true, consent: 'Trích từ phim mẫu, chỉ dùng để thử nghiệm, không phát hành.', tech: 'voice_2k8n6v4d · 8.0 s · từ job_7k2m9qxa / spk_0' }
+];
+
+// Characters of Phim mẫu 01 and the lines that can serve as the voice sample.
+// time = start of the line, sec = length in seconds, len = rounded length for people.
+const CHARS = [
+  { key: 'c1', spk: 'spk_0', fallback: 'Nhân vật 1', name: 'Lão Trương', gender: 'nam', lines: 58, speech: 118.6, color: '#2348C9', seed: 7,
+    tryLine: 'Sao giờ anh mới tới?', ref: ['n12', 'n16'], newVoiceTech: 'voice_2k8n6v4d',
+    clips: [
+      { key: 'n16', time: '1:35', start: 95.20, sec: 5.70, len: '6 giây', zh: '别提了，老板又把预算砍了一半，下个月还不知道怎么撑过去。', vi: 'Đừng nhắc nữa, sếp lại cắt một nửa ngân sách, tháng sau chưa biết xoay xở ra sao.', flag: '', tech: 'seg_00016 01:35.20–01:40.90' },
+      { key: 'n12', time: '1:23', start: 83.42, sec: 2.68, len: '3 giây', zh: '你怎么现在才来？', vi: 'Sao giờ anh mới tới?', flag: '', tech: 'seg_00012 01:23.42–01:26.10' },
+      { key: 'n18', time: '1:43', start: 103.40, sec: 3.40, len: '3 giây', zh: '先喝口茶，明天再想办法。', vi: 'Uống ngụm trà đã, mai tính tiếp.', flag: '', tech: 'seg_00018 01:43.40–01:46.80' },
+      { key: 'n34', time: '3:30', start: 210.10, sec: 2.90, len: '3 giây', zh: '路上小心，到家给我打个电话。', vi: 'Đi đường cẩn thận, về đến nhà thì gọi cho tôi.', flag: '', tech: 'seg_00034 03:30.10–03:33.00' }
+    ] },
+  { key: 'c2', spk: 'spk_1', fallback: 'Nhân vật 2', name: 'Nhân vật 2', gender: 'nam', lines: 61, speech: 124.3, color: '#B4540A', seed: 13,
+    tryLine: 'Đường kẹt xe quá, xin lỗi nhé.', ref: ['n13', 'n21'], newVoiceTech: 'voice_7j3r5x1n',
+    clips: [
+      { key: 'n21', time: '1:52', start: 112.10, sec: 6.20, len: '6 giây', zh: '我早就跟你说过，这个项目没那么简单。', vi: 'Tôi đã bảo ông từ lâu rồi, dự án này đâu có đơn giản.', flag: '', tech: 'seg_00021 01:52.10–01:58.30' },
+      { key: 'n13', time: '1:26', start: 86.40, sec: 2.55, len: '3 giây', zh: '路上堵车了，对不起。', vi: 'Đường kẹt xe quá, xin lỗi nhé.', flag: '', tech: 'seg_00013 01:26.40–01:28.95' },
+      { key: 'n11', time: '1:19', start: 79.80, sec: 3.15, len: '3 giây', zh: '老张，你还在等我吗？', vi: 'Lão Trương, ông vẫn còn đợi tôi à?', flag: '', tech: 'seg_00011 01:19.80–01:22.95' },
+      { key: 'n17', time: '1:40', start: 100.70, sec: 2.25, len: '2 giây', zh: '那你打算怎么办？', vi: 'Vậy ông định làm thế nào?', flag: 'noi_cung_luc', overlapWith: 'c1', tech: 'seg_00017 01:40.70–01:42.95 · overlap 0.20 s với spk_0' }
+    ] },
+  { key: 'c3', spk: 'spk_2', fallback: 'Nhân vật 3', name: 'Nhân vật 3', gender: 'nam', lines: 23, speech: 47.9, color: '#0F766E', seed: 29,
+    tryLine: 'Mọi người im lặng một chút, nghe tôi nói đã.', ref: ['n30', 'n31'], newVoiceTech: 'voice_6m1q8z3r',
+    clips: [
+      { key: 'n31', time: '3:21', start: 201.05, sec: 3.65, len: '4 giây', zh: '这件事我们明天再说，今天大家都累了。', vi: 'Chuyện này mai bàn tiếp đi, hôm nay ai cũng mệt rồi.', flag: '', tech: 'seg_00031 03:21.05–03:24.70' },
+      { key: 'n30', time: '3:17', start: 197.20, sec: 3.40, len: '3 giây', zh: '大家先安静一下，听我说。', vi: 'Mọi người im lặng một chút, nghe tôi nói đã.', flag: 'can_kiem_tra', tech: 'seg_00030 03:17.20–03:20.60 · conf 0.55 · low_confidence' },
+      { key: 'n47', time: '3:52', start: 232.30, sec: 3.10, len: '3 giây', zh: '明天早上八点到，谁都别迟到。', vi: 'Sáng mai tám giờ có mặt, đừng ai đến muộn.', flag: '', tech: 'seg_00047 03:52.30–03:55.40' },
+      { key: 'n64', time: '4:08', start: 248.40, sec: 2.70, len: '3 giây', zh: '算了，先回去吧。', vi: 'Thôi, về đi đã.', flag: '', tech: 'seg_00064 04:08.40–04:11.10' }
+    ] },
+  { key: 'c4', spk: 'spk_3', fallback: 'Nhân vật 4', name: 'Tiểu Lâm', gender: 'nu', lines: 34, speech: 66.2, color: '#9333EA', seed: 41,
+    tryLine: 'Anh ơi, chờ em với!', ref: ['n24'], newVoiceTech: 'voice_4p9w2k7t',
+    clips: [
+      { key: 'n24', time: '2:08', start: 128.30, sec: 3.30, len: '3 giây', zh: '哥，等等我！我马上就好。', vi: 'Anh ơi, chờ em với! Em xong ngay đây.', flag: '', tech: 'seg_00024 02:08.30–02:11.60' },
+      { key: 'n27', time: '2:19', start: 139.10, sec: 2.60, len: '3 giây', zh: '你们又在吵什么呀？', vi: 'Mọi người lại cãi nhau chuyện gì thế?', flag: '', tech: 'seg_00027 02:19.10–02:21.70' }
+    ] },
+  { key: 'c5', spk: 'spk_4', fallback: 'Nhân vật 5', name: 'Bà chủ quán', gender: 'nu', lines: 17, speech: 31.4, color: '#BE185D', seed: 53,
+    tryLine: 'Mấy cậu ăn gì để tôi làm?', ref: ['n08'], newVoiceTech: 'voice_8c5h1m6y',
+    clips: [
+      { key: 'n08', time: '0:58', start: 58.20, sec: 2.90, len: '3 giây', zh: '几位想吃点什么？', vi: 'Mấy cậu ăn gì để tôi làm?', flag: '', tech: 'seg_00008 00:58.20–01:01.10' },
+      { key: 'n09', time: '1:04', start: 64.00, sec: 2.10, len: '2 giây', zh: '今天的鱼很新鲜。', vi: 'Hôm nay cá tươi lắm.', flag: '', tech: 'seg_00009 01:04.00–01:06.10' }
+    ] }
+];
+// Extra sample clips per character, so the scrolling list can be tested.
+const EXTRA_CLIPS = {
+  c1: [['0:12','这件事你别管了。',2.4],['0:28','我早上六点就起来了。',2.9],['0:47','今天的菜有点咸。',2.2],['2:05','他到底想干什么？',2.1],['2:31','钱的事情我来想办法。',2.8],['2:58','你们年轻人不懂。',2.3],['3:42','明天早点来，别迟到。',2.6],['4:10','好了，都回去休息吧。',2.5]],
+  c2: [['0:15','我马上就到。',1.8],['0:33','会议推迟到下午了。',2.5],['0:51','老板刚才打电话找你。',2.7],['2:12','我觉得这样不太好。',2.4],['2:40','你先别生气，听我解释。',3.1],['3:05','下次我一定准时。',2.2],['3:50','外面雨下得很大。',2.3],['4:22','那我们明天见。',1.9]],
+  c4: [['0:36','我也要去！',1.6],['1:12','这个好好吃。',1.8],['2:50','你别骗我了。',1.9],['3:15','我们快走吧。',1.7],['4:18','谢谢你，哥。',1.5]],
+  c5: [['0:55','欢迎光临！',1.4],['1:30','茶马上来。',1.5],['2:25','慢慢吃，不着急。',2.0],['3:58','下次再来啊。',1.7]],
+  c3: [['0:20','大家注意一下。',1.9],['0:41','这个月的目标完成了吗？',2.8],['1:05','报告周五之前交给我。',2.7],['2:20','有问题现在就说。',2.1],['2:45','预算的事我会再看看。',2.6],['3:35','今天就到这里。',1.8],['4:02','辛苦大家了。',1.6],['4:30','明天九点开会。',2.0]]
+};
+Object.keys(EXTRA_CLIPS).forEach(ck => {
+  const ch = CHARS.find(c => c.key === ck);
+  if (!ch) return;
+  EXTRA_CLIPS[ck].forEach((x, i) => {
+    const [m, sec] = x[0].split(':').map(Number);
+    ch.clips.push({ key: ck + 'x' + i, time: x[0], start: m * 60 + sec, sec: x[2], len: Math.round(x[2]) + ' giây', zh: x[1], vi: '', flag: '', tech: 'seg_extra_' + ck + '_' + i });
+  });
+  ch.clips.sort((a, b) => a.start - b.start);
+});
+const CHAR_BY = {};
+CHARS.forEach(c => { CHAR_BY[c.key] = c; });
+const KEYS = CHARS.map(c => c.key);
+
+const TOOLS = [
+  { key: 'mau', label: 'Chọn lại đoạn mẫu' },
+  { key: 'luu', label: 'Lưu vào Giọng đọc' },
+  { key: 'gop', label: 'Gộp nhân vật' }
+];
+
+// Views of one character's card, one at a time. "Thêm" keeps its three tools (TOOLS) behind its own switch.
+const VIEWS = [
+  { key: 'ten', label: 'Tên và giọng gốc' },
+  { key: 'giong', label: 'Giọng Việt' },
+  { key: 'thu', label: 'Thử nghe câu' },
+  { key: 'them', label: 'Thêm' }
+];
+// The "tab" tweak names a view (and, for "Thêm", a tool); the "ben" tweak names a tab of the side card.
+const TAB_VIEW = {
+  ten_va_giong_goc: { view: 'ten' }, giong_viet: { view: 'giong' }, thu_nghe: { view: 'thu' },
+  them_doan_mau: { view: 'them', tool: 'mau' }, them_luu_giong: { view: 'them', tool: 'luu' }, them_gop: { view: 'them', tool: 'gop' }
+};
+const SIDE_TABS = [
+  { key: 'tom_tat', label: 'Tóm tắt', panel: 'ben-tom-tat' },
+  { key: 'kiem_tra', label: 'Trước khi lồng tiếng', panel: 'ben-kiem-tra' }
+];
+
+function put(map, k, v) { const o = Object.assign({}, map); o[k] = v; return o; }
+function dec(x, digits) { return x.toFixed(digits).replace('.', ','); }
+function mmss(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function joinWords(list) {
+  if (list.length <= 1) return list.join('');
+  return list.slice(0, -1).join(', ') + ' và ' + list[list.length - 1];
+}
+function initialsOf(name, fallback) {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return fallback;
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+}
+function makeBars(seed) {
+  const out = [];
+  let x = seed * 7919 + 17;
+  for (let i = 0; i < BAR_N; i++) {
+    x = (x * 9301 + 49297) % 233280;
+    const r = x / 233280;
+    const env = 0.35 + 0.65 * Math.abs(Math.sin(i / 4.3 + seed));
+    out.push(Math.round(4 + r * 26 * env));
+  }
+  return out;
+}
+function sameSet(a, b) { return a.length === b.length && a.every(x => b.indexOf(x) >= 0); }
+// Length of a spoken sentence: about 0,09 giây per character ("Sao giờ anh mới tới?" = 1,8 giây).
+function speakLen(text) { return Math.max(0.8, Math.round(text.length * 0.9) / 10); }
+function playerTime(pos, dur) { return pos >= dur && dur > 0 ? mmss(Math.round(dur)) : mmss(pos); }
+
+// Processing shown between steps after "Tiếp tục".
+const PROC = {"title": "Đang chuẩn bị ma trận xưng hô", "sub": "Hệ thống lưu lựa chọn của bạn và gợi ý cách các nhân vật gọi nhau.", "steps": ["Lưu tên và giọng nhân vật", "Phân tích quan hệ giữa các nhân vật", "Gợi ý cách xưng hô"]};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.playTimer = null;
+    this.pvTimers = {};
+    this.focusTab = null;
+    this.focusId = null;
+    const work = {};
+    const saved = {};
+    const refs = {};
+    const counts = {};
+    const speech = {};
+    const pvText = {};
+    CHARS.forEach(c => {
+      work[c.key] = { name: c.name, gender: c.gender, mode: 'goc', voice: '' };
+      saved[c.key] = { name: c.name, gender: c.gender, mode: 'goc', voice: '' };
+      refs[c.key] = { clips: c.ref.slice(), manual: false };
+      counts[c.key] = c.lines;
+      speech[c.key] = c.speech;
+      pvText[c.key] = c.tryLine;
+    });
+    this.state = Object.assign({
+      alive: KEYS.slice(), work: work, saved: saved, refs: refs, counts: counts, speech: speech,
+      moreOpen: {}, tool: {}, pick: {}, pickErr: {}, refMsg: {},
+      libSaved: { c1: 'Lão Trương' }, libName: {}, libConsent: {}, libNote: {}, libErr: {},
+      mergeTarget: {}, mergeOpen: '', modeDd: '', mergeMsg: null, merges: [], active: 'c1',
+      pvText: pvText, pv: {}, gpv: {}, play: IDLE_PLAY
+    }, this.seed(this.tweakKey()));
+  }
+
+  // Keyed reset: the tweaks seed the video's voice, the open character, the open view of every card
+  // and the side tab, and clear the banners.
+  tweakKey() {
+    const p = this.props;
+    return [p.voice ?? 'giu_giong', p.tab ?? 'ten_va_giong_goc', p.nhanvat ?? 'c1', p.ben ?? 'tom_tat'].join('|');
+  }
+  seed(key) {
+    const t = key.split('|');
+    const tv = TAB_VIEW[t[1]] || TAB_VIEW.ten_va_giong_goc;
+    const moreOpen = {};
+    const tool = {};
+    const pane = {};
+    KEYS.forEach(k => { moreOpen[k] = tv.view === 'them'; tool[k] = tv.tool || 'mau'; pane[k] = tv.view === 'them' ? 'ten' : tv.view; });
+    return {
+      tweak: key, videoVoice: t[0] === 'giong_chuan' ? 'giong_chuan' : 'giu_giong', switched: false, saveMsg: null,
+      moreOpen: moreOpen, tool: tool, pane: pane, active: KEYS.indexOf(t[2]) >= 0 ? t[2] : 'c1',
+      sideTab: t[3] === 'kiem_tra' ? 'kiem_tra' : 'tom_tat'
+    };
+  }
+  cur() {
+    const t = this.tweakKey();
+    return this.state.tweak === t ? this.state : Object.assign({}, this.state, this.seed(t));
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  componentWillUnmount() {
+    if (this.procTimer) { clearInterval(this.procTimer); this.procTimer = null; }
+    this.stopTimer();
+    Object.keys(this.pvTimers).forEach(k => this.clearPvTimer(k));
+  }
+
+  // ---- one audio channel for the whole page ----
+  stopTimer() { if (this.playTimer) { clearInterval(this.playTimer); this.playTimer = null; } }
+  tick() {
+    const p = this.cur().play;
+    if (!p.playing) { this.stopTimer(); return; }
+    const next = Math.round((p.pos + 0.1) * 10) / 10;
+    if (next >= p.dur) { this.stopTimer(); this.upd({ play: { key: p.key, pos: p.dur, dur: p.dur, playing: false } }); return; }
+    this.upd({ play: { key: p.key, pos: next, dur: p.dur, playing: true } });
+  }
+  // Returns the next "play" value (play or pause) and starts or stops the timer.
+  nextPlay(s, key, dur) {
+    const p = s.play;
+    if (p.key === key && p.playing) { this.stopTimer(); return { key: p.key, pos: p.pos, dur: p.dur, playing: false }; }
+    this.stopTimer();
+    const start = p.key === key && p.pos < dur ? p.pos : 0;
+    this.playTimer = setInterval(() => this.tick(), 100);
+    return { key: key, pos: start, dur: dur, playing: true };
+  }
+  haltPlay(s, prefixes) {
+    const p = s.play;
+    if (p.key && prefixes.some(x => p.key.indexOf(x) === 0)) { this.stopTimer(); return IDLE_PLAY; }
+    return p;
+  }
+  clearPvTimer(k) { if (this.pvTimers[k]) { clearTimeout(this.pvTimers[k]); this.pvTimers[k] = null; } }
+
+  // ---- character tabs ----
+  activeKey(s) { return s.alive.indexOf(s.active) >= 0 ? s.active : s.alive[0]; }
+  // Open a character's tab. The page has one audio channel, so sound from another character's card stops.
+  goTo(k, focus, view) {
+    const s = this.cur();
+    if (s.alive.indexOf(k) < 0) return;
+    const others = KEYS.filter(x => x !== k);
+    const prefixes = [].concat(...others.map(x => ['goc:' + x, 'mau:' + x + ':', 'thu:' + x, 'v:' + x + ':']));
+    // A "Nghe thử" still being made for another character is dropped, so it can't start playing out of sight.
+    let pv = s.pv;
+    others.forEach(x => { if (pv[x] && pv[x].st === 'pending') { this.clearPvTimer(x); pv = put(pv, x, { st: 'idle' }); } });
+    if (focus) this.focusTab = k;
+    const change = { active: k, pv: pv, play: this.haltPlay(s, prefixes) };
+    if (view) Object.assign(change, this.viewChange(Object.assign({}, s, change), k, view));
+    this.upd(change);
+  }
+  // Arrow keys, Home and End move between tabs (the selected tab is the only one in the Tab order).
+  tabKey(e, k) {
+    const list = this.cur().alive;
+    const i = list.indexOf(k);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.goTo(list[(to + list.length) % list.length], true);
+  }
+  // Focus follows the tab when it was opened from the keyboard, from another part of the page, or by a merge.
+  componentDidUpdate() {
+    // Many characters: the tab strip scrolls sideways; keep the selected tab in the middle of it.
+    const act = this.cur().active;
+    if (act && act !== this.centeredTab) {
+      this.centeredTab = act;
+      const tb = document.getElementById('tab-' + act);
+      const strip = tb ? tb.closest('[role="tablist"]') : null;
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        strip.scrollTo({ left: Math.max(0, tb.offsetLeft - (strip.clientWidth - tb.offsetWidth) / 2), behavior: 'smooth' });
+      }
+    }
+    const id = this.focusTab ? 'tab-' + this.focusTab : this.focusId;
+    this.focusTab = null;
+    this.focusId = null;
+    const el = id ? document.getElementById(id) : null;
+    if (el) el.focus();
+  }
+
+  // ---- views of a character card ----
+  // "pane" is the open view when "Thêm" is closed; "Thêm" open (moreOpen) shows the tools.
+  viewOf(s, k) { return s.moreOpen[k] ? 'them' : ((s.pane && s.pane[k]) || 'ten'); }
+  // The change that opens view v of character k. Leaving a view stops its sound, and a "Nghe thử"
+  // still being made is dropped, so nothing plays out of sight.
+  viewChange(s, k, v) {
+    const from = this.viewOf(s, k);
+    if (from === v) return {};
+    const leave = { ten: ['goc:' + k], giong: ['v:' + k + ':'], thu: ['thu:' + k], them: ['mau:' + k + ':'] }[from] || [];
+    const change = { play: this.haltPlay(s, leave) };
+    if (from === 'thu' && s.pv[k] && s.pv[k].st === 'pending') { this.clearPvTimer(k); change.pv = put(s.pv, k, { st: 'idle' }); }
+    if (v === 'them') {
+      change.moreOpen = put(s.moreOpen, k, true);
+      change.tool = put(s.tool, k, s.tool[k] || 'mau');
+      change.pick = put(s.pick, k, s.refs[k].clips.slice());
+      change.pickErr = put(s.pickErr, k, null);
+    } else {
+      change.moreOpen = put(s.moreOpen, k, false);
+      change.pane = put(s.pane || {}, k, v);
+      if (from === 'them' && s.mergeOpen === k) change.mergeOpen = '';
+    }
+    return change;
+  }
+  setView(k, v, focus) {
+    const s = this.cur();
+    if (focus) this.focusId = 'xemtab-' + v + '-' + k;
+    this.upd(this.viewChange(s, k, v));
+  }
+  viewKey(e, k, v) {
+    const i = VIEWS.findIndex(x => x.key === v);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: VIEWS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.setView(k, VIEWS[(to + VIEWS.length) % VIEWS.length].key, true);
+  }
+
+  // ---- side card tabs ----
+  setSide(t, focus) {
+    if (focus) this.focusId = 'bentab-' + t;
+    this.upd({ sideTab: t });
+  }
+  sideKey(e, t) {
+    const i = SIDE_TABS.findIndex(x => x.key === t);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: SIDE_TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.setSide(SIDE_TABS[(to + SIDE_TABS.length) % SIDE_TABS.length].key, true);
+  }
+
+  // ---- lookups ----
+  nameOf(s, k) {
+    const w = s.work[k];
+    const n = w ? w.name.trim() : '';
+    return n || CHAR_BY[k].fallback;
+  }
+  isDirty(s, k) {
+    const w = s.work[k];
+    const sv = s.saved[k];
+    return w.name !== sv.name || w.gender !== sv.gender || w.mode !== sv.mode || (w.mode === 'co_san' && w.voice !== sv.voice);
+  }
+  dirtyParts(s, k) {
+    const w = s.work[k];
+    const sv = s.saved[k];
+    const parts = [];
+    if (w.name !== sv.name) parts.push('tên');
+    if (w.gender !== sv.gender) parts.push('giới tính');
+    if (w.mode !== sv.mode || (w.mode === 'co_san' && w.voice !== sv.voice)) parts.push('giọng');
+    return parts;
+  }
+  refInfo(s, k) {
+    const ch = CHAR_BY[k];
+    const clips = s.refs[k].clips.map(x => ch.clips.find(c => c.key === x)).filter(Boolean).sort((a, b) => a.start - b.start);
+    const total = Math.round(clips.reduce((a, c) => a + c.sec, 0) * 100) / 100;
+    return { clips: clips, total: total, noisy: clips.filter(c => c.flag === 'can_kiem_tra'), manual: s.refs[k].manual };
+  }
+  allVoices(s) {
+    const extra = KEYS.filter(k => k !== 'c1' && s.libSaved[k]).map(k => ({
+      key: 'moi_' + k, name: s.libSaved[k], group: 'Giọng của bạn',
+      length: Math.round(Math.min(10, this.refInfo(s, k).total)) + ' giây',
+      desc: 'Lấy từ video Phim mẫu 01.', mine: true,
+      consent: 'Bạn đã xác nhận được phép dùng giọng này khi lưu vào Giọng đọc.', tech: CHAR_BY[k].newVoiceTech
+    }));
+    return VOICES.concat(extra);
+  }
+  findVoice(s, key) { return this.allVoices(s).find(v => v.key === key) || null; }
+  voiceUse(s, k) {
+    const w = s.work[k];
+    if (s.videoVoice === 'giong_chuan') return { badge: 'Giọng đọc chuẩn', color: '#4A5160', bg: '#EDEFF2', who: 'Giọng đọc chuẩn', missing: false, goc: false };
+    if (w.mode === 'goc') return { badge: 'Giữ giọng gốc', color: '#1A3699', bg: '#E8EDFC', who: 'Giọng gốc của ' + this.nameOf(s, k), missing: false, goc: true };
+    if (w.mode === 'tung_cau') return { badge: 'Giọng gốc từng câu', color: '#1A3699', bg: '#E8EDFC', who: 'Giọng gốc từng câu của ' + this.nameOf(s, k), missing: false, goc: true };
+    const v = this.findVoice(s, w.voice);
+    if (v) return { badge: 'Giọng ' + v.name, color: '#146C3A', bg: '#E3F4EA', who: 'Giọng ' + v.name, missing: false, goc: false };
+    return { badge: 'Chưa chọn giọng', color: '#8A4B00', bg: '#FDF0DC', who: '', missing: true, goc: false };
+  }
+  missingIds(s) { return s.alive.filter(k => this.voiceUse(s, k).missing); }
+  pvReason(s, k) {
+    const text = s.pvText[k] ?? CHAR_BY[k].tryLine;
+    if (!text.trim()) return { text: 'Bạn gõ một câu tiếng Việt để nghe thử.', bad: false };
+    if (text.length > 200) return { text: 'Câu dài hơn 200 ký tự, bạn rút ngắn giúp nhé.', bad: true };
+    if (this.voiceUse(s, k).missing) return { text: 'Bạn chọn một giọng có sẵn ở trên trước, rồi nghe thử câu này.', bad: false };
+    return null;
+  }
+  libNameOf(s, k) { return s.libName[k] ?? (this.nameOf(s, k) + ' (Phim mẫu 01)'); }
+
+  // Selection in "Chọn lại đoạn mẫu": exactly one clip.
+  pickState(s, k) {
+    const ch = CHAR_BY[k];
+    const pick = (s.pick[k] || s.refs[k].clips).slice(0, 1);
+    const picked = ch.clips.filter(c => pick.indexOf(c.key) >= 0).sort((a, b) => a.start - b.start);
+    const total = Math.round(picked.reduce((a, c) => a + c.sec, 0) * 100) / 100;
+    const overlap = picked.find(c => c.flag === 'noi_cung_luc') || null;
+    const noisy = picked.find(c => c.flag === 'can_kiem_tra') || null;
+    let note = 'Độ dài vừa đẹp.';
+    let color = '#146C3A';
+    let ok = true;
+    if (!picked.length) { note = 'Chọn ít nhất một đoạn.'; color = '#5A6170'; ok = false; }
+    else if (total < 3) { note = 'Đoạn này hơi ngắn, giọng có thể kém ổn định. Chọn đoạn dài hơn nếu có.'; color = '#8A4B00'; }
+    else if (total > 15) { note = 'Đoạn này dài hơn 15 giây, hệ thống chỉ dùng 10 giây đầu.'; color = '#5A6170'; }
+    else if (sameSet(pick, s.refs[k].clips.slice(0, 1))) { note = 'Giống đoạn mẫu đang dùng.'; color = '#5A6170'; ok = false; }
+    else if (overlap) { note = 'Đoạn lúc ' + overlap.time + ' có hai người nói cùng lúc, giọng người khác có thể lẫn vào.'; color = '#8A4B00'; }
+    else if (noisy) { note = 'Đoạn lúc ' + noisy.time + ' chưa rõ lời, giọng có thể bị rè.'; color = '#8A4B00'; }
+    else if (total > 10) { note = 'Hệ thống chỉ dùng 10 giây đầu, vẫn ổn.'; color = '#5A6170'; }
+    else if (total < 5) { note = 'Dùng được, nhưng từ 5 đến 10 giây thì giọng ổn định hơn.'; color = '#5A6170'; }
+    return { pick: pick, picked: picked, total: total, overlap: overlap, note: note, color: color, ok: ok };
+  }
+
+  // ---- name, gender, voice ----
+  editWork(k, change, extra) {
+    const s = this.cur();
+    this.upd(Object.assign({ work: put(s.work, k, Object.assign({}, s.work[k], change)), saveMsg: null }, extra || {}));
+  }
+  setMode(k, mode) {
+    const s = this.cur();
+    if (s.videoVoice === 'giong_chuan' || s.work[k].mode === mode) return;
+    this.clearPvTimer(k);
+    this.upd({
+      work: put(s.work, k, Object.assign({}, s.work[k], { mode: mode })),
+      pv: put(s.pv, k, { st: 'idle' }),
+      play: this.haltPlay(s, ['thu:' + k, 'v:' + k + ':']),
+      saveMsg: null
+    });
+  }
+  setVoice(k, vkey) {
+    const s = this.cur();
+    if (s.videoVoice === 'giong_chuan') return;
+    this.clearPvTimer(k);
+    this.upd({
+      work: put(s.work, k, Object.assign({}, s.work[k], { mode: 'co_san', voice: vkey })),
+      pv: put(s.pv, k, { st: 'idle' }),
+      play: this.haltPlay(s, ['thu:' + k]),
+      saveMsg: null
+    });
+  }
+  revert(k) {
+    const s = this.cur();
+    this.clearPvTimer(k);
+    this.upd({ work: put(s.work, k, Object.assign({}, s.saved[k])), pv: put(s.pv, k, { st: 'idle' }), play: this.haltPlay(s, ['thu:' + k]) });
+  }
+  revertAll() {
+    const s = this.cur();
+    const ids = s.alive.filter(k => this.isDirty(s, k));
+    if (!ids.length) return;
+    const work = Object.assign({}, s.work);
+    const pv = Object.assign({}, s.pv);
+    ids.forEach(k => { work[k] = Object.assign({}, s.saved[k]); pv[k] = { st: 'idle' }; this.clearPvTimer(k); });
+    this.upd({ work: work, pv: pv, play: this.haltPlay(s, ids.map(k => 'thu:' + k)), saveMsg: null });
+  }
+  saveLine(s, k) {
+    const w = s.work[k];
+    const sv = s.saved[k];
+    const name = this.nameOf(s, k);
+    const before = sv.name.trim() || CHAR_BY[k].fallback;
+    const parts = [];
+    if (w.name !== sv.name) parts.push('đổi tên thành “' + name + '”');
+    if (w.gender !== sv.gender) parts.push('giới tính ' + (w.gender ? GENDER_LABEL[w.gender].toLowerCase() : 'chưa rõ'));
+    if (w.mode !== sv.mode || (w.mode === 'co_san' && w.voice !== sv.voice)) {
+      const v = this.findVoice(s, w.voice);
+      parts.push(w.mode === 'goc' ? 'giữ giọng gốc cho ' + s.counts[k] + ' câu thoại' : w.mode === 'tung_cau' ? 'lấy giọng gốc theo từng câu cho ' + s.counts[k] + ' câu thoại' : 'dùng giọng ' + (v ? v.name : '') + ' cho ' + s.counts[k] + ' câu thoại');
+    }
+    return { text: before + ': ' + parts.join(', ') + '.' };
+  }
+  // at = 'top' (header button) or 'bar' (save bar under the cards): the result shows next to the button used.
+  saveAll(at) {
+    const s = this.cur();
+    const missing = this.missingIds(s);
+    if (missing.length) { this.upd({ saveMsg: { kind: 'missing', ids: missing, at: at } }); return; }
+    const ids = s.alive.filter(k => this.isDirty(s, k));
+    if (!ids.length) { this.upd({ saveMsg: { kind: 'none', at: at } }); return; }
+    const lines = ids.map(k => this.saveLine(s, k));
+    const saved = Object.assign({}, s.saved);
+    ids.forEach(k => { saved[k] = Object.assign({}, s.work[k]); });
+    this.upd({ saved: saved, saveMsg: { kind: 'ok', lines: lines, at: at } });
+  }
+  switchVoice() {
+    const s = this.cur();
+    if (s.videoVoice !== 'giong_chuan') return;
+    Object.keys(this.pvTimers).forEach(k => this.clearPvTimer(k));
+    this.upd({ videoVoice: 'giu_giong', switched: true, pv: {}, play: this.haltPlay(s, ['thu:']), saveMsg: null });
+  }
+
+  // ---- listening ----
+  toggleGoc(k) {
+    const s = this.cur();
+    const dur = Math.min(10, this.refInfo(s, k).total);
+    this.upd({ play: this.nextPlay(s, 'goc:' + k, dur) });
+  }
+  toggleClip(k, clip) {
+    const s = this.cur();
+    this.upd({ play: this.nextPlay(s, 'mau:' + k + ':' + clip.key, clip.sec) });
+  }
+  previewVoice(k, vkey) {
+    const s = this.cur();
+    this.upd({ gpv: put(s.gpv, k, vkey), play: this.nextPlay(s, 'v:' + k + ':' + vkey, speakLen(CHAR_BY[k].tryLine)) });
+  }
+  toggleGmp(k) {
+    const s = this.cur();
+    const vkey = s.gpv[k];
+    if (!vkey) return;
+    this.upd({ play: this.nextPlay(s, 'v:' + k + ':' + vkey, speakLen(CHAR_BY[k].tryLine)) });
+  }
+
+  // ---- "Thử nghe câu" ----
+  setPvText(k, value) {
+    const s = this.cur();
+    this.clearPvTimer(k);
+    this.upd({ pvText: put(s.pvText, k, value), pv: put(s.pv, k, { st: 'idle' }), play: this.haltPlay(s, ['thu:' + k]) });
+  }
+  runPreview(k) {
+    const s = this.cur();
+    if (this.pvReason(s, k)) return;
+    const p = s.pv[k];
+    if (p && p.st === 'pending') return;
+    const text = (s.pvText[k] ?? CHAR_BY[k].tryLine).trim();
+    const vu = this.voiceUse(s, k);
+    const w = s.work[k];
+    const v = w.mode === 'co_san' ? this.findVoice(s, w.voice) : null;
+    const target = s.videoVoice === 'giong_chuan' ? 'mms_tts_vie' : v ? 'voice_id ' + v.tech.split(' ')[0] : 'job_7k2m9qxa / ' + CHAR_BY[k].spk;
+    this.clearPvTimer(k);
+    this.upd({ pv: put(s.pv, k, { st: 'pending', dur: speakLen(text), who: vu.who, text: text, target: target, rtf: VIDEO_VOICE[s.videoVoice].rtf }), play: this.haltPlay(s, ['thu:' + k]) });
+    this.pvTimers[k] = setTimeout(() => {
+      this.pvTimers[k] = null;
+      const st = this.cur();
+      const pend = st.pv[k];
+      if (!pend || pend.st !== 'pending') return;
+      const play = this.nextPlay(Object.assign({}, st, { play: IDLE_PLAY }), 'thu:' + k, pend.dur);
+      this.upd({ pv: put(st.pv, k, Object.assign({}, pend, { st: 'done' })), play: play });
+    }, 1500);
+  }
+  togglePv(k) {
+    const s = this.cur();
+    const p = s.pv[k];
+    if (!p || p.st !== 'done') return;
+    this.upd({ play: this.nextPlay(s, 'thu:' + k, p.dur) });
+  }
+
+  // ---- "Thêm" ----
+  toggleMore(k) {
+    const s = this.cur();
+    const open = !s.moreOpen[k];
+    const change = { moreOpen: put(s.moreOpen, k, open) };
+    if (open) {
+      change.tool = put(s.tool, k, s.tool[k] || 'mau');
+      change.pick = put(s.pick, k, s.refs[k].clips.slice());
+      change.pickErr = put(s.pickErr, k, null);
+    } else {
+      change.play = this.haltPlay(s, ['mau:' + k + ':']);
+      change.mergeOpen = s.mergeOpen === k ? '' : s.mergeOpen;
+    }
+    this.upd(change);
+  }
+  openRepick(k) {
+    const s = this.cur();
+    this.upd({
+      moreOpen: put(s.moreOpen, k, true), tool: put(s.tool, k, 'mau'),
+      pick: put(s.pick, k, s.refs[k].clips.slice()), pickErr: put(s.pickErr, k, null)
+    });
+  }
+  setTool(k, t) {
+    const s = this.cur();
+    const change = { tool: put(s.tool, k, t) };
+    if (t === 'mau' && !s.pick[k]) change.pick = put(s.pick, k, s.refs[k].clips.slice());
+    if (t !== 'mau') change.play = this.haltPlay(s, ['mau:' + k + ':']);
+    if (t !== 'gop' && s.mergeOpen === k) change.mergeOpen = '';
+    this.upd(change);
+  }
+  togglePick(k, clipKey) {
+    const s = this.cur();
+    // Only one clip can be the voice sample: picking a clip replaces the previous choice.
+    this.upd({ pick: put(s.pick, k, [clipKey]), pickErr: put(s.pickErr, k, null) });
+    setTimeout(() => this.applyRef(k), 0);
+  }
+  applyRef(k) {
+    const s = this.cur();
+    const ps = this.pickState(s, k);
+    if (!ps.ok) return;
+    if (ps.overlap) {
+      this.upd({ pickErr: put(s.pickErr, k, { time: ps.overlap.time, who: this.nameOf(s, ps.overlap.overlapWith), tech: ps.overlap.tech }) });
+      return;
+    }
+    const name = this.nameOf(s, k);
+    const usesSample = s.videoVoice !== 'giong_chuan' && s.work[k].mode === 'goc';
+    const msg = usesSample
+      ? 'Đã đổi đoạn mẫu. Giọng Việt của ' + name + ' sẽ theo đoạn mẫu mới khi lồng tiếng.'
+      : 'Đã đổi đoạn mẫu. Đoạn mẫu này được dùng khi ' + name + ' giữ giọng gốc của nhân vật.';
+    this.clearPvTimer(k);
+    this.upd({
+      refs: put(s.refs, k, { clips: ps.picked.map(c => c.key), manual: true }),
+      refMsg: put(s.refMsg, k, msg),
+      moreOpen: put(s.moreOpen, k, false),
+      pickErr: put(s.pickErr, k, null),
+      pv: put(s.pv, k, { st: 'idle' }),
+      play: this.haltPlay(s, ['goc:' + k, 'mau:' + k + ':', 'thu:' + k])
+    });
+  }
+  saveLib(k) {
+    const s = this.cur();
+    const name = this.libNameOf(s, k).trim();
+    const consent = !!s.libConsent[k];
+    if (!name || !consent) { this.upd({ libErr: put(s.libErr, k, { name: !name, consent: !consent }) }); return; }
+    this.upd({ libSaved: put(s.libSaved, k, name), libErr: put(s.libErr, k, null) });
+  }
+  openMerge(k) {
+    const s = this.cur();
+    const t = s.mergeTarget[k];
+    if (!t || t === k || s.alive.indexOf(t) < 0) return;
+    this.upd({ mergeOpen: k });
+  }
+  confirmMerge(k) {
+    const s = this.cur();
+    const t = s.mergeTarget[k];
+    if (!t || t === k || s.alive.indexOf(k) < 0 || s.alive.indexOf(t) < 0) { this.upd({ mergeOpen: '' }); return; }
+    const moved = s.counts[k];
+    const total = s.counts[t] + moved;
+    const mergeTarget = {};
+    Object.keys(s.mergeTarget).forEach(x => { if (x !== k && s.mergeTarget[x] !== k) mergeTarget[x] = s.mergeTarget[x]; });
+    this.clearPvTimer(k);
+    this.focusTab = t;
+    this.upd({
+      alive: s.alive.filter(x => x !== k),
+      counts: put(s.counts, t, total),
+      speech: put(s.speech, t, Math.round((s.speech[t] + s.speech[k]) * 10) / 10),
+      mergeTarget: mergeTarget, mergeOpen: '', moreOpen: put(s.moreOpen, k, false), active: t,
+      mergeMsg: { key: k, tgtKey: t, src: this.nameOf(s, k), tgt: this.nameOf(s, t), moved: moved, total: total },
+      merges: s.merges.concat([{ src: CHAR_BY[k].spk, tgt: CHAR_BY[t].spk }]),
+      play: this.haltPlay(s, ['goc:' + k, 'mau:' + k + ':', 'thu:' + k, 'v:' + k + ':']),
+      saveMsg: null
+    });
+  }
+
+  // ---- one character card ----
+  charVals(s, k) {
+    const ch = CHAR_BY[k];
+    const w = s.work[k];
+    const name = this.nameOf(s, k);
+    const std = s.videoVoice === 'giong_chuan';
+    const vu = this.voiceUse(s, k);
+    const ref = this.refInfo(s, k);
+    const refDur = Math.min(10, ref.total);
+
+    // Original voice sample
+    const gocKey = 'goc:' + k;
+    const gocMine = s.play.key === gocKey;
+    const gocPlaying = gocMine && s.play.playing;
+    const gocPos = gocMine ? s.play.pos : 0;
+    const gocPct = refDur > 0 ? Math.min(100, Math.round(gocPos / refDur * 100)) : 0;
+    const seed = ref.clips.reduce((a, c) => a + parseInt(c.key.slice(1), 10), 0) + ch.seed;
+    const bars = makeBars(seed).map((h, i) => ({ h: h, c: (i + 0.5) / BAR_N * 100 <= gocPct ? ch.color : '#B9C0CA' }));
+    const times = ref.clips.map(c => c.time);
+    const secLabel = Math.round(refDur) + ' giây';
+    const fromLabel = times.length > 1 ? 'ghép từ câu lúc ' + joinWords(times) : 'lấy từ câu lúc ' + times.join('');
+    const sampleCaption = (ref.manual ? 'Đoạn mẫu bạn chọn: ' : 'Đoạn mẫu ') + secLabel + ', ' + fromLabel + '. Chỉ có lời của ' + name + '.';
+    const sampleBad = !std && vu.goc && ref.noisy.length > 0;
+
+    // Mode cards
+    const modes = MODES.map(m => {
+      const on = !std && w.mode === m.key;
+      return {
+        title: m.title, desc: m.desc, badge: m.badge, hasBadge: !!m.badge,
+        badgeColor: std ? '#4A5160' : '#1A3699', badgeBg: std ? '#EDEFF2' : '#E8EDFC',
+        pressed: on, disabled: std, cursor: std ? 'not-allowed' : 'pointer', titleColor: std ? '#5A6170' : '#14171C',
+        bstyle: std ? 'dashed' : 'solid', border: std ? '#B9C0CA' : on ? '#2348C9' : '#DDE1E7',
+        bg: std ? '#F5F6F8' : on ? '#E8EDFC' : '#FFFFFF', ring: on ? 'inset 0 0 0 1px #2348C9' : 'none',
+        dot: std ? '2px dashed #B9C0CA' : on ? '6px solid #2348C9' : '2px solid #7A808C',
+        pick: () => this.setMode(k, m.key)
+      };
+    });
+
+    // Voice gallery ("Chọn một giọng có sẵn")
+    const isCoSan = !std && w.mode === 'co_san';
+    const tryDur = speakLen(ch.tryLine);
+    const gallery = this.allVoices(s).map(v => {
+      const on = w.voice === v.key;
+      const pk = 'v:' + k + ':' + v.key;
+      const listening = s.play.key === pk && s.play.playing;
+      const plabel = listening ? 'Dừng nghe' : 'Nghe thử';
+      return {
+        title: v.name, desc: v.desc, meta: 'Đoạn mẫu ' + v.length, badge: 'Giọng của bạn', hasBadge: v.mine,
+        pressed: on, border: on ? '#2348C9' : '#DDE1E7', bg: on ? '#E8EDFC' : '#FFFFFF',
+        ring: on ? 'inset 0 0 0 1px #2348C9' : 'none', dot: on ? '6px solid #2348C9' : '2px solid #7A808C',
+        listening: listening, notListening: !listening, previewLabel: plabel, previewAria: plabel + ' giọng ' + v.name + ' đọc câu của ' + name,
+        preview: () => this.previewVoice(k, v.key),
+        pick: () => this.setVoice(k, v.key)
+      };
+    });
+    const chosen = isCoSan ? this.findVoice(s, w.voice) : null;
+    const gVoice = s.gpv[k] ? this.findVoice(s, s.gpv[k]) : null;
+    const gKey = gVoice ? 'v:' + k + ':' + gVoice.key : '';
+    const gMine = gKey !== '' && s.play.key === gKey;
+    const gPos = gMine ? s.play.pos : 0;
+    const gPlaying = gMine && s.play.playing;
+
+    // "Thử nghe câu"
+    const pvText = s.pvText[k] ?? ch.tryLine;
+    const pv = s.pv[k] || { st: 'idle' };
+    const pending = pv.st === 'pending';
+    const reason = this.pvReason(s, k);
+    const pvDisabled = !!reason || pending;
+    const tooLong = pvText.length > 200;
+    let pvHelp = 'Nghe ' + name + ' đọc câu này bằng giọng Việt giữ chất giọng gốc. Chỉ để nghe thử, không ảnh hưởng tới video.';
+    if (std) pvHelp = 'Nghe câu này bằng Giọng đọc chuẩn của cả video. Chỉ để nghe thử, không ảnh hưởng tới video.';
+    else if (w.mode === 'co_san' && chosen) pvHelp = 'Nghe câu này bằng giọng ' + chosen.name + '. Chỉ để nghe thử, không ảnh hưởng tới video.';
+    const tKey = 'thu:' + k;
+    const tMine = s.play.key === tKey;
+    const tPos = tMine ? s.play.pos : 0;
+    const tPlaying = tMine && s.play.playing;
+    const tDur = pv.dur || 0;
+
+    // "Thêm"
+    const moreOpen = !!s.moreOpen[k];
+    const tool = s.tool[k] || 'mau';
+    const view = this.viewOf(s, k);
+    const tools = TOOLS.map(t => {
+      const on = tool === t.key;
+      return { label: t.label, pressed: on, bg: on ? '#E8EDFC' : '#FFFFFF', border: on ? '#2348C9' : '#B9C0CA', color: on ? '#1A3699' : '#14171C', weight: on ? 600 : 500, pick: () => this.setTool(k, t.key) };
+    });
+    const ps = this.pickState(s, k);
+    const clips = ch.clips.map(c => {
+      const picked = ps.pick.indexOf(c.key) >= 0;
+      const pk = 'mau:' + k + ':' + c.key;
+      const playing = s.play.key === pk && s.play.playing;
+      const fl = c.flag ? FLAG_CHIP[c.flag] : null;
+      return {
+        time: c.time, len: c.len, vi: c.vi, zh: c.zh,
+        inUse: s.refs[k].clips[0] === c.key,
+        hasFlag: !!fl, flagLabel: fl ? fl.label : '', flagColor: fl ? fl.color : '#4A5160', flagBg: fl ? fl.bg : '#EDEFF2',
+        picked: picked, btnLabel: picked ? '' : 'Chọn',
+        btnBorder: picked ? '#2348C9' : '#B9C0CA', btnBg: picked ? '#E8EDFC' : '#FFFFFF', btnColor: picked ? '#1A3699' : '#14171C',
+        border: picked ? '#2348C9' : '#DDE1E7', ring: picked ? 'inset 0 0 0 1px #2348C9' : 'none',
+        pickAria: picked ? 'Đã chọn câu lúc ' + c.time + ' làm đoạn mẫu' : 'Chọn câu lúc ' + c.time + ' làm đoạn mẫu',
+        playAria: (playing ? 'Dừng câu lúc ' : 'Nghe câu lúc ') + c.time,
+        isPlaying: playing, notPlaying: !playing,
+        toggle: () => this.togglePick(k, c.key),
+        togglePlay: () => this.toggleClip(k, c)
+      };
+    });
+    const pickErr = s.pickErr[k] || null;
+
+    const libSavedName = s.libSaved[k] || '';
+    const libErr = s.libErr[k] || null;
+    const libNameErr = !!(libErr && libErr.name);
+
+    const mt = s.mergeTarget[k] || '';
+    const mtValid = mt !== '' && mt !== k && s.alive.indexOf(mt) >= 0;
+    // Characters this one can be merged into: every other character still on the page.
+    const mergeOpts = s.alive.filter(o => o !== k).map(o => {
+      const on = mt === o;
+      const oName = this.nameOf(s, o);
+      return {
+        name: oName, initials: initialsOf(oName, CHAR_BY[o].fallback.slice(0, 1) + CHAR_BY[o].fallback.slice(-1)),
+        color: CHAR_BY[o].color, lines: s.counts[o] + ' câu thoại', pressed: on,
+        border: on ? '#2348C9' : '#DDE1E7', bg: on ? '#E8EDFC' : '#FFFFFF',
+        ring: on ? 'inset 0 0 0 1px #2348C9' : 'none', dot: on ? '6px solid #2348C9' : '2px solid #7A808C',
+        pick: () => { const st = this.cur(); this.upd({ mergeTarget: put(st.mergeTarget, k, o), mergeOpen: '' }); }
+      };
+    });
+    const tgtName = mtValid ? this.nameOf(s, mt) : '';
+
+    // Technical lines for "Chi tiết kỹ thuật"
+    const tech = [
+      ch.spk + ' · ' + s.counts[k] + ' segments · ' + s.speech[k].toFixed(1) + ' s · gender ' + (w.gender === 'nam' ? 'male' : w.gender === 'nu' ? 'female' : 'null'),
+      'ref.source ' + (ref.manual ? 'manual' : 'auto') + ' · ' + ref.total.toFixed(2) + ' s · ' + ref.clips.map(c => c.tech).join(', '),
+      std ? 'voice_mode bỏ qua (mms_tts_vie, clone false)' : w.mode === 'goc' ? 'voice_mode clone' : w.mode === 'tung_cau' ? 'voice_mode clone_per_line (ref = audio gốc của từng câu)' : 'voice_mode voice · voice_id ' + (this.findVoice(s, w.voice) ? this.findVoice(s, w.voice).tech : 'null'),
+      'PATCH /api/v1/jobs/job_7k2m9qxa/speakers/' + ch.spk
+    ];
+    if (pv.st === 'done') tech.push('POST /api/v1/tts/preview · ' + pv.target + ' · ' + pv.dur.toFixed(1) + ' s · RTF ' + pv.rtf.toFixed(2));
+    if (pickErr) tech.push('422 VOICE_SAMPLE_INVALID · ' + pickErr.tech);
+    if (libSavedName) tech.push('POST /api/v1/voices/from-speaker → ' + (k === 'c1' ? VOICES[3].tech : ch.newVoiceTech));
+
+    return {
+      key: k, anchor: 'nv-' + k, titleId: 'nv-ten-' + k, fallback: ch.fallback,
+      color: ch.color, initials: initialsOf(name, ch.fallback.slice(0, 1) + ch.fallback.slice(-1)), displayName: name,
+      metaLine: s.counts[k] + ' câu thoại · nói tổng cộng ' + mmss(s.speech[k]),
+      vuBadge: vu.badge, vuColor: vu.color, vuBg: vu.bg,
+      dirty: this.isDirty(s, k), revert: () => this.revert(k), revertAria: 'Hoàn tác thay đổi chưa lưu của ' + name,
+
+      name: w.name, setName: e => this.editWork(k, { name: e.target.value }),
+      nameHelp: w.name.trim() ? 'Tên hiện trong phụ đề và danh sách câu thoại.' : 'Để trống thì hiện là “' + ch.fallback + '”.',
+      gender: w.gender, setGender: e => this.editWork(k, { gender: e.target.value }),
+
+      gocAria: (gocPlaying ? 'Tạm dừng giọng gốc của ' : 'Nghe giọng gốc của ') + name,
+      gocPlaying: gocPlaying, gocPaused: !gocPlaying, toggleGoc: () => this.toggleGoc(k),
+      gocProgressAria: 'Đã nghe giọng gốc của ' + name, gocPct: gocPct, bars: bars,
+      gocTime: playerTime(gocPos, refDur), gocTotal: mmss(Math.round(refDur)),
+      sampleCaption: sampleCaption,
+      hasRefMsg: !!s.refMsg[k], refMsg: s.refMsg[k] || '',
+      sampleBad: sampleBad,
+      sampleBadText: 'Giọng Việt của ' + name + ' có thể bị rè. Bạn chọn đoạn mẫu khác rõ lời hơn nhé.',
+      openRepick: () => this.openRepick(k),
+
+      voiceHeadId: 'giong-' + k, voiceHead: 'Giọng Việt cho ' + name,
+      modeVal: w.mode, modeDisabled: std, setModeSel: e => this.setMode(k, e.target.value),
+      modeLabel: (MODES.find(m => m.key === w.mode) || MODES[0]).title,
+      ddOpen: s.modeDd === k, ddBorder: s.modeDd === k ? '#2348C9' : '#B9C0CA', ddRotate: s.modeDd === k ? 'rotate(180deg)' : 'none',
+      toggleDd: () => this.upd({ modeDd: this.cur().modeDd === k ? '' : k }), closeDd: () => this.upd({ modeDd: '' }),
+      modeOpts: MODES.map(m => ({ key: m.key, label: m.title, selected: m.key === w.mode, bg: m.key === w.mode ? '#E8EDFC' : '#FFFFFF', color: m.key === w.mode ? '#2348C9' : '#14171C', weight: m.key === w.mode ? 600 : 400,
+        choose: () => { this.upd({ modeDd: '' }); setTimeout(() => this.setMode(k, m.key), 0); } })),
+      voiceSub: std ? 'Video này dùng Giọng đọc chuẩn nên ' + name + ' đọc bằng giọng chung của cả video. Hai lựa chọn dưới đây đang khoá.' : 'Chọn cách đọc lời tiếng Việt của nhân vật này.',
+      modes: modes,
+      isCoSan: isCoSan, galleryId: 'kho-' + k, galleryHead: 'Chọn giọng cho ' + name,
+      voiceMissing: isCoSan && vu.missing, missingHint: 'Bạn chọn một giọng bên dưới cho ' + name + ' nhé. Nghe thử trước khi chọn cũng được.',
+      gallery: gallery,
+      hasVoiceConsent: chosen !== null, voiceConsent: chosen ? 'Quyền dùng giọng ' + chosen.name + ': ' + chosen.consent : '',
+      hasGmp: isCoSan && gVoice !== null,
+      gmp: {
+        title: gVoice ? gVoice.name + ' đọc: “' + ch.tryLine + '”' : '',
+        label: gPlaying ? 'Dừng nghe thử' : 'Nghe lại giọng ' + (gVoice ? gVoice.name : ''),
+        paused: !gPlaying, playing: gPlaying, pct: Math.min(100, Math.round(gPos / tryDur * 100)),
+        time: playerTime(gPos, tryDur), total: mmss(Math.round(tryDur)),
+        toggle: () => this.toggleGmp(k)
+      },
+
+      pvText: pvText, setPvText: e => this.setPvText(k, e.target.value),
+      pvCount: pvText.length, pvCountColor: tooLong ? '#B42318' : '#5A6170', pvBorder: tooLong ? '#B42318' : '#B9C0CA', pvBad: tooLong,
+      runPreview: () => this.runPreview(k), pvDisabled: pvDisabled,
+      pvBtnLabel: pending ? 'Đang tạo…' : 'Nghe thử',
+      pvBtnBorder: pvDisabled ? '#DDE1E7' : '#2348C9', pvBtnBg: pvDisabled ? '#EEF0F3' : '#2348C9',
+      pvBtnColor: pvDisabled ? '#7A808C' : '#FFFFFF', pvBtnCursor: pvDisabled ? 'not-allowed' : 'pointer',
+      pvHelp: reason ? reason.text : pvHelp, pvHelpColor: reason && reason.bad ? '#B42318' : '#5A6170', pvHelpErr: !!(reason && reason.bad),
+      pvPending: pending, pvDone: pv.st === 'done',
+      tmp: {
+        title: (pv.who || '') + ': “' + (pv.text || '') + '”',
+        label: tPlaying ? 'Dừng câu nghe thử' : 'Phát câu nghe thử',
+        paused: !tPlaying, playing: tPlaying, pct: tDur > 0 ? Math.min(100, Math.round(tPos / tDur * 100)) : 0,
+        time: playerTime(tPos, tDur), total: mmss(Math.round(tDur)),
+        toggle: () => this.togglePv(k)
+      },
+
+      views: VIEWS.map(o => {
+        const on = view === o.key;
+        return {
+          label: o.label, tabId: 'xemtab-' + o.key + '-' + k,
+          panelId: o.key === 'them' ? 'them-' + k : 'xem-' + o.key + '-' + k,
+          selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+          bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none',
+          pick: () => this.setView(k, o.key), keys: e => this.viewKey(e, k, o.key)
+        };
+      }),
+      viewsAria: 'Các phần của ' + name,
+      tenPanelId: 'xem-ten-' + k, tenTabId: 'xemtab-ten-' + k, hideTen: view !== 'ten',
+      giongPanelId: 'xem-giong-' + k, giongTabId: 'xemtab-giong-' + k, hideGiong: view !== 'giong',
+      thuPanelId: 'xem-thu-' + k, thuTabId: 'xemtab-thu-' + k, hideThu: view !== 'thu',
+      toolTabId: 'xemtab-them-' + k, hideTools: view !== 'them',
+      moreOpen: moreOpen, toggleMore: () => this.toggleMore(k),
+      tools: tools, toolsAria: 'Công cụ cho ' + name,
+      toolMau: w.mode !== 'tung_cau', toolLuu: false, toolGop: true,
+
+      mauHead: 'Chọn giọng mẫu',
+      mauIntro: 'Chọn những câu ' + name + ' nói rõ, không có nhạc hay người khác chen vào. Tổng cộng từ 3 đến 15 giây, đẹp nhất là 5 đến 10 giây.'
+        + (std ? ' Giọng đọc chuẩn chưa dùng tới đoạn mẫu, đoạn mẫu có tác dụng khi bạn đổi sang “Giữ giọng nhân vật”.' : ''),
+      clips: clips,
+      pickSummary: 'Đoạn mẫu mới: ' + ps.picked.length + ' đoạn · ' + dec(ps.total, 1) + ' giây',
+      pickNote: ps.note, pickColor: ps.color,
+      hasPickErr: !!pickErr,
+      pickErrText: pickErr ? 'Ở câu lúc ' + pickErr.time + ', ' + pickErr.who + ' nói chen vào nên đoạn mẫu sẽ lẫn giọng người khác. Bạn bỏ câu này rồi thử lại nhé. Đoạn mẫu cũ vẫn được giữ nguyên.' : '',
+      applyRef: () => this.applyRef(k), applyDisabled: !ps.ok,
+      applyBorder: ps.ok ? '#2348C9' : '#DDE1E7', applyBg: ps.ok ? '#2348C9' : '#EEF0F3',
+      applyColor: ps.ok ? '#FFFFFF' : '#7A808C', applyCursor: ps.ok ? 'pointer' : 'not-allowed',
+
+      libIsSaved: libSavedName !== '', libNotSaved: libSavedName === '',
+      libSavedText: 'Giọng này đã có trong Giọng đọc với tên “' + libSavedName + '”. Bạn chọn được nó cho nhân vật ở mọi video.',
+      libIntro: 'Lưu đoạn mẫu của ' + name + ' thành một giọng để dùng lại cho video khác. Giọng vẫn còn khi bạn xoá video này.',
+      libName: this.libNameOf(s, k),
+      setLibName: e => { const st = this.cur(); this.upd({ libName: put(st.libName, k, e.target.value), libErr: put(st.libErr, k, null) }); },
+      libNameErr: libNameErr, libNameBorder: libNameErr ? '#B42318' : '#B9C0CA',
+      libNameHelp: libNameErr ? 'Bạn đặt tên cho giọng nhé.' : 'Tên này hiện khi bạn chọn giọng cho nhân vật.',
+      libNameHelpColor: libNameErr ? '#B42318' : '#5A6170',
+      libConsent: !!s.libConsent[k],
+      toggleLibConsent: () => { const st = this.cur(); this.upd({ libConsent: put(st.libConsent, k, !st.libConsent[k]), libErr: put(st.libErr, k, null) }); },
+      libConsentErr: !!(libErr && libErr.consent),
+      libNote: s.libNote[k] || '',
+      setLibNote: e => { const st = this.cur(); this.upd({ libNote: put(st.libNote, k, e.target.value) }); },
+      saveLib: () => this.saveLib(k),
+
+      mergeIntro: 'Dùng khi hệ thống tách nhầm một người thành hai nhân vật. Mọi câu thoại của ' + name + ' sẽ chuyển sang nhân vật bạn chọn.',
+      canMerge: s.alive.length > 1, cannotMerge: s.alive.length < 2,
+      mergeLabel: 'Gộp ' + name + ' vào nhân vật nào?',
+      mergeTarget: mt,
+      mergeOpts: mergeOpts, mergeNoTarget: !mtValid,
+      closeMerge: () => this.upd({ mergeOpen: '' }),
+      mergeBtnDisabled: !mtValid,
+      mergeBtnBorder: mtValid ? '#E7A39C' : '#DDE1E7', mergeBtnBg: mtValid ? '#FFFFFF' : '#EEF0F3',
+      mergeBtnColor: mtValid ? '#B42318' : '#7A808C', mergeBtnCursor: mtValid ? 'pointer' : 'not-allowed',
+      openMerge: () => this.openMerge(k),
+      mergeOpen: s.mergeOpen === k && mtValid,
+      mergeTitle: 'Gộp ' + name + ' vào ' + tgtName + '?',
+      mergeDesc: mtValid
+        ? s.counts[k] + ' câu thoại của ' + name + ' sẽ chuyển sang ' + tgtName + ', nên ' + tgtName + ' có ' + (s.counts[mt] + s.counts[k]) + ' câu. ' + tgtName + ' giữ nguyên tên, đoạn mẫu và giọng.'
+          + (this.isDirty(s, k) ? ' Thay đổi chưa lưu của ' + name + ' sẽ bị bỏ.' : '') + ' Sau khi gộp, bạn không tách lại được.'
+        : '',
+      confirmMerge: () => this.confirmMerge(k),
+
+      tech: tech.map(t => ({ text: t }))
+    };
+  }
+
+
+  // ---- processing between steps ----
+  // Open another page of the prototype: click the plain link (the canvas follows links), else load it here.
+  goPage(id, href) {
+    let gone = false;
+    const mark = () => { gone = true; };
+    window.addEventListener('pagehide', mark, { once: true });
+    const a = document.getElementById(id);
+    if (a) a.click();
+    setTimeout(() => { if (!gone) { try { window.location.assign(href); } catch (e) {} } }, 600);
+  }
+  startProc() {
+    if (this.procTimer) return;
+    this.upd({ proc: 0 });
+    this.procTimer = setInterval(() => {
+      const p = Math.min(100, (this.cur().proc || 0) + 2);
+      this.upd({ proc: p });
+      if (p >= 100) {
+        clearInterval(this.procTimer); this.procTimer = null;
+        setTimeout(() => { this.upd({ proc: null }); setTimeout(() => this.goPage('proc-next', 'Address.dc.html'), 60); }, 400);
+      }
+    }, 90);
+  }
+  procVals(s) {
+    const p = s.proc;
+    if (p === undefined || p === null) return { open: false, steps: [] };
+    const n = PROC.steps.length;
+    const cur = Math.min(n - 1, Math.floor(p / (100 / n)));
+    const steps = PROC.steps.map((label, i) => {
+      const done = p >= 100 || i < cur, run = !done && i === cur;
+      return { label: label, num: String(i + 1), done: done, notDone: !done,
+        ring: done || run ? '#2348C9' : '#DDE1E7', bg: done ? '#E8EDFC' : run ? '#2348C9' : '#FFFFFF', ink: done ? '#2348C9' : run ? '#FFFFFF' : '#7A808C',
+        color: done || run ? '#14171C' : '#7A808C', weight: run ? 600 : 400,
+        state: done ? 'Xong' : run ? 'Đang làm' : 'Chờ', stateColor: done ? '#146C3A' : run ? '#2348C9' : '#7A808C' };
+    });
+    return { open: true, title: PROC.title, sub: PROC.sub, pct: Math.round(p), steps: steps,
+      now: p >= 100 ? 'Xong, đang mở bước tiếp theo…' : PROC.steps[cur] + '…' };
+  }
+
+  renderVals() {
+    const s = this.cur();
+    const std = s.videoVoice === 'giong_chuan';
+    const mm = s.mergeMsg;
+    // Tabs: one per character; every card is drawn, the closed ones hidden so each keeps its own state.
+    const act = this.activeKey(s);
+    const tabs = s.alive.map(k => {
+      const on = k === act;
+      const vu = this.voiceUse(s, k);
+      const name = this.nameOf(s, k);
+      const dirty = this.isDirty(s, k);
+      const noisy = !std && vu.goc && this.refInfo(s, k).noisy.length > 0;
+      return {
+        key: k, name: name, initials: initialsOf(name, CHAR_BY[k].fallback.slice(0, 1) + CHAR_BY[k].fallback.slice(-1)), dot: CHAR_BY[k].color,
+        sub: vu.badge + (noisy ? ' · đoạn mẫu chưa rõ' : '') + (dirty ? ' · chưa lưu' : ''), subColor: vu.missing || dirty || noisy ? '#8A4B00' : '#5A6170',
+        selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+        line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+        pick: () => this.goTo(k), keys: e => this.tabKey(e, k)
+      };
+    });
+    const chars = s.alive.map(k => Object.assign(this.charVals(s, k), { hidden: k !== act }));
+
+    // Side summary
+    const totalLines = s.alive.reduce((a, k) => a + s.counts[k], 0);
+    const side = s.alive.map(k => {
+      const vu = this.voiceUse(s, k);
+      const pct = totalLines > 0 ? Math.round(s.counts[k] / totalLines * 100) : 0;
+      const name = this.nameOf(s, k);
+      return {
+        go: () => this.goTo(k, true), goAria: 'Mở thẻ ' + name, color: CHAR_BY[k].color, initials: initialsOf(name, 'NV'), displayName: name,
+        linesLabel: s.counts[k] + ' câu thoại · ' + pct + '% lời thoại',
+        vuBadge: vu.badge, vuColor: vu.color, vuBg: vu.bg,
+        grow: s.counts[k], pct: pct + '%'
+      };
+    });
+
+    // "Trước khi lồng tiếng"
+    const missing = this.missingIds(s);
+    const dirtyIds = s.alive.filter(k => this.isDirty(s, k));
+    const names = ids => joinWords(ids.map(k => this.nameOf(s, k)));
+    const checks = [];
+    if (std) checks.push({ kind: 'info', title: 'Cả video dùng Giọng đọc chuẩn', sub: 'Mọi nhân vật đọc chung một giọng.' });
+    else if (missing.length) checks.push({ kind: 'warn', title: names(missing) + ' chưa có giọng', sub: 'Chọn một giọng có sẵn hoặc giữ giọng gốc.', go: missing[0], view: 'giong' });
+    else {
+      const nGoc = s.alive.filter(k => s.work[k].mode === 'goc').length;
+      checks.push({ kind: 'ok', title: 'Cả ' + s.alive.length + ' nhân vật đã có giọng', sub: nGoc + ' giữ giọng gốc, ' + (s.alive.length - nGoc) + ' dùng giọng có sẵn.' });
+    }
+    const noisyIds = std ? [] : s.alive.filter(k => this.voiceUse(s, k).goc && this.refInfo(s, k).noisy.length > 0);
+    if (std) checks.push({ kind: 'info', title: 'Chưa cần tới đoạn giọng mẫu', sub: 'Giọng đọc chuẩn không dùng đoạn mẫu của nhân vật.' });
+    else if (noisyIds.length) checks.push({ kind: 'warn', title: 'Đoạn mẫu của ' + names(noisyIds) + ' chưa rõ lời', sub: 'Giọng có thể bị rè, nên chọn đoạn mẫu khác.', go: noisyIds[0], view: 'ten' });
+    else checks.push({ kind: 'ok', title: 'Đoạn giọng mẫu đều rõ lời', sub: 'Mỗi đoạn dài từ 3 đến 15 giây.' });
+    if (dirtyIds.length) checks.push({ kind: 'warn', title: dirtyIds.length + ' nhân vật có thay đổi chưa lưu', sub: 'Bấm “Lưu lựa chọn giọng” để giữ lại.' });
+    else checks.push({ kind: 'ok', title: 'Mọi thay đổi đã được lưu', sub: 'Tên, giới tính và giọng đã sẵn sàng để lồng tiếng.' });
+    const checkVals = checks.map(c => ({ hasGo: !!c.go, goLabel: c.go ? 'Mở ' + this.nameOf(s, c.go) : '', go: () => { if (c.go) this.goTo(c.go, true, c.view); }, title: c.title, sub: c.sub, isOk: c.kind === 'ok', isWarn: c.kind === 'warn', isInfo: c.kind === 'info', color: c.kind === 'warn' ? '#8A4B00' : '#14171C' }));
+
+    const sideTech = [
+      'GET /api/v1/jobs/job_7k2m9qxa/speakers',
+      'diarize · pyannote community-1 · max_speakers 4 · 00:25',
+      VIDEO_VOICE[s.videoVoice].tech,
+      s.alive.map(k => this.nameOf(s, k) + ' = ' + CHAR_BY[k].spk + ' (' + s.speech[k].toFixed(1) + ' s)').join(' · ')
+    ].concat(s.merges.map(m => 'POST /api/v1/jobs/job_7k2m9qxa/speakers/merge · source_ids [' + m.src + '] · target_id ' + m.tgt)).map(t => ({ text: t }));
+
+    const sm = s.saveMsg;
+    const atBar = !!sm && sm.at === 'bar';
+    const atTop = !!sm && !atBar;
+    const n = s.alive.length;
+    const top = s.alive.slice().sort((a, b) => s.counts[b] - s.counts[a])[0];
+
+    return {
+      proc: this.procVals(this.cur()),
+      ...stepVals(journey(2)),
+      pg: videoNav('speakers'),
+      saveAllTop: () => { const miss = this.missingIds(this.cur()).length; this.saveAll('top'); if (!miss) this.startProc(); },
+      saveAllBar: () => this.saveAll('bar'),
+      revertAll: () => this.revertAll(),
+
+      introText: n === 3
+        ? 'Hệ thống nhận ra 3 nhân vật trong video. Bấm tên từng nhân vật để đặt tên, nghe giọng gốc và chọn giọng Việt, rồi bấm “Lưu lựa chọn giọng”.'
+        : 'Video còn ' + n + ' nhân vật sau khi gộp. Bấm tên từng nhân vật để đặt tên, nghe giọng gốc và chọn giọng Việt, rồi bấm “Lưu lựa chọn giọng”.',
+
+      isStd: std,
+      switchVoice: () => this.switchVoice(),
+      switched: s.switched,
+      dismissSwitched: () => this.upd({ switched: false }),
+
+      saveOkTop: atTop && sm.kind === 'ok', saveOkBar: atBar && sm.kind === 'ok',
+      saveNoneTop: atTop && sm.kind === 'none', saveNoneBar: atBar && sm.kind === 'none',
+      saveMissingTop: atTop && sm.kind === 'missing', saveMissingBar: atBar && sm.kind === 'missing',
+      saveLines: sm && sm.kind === 'ok' ? sm.lines : [],
+      missingTitle: sm && sm.kind === 'missing' ? names(sm.ids) + ' chưa có giọng nên chưa lưu được' : '',
+      missingText: sm && sm.kind === 'missing'
+        ? 'Bạn chọn một giọng có sẵn cho ' + (sm.ids.length > 1 ? 'các nhân vật này' : 'nhân vật này') + ', hoặc chuyển lại “Giữ giọng gốc của nhân vật”, rồi bấm lưu lần nữa. Những gì bạn đã sửa vẫn còn trên trang.'
+        : '',
+      missingList: sm && sm.kind === 'missing' ? sm.ids.filter(k => s.alive.indexOf(k) >= 0).map(k => ({ go: () => this.goTo(k, true, 'giong'), displayName: this.nameOf(s, k) })) : [],
+      dismissSave: () => this.upd({ saveMsg: null }),
+
+      tabs: tabs,
+      chars: chars,
+      hasMergeNote: !!mm,
+      mergeNote: {
+        title: mm ? 'Đã gộp ' + mm.src + ' vào ' + mm.tgt : '',
+        text: mm ? mm.moved + ' câu thoại đã chuyển sang ' + mm.tgt + ', giờ ' + mm.tgt + ' có ' + mm.total + ' câu. Trang Phụ đề cũng đã đổi tên người nói cho các câu này.' : ''
+      },
+      dismissMergeNote: () => this.upd({ mergeMsg: null }),
+
+      hasDirty: dirtyIds.length > 0,
+      noDirty: dirtyIds.length === 0,
+      barBorder: dirtyIds.length ? '#2348C9' : '#DDE1E7',
+      barTitle: dirtyIds.length ? dirtyIds.length + ' nhân vật có thay đổi chưa lưu' : 'Mọi lựa chọn đã được lưu',
+      barSub: dirtyIds.length
+        ? dirtyIds.map(k => this.nameOf(s, k) + ' (' + this.dirtyParts(s, k).join(', ') + ')').join(', ') + '. Bấm lưu để dùng khi lồng tiếng.'
+        : 'Bước tiếp theo: xem lại phụ đề rồi bấm “Tiếp” để bắt đầu lồng tiếng.',
+
+      side: side,
+      distSummary: n + ' nhân vật, ' + totalLines + ' câu thoại.' + (n > 1 ? ' ' + this.nameOf(s, top) + ' nói nhiều nhất.' : ''),
+      distAria: 'Phần lời thoại của từng nhân vật: ' + side.map(d => d.displayName + ' ' + d.pct).join(', '),
+      checks: checkVals,
+      sideTabs: SIDE_TABS.map(t => {
+        const on = s.sideTab === t.key;
+        const nWarn = t.key === 'kiem_tra' ? checks.filter(c => c.kind === 'warn').length : 0;
+        return {
+          key: t.key, label: t.label, panel: t.panel, selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+          line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+          hasCount: nWarn > 0, count: nWarn, countAria: nWarn + ' mục cần xem',
+          pick: () => this.setSide(t.key), keys: e => this.sideKey(e, t.key)
+        };
+      }),
+      hideSum: s.sideTab !== 'tom_tat',
+      hideChecks: s.sideTab !== 'kiem_tra',
+      sideTech: sideTech
+    };
+  }
+}
+</script>
+
+
+</body></html>

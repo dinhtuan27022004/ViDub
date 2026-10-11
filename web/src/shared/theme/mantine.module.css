@@ -1,0 +1,225 @@
+/*
+ * Ghi đè giao diện mặc định của Mantine cho khớp prototype. Các lớp này được gắn vào component qua
+ * theme.components[...].classNames trong theme.ts, nên trang không cần lặp lại style.
+ */
+
+/* ---------- Button ---------- */
+.button {
+  font-weight: 600;
+  line-height: 1.2;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.button[data-variant='default'] {
+  font-weight: 500;
+}
+
+.button[data-variant='subtle'],
+.button[data-variant='transparent'] {
+  font-weight: 600;
+}
+
+.button:disabled,
+.button[data-disabled] {
+  background-color: var(--vd-color-bg);
+  border-color: var(--vd-color-border);
+  color: var(--vd-color-subtle);
+  cursor: not-allowed;
+}
+
+.button[data-loading] {
+  cursor: progress;
+}
+
+/* ---------- ActionIcon (nút chỉ có biểu tượng 40×40) ---------- */
+.actionIcon:disabled,
+.actionIcon[data-disabled] {
+  background-color: var(--vd-color-bg);
+  border: 1px solid var(--vd-color-border);
+  color: var(--vd-color-disabled);
+  cursor: not-allowed;
+}
+
+/* ---------- Ô nhập ---------- */
+.input {
+  border-color: var(--vd-color-border-strong);
+  color: var(--vd-color-text);
+  background-color: var(--vd-color-surface);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.input::placeholder {
+  color: var(--vd-color-placeholder);
+}
+
+.input:focus,
+.input:focus-within {
+  border-color: var(--vd-color-primary);
+  box-shadow: var(--vd-shadow-focus-ring);
+  outline: none;
+}
+
+.input[data-error] {
+  border-color: var(--vd-color-danger);
+  box-shadow: inset 0 0 0 1px var(--vd-color-danger);
+  color: var(--vd-color-text);
+}
+
+.input:disabled,
+.input[data-disabled] {
+  background-color: var(--vd-color-bg);
+  color: var(--vd-color-muted);
+  opacity: 1;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vd-color-text);
+  margin-bottom: 6px;
+}
+
+.description {
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.error {
+  font-size: 13px;
+  color: var(--vd-color-danger);
+}
+
+/* ---------- Nhóm nút dạng segmented (Lưới/Danh sách, Đăng nhập/Tạo tài khoản) ---------- */
+.segmentedRoot {
+  background-color: var(--vd-color-divider);
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+
+.segmentedIndicator {
+  background-color: var(--vd-color-surface);
+  box-shadow: var(--vd-shadow-raised);
+  border-radius: 8px;
+}
+
+.segmentedLabel {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vd-color-muted);
+}
+
+.segmentedLabel[data-active] {
+  color: var(--vd-color-primary);
+  font-weight: 600;
+}
+
+/* ---------- Tab gạch chân (trang khu quản trị, Credit) ---------- */
+.tabsList {
+  box-shadow: inset 0 -1px 0 var(--vd-color-border);
+  gap: 0 4px;
+}
+
+.tabsList::before {
+  display: none;
+}
+
+.tab {
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--vd-color-muted);
+  border-bottom: 2px solid transparent;
+}
+
+.tab[data-active] {
+  color: var(--vd-color-text);
+  font-weight: 600;
+  border-bottom-color: var(--vd-color-primary);
+}
+
+.tab:hover:not([data-active]) {
+  background-color: transparent;
+  color: var(--vd-color-text);
+}
+
+/* ---------- Menu, danh sách thả xuống ---------- */
+.dropdown {
+  border: 1px solid var(--vd-color-border);
+  border-radius: 10px;
+  box-shadow: var(--vd-shadow-menu);
+  padding: 6px;
+}
+
+.menuItem,
+.option {
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vd-color-text);
+}
+
+.option[data-combobox-selected],
+.option[aria-selected='true'] {
+  background-color: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary);
+  font-weight: 600;
+}
+
+/* ---------- Hộp thoại ---------- */
+.modalContent {
+  border-radius: 16px;
+  box-shadow: var(--vd-shadow-dialog);
+}
+
+.modalTitle {
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: var(--vd-color-text);
+}
+
+/* ---------- Thanh tiến độ ---------- */
+.progressRoot {
+  background-color: var(--vd-color-divider);
+}
+
+/* ---------- Bảng ---------- */
+.tableTh {
+  background-color: var(--vd-color-bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vd-color-muted);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--vd-color-border);
+}
+
+.tableTd {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--vd-color-divider);
+}
+
+/* ---------- Tiêu đề ---------- */
+.title[data-order='1'] {
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Huy hiệu ---------- */
+.badge {
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+}

@@ -1,0 +1,84 @@
+/*
+ * Kiểu nền toàn app, ngoài @layer nên thắng style của Mantine (nạp bằng styles.layer.css).
+ * Biến --vd-* do MantineProvider đặt lên :root từ src/shared/theme/tokens.ts.
+ */
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--vd-color-bg, #f5f6f8);
+  color: var(--vd-color-text, #14171c);
+  font-family: var(--vd-font-body, system-ui, sans-serif);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  color: var(--vd-color-primary);
+}
+
+a:hover {
+  color: var(--vd-color-primary-dark);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vd-color-primary);
+  outline-offset: 2px;
+}
+
+.vd-on-dark :focus-visible {
+  outline-color: var(--vd-color-primary-on-dark);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Số cùng độ rộng: số dư, phần trăm, thời lượng. */
+.vd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thời lượng 5:12, mã, khối "Chi tiết kỹ thuật". */
+.vd-mono {
+  font-family: var(--vd-font-mono);
+}
+
+/* Ẩn khỏi mắt nhưng trình đọc màn hình vẫn đọc (h1 của trang video, hậu tố "(đã xong)"...). */
+.vd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

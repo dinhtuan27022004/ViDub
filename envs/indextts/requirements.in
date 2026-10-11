@@ -1,0 +1,10 @@
+# Venv "indextts": adapter tts.indextts (indextts2_vi, indextts25_base, indextts25_vi), IndexTTS commit d9e41aa
+# vendored ở third_party/index-tts. Phụ thuộc lấy nguyên từ uv.lock của upstream (upstream-lock.txt, sinh tự
+# động); gói indextts được scripts/build_envs.sh cài riêng (--no-deps) từ bản sao tạm của third_party/index-tts.
+# Upstream ghim transformers==4.52.1, torch 2.8.*, Python >=3.10,<3.12 (xem docs/adr/0400).
+# File này là đầu vào; khoá đầy đủ ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock indextts
+-r upstream-lock.txt
+
+# Phụ thuộc lõi dubcore chưa có trong khoá upstream.
+jsonschema==4.26.0

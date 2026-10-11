@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Tải lên và xử lý</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <!-- 5.2 User top bar: "Dự án của tôi" active -->
+  <header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E7;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 24px); box-sizing: border-box; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;">
+      <a href="Dashboard.dc.html" title="Về trang chủ" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt</span>
+      </a>
+      <nav aria-label="Điều hướng chính" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px;">
+        <a href="Jobs.dc.html" aria-current="true" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">Dự án của tôi</a>
+        <a href="Voices.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Giọng đọc</a>
+        <a href="Credits.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Credit</a>
+      </nav>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px;">
+        <a href="Credits.dc.html" aria-label="Số dư {{ balanceLabel }} credit. Nạp credit" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 5px 0 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #F5F6F8; color: #14171C; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+          <span>{{ balanceLabel }}</span>
+          <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #2348C9; color: #FFFFFF;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>
+        </a>
+        <span style="display: inline-flex; align-items: center; gap: 8px; color: #14171C; font-weight: 500; white-space: nowrap;"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">MA</span>Minh Anh</span>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; color: #5A6170; text-decoration: none; font-weight: 500; white-space: nowrap;">Đăng xuất</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Video header: breadcrumb, the one main action of the moment, and the step bar. The h1 is for screen readers only. -->
+  <section aria-labelledby="video-title" style="background: transparent;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 16px clamp(16px, 4vw, 24px) 0; box-sizing: border-box;">
+      <nav aria-label="Vị trí" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #5A6170;">
+        <a href="Jobs.dc.html" style="color: #5A6170; text-decoration: underline; text-underline-offset: 2px;">Dự án của tôi</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style="color: #14171C; font-weight: 500;">{{ crumb }}</span>
+      </nav>
+      <h1 id="video-title" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ crumb }}</h1>
+      <!-- The page's primary action, right-aligned under the breadcrumb (no step bar on this step) -->
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px;">
+        <div style="flex: none; margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; position: relative;">
+          <sc-if value="{{ btn.retry }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ retryUpload }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">{{ retryLabel }}</button>
+          </sc-if>
+          <sc-if value="{{ btn.toJobs }}" hint-placeholder-val="{{ false }}">
+            <a href="Jobs.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;">Về Dự án của tôi</a>
+          </sc-if>
+          <sc-if value="{{ btn.speakers }}" hint-placeholder-val="{{ false }}">
+            <a href="Speakers.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;">Chọn giọng nhân vật</a>
+          </sc-if>
+          <sc-if value="{{ btn.result }}" hint-placeholder-val="{{ false }}">
+            <a href="Result.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;">Xem và tải về</a>
+          </sc-if>
+          <sc-if value="{{ btn.retryDub }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ retryDefault }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Lồng lại bằng “Giữ giọng nhân vật”</button>
+          </sc-if>
+          <sc-if value="{{ btn.resume }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ resume }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Lồng tiếng tiếp</button>
+          </sc-if>
+          <sc-if value="{{ btn.cancel }}" hint-placeholder-val="{{ false }}">
+            <button type="button" aria-expanded="{{ cancelOpenHeader }}" aria-controls="huy-dau-trang" onClick="{{ openCancelHeader }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #E7A39C; border-radius: 8px; background: #FFFFFF; color: #B42318; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer;">{{ cancelText.button }}</button>
+          </sc-if>
+          <sc-if value="{{ btn.stopping }}" hint-placeholder-val="{{ false }}">
+            <button type="button" disabled="" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 8px; background: #EEF0F3; color: #7A808C; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: not-allowed;">Đang dừng lồng tiếng</button>
+          </sc-if>
+          <!-- 5.17 confirm, opened right under the header trigger; it floats so the page keeps its height -->
+          <sc-if value="{{ cancelOpenHeader }}" hint-placeholder-val="{{ false }}">
+            <div id="huy-dau-trang" role="alertdialog" aria-labelledby="huy-dau-trang-title" aria-describedby="huy-dau-trang-desc" style="position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(520px, calc(100vw - 32px)); padding: 20px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #B9C0CA; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,23,28,.16);">
+              <h3 id="huy-dau-trang-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">{{ cancelText.title }}</h3>
+              <p id="huy-dau-trang-desc" style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">{{ cancelText.desc }}</p>
+              <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                <button type="button" onClick="{{ closeCancel }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; cursor: pointer;">Không huỷ</button>
+                <button type="button" onClick="{{ confirmHeader }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #B42318; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer;">{{ cancelText.yes }}</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 24px) 32px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
+
+
+    <div id="panel-progress">
+
+    <!-- Gặp sự cố: friendly error card (5.14) -->
+    <sc-if value="{{ isFailed }}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="err-title" style="margin-bottom: 24px; padding: clamp(16px, 2vw, 20px); border: 1px solid #F5C2BE; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+        <div style="display: flex; align-items: flex-start; gap: 14px;">
+          <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #FDE8E7; color: #B42318; display: inline-flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></span>
+          <div style="flex: 1 1 auto; min-width: 0;">
+            <h2 id="err-title" style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 600; color: #14171C;">Chưa lồng được giọng cho Nhân vật 3</h2>
+            <p style="margin: 4px 0 0; font-size: 15px; color: #14171C;">Đoạn giọng mẫu của nhân vật này chưa rõ lời nên giọng nhanh không dùng được. Bạn không mất credit: 6 credit đã được hoàn lại vào tài khoản.</p>
+            <p style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">Video dừng ở câu lúc <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #14171C;">3:52</span> của Nhân vật 3. Phân tích âm thanh và phụ đề bạn đã duyệt vẫn được giữ, nên lồng lại chỉ mất khoảng 5 phút.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">
+              <a href="Speakers.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none;">Chọn đoạn mẫu khác</a>
+              <button type="button" aria-expanded="{{ altOpen }}" aria-controls="alt-panel" onClick="{{ toggleAlt }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; cursor: pointer;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: rotate({{ altRot }}deg); transition: transform .15s;"><path d="m9 6 6 6-6 6"></path></svg>
+                Lồng lại bằng giọng khác
+              </button>
+            </div>
+            <!-- Other voices for the retry, opened from the button above -->
+              <sc-if value="{{ altOpen }}" hint-placeholder-val="{{ false }}">
+                <div id="alt-panel" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 0 0;">
+                  <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                    <label for="alt-voice" style="font-size: 14px; font-weight: 500; color: #14171C;">Giọng lồng tiếng</label>
+                    <select id="alt-voice" value="{{ altVoice }}" onChange="{{ setAltVoice }}" aria-describedby="alt-voice-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; cursor: pointer;">
+                      <option value="giong_chuan">Giọng đọc chuẩn</option>
+                      <option value="giu_giong_nhanh">Giữ giọng nhân vật · bản nhanh (vừa gặp sự cố)</option>
+                      <option value="giong_moi" disabled="">Giọng mới của nhóm (sắp có)</option>
+                    </select>
+                  </div>
+                  <button type="button" onClick="{{ retryAlt }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;">Lồng lại</button>
+                  <p id="alt-voice-help" style="flex: 1 1 100%; margin: 0; font-size: 13px; color: {{ altHelpColor }};">{{ altHelp }}</p>
+                </div>
+              </sc-if>
+
+          </div>
+        </div>
+      </section>
+    </sc-if>
+
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+
+      <!-- Left column: choose the video, then its progress -->
+      <div style="flex: 1 1 100%; width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+
+        <!-- Before the upload: the video and the choices (was the "Lồng tiếng video mới" dialog) -->
+        <sc-if value="{{ isPre }}" hint-placeholder-val="{{ true }}">
+          <section aria-labelledby="chon-video" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+            <h2 id="chon-video" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Chọn video và cách lồng tiếng</h2>
+          <!-- Video: chosen on this device, sent once "Bắt đầu lồng tiếng" is pressed -->
+          <sc-if value="{{ nf.showDrop }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 360px; box-sizing: border-box; padding: 28px 16px; border: 2px dashed #B9C0CA; border-radius: 12px; background: #F5F6F8; text-align: center;">
+              <span aria-hidden="true" style="width: 48px; height: 48px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg></span>
+              <div style="font-size: 15px;">Kéo thả video vào đây hoặc</div>
+              <button type="button" onClick="{{ nf.choose }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #FFFFFF; color: #2348C9; font-size: 15px; font-weight: 600; cursor: pointer;">Chọn video</button>
+              <div style="font-size: 13px; color: #5A6170;">MP4, MKV, MOV hoặc WEBM · tối đa 10 phút và 500 MB</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ nf.isBad }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC;">
+              <div style="flex: 1 1 260px; min-width: 0; font-size: 14px;"><span style="display: block; font-weight: 600; color: #8A4B00;">Chưa đọc được file này</span>trailer.avi (90,4 MB). Bạn chọn video MP4, MKV, MOV hoặc WEBM nhé.</div>
+              <button type="button" onClick="{{ nf.choose }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;">Chọn file khác</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ nf.hasFile }}" hint-placeholder-val="{{ false }}">
+            <div style="position: relative; height: 360px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #2A3142, #1F2430);">
+              <span aria-hidden="true" style="position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 999px; background: rgba(255,255,255,.18); color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center;"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></span>
+              <button type="button" aria-label="Bỏ video phim_mau_01.mp4" onClick="{{ nf.remove }}" style="position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 999px; background: rgba(17,19,23,.6); color: #FFFFFF; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+              <div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 32px 16px 12px; background: linear-gradient(to top, rgba(17,19,23,.85), rgba(17,19,23,0)); color: #FFFFFF;">
+                <div style="min-width: 0;">
+                  <div style="font-weight: 600; overflow-wrap: anywhere;">phim_mau_01.mp4</div>
+                  <div style="font-size: 13px; color: rgba(255,255,255,.8);">48,6 MB · dài 5:12</div>
+                </div>
+                <span style="flex: none; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.8); font-size: 12px;">5:12</span>
+              </div>
+            </div>
+          </sc-if>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;">
+            <div style="min-width: 0;">
+              <label for="nf-lang" style="display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600;">Ngôn ngữ trong video</label>
+              <div style="position: relative; min-width: 0;">
+                <button id="nf-lang" type="button" aria-haspopup="listbox" aria-expanded="{{ dds.lang.open }}" onClick="{{ dds.lang.toggle }}" style="width: 100%; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ dds.lang.border }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font: inherit; font-size: 15px; text-align: left; cursor: pointer;">
+                  <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ dds.lang.label }}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: {{ dds.lang.rotate }};"><path d="m6 9 6 6 6-6"></path></svg>
+                </button>
+                <sc-if value="{{ dds.lang.open }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" aria-label="Đóng danh sách" onClick="{{ dds.close }}" style="position: fixed; inset: 0; z-index: 30; border: 0; padding: 0; background: transparent; cursor: default;"></button>
+                  <ul role="listbox" aria-label="Ngôn ngữ trong video" style="position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 31; list-style: none; margin: 0; padding: 6px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(20,23,28,.12);">
+                    <sc-for list="{{ dds.lang.opts }}" as="o" hint-placeholder-count="3">
+                      <li role="option" aria-selected="{{ o.selected }}">
+                        <button type="button" onClick="{{ o.choose }}" style="width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font: inherit; font-size: 15px; font-weight: {{ o.weight }}; text-align: left; cursor: pointer;">
+                          <span>{{ o.label }}</span>
+                          <sc-if value="{{ o.selected }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                        </button>
+                      </li>
+                    </sc-for>
+                  </ul>
+                </sc-if>
+              </div>
+            </div>
+            <div style="min-width: 0;">
+              <label for="nf-target" style="display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600;">Ngôn ngữ lồng tiếng</label>
+              <div style="position: relative; min-width: 0;">
+                <button id="nf-target" type="button" aria-haspopup="listbox" aria-expanded="{{ dds.target.open }}" onClick="{{ dds.target.toggle }}" style="width: 100%; height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ dds.target.border }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font: inherit; font-size: 15px; text-align: left; cursor: pointer;">
+                  <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ dds.target.label }}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: {{ dds.target.rotate }};"><path d="m6 9 6 6 6-6"></path></svg>
+                </button>
+                <sc-if value="{{ dds.target.open }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" aria-label="Đóng danh sách" onClick="{{ dds.close }}" style="position: fixed; inset: 0; z-index: 30; border: 0; padding: 0; background: transparent; cursor: default;"></button>
+                  <ul role="listbox" aria-label="Ngôn ngữ lồng tiếng" style="position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 31; list-style: none; margin: 0; padding: 6px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; box-shadow: 0 8px 24px rgba(20,23,28,.12);">
+                    <sc-for list="{{ dds.target.opts }}" as="o" hint-placeholder-count="3">
+                      <li role="option" aria-selected="{{ o.selected }}">
+                        <button type="button" onClick="{{ o.choose }}" style="width: 100%; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font: inherit; font-size: 15px; font-weight: {{ o.weight }}; text-align: left; cursor: pointer;">
+                          <span>{{ o.label }}</span>
+                          <sc-if value="{{ o.selected }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                        </button>
+                      </li>
+                    </sc-for>
+                  </ul>
+                </sc-if>
+              </div>
+            </div>
+          </div>
+          <!-- Start button at the bottom of the form, shown once a video is chosen -->
+          <div style="display: flex; justify-content: flex-end;">
+              <sc-if value="{{ btn.start }}" hint-placeholder-val="{{ false }}">
+                <button type="button" onClick="{{ startUpload }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Bắt đầu lồng tiếng</button>
+              </sc-if>
+              <sc-if value="{{ btn.startOff }}" hint-placeholder-val="{{ false }}">
+                <button type="button" disabled="" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #C9CED6; border-radius: 8px; background: #E4E7EC; color: #5A6170; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: not-allowed;">Bắt đầu lồng tiếng</button>
+              </sc-if>
+          </div>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{ notPre }}" hint-placeholder-val="{{ true }}">
+        <!-- Chuẩn bị nhân vật: what the system does after the upload before "Thông tin nhân vật" opens -->
+        <section aria-labelledby="chuan-bi" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;">
+            <h2 id="chuan-bi" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">{{ pipe.title }}</h2>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <span style="font-size: 14px; font-weight: 600; color: {{ pipe.pctColor }}; font-variant-numeric: tabular-nums;">{{ pipe.pctText }}</span>
+              <sc-if value="{{ canSim }}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{ toggleSim }}" title="Bản mẫu: cho video tự chạy để thấy trang cập nhật" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ sim.border }}; border-radius: 8px; background: {{ sim.bg }}; color: {{ sim.ink }}; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;">
+                  <sc-if value="{{ simOff }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                  <sc-if value="{{ simOn }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                  {{ sim.label }}
+                </button>
+              </sc-if>
+            </div>
+          </div>
+          <ol aria-label="Các bước hệ thống xử lý" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start;">
+            <sc-for list="{{ pipe.items }}" as="pi" hint-placeholder-count="5">
+              <li aria-current="{{ pi.current }}" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; text-align: center;">
+                <sc-if value="{{ pi.hasLine }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position: absolute; top: 17px; right: calc(50% + 22px); left: calc(-50% + 22px); height: 3px; border-radius: 999px; background: #EEF0F3; overflow: hidden;"><span style="display: block; height: 3px; width: {{ pi.linePct }}%; background: #2348C9; transition: width .2s;"></span></span></sc-if>
+                <span aria-hidden="true" style="width: 36px; height: 36px; box-sizing: border-box; border-radius: 999px; border: 2px solid {{ pi.ring }}; background: {{ pi.bg }}; color: {{ pi.ink }}; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; box-shadow: {{ pi.halo }};">
+                  <sc-if value="{{ pi.isDone }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                  <sc-if value="{{ pi.isFail }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></sc-if>
+                  <sc-if value="{{ pi.isNum }}" hint-placeholder-val="{{ true }}">{{ pi.num }}</sc-if>
+                </span>
+                <span style="font-size: 14px; font-weight: {{ pi.weight }}; color: {{ pi.titleColor }}; line-height: 1.3; padding: 0 4px;">{{ pi.label }}</span>
+                <span style="font-size: 12px; color: {{ pi.stateColor }}; font-variant-numeric: tabular-nums;">{{ pi.stateText }}</span>
+              </li>
+            </sc-for>
+          </ol>
+          <a id="tu-chuyen-nv" href="Speakers.dc.html" tabindex="-1" aria-hidden="true" style="display: none;">Thông tin nhân vật</a>
+        </section>
+        </sc-if>
+
+
+      </div>
+
+    </div>
+    </div>
+
+  </main>
+
+  <!-- 5.6 Footer -->
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;choose&quot;,&quot;file_chosen&quot;,&quot;wrong_file&quot;,&quot;low_credit&quot;,&quot;uploading&quot;,&quot;checking&quot;,&quot;network_error&quot;,&quot;queue_full&quot;,&quot;bad_file&quot;,&quot;upload_cancelled&quot;,&quot;queued&quot;,&quot;running&quot;,&quot;awaiting_review&quot;,&quot;dubbing&quot;,&quot;failed&quot;,&quot;completed&quot;],&quot;default&quot;:&quot;choose&quot;,&quot;section&quot;:&quot;Trạng thái&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;progress&quot;,&quot;preview&quot;,&quot;info&quot;,&quot;tools&quot;],&quot;default&quot;:&quot;progress&quot;,&quot;section&quot;:&quot;Trạng thái&quot;}}">
+// One page for one video, from choosing the file until the dubbed video is ready.
+// The "state" tweak seeds a moment: before the upload (choose ... low_credit), while the file is sent
+// (uploading ... upload_cancelled), then the processing moments (queued ... completed).
+const PRE = ['choose', 'file_chosen', 'wrong_file', 'low_credit'];
+const UPLOAD = ['uploading', 'checking', 'network_error', 'queue_full', 'bad_file', 'upload_cancelled'];
+
+// The file picked on this page, and the sample connection.
+const FILE = { name: 'phim_mau_01.mp4', mb: 48.6 };
+const SPEED = 3.6;   // MB per second (the simulation adds 1,5% every 200 ms)
+const TICK_PCT = 1.5;
+const START_BALANCE = 12;
+const NEW_COST = 6;  // phim_mau_01.mp4, 5:12 rounds up to 6 minutes
+const NEW_LANGS = [{ key: 'auto', label: 'Tự nhận biết' }, { key: 'en', label: 'Tiếng Anh' }, { key: 'zh', label: 'Tiếng Trung' }];
+const NEW_VOICES = [{ key: 'keep', label: 'Giữ giọng nhân vật', sim: 'giu_giong' }, { key: 'preset', label: 'Giọng đọc có sẵn', sim: 'giong_chuan' }];
+
+// The three things that happen before the video joins the queue, and their state per upload moment.
+const UP_STEPS = ['Tải video lên', 'Kiểm tra video', 'Giữ tạm credit và xếp hàng'];
+const UP_STATES = {
+  uploading: ['running', 'waiting', 'waiting'],
+  checking: ['done', 'running', 'waiting'],
+  network_error: ['failed', 'waiting', 'waiting'],
+  queue_full: ['held', 'waiting', 'waiting'],
+  bad_file: ['done', 'failed', 'waiting'],
+  upload_cancelled: ['stopped', 'waiting', 'waiting']
+};
+// From the upload on, the page is split into views: Tiến độ and Thông tin video while the file is sent,
+// plus Xem trước and Công cụ khác once the video is in the system.
+const VIEWS = [{ key: 'progress', label: 'Tiến độ' }, { key: 'preview', label: 'Xem trước', sent: true }, { key: 'info', label: 'Thông tin video' }, { key: 'tools', label: 'Công cụ khác', sent: true }];
+function viewsFor(sent) { return VIEWS.filter(v => sent || !v.sent); }
+const START_PCT = { uploading: 62, checking: 100, network_error: 62, queue_full: 0, bad_file: 100, upload_cancelled: 62 };
+
+
+// The 4 steps users see. Each one covers some of the 7 technical stages in TECH.
+const STEPS = [
+  { n: 1, label: 'Phân tích âm thanh', desc: 'Tách lời thoại khỏi nhạc nền để nghe rõ từng câu.', doing: 'Hệ thống đang tách lời thoại khỏi nhạc nền để nghe rõ từng câu.' },
+  { n: 2, label: 'Chép và dịch lời thoại', desc: 'Nghe từng câu, nhận ra ai đang nói và dịch sang tiếng Việt.', doing: 'Hệ thống đang nghe từng câu, nhận ra ai đang nói và dịch sang tiếng Việt.' },
+  { n: 3, label: 'Lồng giọng tiếng Việt', desc: 'Đọc lời tiếng Việt bằng giọng gần với từng nhân vật.', doing: 'Hệ thống đang đọc lời tiếng Việt bằng giọng gần với từng nhân vật.' },
+  { n: 4, label: 'Ghép thành video', desc: 'Trộn giọng Việt với nhạc nền gốc và xuất video MP4.', doing: 'Hệ thống đang trộn giọng Việt với nhạc nền gốc và xuất video MP4.' }
+];
+const STEP_LOOK = {
+  waiting: { label: 'Chưa bắt đầu', color: '#5A6170', ring: '#B9C0CA', bg: '#FFFFFF', ink: '#5A6170' },
+  running: { label: 'Đang làm', color: '#2348C9', ring: '#2348C9', bg: '#2348C9', ink: '#FFFFFF' },
+  done: { label: 'Xong', color: '#146C3A', ring: '#B6DEC5', bg: '#E3F4EA', ink: '#146C3A' },
+  failed: { label: 'Gặp sự cố', color: '#B42318', ring: '#B42318', bg: '#FDE8E7', ink: '#B42318' },
+  stopped: { label: 'Đã dừng', color: '#4A5160', ring: '#B9C0CA', bg: '#EDEFF2', ink: '#4A5160' },
+  pause: { label: 'Đang chờ bạn', color: '#8A4B00', ring: '#F1D29F', bg: '#FDF0DC', ink: '#8A4B00' },
+  held: { label: 'Chờ hệ thống rảnh', color: '#8A4B00', ring: '#F1D29F', bg: '#FDF0DC', ink: '#8A4B00' }
+};
+
+// 4-step journey bar (SPEC2 section 8).
+const JOURNEY = ['Tải lên', 'Thông tin nhân vật', 'Duyệt phụ đề', 'Hoàn thành'];
+const JOURNEY_STYLE = {
+  done: { bar: '#2348C9', ring: '#2348C9', dotBg: '#E8EDFC', dotColor: '#2348C9', color: '#14171C', weight: 500, sr: ' (đã xong)' },
+  current: { bar: '#2348C9', ring: '#2348C9', dotBg: '#2348C9', dotColor: '#FFFFFF', color: '#2348C9', weight: 700, sr: ' (bước hiện tại)' },
+  failed: { bar: '#B42318', ring: '#B42318', dotBg: '#FDE8E7', dotColor: '#B42318', color: '#B42318', weight: 700, sr: ' (gặp sự cố)' },
+  todo: { bar: '#DDE1E7', ring: '#B9C0CA', dotBg: '#FFFFFF', dotColor: '#5A6170', color: '#5A6170', weight: 500, sr: ' (chưa tới)' }
+};
+function journey(current, failed) {
+  return JOURNEY.map((label, i) => {
+    const n = i + 1;
+    const st = n === failed ? 'failed' : n < current ? 'done' : n === current ? 'current' : 'todo';
+    const k = JOURNEY_STYLE[st];
+    return {
+      label: label, num: st === 'failed' ? '!' : String(n + (n >= 3 ? 1 : 0)),
+      chevBg: st === 'current' ? '#2348C9' : st === 'failed' ? '#B42318' : st === 'done' ? '#E8EDFC' : '#EEF0F3',
+      chevFg: st === 'current' || st === 'failed' ? '#FFFFFF' : st === 'done' ? '#2348C9' : '#7A808C',
+      chevClip: n === 1 ? 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)'
+        : n === 4 ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)'
+        : 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)',
+      isDone: st === 'done', showNum: st !== 'done',
+      current: st === 'current' || st === 'failed' ? 'step' : 'false',
+      bar: k.bar, ring: k.ring, dotBg: k.dotBg, dotColor: k.dotColor, color: k.color, weight: k.weight, sr: k.sr
+    };
+  });
+}
+
+// The journey bar doubles as the page menu of a video: each step lists the pages that belong to it.
+const VIDEO_PAGES = ['progress', 'editor', 'speakers', 'result'];
+function videoNav(page, locked, hint) {
+  const out = { lockedHint: hint || '' };
+  VIDEO_PAGES.forEach(k => {
+    const on = k === page;
+    out[k] = { live: !locked, locked: !!locked, current: on ? 'page' : 'false',
+      bg: on ? '#E8EDFC' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500 };
+  });
+  return out;
+}
+function stepVals(list) {
+  const reached = list[2].isDone || list[2].current === 'step';
+  const sx = reached
+    ? { num: '3', bg: '#E8EDFC', fg: '#2348C9', weight: 500, sr: ' (đã xong)' }
+    : { num: '3', bg: '#EEF0F3', fg: '#7A808C', weight: 500, sr: ' (chưa tới)' };
+  return { journey: list, s1: list[0], s2: list[1], sx: sx, s3: list[2], s4: list[3] };
+}
+
+const CHARACTERS = {
+  c1: { name: 'Lão Trương', initials: 'LT', color: '#2348C9', lines: 58 },
+  c2: { name: 'Nhân vật 2', initials: 'N2', color: '#B4540A', lines: 61 },
+  c3: { name: 'Nhân vật 3', initials: 'N3', color: '#0F766E', lines: 23 }
+};
+
+// First lines the system hears (SPEC2 progress_snapshots.running.preview + sentences 10 to 12).
+const LINES = [
+  { time: '1:16', who: 'c1', zh: '都几点了，怎么还不来？', vi: 'Mấy giờ rồi mà vẫn chưa thấy đâu.' },
+  { time: '1:19', who: 'c2', zh: '老张，你还在等我吗？', vi: 'Lão Trương, ông vẫn còn đợi tôi à?' },
+  { time: '1:23', who: 'c1', zh: '你怎么现在才来？', vi: 'Sao giờ anh mới tới?' }
+];
+
+// The 7 stages behind the 4 processing steps. w = weight in % of the whole bar
+// (15 / 45 / 30 / 10 per user step), sec = seconds for Phim mẫu 01.
+const TECH = [
+  { key: 'extract', step: 0, label: 'Tách audio', w: 3, sec: 3, adapter: 'ffmpeg_extract', model: '', note: '' },
+  { key: 'separate', step: 0, label: 'Tách giọng', w: 12, sec: 36, adapter: 'demucs', model: 'htdemucs_ft', note: '' },
+  { key: 'asr', step: 1, label: 'Nhận dạng lời', w: 20, sec: 58, adapter: 'faster_whisper', model: 'large-v3 + whisperx_align', note: 'đang nạp model' },
+  { key: 'diarize', step: 1, label: 'Tách người nói', w: 10, sec: 25, adapter: 'pyannote', model: 'community-1', note: '' },
+  { key: 'translate', step: 1, label: 'Dịch', w: 15, sec: 42, adapter: 'qwen25_hf', model: 'Qwen2.5-7B-Instruct NF4', note: '' },
+  { key: 'tts', step: 2, label: 'Lồng giọng', w: 30, sec: 280, adapter: 'indextts2_vi', model: '', note: '' },
+  { key: 'mix', step: 3, label: 'Ghép', w: 10, sec: 24, adapter: 'ffmpeg_mix', model: '', note: '' }
+];
+const VOICES = {
+  giu_giong: { title: 'Giữ giọng nhân vật', tts: 'indextts2_vi', sec: 280, modes: [1, 2], clone: true, vram: '7.8 GB' },
+  giu_giong_nhanh: { title: 'Giữ giọng nhân vật · bản nhanh', tts: 'f5tts_vi', sec: 168, modes: [1, 2], clone: true, vram: '4.3 GB' },
+  giong_chuan: { title: 'Giọng đọc chuẩn', tts: 'mms_tts_vie', sec: 20, modes: [1], clone: false, vram: '0.7 GB' }
+};
+const MT = {
+  context: { title: 'Theo ngữ cảnh cả đoạn', long: 'Dịch theo ngữ cảnh cả đoạn', adapter: 'qwen25_hf', model: 'Qwen2.5-7B-Instruct NF4', sec: 42 },
+  fast: { title: 'Nhanh từng câu', long: 'Dịch nhanh từng câu', adapter: 'nllb200', model: 'NLLB-200 distilled-600M', sec: 16 }
+};
+const TIMING = { auto: 'Tự động', natural: 'Ưu tiên giọng tự nhiên', lip: 'Ưu tiên khớp khẩu hình' };
+
+// "Làm lại một bước": friendly choices mapped to the technical from_stage.
+const REDO = [
+  { key: 'tts', idx: 5, title: 'Lồng giọng lại', queued: 'Đã xếp hàng để lồng giọng lại', desc: 'Đọc lại lời tiếng Việt, có thể với giọng khác. Phụ đề giữ nguyên.' },
+  { key: 'translate', idx: 4, title: 'Dịch lại lời thoại', queued: 'Đã xếp hàng để dịch lại lời thoại', desc: 'Dịch lại 142 câu, ví dụ với cách dịch khác.' },
+  { key: 'asr', idx: 2, title: 'Nghe lại lời thoại', queued: 'Đã xếp hàng để nghe lại lời thoại', desc: 'Chép lại lời, nhận ra lại từng nhân vật rồi dịch lại.' },
+  { key: 'start', idx: 0, title: 'Làm lại từ đầu', queued: 'Đã xếp hàng để làm lại từ đầu', desc: 'Chạy lại cả 4 bước như video mới tải lên.' }
+];
+
+// Timeline of Phim mẫu 01 on 07/10/2026, in seconds since midnight.
+const T_CREATED = 46934;   // 13:02:14 tải lên
+const T_START = 46935;     // 13:02:15 bắt đầu xử lý
+const T_APPROVED = 47160;  // 13:06:00 bạn duyệt phụ đề
+const EPOCH0 = 1791306000000; // 07/10/2026 00:00 giờ Việt Nam (ms), mốc cho id sự kiện <ms>-0
+const SRC_SEC = 312.48;
+const FAIL_AT = 0.13;      // bản nhanh dừng ở 13% bước lồng giọng (câu 47 của Nhân vật 3)
+
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function hhmm(t) { const x = Math.floor(t); return pad(Math.floor(x / 3600)) + ':' + pad(Math.floor((x % 3600) / 60)); }
+function hhmmss(t) { const x = Math.floor(t); return hhmm(x) + ':' + pad(x % 60); }
+function mmss(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ':' + pad(s % 60); }
+function mm2(sec) { const s = Math.round(sec); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); }
+function human(sec) {
+  const s = Math.round(sec);
+  if (s < 60) return s + ' giây';
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ' phút' + (r ? ' ' + r + ' giây' : '');
+}
+function dec(x, digits) { return x.toFixed(digits).replace('.', ','); }
+function about(sec) { return sec < 60 ? 'khoảng ' + sec + ' giây' : 'khoảng ' + Math.round(sec / 60) + ' phút'; }
+
+// ---- Simulated video: a small state machine that writes the same events the server would send.
+function stageSec(sim, i) {
+  if (i === 4) return MT[sim.mt].sec;
+  if (i === 5) return VOICES[sim.voice].sec;
+  return TECH[i].sec;
+}
+function adapterOf(sim, i) {
+  if (i === 4) return MT[sim.mt].adapter;
+  if (i === 5) return VOICES[sim.voice].tts;
+  return TECH[i].adapter;
+}
+function modeOf(sim) {
+  if (sim.timing === 'natural') return 1;
+  if (sim.timing === 'lip') return 2;
+  return VOICES[sim.voice].modes.indexOf(2) >= 0 ? 2 : 1;
+}
+function freshSim() {
+  return {
+    status: 'queued', ahead: 2, clock: T_CREATED, active: 0, cur: -1, lastMs: 0, lastId: '',
+    voice: 'giu_giong', timing: 'auto', mt: 'context', review: true, approved: false,
+    approvedAt: 0, readyAt: 0, startedAt: 0, endedAt: 0, refMissing: false,
+    runNo: 1, version: 1, edits: 0, cancelReq: false,
+    stages: TECH.map(() => ({ st: 'pending', p: 0, t0: 0, kept: false })),
+    events: []
+  };
+}
+function cloneSim(s) {
+  return Object.assign({}, s, { events: s.events.slice(), stages: s.stages.map(x => Object.assign({}, x)) });
+}
+function push(sim, ev, text) {
+  const t = Math.floor(sim.clock + 0.0001);
+  const ms = EPOCH0 + t * 1000;
+  sim.lastMs = ms > sim.lastMs ? ms : sim.lastMs + 1;
+  sim.lastId = sim.lastMs + '-0';
+  sim.events.push({ t: t, ev: ev, text: text });
+  if (sim.events.length > 60) sim.events.shift();
+}
+function startStage(sim, i) {
+  const x = sim.stages[i];
+  x.st = 'running'; x.p = 0; x.t0 = sim.clock; x.kept = false;
+  sim.cur = i;
+  const note = TECH[i].note;
+  push(sim, 'stage.started', TECH[i].key + ' · ' + adapterOf(sim, i) + (note ? ' (' + note + ')' : ''));
+}
+function startRun(sim) {
+  const prev = sim.status;
+  sim.status = 'running';
+  sim.ahead = 0;
+  if (!sim.startedAt) sim.startedAt = sim.clock;
+  push(sim, 'job.status', prev + ' → running' + (sim.runNo > 1 ? ' · r' + sim.runNo : ''));
+  const i = sim.stages.findIndex(x => x.st !== 'done');
+  if (i >= 0) startStage(sim, i);
+}
+function upsertProgress(sim, i) {
+  const key = TECH[i].key;
+  const last = sim.events[sim.events.length - 1];
+  if (last && last.ev === 'stage.progress' && last.text.indexOf(key + ' ') === 0) sim.events.pop();
+  push(sim, 'stage.progress', key + ' · ' + Math.round(sim.stages[i].p * 100) + '%');
+}
+function completeStage(sim, i) {
+  const key = TECH[i].key;
+  sim.stages[i].st = 'done';
+  sim.stages[i].p = 1;
+  sim.events = sim.events.filter(e => !(e.ev === 'stage.progress' && e.text.indexOf(key + ' ') === 0));
+  push(sim, 'stage.completed', key + ' · ' + mm2(stageSec(sim, i)));
+  if (i === 4 && sim.review && !sim.approved) {
+    sim.status = 'awaiting_review'; sim.cur = -1; sim.readyAt = sim.clock;
+    push(sim, 'job.status', 'running → awaiting_review');
+    return;
+  }
+  if (i === 6) {
+    sim.status = 'completed'; sim.cur = -1; sim.endedAt = sim.clock;
+    push(sim, 'job.status', 'running → completed');
+    return;
+  }
+  startStage(sim, i + 1);
+}
+function advance(sim, dsec) {
+  const i = sim.cur;
+  if (i < 0 || sim.status !== 'running' || sim.cancelReq) return;
+  const x = sim.stages[i];
+  const sec = stageSec(sim, i);
+  const failAt = (i === 5 && sim.voice === 'giu_giong_nhanh' && sim.refMissing) ? FAIL_AT : 2;
+  const target = Math.min(1, x.p + dsec / sec);
+  if (target >= failAt) {
+    const d = (failAt - x.p) * sec;
+    sim.clock += d; sim.active += d; x.p = failAt;
+    upsertProgress(sim, i);
+    x.st = 'failed';
+    push(sim, 'stage.failed', 'tts · TTS_FAILED · seg_00047 (REF_TEXT_REQUIRED)');
+    sim.status = 'failed'; sim.cur = -1; sim.endedAt = sim.clock;
+    push(sim, 'job.status', 'running → failed');
+    return;
+  }
+  const d = (target - x.p) * sec;
+  sim.clock += d; sim.active += d; x.p = target;
+  if (target >= 1) completeStage(sim, i);
+  else upsertProgress(sim, i);
+}
+function runTo(sim, idx, pct) {
+  let guard = 0;
+  while (sim.status === 'running' && sim.cur >= 0 && sim.cur < idx && guard < 20) { advance(sim, 1e6); guard += 1; }
+  if (sim.status === 'running' && sim.cur === idx && pct > 0) advance(sim, pct * stageSec(sim, idx));
+}
+function approve(sim) {
+  sim.approved = true; sim.approvedAt = sim.clock; sim.status = 'running';
+  push(sim, 'job.status', 'awaiting_review → running · đã duyệt');
+  startStage(sim, 5);
+}
+function finishCancel(sim) {
+  if (sim.cur >= 0) { const x = sim.stages[sim.cur]; x.st = 'pending'; x.p = 0; }
+  sim.clock += 2;
+  sim.status = 'cancelled'; sim.cur = -1; sim.cancelReq = false; sim.endedAt = sim.clock;
+  push(sim, 'job.status', 'running → cancelled');
+}
+// Re-queue from technical stage idx; earlier finished stages are kept.
+function requeue(sim, idx, o) {
+  const prev = sim.status;
+  if (prev === 'completed') sim.version += 1;
+  sim.runNo += 1;
+  if (o.voice) sim.voice = o.voice;
+  if (o.timing) sim.timing = o.timing;
+  if (o.mt) sim.mt = o.mt;
+  if (o.clearEdits) sim.edits = 0;
+  if (idx <= 4) { sim.approved = false; sim.approvedAt = 0; sim.readyAt = 0; }
+  sim.stages.forEach((x, k) => {
+    if (k >= idx) { x.st = 'pending'; x.p = 0; x.t0 = 0; x.kept = false; }
+    else if (x.st === 'done') x.kept = true;
+  });
+  sim.status = 'queued'; sim.ahead = 1; sim.cur = -1; sim.cancelReq = false;
+  sim.endedAt = 0; sim.startedAt = 0; sim.active = 0;
+  sim.clock += 3;
+  push(sim, 'job.status', prev + ' → queued · r' + sim.runNo + ' · from_stage ' + TECH[idx].key + ' · queue_position 1');
+}
+function seedSim(t) {
+  const sim = freshSim();
+  if (t === 'queued') { push(sim, 'job.status', 'created → queued · queue_position 2'); return sim; }
+  sim.clock = T_START;
+  startRun(sim);
+  if (t === 'running') {
+    runTo(sim, 2, 0.64);          // asr 64% at 13:03:31, step 2 at 28%
+    sim.clock = T_START + 77; sim.active = 77;  // "Đã chạy 1:17"
+    return sim;
+  }
+  if (t === 'failed') { sim.voice = 'giu_giong_nhanh'; sim.refMissing = true; }
+  runTo(sim, 7, 0);               // stops at "Chờ bạn duyệt" (13:04)
+  sim.edits = 4;
+  if (t === 'awaiting_review') return sim;
+  sim.clock = T_APPROVED;
+  approve(sim);
+  if (t === 'dubbing') { runTo(sim, 5, 0.25); return sim; }
+  runTo(sim, 7, 0);               // failed at 13% of tts, or completed at 13:11
+  return sim;
+}
+
+function frac(x) { return x.st === 'done' ? 1 : (x.st === 'running' || x.st === 'failed') ? x.p : 0; }
+function overallPct(sim) { return Math.round(sim.stages.reduce((a, x, i) => a + TECH[i].w * frac(x), 0)); }
+// Seconds left until the next stop: the review pause, or the end.
+function remainSec(sim) {
+  if (sim.cur < 0) return 0;
+  const end = (sim.review && !sim.approved) ? 4 : 6;
+  let r = 0;
+  for (let i = sim.cur; i <= end; i++) {
+    const x = sim.stages[i];
+    if (x.st === 'done') continue;
+    r += (i === sim.cur ? 1 - x.p : 1) * stageSec(sim, i);
+  }
+  return r;
+}
+// "About N minutes", rounded up unless just past a whole minute: 88 s = 2, 234 s = 4, 304 s = 5.
+// One rule for every estimate on the page, so the numbers never jump after a click.
+function aboutMin(sec) { return Math.max(1, Math.ceil(sec / 60 - 0.2)); }
+function leftLabel(r) { return r < 60 ? 'Còn chưa tới 1 phút' : 'Còn khoảng ' + aboutMin(r) + ' phút'; }
+function subtitlesReady(sim) { return [0, 1, 2, 3, 4].every(i => sim.stages[i].st === 'done'); }
+// Step bar: "Tải lên" while the video is sent and processed, "Thông tin nhân vật" while the subtitles wait
+// for the user, "Hoàn thành" while dubbing and once done.
+function journeyFor(sim) {
+  if (sim.status === 'completed') return journey(4);
+  if (sim.status === 'failed') return sim.stages[5].st === 'failed' || sim.stages[6].st === 'failed' ? journey(4, 4) : journey(2, 2);
+  if (sim.approved || (!sim.review && subtitlesReady(sim))) return journey(4);
+  if (sim.status === 'awaiting_review') return journey(2);
+  if (sim.status === 'cancelled' && sim.review && subtitlesReady(sim)) return journey(2);
+  return journey(1);
+}
+function redoState(sim, o) {
+  if (sim.status === 'queued' || sim.status === 'running') return { ok: false, why: '' };
+  for (let k = 0; k < o.idx; k++) if (sim.stages[k].st !== 'done') return { ok: false, why: 'Dùng được khi các bước trước đã xong.' };
+  // Dubbing again before the subtitles are approved would skip the review: not offered.
+  if (o.idx > 4 && sim.review && !sim.approved) return { ok: false, why: 'Dùng được sau khi bạn duyệt phụ đề.' };
+  return { ok: true, why: '' };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.ticker = null;
+    this.upTimer = null;
+    this.playTimer = null;
+    this.cancelTimer = null;
+    this.state = this.seed(this.props.state ?? 'choose');
+  }
+
+  // Keyed reset: the `state` tweak seeds the whole scenario.
+  // phase: 'choose' before the upload, an UPLOAD moment while the file is sent, 'sent' once the video is in.
+  seed(t) {
+    const pre = PRE.indexOf(t) >= 0;
+    const phase = pre ? 'choose' : UPLOAD.indexOf(t) >= 0 ? t : 'sent';
+    return {
+      tweak: t + '|' + (this.props.tab ?? 'progress'), tab: this.props.tab ?? 'progress', stepsAll: false, phase: phase, upPct: START_PCT[t] ?? 0, check: t === 'checking' ? 8 : 0,
+      nf: { file: t === 'choose' ? 'none' : t === 'wrong_file' ? 'bad' : 'ok', lang: 'auto', voice: 'keep', review: true },
+      low: t === 'low_credit',
+      sim: phase === 'sent' ? seedSim(t) : freshSim(), simOn: false, notice: null, notify: true,
+      cancelAt: '', altOpen: false, altVoice: 'giong_chuan',
+      redoOpen: false, redo: '', redoVoice: 'giu_giong', redoTiming: 'auto', redoMt: '', keep: true, speakers: '', redoConfirm: false,
+      playKey: '', pct: { vocals: 0, bgm: 0, dub: 0 }
+    };
+  }
+  cur() {
+    const t = this.props.state ?? 'choose';
+    return this.state.tweak === t + '|' + (this.props.tab ?? 'progress') ? this.state : this.seed(t);
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+  balance(s) { return s.low ? 2 : START_BALANCE; }
+
+  // Page-level ticker; it only moves the video while the simulation is on.
+  componentDidMount() { this.ticker = setInterval(() => this.tick(), 700); }
+  componentWillUnmount() {
+    if (this.navTimer) { clearTimeout(this.navTimer); this.navTimer = null; }
+    if (this.ticker) { clearInterval(this.ticker); this.ticker = null; }
+    this.stopUp();
+    this.stopPlay();
+    if (this.cancelTimer) { clearTimeout(this.cancelTimer); this.cancelTimer = null; }
+  }
+
+  // Tabs: arrow keys, Home and End move between them (the selected tab is the only one in the Tab order).
+  pickTab(k, focus) {
+    if (focus) this.focusTab = k;
+    this.upd({ tab: k, cancelAt: this.cur().cancelAt === 'side' ? '' : this.cur().cancelAt });
+  }
+  tabKey(e, k) {
+    const keys = viewsFor(this.cur().phase === 'sent').map(v => v.key);
+    const i = keys.indexOf(k);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: keys.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.pickTab(keys[(to + keys.length) % keys.length], true);
+  }
+  componentDidUpdate() {
+    const s = this.cur();
+    const ready = this.pipeVals(s).ready;
+    if (ready && s.simOn && !this.wasReady && !this.navTimer) {
+      this.navTimer = setTimeout(() => {
+        this.navTimer = null;
+        const a = document.getElementById('tu-chuyen-nv');
+        if (a) a.click();
+      }, 1500);
+      this.upd({});
+    }
+    this.wasReady = ready;
+    if (!this.focusTab) return;
+    const el = document.getElementById('tab-' + this.focusTab);
+    this.focusTab = null;
+    if (el) el.focus();
+  }
+
+  // ---- Before the upload: the video and the choices.
+  nfUpd(change) { this.upd({ nf: Object.assign({}, this.cur().nf, change) }); }
+  startUpload() {
+    const s = this.cur();
+    if (s.phase !== 'choose' || s.nf.file !== 'ok' || this.balance(s) < NEW_COST) return;
+    const sim = freshSim();
+    sim.voice = (NEW_VOICES.find(v => v.key === s.nf.voice) || NEW_VOICES[0]).sim;
+    sim.review = s.nf.review;
+    this.upd({ phase: 'uploading', upPct: 0, check: 0, sim: sim, simOn: true, cancelAt: '', notice: null });
+    this.ensureUp();
+  }
+
+  // ---- The upload: the bar fills, the server checks the file for a moment, then the video joins the queue.
+  ensureUp() { if (!this.upTimer) this.upTimer = setInterval(() => this.upStep(), 200); }
+  stopUp() { if (this.upTimer) { clearInterval(this.upTimer); this.upTimer = null; } }
+  upStep() {
+    const s = this.cur();
+    if (!s.simOn || (s.phase !== 'uploading' && s.phase !== 'checking')) { this.stopUp(); return; }
+    if (s.phase === 'uploading') {
+      const pct = Math.min(100, Math.round((s.upPct + TICK_PCT) * 10) / 10);
+      this.upd(pct >= 100 ? { upPct: 100, phase: 'checking', check: 8, cancelAt: '' } : { upPct: pct });
+      return;
+    }
+    if (s.check > 1) { this.upd({ check: s.check - 1 }); return; }
+    this.stopUp();
+    // The video now exists: 6 credit are held and it joins the queue. The simulation carries on into processing.
+    const sim = cloneSim(s.sim);
+    push(sim, 'job.status', 'created → queued · queue_position 2');
+    this.upd({ phase: 'sent', check: 0, sim: sim, cancelAt: '', notice: { kind: 'ok', title: 'Đã tải lên xong', body: 'Hệ thống đã nhận video, giữ tạm 6 credit và xếp hàng xử lý.' } });
+  }
+  // One request carries the whole file, so after a lost connection it starts again from 0.
+  retryUpload() {
+    const s = this.cur();
+    if (s.phase !== 'network_error' && s.phase !== 'queue_full') return;
+    this.upd({ phase: 'uploading', upPct: 0, simOn: true, cancelAt: '' });
+    this.ensureUp();
+  }
+  // "Huỷ tải lên" only while the file is still being sent; then "Huỷ lồng tiếng" takes over.
+  confirmHeader() {
+    const s = this.cur();
+    if (s.phase === 'uploading') {
+      this.stopUp();
+      this.upd({ phase: 'upload_cancelled', simOn: false, cancelAt: '' });
+      return;
+    }
+    this.confirmCancel();
+  }
+
+  tick() {
+    const s = this.cur();
+    if (!s.simOn || s.phase !== 'sent') return;
+    const sim = cloneSim(s.sim);
+    if (sim.status === 'queued') {
+      if (sim.ahead > 1) { sim.ahead -= 1; sim.clock += 40; }
+      else { sim.clock += 12; startRun(sim); }
+    } else if (sim.status === 'running' && !sim.cancelReq && sim.cur >= 0) {
+      advance(sim, Math.max(6, stageSec(sim, sim.cur) / 10));
+    }
+    const live = (sim.status === 'queued' || sim.status === 'running') && !sim.cancelReq;
+    const arrived = sim.status !== s.sim.status && (sim.status === 'awaiting_review' || sim.status === 'completed' || sim.status === 'failed');
+    this.upd(arrived ? { sim: sim, simOn: live, notice: null, cancelAt: '' } : { sim: sim, simOn: live });
+  }
+  toggleSim() {
+    const s = this.cur();
+    if (s.phase === 'uploading' || s.phase === 'checking') {
+      if (s.simOn) { this.stopUp(); this.upd({ simOn: false }); return; }
+      this.upd({ simOn: true });
+      this.ensureUp();
+      return;
+    }
+    if (s.phase !== 'sent') return;
+    if (s.simOn) { this.upd({ simOn: false }); return; }
+    const st = s.sim.status;
+    if (!(st === 'queued' || st === 'running') || s.sim.cancelReq) return;
+    this.upd({ simOn: true });
+  }
+
+  // Mini players: separated dialogue, background music, one dubbed sentence.
+  stopPlay() { if (this.playTimer) { clearInterval(this.playTimer); this.playTimer = null; } }
+  togglePlay(kind) {
+    const s = this.cur();
+    this.stopPlay();
+    if (s.playKey === kind) { this.upd({ playKey: '' }); return; }
+    const pct = Object.assign({}, s.pct);
+    if (pct[kind] >= 100) pct[kind] = 0;
+    this.upd({ playKey: kind, pct: pct });
+    const step = kind === 'dub' ? 5 : 1;   // the dubbed line lasts 0:03: 20 steps of 150 ms
+    this.playTimer = setInterval(() => {
+      const c = this.cur();
+      if (c.playKey !== kind) { this.stopPlay(); return; }
+      const p = Object.assign({}, c.pct);
+      p[kind] = Math.min(100, p[kind] + step);
+      const done = p[kind] >= 100;
+      if (done) this.stopPlay();
+      this.upd({ pct: p, playKey: done ? '' : kind });
+    }, kind === 'dub' ? 150 : 250);
+  }
+
+  // Huỷ lồng tiếng (queued, running, awaiting_review).
+  openCancel(at) {
+    const s = this.cur();
+    if (s.phase === 'uploading') { this.upd({ cancelAt: at }); return; }
+    if (s.phase !== 'sent') return;
+    const st = s.sim;
+    if (st.cancelReq || !(st.status === 'queued' || st.status === 'running' || st.status === 'awaiting_review')) return;
+    this.upd({ cancelAt: at, redoConfirm: false });
+  }
+  confirmCancel() {
+    const s = this.cur();
+    const sim = cloneSim(s.sim);
+    if (sim.status === 'running' && !sim.cancelReq && sim.cur >= 0) {
+      const step = STEPS[TECH[sim.cur].step].label;
+      sim.cancelReq = true;
+      sim.clock += 1;
+      push(sim, 'job.status', 'cancel_requested · ' + TECH[sim.cur].key + ' đang dừng');
+      this.upd({ sim: sim, simOn: false, cancelAt: '', notice: { kind: 'info', title: 'Đang dừng lồng tiếng', body: 'Hệ thống dừng bước ' + step + ' trong vài giây, rồi hoàn lại 6 credit đang giữ tạm.' } });
+      const key = s.tweak;
+      if (this.cancelTimer) clearTimeout(this.cancelTimer);
+      this.cancelTimer = setTimeout(() => {
+        this.cancelTimer = null;
+        const c = this.cur();
+        if (c.tweak !== key || !c.sim.cancelReq) return;
+        const x = cloneSim(c.sim);
+        finishCancel(x);
+        const kept = x.stages.some(k => k.st === 'done') ? ' Các bước đã xong được giữ lại, bạn có thể lồng tiếp bất cứ lúc nào.' : ' Bạn có thể lồng lại bất cứ lúc nào.';
+        this.upd({ sim: x, notice: { kind: 'ok', title: 'Đã huỷ lồng tiếng', body: 'Đã hoàn 6 credit vào tài khoản của bạn.' + kept } });
+      }, 1600);
+      return;
+    }
+    if (sim.status === 'queued' || sim.status === 'awaiting_review') {
+      const prev = sim.status;
+      sim.status = 'cancelled'; sim.ahead = 0; sim.endedAt = sim.clock;
+      push(sim, 'job.status', prev + ' → cancelled');
+      const body = prev === 'queued'
+        ? 'Video đã thôi xếp hàng và 6 credit đã được hoàn lại vào tài khoản của bạn.'
+        : 'Đã hoàn 6 credit vào tài khoản của bạn. Phụ đề bạn đã sửa vẫn còn, bạn có thể lồng tiếp bất cứ lúc nào.';
+      this.upd({ sim: sim, simOn: false, cancelAt: '', notice: { kind: 'ok', title: 'Đã huỷ lồng tiếng', body: body } });
+      return;
+    }
+    this.upd({ cancelAt: '' });
+  }
+
+  // Lồng tiếng tiếp (after a cancel): carry on from the first unfinished stage.
+  resume() {
+    const s = this.cur();
+    if (s.sim.status !== 'cancelled') return;
+    const sim = cloneSim(s.sim);
+    const idx = sim.stages.findIndex(x => x.st !== 'done');
+    if (idx < 0) return;
+    if (idx === 5 && sim.review && !sim.approved) {
+      sim.status = 'awaiting_review'; sim.readyAt = sim.clock;
+      push(sim, 'job.status', 'cancelled → awaiting_review');
+      this.upd({ sim: sim, notice: { kind: 'ok', title: 'Phụ đề lại chờ bạn duyệt', body: 'Đã giữ tạm 6 credit cho video này. Bạn duyệt phụ đề xong là hệ thống lồng giọng ngay.' } });
+      return;
+    }
+    requeue(sim, idx, {});
+    const from = idx === 0 ? 'Video xếp hàng lại để bắt đầu từ bước đầu tiên.' : 'Hệ thống làm tiếp từ bước ' + STEPS[TECH[idx].step].label + ', các bước đã xong được giữ nguyên.';
+    this.upd({ sim: sim, simOn: true, notice: { kind: 'ok', title: 'Đã xếp hàng lồng tiếp', body: from + ' Đã giữ tạm 6 credit cho video này.' } });
+  }
+
+  // Gặp sự cố: dub again from the failed step, with the chosen voice.
+  retryWith(voice) {
+    const s = this.cur();
+    if (s.sim.status !== 'failed' || !VOICES[voice]) return;
+    const sim = cloneSim(s.sim);
+    const idx = sim.stages.findIndex(x => x.st !== 'done');
+    requeue(sim, idx, { voice: voice });
+    const again = voice === 'giu_giong_nhanh' && sim.refMissing;
+    const body = 'Chỉ làm lại bước lồng giọng và ghép, phụ đề bạn đã duyệt được giữ nguyên. Đã giữ tạm 6 credit cho lần này.'
+      + (again ? ' Đoạn giọng mẫu của Nhân vật 3 vẫn chưa rõ lời nên có thể gặp lại sự cố ở cùng chỗ.' : '');
+    this.upd({ sim: sim, simOn: true, altOpen: false, notice: { kind: again ? 'warn' : 'ok', title: 'Đã xếp hàng lồng lại bằng “' + VOICES[voice].title + '”', body: body } });
+  }
+
+  // Chờ bạn duyệt: start dubbing with the subtitles as they are.
+  approveNow() {
+    const s = this.cur();
+    if (s.sim.status !== 'awaiting_review') return;
+    const sim = cloneSim(s.sim);
+    sim.clock += 60;
+    approve(sim);
+    this.upd({ sim: sim, simOn: true, cancelAt: '', notice: { kind: 'ok', title: 'Đã bắt đầu lồng giọng', body: 'Hệ thống dùng phụ đề hiện tại. Sau khi video xong bạn vẫn sửa được, tạo lại video với các thay đổi là miễn phí.' } });
+  }
+
+  // "Làm lại một bước"
+  redoView() {
+    const s = this.cur();
+    const sim = s.sim;
+    const busy = sim.status === 'queued' || sim.status === 'running';
+    const opts = REDO.map(o => Object.assign({}, o, redoState(sim, o)));
+    const want = opts.find(o => o.key === s.redo && o.ok);
+    const chosen = want || opts.find(o => o.ok) || null;
+    const voice = VOICES[s.redoVoice] ? s.redoVoice : 'giu_giong';
+    const lipOff = VOICES[voice].modes.indexOf(2) < 0;
+    const timing = lipOff && s.redoTiming === 'lip' ? 'natural' : s.redoTiming;
+    const mt = s.redoMt || (sim.mt === 'context' ? 'fast' : 'context');
+    const spStr = String(s.speakers == null ? '' : s.speakers).trim();
+    const spN = spStr === '' ? null : Number(spStr);
+    const spBad = spStr !== '' && !(Number.isInteger(spN) && spN >= 1 && spN <= 8);
+    const key = chosen ? chosen.key : '';
+    const destructive = key === 'asr' || key === 'start' || (key === 'translate' && !s.keep && sim.edits > 0);
+    return { busy: busy, opts: opts, chosen: chosen, key: key, voice: voice, lipOff: lipOff, timing: timing, mt: mt, spStr: spStr, spN: spN, spBad: spBad, destructive: destructive };
+  }
+  askRedo() {
+    const v = this.redoView();
+    if (v.busy || !v.chosen || (v.key === 'asr' && v.spBad)) return;
+    if (v.destructive) { this.upd({ redoConfirm: true, cancelAt: '' }); return; }
+    this.doRedo();
+  }
+  doRedo() {
+    const s = this.cur();
+    const v = this.redoView();
+    if (v.busy || !v.chosen) return;
+    const sim = cloneSim(s.sim);
+    const prev = sim.status;
+    const o = {};
+    if (v.key === 'tts') { o.voice = v.voice; o.timing = v.timing; }
+    if (v.key === 'translate') { o.mt = v.mt; o.clearEdits = !s.keep; }
+    if (v.key === 'asr' || v.key === 'start') o.clearEdits = true;
+    requeue(sim, v.chosen.idx, o);
+    const credit = prev === 'awaiting_review' ? 'Miễn phí, 6 credit đang giữ tạm vẫn dành cho video này.' : 'Đã giữ tạm 6 credit, chỉ trừ khi video lồng xong.';
+    const extra = prev === 'completed' ? ' Bản mới sẽ thay bản hiện tại khi xong; tới lúc đó bản hiện tại vẫn xem được.' : '';
+    this.upd({ sim: sim, simOn: true, redoOpen: false, redoConfirm: false, redo: '', notice: { kind: 'ok', title: v.chosen.queued, body: credit + extra } });
+  }
+
+  // Horizontal tracker: upload, then the system steps that must finish before "Thông tin nhân vật".
+  pipeVals(s) {
+    const ph = s.phase;
+    const stg = s.sim.stages;
+    const UPFAIL = ['network_error', 'queue_full', 'bad_file'];
+    const up = ph === 'choose' ? { st: 'pending', p: 0 } : ph === 'sent' ? { st: 'done', p: 1 }
+      : UPFAIL.indexOf(ph) >= 0 ? { st: 'failed', p: (s.upPct || 0) / 100 } : ph === 'upload_cancelled' ? { st: 'pending', p: 0 } : { st: 'running', p: (s.upPct || 0) / 100 };
+    const grp = idx => {
+      const xs = idx.map(i => stg[i]);
+      const p = xs.reduce((a, x) => a + (x.st === 'done' ? 1 : x.p || 0), 0) / xs.length;
+      if (ph !== 'sent') return { st: 'pending', p: 0 };
+      if (xs.some(x => x.st === 'failed')) return { st: 'failed', p: p };
+      if (xs.every(x => x.st === 'done')) return { st: 'done', p: 1 };
+      if (xs.some(x => x.st === 'running' || x.st === 'done')) return { st: 'running', p: p };
+      return { st: 'pending', p: 0 };
+    };
+    const parts = [
+      Object.assign({ label: 'Tải video lên' }, up),
+      Object.assign({ label: 'Tách lời khỏi nhạc nền' }, grp([0, 1])),
+      Object.assign({ label: 'Nhận dạng lời thoại' }, grp([2])),
+      Object.assign({ label: 'Nhận ra nhân vật' }, grp([3]))
+    ];
+    const ready = parts.every(x => x.st === 'done');
+    parts.push({ label: 'Thông tin nhân vật', st: ready ? 'next' : 'pending', p: 0 });
+    const total = Math.round(parts.slice(0, 4).reduce((a, x) => a + x.p, 0) / 4 * 100);
+    const anyFail = parts.some(x => x.st === 'failed');
+    const run = parts.find(x => x.st === 'running');
+    const items = parts.map((x, i) => {
+      const isDone = x.st === 'done', isFail = x.st === 'failed', isRun = x.st === 'running', isNext = x.st === 'next';
+      const prev = i > 0 ? parts[i - 1] : null;
+      return {
+        label: x.label, num: String(i + 1), isDone: isDone, isFail: isFail, isNum: !isDone && !isFail,
+        current: isRun || isNext ? 'step' : 'false',
+        hasLine: i > 0, linePct: prev ? (prev.st === 'done' ? 100 : prev.st === 'running' ? Math.round(prev.p * 100) : 0) : 0,
+        ring: isDone ? '#2348C9' : isFail ? '#B42318' : isRun || isNext ? '#2348C9' : '#DDE1E7',
+        bg: isDone ? '#E8EDFC' : isFail ? '#FDE8E7' : isRun || isNext ? '#2348C9' : '#FFFFFF',
+        ink: isDone ? '#2348C9' : isFail ? '#B42318' : isRun || isNext ? '#FFFFFF' : '#7A808C',
+        halo: isRun || isNext ? '0 0 0 4px #E8EDFC' : 'none',
+        weight: isRun || isNext ? 700 : 500, titleColor: x.st === 'pending' ? '#5A6170' : '#14171C',
+        stateText: isDone ? 'Xong' : isFail ? 'Gặp sự cố' : isRun ? Math.round(x.p * 100) + '%' : isNext ? 'Sẵn sàng' : 'Chưa bắt đầu',
+        stateColor: isDone ? '#146C3A' : isFail ? '#B42318' : isRun || isNext ? '#2348C9' : '#7A808C'
+      };
+    });
+    return {
+      items: items, ready: ready,
+      readyText: this.navTimer ? 'Đang tự chuyển sang Thông tin nhân vật…' : 'Bạn đặt tên và chọn giọng cho từng người ở bước tiếp theo.',
+      title: ph === 'choose' ? 'Sau khi tải lên, hệ thống sẽ xử lý' : ready ? 'Đã xử lý xong, sẵn sàng chọn giọng' : anyFail ? 'Xử lý gặp sự cố' : run ? 'Hệ thống đang xử lý: ' + run.label.toLowerCase() : 'Đang chờ xử lý',
+      pctText: ph === 'choose' ? '' : total + '%', pctColor: anyFail ? '#B42318' : ready ? '#146C3A' : '#2348C9'
+    };
+  }
+
+  ddVals(s) {
+    const open = s.dd || '';
+    const mk = (key, opts, val, set) => {
+      const on = open === key;
+      const cur = opts.find(o => o.key === val) || opts[0];
+      return {
+        open: on, label: cur.label, border: on ? '#2348C9' : '#B9C0CA', rotate: on ? 'rotate(180deg)' : 'none',
+        toggle: () => this.upd({ dd: this.cur().dd === key ? '' : key }),
+        opts: opts.map(o => ({ label: o.label, selected: o.key === cur.key, bg: o.key === cur.key ? '#E8EDFC' : '#FFFFFF', color: o.key === cur.key ? '#2348C9' : '#14171C', weight: o.key === cur.key ? 600 : 400,
+          choose: () => { this.upd({ dd: '' }); setTimeout(() => set(o.key), 0); } }))
+      };
+    };
+    return {
+      close: () => this.upd({ dd: '' }),
+      lang: mk('lang', NEW_LANGS, s.nf.lang, k => this.nfUpd({ lang: k })),
+      target: mk('target', [{ key: 'vi', label: 'Tiếng Việt' }], 'vi', () => {})
+    };
+  }
+
+  renderVals() {
+    const s = this.cur();
+    const sim = s.sim;
+    const st = sim.status;
+    const stg = sim.stages;
+    const live = st === 'queued' || st === 'running';
+    const stopping = st === 'running' && sim.cancelReq;
+    const done = i => stg[i].st === 'done';
+    const voice = VOICES[sim.voice];
+    const overall = overallPct(sim);
+    const curStep = sim.cur >= 0 ? TECH[sim.cur].step : -1;
+    const beforeReview = sim.review && !sim.approved;
+
+    // Where the video is: before the upload, while the file is sent, or in the system.
+    const ph = s.phase;
+    const pre = ph === 'choose';
+    const sent = ph === 'sent';
+    const upMoment = !pre && !sent;
+    const jst = sent ? st : '';
+
+    // Big status line and bar (5.20)
+    let head;
+    let bar;
+    const barBase = { pct: overall, fill: '#2348C9' };
+    if (st === 'queued') {
+      const wait = sim.ahead > 0 ? 'Bắt đầu sau khoảng ' + Math.ceil(sim.ahead * 1.5) + ' phút' : 'Sắp bắt đầu';
+      head = { title: wait, color: '#14171C' };
+      bar = Object.assign(barBase, { label: 'Đang xếp hàng', right: sim.ahead > 0 ? 'Trước bạn còn ' + sim.ahead + ' video' : 'Đến lượt bạn', sub: '' });
+    } else if (stopping) {
+      head = { title: 'Đang dừng lồng tiếng', color: '#14171C' };
+      bar = Object.assign(barBase, { label: STEPS[curStep].label, right: overall + '%', fill: '#7A808C', sub: 'Hệ thống dừng bước ' + STEPS[curStep].label + ' trong vài giây.' });
+    } else if (st === 'running') {
+      const left = leftLabel(remainSec(sim));
+      head = { title: left + (beforeReview ? ', rồi phụ đề sẵn sàng để bạn duyệt' : ', rồi video sẵn sàng để xem'), color: '#14171C' };
+      const doing = curStep === 2 && sim.voice === 'giong_chuan' ? 'Hệ thống đang đọc lời tiếng Việt bằng một giọng chung cho mọi nhân vật.' : STEPS[curStep].doing;
+      bar = Object.assign(barBase, { label: STEPS[curStep].label, right: overall + '% · đã chạy ' + mmss(sim.active), sub: doing });
+    } else if (st === 'awaiting_review') {
+      head = { title: 'Phụ đề đã sẵn sàng, đang chờ bạn duyệt', color: '#8A4B00' };
+      bar = Object.assign(barBase, { label: 'Chờ bạn duyệt phụ đề', right: overall + '% · chờ từ ' + hhmm(sim.readyAt), sub: 'Hệ thống chờ bạn, không giới hạn thời gian. Duyệt xong, phần lồng giọng mất khoảng ' + aboutMin(stageSec(sim, 5) + stageSec(sim, 6)) + ' phút.' });
+    } else if (st === 'failed') {
+      head = { title: 'Lồng tiếng dừng lại vì gặp sự cố', color: '#B42318' };
+      bar = Object.assign(barBase, { label: 'Lồng giọng tiếng Việt', right: overall + '% · đã dừng', fill: '#B42318', sub: '' });
+    } else if (st === 'completed') {
+      head = { title: 'Đã lồng tiếng xong', color: '#146C3A' };
+      bar = Object.assign(barBase, { label: 'Hoàn tất', right: '100% · xong lúc ' + hhmm(sim.endedAt), fill: '#146C3A', sub: sim.runNo > 1 ? 'Lần làm lại này mất ' + human(sim.active) + ', các bước giữ từ lần trước không phải chạy lại.' : 'Thời gian xử lý: ' + human(sim.active) + ' (khoảng ' + dec(sim.active / SRC_SEC, 1) + ' phút cho mỗi phút video).' });
+    } else {
+      const at = stg.findIndex(x => x.st !== 'done');
+      const stepName = at >= 0 ? STEPS[TECH[at].step].label : 'Ghép thành video';
+      const atReview = beforeReview && subtitlesReady(sim);
+      head = { title: 'Bạn đã huỷ lồng tiếng', color: '#14171C' };
+      bar = Object.assign(barBase, {
+        label: atReview ? 'Dừng ở bước duyệt phụ đề' : 'Dừng trước bước ' + stepName,
+        right: overall + '% · huỷ lúc ' + hhmm(sim.endedAt), fill: '#7A808C',
+        sub: atReview ? 'Phụ đề bạn đã sửa vẫn được giữ. Bấm “Lồng tiếng tiếp” khi bạn muốn duyệt và lồng tiếp.'
+          : at > 0 ? 'Các bước đã xong được giữ lại. Bấm “Lồng tiếng tiếp” khi bạn muốn làm tiếp.' : 'Bấm “Lồng tiếng tiếp” khi bạn muốn bắt đầu lại.'
+      });
+    }
+    bar.name = 'Tiến độ lồng tiếng';
+    if (upMoment) {
+      const pct = Math.floor(s.upPct);
+      const sentMb = FILE.mb * s.upPct / 100;
+      const leftSec = Math.max(1, Math.round((FILE.mb - sentMb) / SPEED));
+      const mb = dec(sentMb, 1) + ' / 48,6 MB';
+      const U = {
+        uploading: [{ title: 'Đang tải lên ' + pct + '%', color: '#14171C' }, 'Tải video lên', '#2348C9', 'Còn ' + about(leftSec) + ' · ' + dec(SPEED, 1) + ' MB mỗi giây'],
+        checking: [{ title: 'Đang kiểm tra video', color: '#14171C' }, 'Kiểm tra video', '#2348C9', 'Hệ thống đang xem video mở được và có tiếng, thường mất vài giây.'],
+        network_error: [{ title: 'Tải lên dừng ở ' + pct + '%', color: '#8A4B00' }, 'Tải video lên', '#B4540A', ''],
+        queue_full: [{ title: 'Chưa gửi được video', color: '#8A4B00' }, 'Tải video lên', '#B4540A', ''],
+        bad_file: [{ title: 'Video này chưa dùng được', color: '#B42318' }, 'Kiểm tra video', '#B42318', ''],
+        upload_cancelled: [{ title: 'Đã huỷ tải lên', color: '#4A5160' }, 'Tải video lên', '#9AA1AD', '']
+      }[ph];
+      head = U[0];
+      bar = { pct: pct, label: U[1], right: mb, fill: U[2], sub: U[3], name: 'Tải lên ' + FILE.name };
+    }
+    // Screen readers hear the moment, not every percent.
+    head.live = ph === 'uploading' ? 'Đang tải lên' : head.title;
+    bar.hasSub = !!bar.sub;
+    bar.aria = (upMoment ? bar.right : overall + '%') + ', ' + head.title;
+
+    // Every step in order: the three upload steps (one row once the file is in), the 4 processing steps
+    // and the review pause after step 2. Numbers run down the visible rows.
+    const steps = [];
+    let num = 0;
+    if (sent) {
+      const look = STEP_LOOK.done;
+      steps.push({
+        label: 'Tải video lên', stateText: 'Xong · 14 giây', stateColor: look.color, titleColor: '#14171C',
+        ring: look.ring, bg: look.bg, ink: look.ink, current: 'false',
+        showCheck: true, showPause: false, showText: false, text: String(++num),
+        showBar: false, pct: 100, barFill: '#2348C9', barAria: ''
+      });
+    } else {
+      UP_STEPS.forEach((label, i) => {
+        const key = (UP_STATES[ph] || ['waiting', 'waiting', 'waiting'])[i];
+        const look = STEP_LOOK[key];
+        num += 1;
+        steps.push({
+          label: label, stateText: key === 'running' && i === 0 ? 'Đang làm · ' + Math.floor(s.upPct) + '%' : look.label,
+          stateColor: look.color, titleColor: key === 'failed' ? '#B42318' : '#14171C',
+          ring: look.ring, bg: look.bg, ink: look.ink, current: key === 'running' || key === 'failed' ? 'step' : 'false',
+          showCheck: key === 'done', showPause: false, showText: key !== 'done', text: key === 'failed' ? '!' : String(num),
+          showBar: false, pct: 0, barFill: '#2348C9', barAria: ''
+        });
+      });
+    }
+    STEPS.forEach((d, k) => {
+      const idxs = TECH.map((t, i) => i).filter(i => TECH[i].step === k);
+      const sts = idxs.map(i => stg[i].st);
+      const w = idxs.reduce((a, i) => a + TECH[i].w, 0);
+      const pct = Math.round(idxs.reduce((a, i) => a + TECH[i].w * frac(stg[i]), 0) / w * 100);
+      let state = 'waiting';
+      if (sts.indexOf('failed') >= 0) state = 'failed';
+      else if (sts.every(x => x === 'done')) state = 'done';
+      else if (sts.indexOf('running') >= 0) state = 'running';
+      else if (sts.indexOf('done') >= 0 && st === 'cancelled') state = 'stopped';
+      const kept = idxs.every(i => stg[i].kept);
+      const secs = idxs.reduce((a, i) => a + stageSec(sim, i), 0);
+      let stateText = 'Chưa bắt đầu';
+      if (state === 'done') stateText = kept ? 'Xong · giữ từ lần trước' : 'Xong · ' + human(secs);
+      else if (state === 'running') stateText = stopping ? 'Đang dừng' : 'Đang làm · ' + pct + '%';
+      else if (state === 'failed') stateText = 'Gặp sự cố · ' + pct + '%';
+      else if (state === 'stopped') stateText = 'Đã dừng · ' + pct + '%';
+      else if (pct > 0) stateText = 'Chờ làm tiếp';
+      const look = STEP_LOOK[state];
+      num += 1;
+      steps.push({
+        label: d.label, stateText: stateText, stateColor: look.color, titleColor: '#14171C',
+        ring: look.ring, bg: look.bg, ink: look.ink, current: state === 'running' || state === 'failed' ? 'step' : 'false',
+        showCheck: state === 'done', showPause: false, showText: state !== 'done', text: state === 'failed' ? '!' : String(num),
+        showBar: (state === 'running' || state === 'failed' || state === 'stopped') && pct > 0 && pct < 100,
+        pct: pct, barFill: state === 'failed' ? '#B42318' : state === 'stopped' ? '#7A808C' : '#2348C9',
+        barAria: 'Tiến độ bước ' + d.label
+      });
+      if (k === 1 && sim.review) {
+        const rv = sim.approved ? 'done' : st === 'awaiting_review' ? 'pause' : 'waiting';
+        const lk = STEP_LOOK[rv];
+        steps.push({
+          label: 'Bạn xem và sửa phụ đề',
+          stateText: rv === 'done' ? 'Đã duyệt lúc ' + hhmm(sim.approvedAt) : rv === 'pause' ? 'Đang chờ bạn từ ' + hhmm(sim.readyAt) : 'Chưa tới',
+          stateColor: lk.color, titleColor: rv === 'pause' ? '#8A4B00' : '#14171C',
+          ring: lk.ring, bg: lk.bg, ink: lk.ink, current: rv === 'pause' ? 'step' : 'false',
+          showCheck: rv === 'done', showPause: rv !== 'done', showText: false, text: '',
+          showBar: false, pct: 0, barFill: '#2348C9', barAria: ''
+        });
+      }
+    });
+
+    // Finished steps at the top fold into one row; "Xem từng bước" opens them.
+    let lead = 0;
+    while (lead < steps.length && steps[lead].showCheck) lead += 1;
+    const fold = lead >= 2 && !s.stepsAll;
+    steps.forEach(x => { x.isRow = true; x.isSummary = false; });
+    const doneLook = STEP_LOOK.done;
+    const shownSteps = fold ? [{
+      label: 'Đã xong ' + lead + ' bước', stateText: '', stateColor: doneLook.color, titleColor: '#14171C',
+      ring: doneLook.ring, bg: doneLook.bg, ink: doneLook.ink, current: 'false',
+      showCheck: true, showPause: false, showText: false, text: '', isRow: false, isSummary: true,
+      showBar: false, pct: 100, barFill: '#2348C9', barAria: ''
+    }].concat(steps.slice(lead)) : steps.slice();
+    // While the file is sent, the processing steps wait in one row.
+    const later = steps.length - UP_STEPS.length;
+    if (upMoment && !s.stepsAll) {
+      shownSteps.splice(shownSteps.length - later, later, {
+        label: 'Xử lý và lồng tiếng: ' + later + ' bước', stateText: '', stateColor: '#5A6170', titleColor: '#14171C',
+        ring: STEP_LOOK.waiting.ring, bg: STEP_LOOK.waiting.bg, ink: STEP_LOOK.waiting.ink, current: 'false',
+        showCheck: false, showPause: false, showText: true, text: String(UP_STEPS.length + 1), isRow: false, isSummary: true,
+        showBar: false, pct: 0, barFill: '#2348C9', barAria: ''
+      });
+    }
+
+    // Preview: separated audio, first lines, one dubbed line
+    const stemsReady = done(1);
+    const playing = k => s.playKey === k;
+    const stems = [
+      { kind: 'vocals', title: 'Chỉ lời thoại gốc', name: 'lời thoại gốc' },
+      { kind: 'bgm', title: 'Chỉ nhạc nền', name: 'nhạc nền' }
+    ].map(x => ({
+      title: x.title, pct: s.pct[x.kind], paused: !playing(x.kind), playing: playing(x.kind),
+      label: (playing(x.kind) ? 'Tạm dừng ' : 'Nghe ') + x.name, barAria: 'Đã nghe ' + x.name,
+      time: mmss(s.pct[x.kind] / 100 * SRC_SEC), total: '5:12',
+      toggle: () => this.togglePlay(x.kind)
+    }));
+    const sepPct = Math.round(frac(stg[1]) * 100);
+    const stemWait = stg[1].st === 'running'
+      ? 'Nghe được sau bước Phân tích âm thanh (đang tách, ' + sepPct + '%).'
+      : 'Nghe được sau bước Phân tích âm thanh.';
+
+    const asr = stg[2];
+    const heardN = done(2) ? 142 : asr.st === 'running' ? Math.round(asr.p * 142) : 0;
+    const detected = done(2) || (asr.st === 'running' && asr.p >= 0.29);
+    const diarized = done(3);
+    const translated = done(4);
+    const hasLines = heardN > 0 && detected;
+    let heardTitle = 'Câu thoại hệ thống nghe được';
+    if (hasLines) heardTitle = diarized ? 'Đã nghe được 142 câu thoại của 3 nhân vật' : 'Đã nghe được ' + heardN + ' câu thoại, xem thử vài câu';
+    const lines = LINES.map((l, k) => {
+      const c = CHARACTERS[l.who];
+      return {
+        time: l.time, zh: l.zh, vi: l.vi, bt: k === 0 ? 'transparent' : '#EEF0F3',
+        known: diarized, unknown: !diarized, whoNote: stg[3].st === 'running' ? 'Đang nhận ra ai đang nói' : 'Chưa rõ ai đang nói',
+        name: c.name, initials: c.initials, color: c.color,
+        hasVi: translated, noVi: !translated, viNote: stg[4].st === 'running' ? 'Đang dịch sang tiếng Việt' : 'Bản dịch tiếng Việt hiện ở đây sau khi nghe xong'
+      };
+    });
+    const cast = ['c1', 'c2', 'c3'].map(k => ({ name: CHARACTERS[k].name, initials: CHARACTERS[k].initials, color: CHARACTERS[k].color, lines: CHARACTERS[k].lines + ' câu' }));
+    const linesWait = stg[2].st === 'running' ? 'Câu thoại hiện ở đây sau vài giây, khi hệ thống bắt đầu nghe lời thoại.' : 'Câu thoại hiện ở đây khi hệ thống bắt đầu nghe lời thoại.';
+
+    const tts = stg[5];
+    const dubN = done(5) ? 142 : tts.st === 'running' ? Math.round(tts.p * 142) : 0;
+    const showDub = (done(5) || (tts.st === 'running' && dubN >= 12)) && !stopping;
+    const dub = {
+      title: done(5) ? 'Đã lồng đủ 142 câu, nghe thử một câu' : 'Đã lồng ' + dubN + '/142 câu, nghe thử một câu',
+      voice: voice.title, pct: s.pct.dub, paused: !playing('dub'), playing: playing('dub'),
+      label: playing('dub') ? 'Tạm dừng câu lồng thử' : 'Nghe câu lồng thử lúc 1:23', time: mmss(s.pct.dub / 100 * 3),
+      toggle: () => this.togglePlay('dub')
+    };
+
+    // Credit for this video: not held yet, held, then used, refunded or not used at all.
+    const bal = this.balance(s);
+    const grey = { color: '#4A5160', bg: '#EDEFF2' };
+    let credit;
+    if (pre && s.nf.file !== 'ok') credit = Object.assign({ hasAmount: false, badge: 'Chưa giữ', text: 'Mỗi phút video cần 1 credit. Bạn đang có ' + bal + ' credit.' }, grey);
+    else if (pre && bal < NEW_COST) credit = { hasAmount: true, badge: 'Chưa đủ', color: '#8A4B00', bg: '#FDF0DC', topUp: true, text: 'Video dài 5:12 cần ' + NEW_COST + ' credit, bạn đang có ' + bal + ' credit. Nạp thêm để bắt đầu lồng tiếng.' };
+    else if (pre) credit = Object.assign({ hasAmount: true, badge: 'Chưa giữ', text: 'Video dài 5:12 cần ' + NEW_COST + ' credit. Số dư còn ' + (bal - NEW_COST) + ' credit sau khi lồng.' }, grey);
+    else if (ph === 'bad_file' || ph === 'upload_cancelled') credit = Object.assign({ hasAmount: true, badge: 'Không dùng', text: 'Bạn chưa mất credit nào cho video này.' }, grey);
+    else if (upMoment) credit = Object.assign({ hasAmount: true, badge: 'Chưa giữ', text: 'Chưa giữ credit nào. Tải lên và kiểm tra xong, hệ thống mới giữ tạm 6 credit; credit chỉ bị trừ khi video lồng xong.' }, grey);
+    else if (st === 'completed') credit = { hasAmount: true, badge: 'Đã trừ', color: '#4A5160', bg: '#EDEFF2', text: 'Đã trừ 6 credit khi video lồng xong lúc ' + hhmm(sim.endedAt) + '.' };
+    else if (st === 'failed') credit = { hasAmount: true, badge: 'Đã hoàn lại', color: '#1A3699', bg: '#E8EDFC', text: 'Bạn không mất credit: 6 credit đã được hoàn lại vào tài khoản. Khi lồng lại, hệ thống giữ tạm 6 credit như lần đầu.' };
+    else if (st === 'cancelled') credit = { hasAmount: true, badge: 'Đã hoàn lại', color: '#1A3699', bg: '#E8EDFC', text: 'Bạn đã huỷ nên 6 credit đã được hoàn lại vào tài khoản. Khi lồng tiếp, hệ thống giữ tạm 6 credit như lần đầu.' };
+    else credit = { hasAmount: true, badge: 'Đang giữ tạm', color: '#8A4B00', bg: '#FDF0DC', text: 'Đã giữ tạm 6 credit cho ' + 'video này. Credit chỉ bị trừ khi video lồng xong; nếu gặp sự cố, credit được hoàn lại tự động.' };
+
+    credit.history = !credit.topUp;
+
+    // Video info: what was chosen before the upload, and what the system found
+    const row = (label, value, sub) => ({ label: label, value: value, sub: sub, hasSub: sub !== '' });
+    const langPick = (NEW_LANGS.find(o => o.key === s.nf.lang) || NEW_LANGS[0]).label;
+    const showEta = upMoment && ph !== 'bad_file' && ph !== 'upload_cancelled';
+    const info = [
+      row('Video', FILE.name, '5:12 · 48,6 MB'),
+      sent ? row('Tải lên lúc', '07/10/2026 13:02', '') : null,
+      row('Ngôn ngữ', detected ? 'Tiếng Trung' : langPick, ''),
+      row('Giọng lồng tiếng', sent ? voice.title : (NEW_VOICES.find(o => o.key === s.nf.voice) || NEW_VOICES[0]).label, ''),
+      row('Khớp thời lượng', TIMING[sim.timing] || 'Tự động', ''),
+      row('Cách dịch', MT[sim.mt].title, ''),
+      row('Xem phụ đề trước', sim.review ? 'Có' : 'Không', ''),
+      sent ? row('Nhân vật', diarized ? '3 nhân vật' : 'Hệ thống tự nhận ra', '') : null,
+      showEta ? row('Thời gian dự kiến', 'Khoảng 8 phút', 'Chưa tính lúc chờ đến lượt và lúc bạn duyệt phụ đề') : null
+    ].filter(Boolean);
+
+    // "Lồng lại bằng giọng khác": the voices other than the one on the main retry button.
+    const altVoice = s.altVoice === 'giu_giong_nhanh' ? 'giu_giong_nhanh' : 'giong_chuan';
+    const altHelp = altVoice === 'giu_giong_nhanh'
+      ? 'Đoạn giọng mẫu của Nhân vật 3 vẫn chưa rõ lời. Bạn nên chọn đoạn mẫu khác trước, nếu không có thể gặp lại sự cố.'
+      : 'Một giọng chung cho mọi nhân vật, không giữ chất giọng, xong trong khoảng ' + aboutMin(VOICES.giong_chuan.sec + TECH[6].sec) + ' phút. Giữ tạm 6 credit như lần đầu.';
+
+    // Cancel: "Huỷ tải lên" while the file is sent, "Huỷ lồng tiếng" once the video is in the system
+    const canCancel = sent && !sim.cancelReq && (st === 'queued' || st === 'running' || st === 'awaiting_review');
+    const upCancel = ph === 'uploading';
+    let cancelDesc = 'Video thôi xếp hàng ngay và 6 credit đang giữ tạm được hoàn lại.';
+    if (st === 'running' && sim.cur >= 0) cancelDesc = 'Hệ thống dừng bước ' + STEPS[curStep].label + ' trong vài giây và hoàn lại 6 credit đang giữ tạm.' + (stg.some(x => x.st === 'done') ? ' Các bước đã xong được giữ lại để bạn lồng tiếp sau.' : '');
+    else if (st === 'awaiting_review') cancelDesc = 'Video dừng hẳn và 6 credit đang giữ tạm được hoàn lại. Phụ đề bạn đã sửa vẫn được giữ để lồng tiếp sau.';
+
+    // Làm lại một bước
+    const v = this.redoView();
+    const redoOpts = v.opts.map(o => {
+      const on = v.chosen !== null && o.key === v.chosen.key;
+      const off = !o.ok;
+      return {
+        title: o.title, desc: off && o.why ? o.why : o.desc, pressed: on, disabled: off,
+        bstyle: off ? 'dashed' : 'solid', border: off ? '#B9C0CA' : on ? '#2348C9' : '#DDE1E7',
+        bg: off ? '#F5F6F8' : on ? '#E8EDFC' : '#FFFFFF', ring: on ? 'inset 0 0 0 1px #2348C9' : 'none',
+        dot: off ? '2px dashed #B9C0CA' : on ? '6px solid #2348C9' : '2px solid #7A808C',
+        titleColor: off ? '#5A6170' : '#14171C', cursor: off ? 'not-allowed' : 'pointer',
+        pick: () => { if (o.ok) this.upd({ redo: o.key, redoConfirm: false }); }
+      };
+    });
+    let effect = '';
+    if (v.key === 'tts') effect = 'Hệ thống lồng lại 142 câu với lựa chọn “' + VOICES[v.voice].title + '” rồi ghép lại video, mất khoảng ' + aboutMin(VOICES[v.voice].sec + TECH[6].sec) + ' phút. Phụ đề và tên nhân vật giữ nguyên.';
+    else if (v.key === 'translate') effect = 'Hệ thống dịch lại 142 câu theo cách “' + MT[v.mt].long + '”, rồi dừng lại để bạn duyệt. ' + (sim.edits === 0 ? 'Bạn chưa sửa câu nào.' : s.keep ? '4 câu bạn đã sửa được giữ nguyên.' : '4 câu bạn đã sửa sẽ bị thay bằng bản dịch mới.');
+    else if (v.key === 'asr') effect = 'Hệ thống nghe lại lời thoại, nhận ra lại nhân vật và dịch lại. Phụ đề bạn đã sửa, tên nhân vật và giọng đã chọn cho từng nhân vật sẽ mất.';
+    else if (v.key === 'start') effect = 'Hệ thống chạy lại cả 4 bước. Phụ đề bạn đã sửa, tên nhân vật và giọng đã chọn sẽ mất.';
+    let redoCredit = 'Giữ tạm 6 credit như lần đầu, chỉ trừ khi video lồng xong.';
+    if (st === 'awaiting_review') redoCredit = 'Miễn phí, 6 credit đang giữ tạm vẫn dành cho video này.';
+    if (st === 'completed') redoCredit = 'Lồng lại từ đầu, giữ tạm 6 credit như lồng mới. Bản mới thay bản hiện tại khi xong.';
+    const btnOff = v.busy || !v.chosen || (v.key === 'asr' && v.spBad);
+    const redo = {
+      hint: v.busy ? 'Chưa dùng được lúc này' : 'Đổi giọng, cách dịch hoặc làm lại từ đầu',
+      busy: v.busy, isTts: !v.busy && v.key === 'tts', isMt: !v.busy && v.key === 'translate', isAsr: !v.busy && v.key === 'asr',
+      showEffect: !v.busy && v.chosen !== null && !(s.redoConfirm && v.destructive),
+      showBtn: !(s.redoConfirm && !v.busy && v.chosen !== null),
+      voice: v.voice, timing: v.timing, lipOff: v.lipOff, mt: v.mt,
+      hasEdits: sim.edits > 0, keep: s.keep, keepTrack: s.keep ? '#2348C9' : '#7A808C', keepKnob: s.keep ? 16 : 0,
+      speakers: s.speakers, speakersBad: v.spBad, speakersBorder: v.spBad ? '#B42318' : '#B9C0CA',
+      speakersHelp: v.spBad ? 'Số nhân vật cần từ 1 đến 8.' : 'Ví dụ 3. Biết trước giúp hệ thống chia lời đúng người hơn.',
+      speakersHelpColor: v.spBad ? '#B42318' : '#5A6170',
+      effect: effect, credit: redoCredit,
+      btn: v.chosen ? v.chosen.title + (st === 'awaiting_review' ? ' · miễn phí' : ' · 6 credit') : 'Làm lại', btnOff: btnOff,
+      btnBorder: btnOff ? '#DDE1E7' : '#B9C0CA', btnBg: btnOff ? '#EEF0F3' : '#FFFFFF', btnInk: btnOff ? '#7A808C' : '#14171C', btnCursor: btnOff ? 'not-allowed' : 'pointer',
+      confirmTitle: v.chosen ? v.chosen.title + '?' : '', confirmText: effect
+    };
+
+    // One banner: the outcome of the upload (stays), or the result of the last action (can be closed).
+    const UP_BANNER = {
+      network_error: { kind: 'warn', title: 'Mất kết nối khi đang tải lên', body: 'Video mới tải được ' + Math.floor(s.upPct) + '% thì mạng bị ngắt. Bạn kiểm tra mạng rồi bấm “Tải lên lại”, video sẽ được tải lại từ đầu.' },
+      queue_full: { kind: 'warn', title: 'Hệ thống đang bận, chưa nhận thêm video', body: 'Đang có 5 video được xử lý nên hệ thống chưa nhận video của bạn. Video chưa được gửi lên và bạn chưa mất credit nào. Bạn đợi ít phút rồi bấm “Thử lại” nhé.' },
+      bad_file: { kind: 'error', title: 'Hệ thống không đọc được video này', body: 'Hệ thống đã nhận file nhưng không đọc được nội dung, có thể file bị hỏng hoặc chưa chép xong. Bạn xuất lại video hoặc chọn video khác nhé.' },
+      upload_cancelled: { kind: 'info', title: 'Video không được lưu lên hệ thống', body: 'Phần đã gửi được xoá. Muốn lồng tiếng video này thì bạn chọn lại video ở Dự án của tôi.' }
+    };
+    const upBanner = UP_BANNER[ph] || null;
+    const n = upBanner || s.notice;
+    const nk = n ? n.kind : 'ok';
+    const look = nk === 'warn' ? { border: '#F1D29F', bg: '#FDF0DC', ink: '#8A4B00' }
+      : nk === 'error' ? { border: '#F5C2BE', bg: '#FDE8E7', ink: '#B42318' }
+        : nk === 'info' ? { border: '#C9D4F6', bg: '#E8EDFC', ink: '#1A3699' }
+          : { border: '#B6DEC5', bg: '#E3F4EA', ink: '#146C3A' };
+
+    // The form before the upload (was the "Lồng tiếng video mới" dialog)
+    const nf = s.nf;
+    const seg = on => ({ bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none', pressed: on });
+    const canStart = pre && nf.file === 'ok' && bal >= NEW_COST;
+    const view = !pre && viewsFor(sent).some(o => o.key === s.tab) ? s.tab : 'progress';
+
+    return {
+      balanceLabel: String(bal),
+      crumb: pre ? 'Lồng tiếng video mới' : 'Phim mẫu 01',
+      ...stepVals(sent ? journeyFor(sim) : ph === 'bad_file' ? journey(1, 1) : journey(1)),
+      pg: videoNav('progress', !sent, 'Các trang này mở được sau khi tải lên xong'),
+
+      // Exactly one main action in the header for each moment
+      btn: {
+        start: canStart, startOff: pre && nf.file === 'ok' && !canStart,
+        retry: ph === 'network_error' || ph === 'queue_full',
+        toJobs: ph === 'bad_file' || ph === 'upload_cancelled',
+        speakers: jst === 'awaiting_review',
+        result: jst === 'completed',
+        retryDub: jst === 'failed',
+        resume: jst === 'cancelled',
+        cancel: upCancel || (canCancel && st !== 'awaiting_review'),
+        stopping: sent && stopping
+      },
+      startUpload: () => this.startUpload(),
+      retryUpload: () => this.retryUpload(),
+      retryLabel: ph === 'queue_full' ? 'Thử lại' : 'Tải lên lại',
+      cancelText: upCancel
+        ? { button: 'Huỷ tải lên', title: 'Huỷ tải lên “Phim mẫu 01”?', desc: 'Video dừng tải lên và không được lưu. Bạn chưa mất credit nào. Muốn lồng tiếng video này thì phải tải lên lại từ đầu.', yes: 'Huỷ tải lên' }
+        : { button: 'Huỷ lồng tiếng', title: 'Huỷ lồng tiếng “Phim mẫu 01”?', desc: cancelDesc, yes: 'Huỷ lồng tiếng' },
+      cancelOpenHeader: s.cancelAt === 'header' && (upCancel || canCancel),
+      openCancelHeader: () => this.openCancel('header'),
+      confirmHeader: () => this.confirmHeader(),
+      isAwaiting: jst === 'awaiting_review',
+      isFailed: jst === 'failed',
+      sideCancel: canCancel && st === 'awaiting_review',
+      cancelOpenSide: s.cancelAt === 'side' && canCancel,
+      openCancelSide: () => this.openCancel('side'),
+      cancelDesc: cancelDesc,
+      closeCancel: () => this.upd({ cancelAt: '' }),
+      confirmCancel: () => this.confirmCancel(),
+      resume: () => this.resume(),
+      retryDefault: () => this.retryWith('giu_giong'),
+      approveNow: () => this.approveNow(),
+
+      hasNotice: !!n,
+      notice: { title: n ? n.title : '', body: n ? n.body : '', border: look.border, bg: look.bg, ink: look.ink, isOk: nk === 'ok', isInfo: nk === 'info', isWarn: nk === 'warn' || nk === 'error', canClose: !upBanner },
+      closeNotice: () => this.upd({ notice: null }),
+
+      altOpen: s.altOpen, altRot: s.altOpen ? 90 : 0,
+      toggleAlt: () => this.upd({ altOpen: !this.cur().altOpen }),
+      altVoice: altVoice,
+      setAltVoice: e => this.upd({ altVoice: e.target.value }),
+      altHelp: altHelp,
+      altHelpColor: altVoice === 'giu_giong_nhanh' ? '#8A4B00' : '#5A6170',
+      retryAlt: () => this.retryWith(altVoice),
+
+      // Left column: the form before the upload, then the progress card and the preview
+      dds: this.ddVals(s),
+      isPre: pre, notPre: !pre, showPreview: sent, pipe: this.pipeVals(s),
+      nf: {
+        showDrop: nf.file === 'none', isBad: nf.file === 'bad', hasFile: nf.file === 'ok',
+        choose: () => this.nfUpd({ file: 'ok' }),
+        remove: () => this.nfUpd({ file: 'none' }),
+        langVal: nf.lang, setLang: e => this.nfUpd({ lang: e.target.value }),
+        voiceVal: nf.voice, setVoice: e => this.nfUpd({ voice: e.target.value }),
+        langs: NEW_LANGS.map(o => Object.assign({ key: o.key, label: o.label, pick: () => this.nfUpd({ lang: o.key }) }, seg(nf.lang === o.key))),
+        voices: NEW_VOICES.map(o => Object.assign({ key: o.key, label: o.label, pick: () => this.nfUpd({ voice: o.key }) }, seg(nf.voice === o.key))),
+        review: nf.review,
+        toggleReview: () => this.nfUpd({ review: !this.cur().nf.review })
+      },
+
+      head: head,
+      bar: bar,
+      canSim: ph === 'uploading' || ph === 'checking' || (sent && live && !stopping),
+      simOn: s.simOn, simOff: !s.simOn,
+      sim: s.simOn ? { label: 'Dừng mô phỏng', border: '#2348C9', bg: '#E8EDFC', ink: '#2348C9' } : { label: upMoment ? 'Mô phỏng tải lên' : 'Mô phỏng tiến độ', border: '#B9C0CA', bg: '#FFFFFF', ink: '#14171C' },
+      toggleSim: () => this.toggleSim(),
+      showKeepOpen: ph === 'uploading',
+      showReassure: ph === 'checking' || (sent && live && !stopping),
+      notifyOn: s.notify, notifyTrack: s.notify ? '#2348C9' : '#7A808C', notifyKnob: s.notify ? 16 : 0,
+      notifyHelp: s.notify ? 'Tới minhanh@example.com, khi phụ đề sẵn sàng và khi video xong.' : 'Đang tắt. Bạn xem tiến độ ở trang này hoặc ở Dự án của tôi.',
+      toggleNotify: () => this.upd({ notify: !this.cur().notify }),
+      steps: shownSteps,
+      stepsOpen: (lead >= 2 || upMoment) && s.stepsAll,
+      toggleSteps: () => this.upd({ stepsAll: !this.cur().stepsAll }),
+
+      // Views (tabs) once the video is in the system
+      hasTabs: !pre,
+      tabs: viewsFor(sent).map(o => {
+        const on = o.key === view;
+        return { key: o.key, label: o.label, selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+          line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+          pick: () => this.pickTab(o.key), keys: e => this.tabKey(e, o.key) };
+      }),
+      view: { hideProgress: view !== 'progress', hidePreview: view !== 'preview', hideInfo: view !== 'info', hideTools: view !== 'tools' },
+
+      hasStems: stemsReady, noStems: !stemsReady, stems: stems, stemWait: stemWait,
+      heard: { title: heardTitle, hasLang: detected },
+      hasLines: hasLines, noLines: !hasLines, lines: lines, linesWait: linesWait,
+      hasCast: diarized, cast: cast,
+      showReviewSummary: jst === 'awaiting_review',
+      showDub: showDub, dub: dub,
+
+      credit: credit,
+      showInfo: !pre,
+      info: info,
+      showTools: sent,
+
+      redoOpen: s.redoOpen, redoRot: s.redoOpen ? 90 : 0,
+      toggleRedo: () => this.upd({ redoOpen: !this.cur().redoOpen, redoConfirm: false }),
+      redoOpts: redoOpts,
+      redo: redo,
+      setRedoVoice: e => this.upd({ redoVoice: e.target.value }),
+      setRedoTiming: e => { if (e.target.value !== 'exact') this.upd({ redoTiming: e.target.value }); },
+      setRedoMt: e => this.upd({ redoMt: e.target.value }),
+      toggleKeep: () => this.upd({ keep: !this.cur().keep, redoConfirm: false }),
+      setRedoSpeakers: e => this.upd({ speakers: e.target.value }),
+      askRedo: () => this.askRedo(),
+      redoConfirm: s.redoConfirm && !v.busy && v.chosen !== null,
+      closeRedoConfirm: () => this.upd({ redoConfirm: false }),
+      confirmRedo: () => this.doRedo()
+    };
+  }
+}
+</script>
+
+
+</body></html>

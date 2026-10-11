@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Trang chủ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 800px; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <!-- 5.2 User top bar: "Trang chủ" active -->
+  <header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E7;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 24px); box-sizing: border-box; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;">
+      <a href="Dashboard.dc.html" title="Về trang chủ" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt</span>
+      </a>
+      <nav aria-label="Điều hướng chính" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px;">
+        <a href="Jobs.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Dự án của tôi</a>
+        <a href="Voices.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Giọng đọc</a>
+        <a href="Credits.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Credit</a>
+      </nav>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px;">
+        <a href="Credits.dc.html" aria-label="Số dư {{ balanceLabel }} credit. Nạp credit" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 5px 0 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #F5F6F8; color: #14171C; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+          <span>{{ balanceLabel }}</span>
+          <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #2348C9; color: #FFFFFF;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>
+        </a>
+        <span style="display: inline-flex; align-items: center; gap: 8px; color: #14171C; font-weight: 500; white-space: nowrap;"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">MA</span>Minh Anh</span>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; color: #5A6170; text-decoration: none; font-weight: 500; white-space: nowrap;">Đăng xuất</a>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 24px) 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px;">
+      <h1 style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Chào Minh Anh</h1>
+      <a href="JobProgress.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Lồng tiếng video mới</a>
+    </div>
+
+    <!-- At a glance -->
+    <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+      <li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 20px; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+        <span style="flex: 1 1 100%; font-size: 14px; color: #5A6170;">Số dư</span>
+        <span style="font-size: 28px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums;">{{ balanceLabel }} <span style="font-size: 15px; font-weight: 500; color: #5A6170;">credit</span></span>
+        <a href="Credits.dc.html" style="margin-left: auto; font-size: 14px; font-weight: 600; text-decoration: none;">Nạp credit</a>
+      </li>
+      <sc-for list="{{ stats }}" as="st" hint-placeholder-count="2">
+        <li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 20px; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+          <span style="flex: 1 1 100%; font-size: 14px; color: #5A6170;">{{ st.label }}</span>
+          <span style="font-size: 28px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums;">{{ st.value }} <span style="font-size: 15px; font-weight: 500; color: #5A6170;">video</span></span>
+        </li>
+      </sc-for>
+    </ul>
+
+    <!-- Activity: credit used per day + projects by status -->
+    <sc-if value="{{ hasRecent }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+
+        <section aria-labelledby="usage-title" style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px;">
+            <h2 id="usage-title" style="margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700;">Credit đã dùng 10 ngày qua</h2>
+            <span style="font-size: 14px; color: #5A6170;"><strong style="color: #14171C; font-variant-numeric: tabular-nums;">23 credit</strong> · khoảng 23 phút video</span>
+          </div>
+          <ul aria-label="Credit đã dùng theo ngày" style="list-style: none; margin: 0; padding: 0 0 0 0; height: 180px; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; align-items: end; border-bottom: 1px solid #DDE1E7;">
+            <sc-for list="{{ usage }}" as="u" hint-placeholder-count="10">
+              <li aria-label="{{ u.aria }}" style="height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px;">
+                <span aria-hidden="true" style="font-size: 12px; font-weight: 600; color: #3B4250; font-variant-numeric: tabular-nums;">{{ u.label }}</span>
+                <span aria-hidden="true" style="width: 100%; max-width: 36px; height: {{ u.h }}px; border-radius: 4px 4px 0 0; background: {{ u.fill }};"></span>
+              </li>
+            </sc-for>
+          </ul>
+          <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; margin-top: -8px;">
+            <sc-for list="{{ usage }}" as="u" hint-placeholder-count="10">
+              <span style="text-align: center; font-size: 12px; color: {{ u.dayColor }}; font-weight: {{ u.dayWeight }};">{{ u.day }}</span>
+            </sc-for>
+          </div>
+          <p style="margin: 0; font-size: 13px; color: #5A6170;">Đang giữ tạm 5 credit cho 2 video chưa xong, chưa tính vào biểu đồ. <a href="Credits.dc.html" style="font-weight: 600; text-decoration: none;">Xem lịch sử credit</a></p>
+        </section>
+
+        <section aria-labelledby="mix-title" style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+          <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px;">
+            <h2 id="mix-title" style="margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700;">Dự án theo trạng thái</h2>
+            <span style="font-size: 14px; color: #5A6170;"><strong style="color: #14171C;">9</strong> dự án</span>
+          </div>
+          <div aria-hidden="true" style="display: flex; height: 14px; gap: 2px; border-radius: 999px; overflow: hidden;">
+            <sc-for list="{{ mix }}" as="m" hint-placeholder-count="5">
+              <span style="flex: {{ m.count }} 1 0; background: {{ m.fill }};"></span>
+            </sc-for>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;">
+            <sc-for list="{{ mix }}" as="m" hint-placeholder-count="5">
+              <li style="display: flex; align-items: center; gap: 10px; min-height: 36px; border-top: {{ m.border }};">
+                <span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: {{ m.fill }};"></span>
+                <span style="flex: 1 1 auto; font-size: 14px;">{{ m.label }}</span>
+                <span style="font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;">{{ m.count }}</span>
+                <span style="width: 44px; text-align: right; font-size: 13px; color: #5A6170; font-variant-numeric: tabular-nums;">{{ m.pct }}</span>
+              </li>
+            </sc-for>
+          </ul>
+          <a href="Jobs.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 600; text-decoration: none;">Xem dự án của tôi</a>
+        </section>
+
+      </div>
+    </sc-if>
+
+    <!-- New account: nothing yet -->
+    <sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="welcome-title" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(32px, 5vw, 48px) 16px; border: 1px dashed #B9C0CA; border-radius: 12px; background: #FFFFFF; text-align: center;">
+        <h2 id="welcome-title" style="margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700;">Lồng tiếng video đầu tiên của bạn</h2>
+        <p style="margin: 0; max-width: 520px; color: #5A6170;">Bạn có 10 credit tặng, đủ lồng khoảng 10 phút video tiếng Anh hoặc tiếng Trung.</p>
+        <a href="JobProgress.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Lồng tiếng video mới</a>
+      </section>
+    </sc-if>
+
+
+    <!-- Recent projects -->
+    <sc-if value="{{ hasRecent }}" hint-placeholder-val="{{ true }}">
+      <section aria-labelledby="recent-title" style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+          <h2 id="recent-title" style="margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700;">Dự án gần đây</h2>
+          <a href="Jobs.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600; text-decoration: none;">Xem tất cả</a>
+        </div>
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+          <sc-for list="{{ recent }}" as="r" hint-placeholder-count="4">
+            <li style="display: flex; flex-direction: column; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF; overflow: hidden;">
+              <span aria-hidden="true" style="position: relative; display: block; aspect-ratio: 16 / 7; background: {{ r.tint }};"><span style="position: absolute; right: 8px; bottom: 6px; padding: 0 6px; border-radius: 4px; background: rgba(17,19,23,.8); color: #FFFFFF; font-size: 12px;">{{ r.duration }}</span></span>
+              <span style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px;">
+                <span style="font-weight: 600; overflow-wrap: anywhere;">{{ r.title }}</span>
+                <span style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; background: {{ r.bg }}; color: {{ r.color }}; font-size: 13px; font-weight: 600;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ r.status }}</span>
+                <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                <span style="font-size: 13px; color: #5A6170;">{{ r.created }}</span>
+                <sc-if value="{{ r.toSpeakers }}" hint-placeholder-val="{{ false }}"><a href="Speakers.dc.html" aria-label="{{ r.aria }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 600; text-decoration: none;">Mở</a></sc-if><sc-if value="{{ r.toProgress }}" hint-placeholder-val="{{ false }}"><a href="JobProgress.dc.html" aria-label="{{ r.aria }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 600; text-decoration: none;">Mở</a></sc-if><sc-if value="{{ r.toResult }}" hint-placeholder-val="{{ false }}"><a href="Result.dc.html" aria-label="{{ r.aria }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 600; text-decoration: none;">Mở</a></sc-if>
+                </span>
+              </span>
+            </li>
+          </sc-for>
+        </ul>
+      </section>
+    </sc-if>
+  </main>
+
+  <!-- 5.6 Footer -->
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1290},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;active&quot;,&quot;new_user&quot;],&quot;default&quot;:&quot;active&quot;,&quot;section&quot;:&quot;Trạng thái&quot;}}">
+const STATUS = {
+  running: { label: 'Đang xử lý', color: '#2348C9', bg: '#E8EDFC' },
+  awaiting_review: { label: 'Chờ bạn duyệt', color: '#8A4B00', bg: '#FDF0DC' },
+  completed: { label: 'Đã xong', color: '#146C3A', bg: '#E3F4EA' },
+  failed: { label: 'Gặp sự cố', color: '#B42318', bg: '#FDE8E7' }
+};
+// Same sample account as "Dự án của tôi": Minh Anh, 12 credit. Newest first.
+const RECENT = [
+  { title: 'Clip tiếng Anh 03', duration: '1:35', status: 'running', created: '08/10 lúc 14:05', href: 'JobProgress.dc.html', tint: '#232833' },
+  { title: 'Phim mẫu 01', duration: '5:12', status: 'completed', created: '07/10 lúc 13:02', href: 'Result.dc.html', tint: '#1F2430' },
+  { title: 'Phỏng vấn tiếng Anh', duration: '2:26', status: 'awaiting_review', created: '06/10 lúc 16:20', href: 'Speakers.dc.html', tint: '#262B24' },
+  { title: 'Trailer mới', duration: '4:30', status: 'failed', created: '06/10 lúc 10:05', href: 'JobProgress.dc.html', tint: '#2B2224' }
+];
+const TODO = [
+  { title: 'Phỏng vấn tiếng Anh', status: 'awaiting_review', text: 'Phụ đề đã sẵn sàng, bạn xem và sửa trước khi lồng tiếng.', action: 'Chọn giọng nhân vật', href: 'Speakers.dc.html' },
+  { title: 'Trailer mới', status: 'failed', text: 'Chưa lồng được giọng cho một nhân vật. Đã hoàn 5 credit.', action: 'Xem và chạy lại', href: 'JobProgress.dc.html' },
+  { title: 'Clip tiếng Anh 03', status: 'running', text: 'Bước 3 trên 4 · còn khoảng 1 phút.', action: 'Xem tiến độ', href: 'JobProgress.dc.html' }
+];
+const START_BALANCE = 12;
+// Credit used per day, 01/10–10/10 (sums to the 23 credit shown on "Credit và thanh toán").
+const USAGE = [
+  { day: '01/10', v: 0 }, { day: '02/10', v: 2 }, { day: '03/10', v: 3 }, { day: '04/10', v: 0 },
+  { day: '05/10', v: 6 }, { day: '06/10', v: 0 }, { day: '07/10', v: 6 }, { day: '08/10', v: 6 },
+  { day: '09/10', v: 0 }, { day: '10/10', v: 0, today: true }
+];
+// The 9 projects on "Dự án của tôi".
+const MIX = [
+  { label: 'Đã xong', count: 4, fill: '#146C3A' },
+  { label: 'Đang xử lý', count: 1, fill: '#2348C9' },
+  { label: 'Chờ bạn duyệt', count: 1, fill: '#D98A1F' },
+  { label: 'Gặp sự cố', count: 1, fill: '#B42318' },
+  { label: 'Đã huỷ', count: 2, fill: '#B9C0CA' }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+
+  balance() {
+    return (this.props.view ?? 'active') === 'new_user' ? 10 : START_BALANCE;
+  }
+
+  renderVals() {
+    const isNew = (this.props.view ?? 'active') === 'new_user';
+    const recent = isNew ? [] : RECENT;
+    const todo = isNew ? [] : TODO;
+    return {
+      balanceLabel: String(this.balance()),
+      isNew: isNew,
+      stats: isNew ? [] : [
+        { label: 'Đang xử lý', value: '1' },
+        { label: 'Đã xong', value: '4' }
+      ],
+      hasTodo: todo.length > 0,
+      todo: todo.map((t, i) => {
+        const st = STATUS[t.status];
+        return { title: t.title, text: t.text, action: t.action, toSpeakers: t.href === 'Speakers.dc.html', toProgress: t.href === 'JobProgress.dc.html', toResult: t.href === 'Result.dc.html', status: st.label, color: st.color, bg: st.bg, border: i === 0 ? '0' : '1px solid #DDE1E7' };
+      }),
+      usage: USAGE.map(u => ({
+        day: u.today ? 'Hôm nay' : u.day,
+        label: u.v > 0 ? String(u.v) : '',
+        h: u.v > 0 ? Math.round(u.v / 6 * 140) : 2,
+        fill: u.v > 0 ? '#2348C9' : '#DDE1E7',
+        dayColor: u.today ? '#14171C' : '#5A6170', dayWeight: u.today ? 600 : 400,
+        aria: (u.today ? 'Hôm nay' : 'Ngày ' + u.day) + ': ' + u.v + ' credit'
+      })),
+      mix: MIX.map((m, i) => ({ label: m.label, count: m.count, fill: m.fill,
+        pct: Math.round(m.count / 9 * 100) + '%', border: i === 0 ? '0' : '1px solid #EEF0F3' })),
+      hasRecent: recent.length > 0,
+      recent: recent.map(r => {
+        const st = STATUS[r.status];
+        return { title: r.title, duration: r.duration, created: r.created, toSpeakers: r.href === 'Speakers.dc.html', toProgress: r.href === 'JobProgress.dc.html', toResult: r.href === 'Result.dc.html', tint: r.tint, status: st.label, color: st.color, bg: st.bg, aria: 'Mở ' + r.title };
+      })
+    };
+  }
+}
+</script>
+
+
+</body></html>

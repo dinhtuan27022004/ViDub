@@ -1,0 +1,413 @@
+/**
+ * Kiểu dữ liệu của Hợp đồng API (docs/spec/06-hợp-đồng-api--*) mà phần nền của web dùng tới.
+ *
+ * Viết tay theo đúng tên trường snake_case của hợp đồng vì schema.d.ts (sinh bằng `npm run gen:api` từ
+ * OpenAPI của server) hiện còn là bản giữ chỗ. Khi OpenAPI có đủ, có thể đổi từng kiểu ở đây thành alias
+ * `components['schemas']['...']` mà không phải sửa nơi dùng. Trang nào cần thêm kiểu thì thêm vào cuối file
+ * theo cùng cách đặt tên.
+ */
+
+/* ------------------------------------------------------------------ chung */
+
+/** Thời điểm ISO 8601 UTC, ví dụ "2026-10-07T10:35:02Z". */
+export type IsoDateTime = string;
+
+/** Ngày dạng 2026-10-01 (lọc from/to, usage_by_day). */
+export type IsoDate = string;
+
+/** Lỗi trong body: `{"error": {"code", "message", "details"}}`. */
+export interface ErrorBody {
+  code: string;
+  message: string;
+  details: Record<string, unknown>;
+}
+
+export interface ErrorEnvelope {
+  error: ErrorBody;
+}
+
+/** Danh sách có phân trang: items, page, page_size, total. */
+export interface Paginated<T> {
+  items: T[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+/** Danh sách nhỏ không phân trang (speakers): chỉ có items. */
+export interface ItemList<T> {
+  items: T[];
+}
+
+/** Cảnh báo trả kèm response thành công (hiện có VI_TOO_LONG). */
+export interface ApiWarning {
+  code: string;
+  segment_id?: string;
+  [key: string]: unknown;
+}
+
+/* ------------------------------------------------------------------ tài khoản */
+
+export type UserRole = 'user' | 'admin';
+export type UserStatus = 'active' | 'locked';
+
+export interface CreditsSummary {
+  balance: number;
+  held: number;
+  low_balance: boolean;
+}
+
+/** GET /api/v1/auth/me */
+export interface Me {
+  id: string;
+  email: string;
+  display_name: string;
+  role: UserRole;
+  status: UserStatus;
+  email_verified: boolean;
+  credits: CreditsSummary;
+  created_at: IsoDateTime;
+}
+
+/** POST /api/v1/auth/login (200) */
+export interface LoginResponse {
+  user: Pick<Me, 'id' | 'email' | 'display_name' | 'role' | 'status'>;
+  credits: CreditsSummary;
+}
+
+/** GET /api/v1/admin/auth/me; POST /api/v1/admin/auth/login trả thêm email. */
+export interface AdminMe {
+  user: {
+    id: string;
+    display_name: string;
+    role: 'admin';
+    email?: string;
+  };
+  expires_at: IsoDateTime;
+}
+
+/** GET /api/v1/credits/balance */
+export interface CreditsBalance {
+  balance: number;
+  held: number;
+  minutes_available: number;
+  credits_per_minute: number;
+  low_balance: boolean;
+  low_balance_threshold: number;
+}
+
+/* ------------------------------------------------------------------ job */
+
+export const JOB_STATUSES = [
+  'queued',
+  'running',
+  'awaiting_speakers',
+  'awaiting_review',
+  'completed',
+  'failed',
+  'cancelled',
+] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
+
+/** Bảy khâu theo thứ tự cố định. */
+export const STAGE_NAMES = ['extract', 'separate', 'asr', 'diarize', 'translate', 'tts', 'mix'] as const;
+export type StageName = (typeof STAGE_NAMES)[number];
+
+export type StageStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped';
+
+export interface Stage {
+  name: StageName;
+  status: StageStatus;
+  progress: number;
+  started_at: IsoDateTime | null;
+  finished_at: IsoDateTime | null;
+  elapsed_sec: number | null;
+  message: string | null;
+  error: ErrorBody | null;
+}
+
+export type SourceLang = 'auto' | 'en' | 'zh';
+
+export interface JobOptions {
+  source_lang: SourceLang;
+  diarize: { enabled: boolean; min_speakers: number | null; max_speakers: number | null };
+  translation: { adapter: string; max_chars_per_second: number; glossary: { src: string; vi: string }[] };
+  tts: { adapter: string; duration_mode: 1 | 2 | 3; default_voice: string };
+  mix: { ducking_db: number; max_atempo: number; burn_subtitles: boolean };
+}
+
+export type BillingKind = 'dub' | 'new_version' | 'rerender' | 'exempt';
+export type BillingStatus = 'held' | 'charged' | 'released' | 'free' | 'exempt';
+
+export interface JobBilling {
+  kind: BillingKind;
+  status: BillingStatus;
+  credits: number;
+  run_no: number;
+  hold_id: string | null;
+}
+
+export type AddressMatrixStatus = 'suggesting' | 'ready';
+
+export interface JobAddressMatrixSummary {
+  status: AddressMatrixStatus;
+  version: number;
+  approved_version: number | null;
+}
+
+/** GET /api/v1/jobs/{job_id} */
+export interface Job {
+  id: string;
+  title: string;
+  owner_id: string;
+  status: JobStatus;
+  current_stage: StageName | null;
+  progress: number;
+  queue_position: number | null;
+  cancel_requested: boolean;
+  detected_lang: string | null;
+  detected_lang_prob: number | null;
+  run_no: number;
+  outputs_stale: boolean;
+  has_video: boolean;
+  is_sample: boolean;
+  archived: boolean;
+  options: JobOptions;
+  input: { filename: string; size_bytes: number; duration: number };
+  counts: { segments: number; speakers: number };
+  address_matrix: JobAddressMatrixSummary | null;
+  stages: Stage[];
+  billing: JobBilling | null;
+  credits_spent: number;
+  error: ErrorBody | null;
+  thumbnail_url: string | null;
+  created_at: IsoDateTime;
+  started_at: IsoDateTime | null;
+  finished_at: IsoDateTime | null;
+  updated_at: IsoDateTime;
+}
+
+/** Mục của GET /api/v1/jobs: bản rút gọn, không có stages và options. */
+export interface JobListItem {
+  id: string;
+  title: string;
+  status: JobStatus;
+  current_stage: StageName | null;
+  progress: number;
+  queue_position: number | null;
+  source_lang: SourceLang;
+  detected_lang: string | null;
+  duration: number;
+  has_video: boolean;
+  is_sample: boolean;
+  archived: boolean;
+  outputs_stale: boolean;
+  error_code: string | null;
+  billing: JobBilling | null;
+  credits_spent: number;
+  thumbnail_url: string | null;
+  created_at: IsoDateTime;
+  updated_at: IsoDateTime;
+}
+
+export type JobStatusCounts = Record<JobStatus, number>;
+
+export interface JobListResponse extends Paginated<JobListItem> {
+  status_counts: JobStatusCounts;
+}
+
+export type JobSort = 'newest' | 'oldest' | 'title' | 'longest';
+
+/** Tham số của GET /api/v1/jobs. status nhiều giá trị ngăn bằng dấu phẩy. */
+export interface JobListParams {
+  page?: number;
+  page_size?: number;
+  status?: readonly JobStatus[];
+  q?: string;
+  sort?: JobSort;
+}
+
+/** GET /api/v1/me/dashboard */
+export interface Dashboard {
+  balance: number;
+  held: { credits: number; jobs: number };
+  usage_by_day: { date: IsoDate; credits: number }[];
+  usage_total: number;
+  status_counts: JobStatusCounts;
+  total_jobs: number;
+  recent_jobs: {
+    id: string;
+    title: string;
+    status: JobStatus;
+    duration: number;
+    current_stage: StageName | null;
+    error_code?: string | null;
+    thumbnail_url: string | null;
+    created_at: IsoDateTime;
+  }[];
+}
+
+/* ------------------------------------------------------------------ câu thoại, nhân vật, xưng hô */
+
+export interface SegmentFlags {
+  too_long: boolean;
+  overlap: boolean;
+  low_confidence: boolean;
+  address_mismatch: boolean;
+}
+
+export interface SegmentTts {
+  status: 'pending' | 'running' | 'done' | 'failed';
+  stale: boolean;
+  audio_url: string | null;
+  duration: number | null;
+  target_duration: number | null;
+  duration_mode: number | null;
+  speed: number | null;
+}
+
+export interface Segment {
+  id: string;
+  idx: number;
+  start: number;
+  end: number;
+  duration: number;
+  speaker: string | null;
+  addressee: string | null;
+  text: string;
+  words: { w: string; start: number; end: number }[];
+  vi: string | null;
+  vi_max_chars: number;
+  asr_confidence: number | null;
+  flags: SegmentFlags;
+  vi_edited: boolean;
+  timing_edited: boolean;
+  translation: { stale: boolean };
+  version: number;
+  tts: SegmentTts | null;
+}
+
+export type SegmentList = Paginated<Segment>;
+
+/** Bộ lọc tuỳ chọn của GET /api/v1/jobs/{job_id}/segments. */
+export interface SegmentListParams {
+  speaker?: string;
+  flag?: keyof SegmentFlags;
+  stale?: boolean;
+}
+
+export interface SpeakerRelation {
+  age_group: 'older' | 'younger' | null;
+  gender: 'male' | 'female' | null;
+  role: 'superior' | 'subordinate' | null;
+}
+
+export type VoiceMode = 'clone' | 'clone_per_line' | 'voice';
+
+export interface Speaker {
+  id: string;
+  label: string;
+  name: string;
+  relation: SpeakerRelation | null;
+  segment_count: number;
+  total_speech: number;
+  voice_mode: VoiceMode;
+  voice_id: string | null;
+  ref: {
+    audio_url: string | null;
+    spans: { start: number; end: number }[];
+    duration: number | null;
+    source: 'auto' | 'manual' | 'upload';
+  } | null;
+}
+
+export type SpeakerList = ItemList<Speaker>;
+
+export interface AddressCell {
+  from: string;
+  /** speaker_id hoặc "all" (cột Cả nhóm). */
+  to: string;
+  term: string;
+  suggested_term: string;
+  edited: boolean;
+  line_count: number;
+}
+
+/** GET /api/v1/jobs/{job_id}/address-matrix */
+export interface AddressMatrix {
+  job_id: string;
+  version: number;
+  status: AddressMatrixStatus;
+  approved_version: number | null;
+  speakers: { id: string; name: string; relation: SpeakerRelation | null }[];
+  self_terms: Record<string, string>;
+  suggested_self_terms: Record<string, string>;
+  cells: AddressCell[];
+}
+
+/* ------------------------------------------------------------------ task lẻ */
+
+export type TaskAction = 'retranslate' | 'shorten' | 'synthesize' | 'preview' | 'address_suggest';
+export type TaskStatus = 'queued' | 'running' | 'done' | 'failed';
+
+/** GET /api/v1/tasks/{task_id} */
+export interface Task {
+  task_id: string;
+  action: TaskAction;
+  status: TaskStatus;
+  job_id: string | null;
+  segment_id: string | null;
+  result: Record<string, unknown> | null;
+  error: ErrorBody | null;
+  eta_hint: string | null;
+  queue_position?: number | null;
+  /** Tiến độ 0–1 khi máy chủ có gửi (hộp "Đang chuẩn bị ma trận xưng hô"). */
+  progress?: number | null;
+  created_at: IsoDateTime;
+  finished_at: IsoDateTime | null;
+}
+
+/* ------------------------------------------------------------------ credit */
+
+export type LedgerCategory = 'topup' | 'usage' | 'refund' | 'adjustment';
+export type LedgerType = 'signup_bonus' | 'purchase' | 'hold' | 'release' | 'adjust' | 'purchase_reversal';
+export type HoldStatus = 'held' | 'charged' | 'released';
+
+/** Một dòng của GET /api/v1/credits/ledger và GET /api/v1/admin/users/{user_id}/ledger. */
+export interface LedgerItem {
+  id: string;
+  category: LedgerCategory;
+  type: LedgerType;
+  amount: number;
+  balance_after: number;
+  hold_status: HoldStatus | null;
+  description: string;
+  job: { id: string; title: string; run_no: number } | null;
+  order_id: string | null;
+  reason: string | null;
+  /** Chỉ có ở khu quản trị, dòng adjust và purchase_reversal. */
+  actor?: { id: string; display_name: string } | null;
+  created_at: IsoDateTime;
+}
+
+export type LedgerPage = Paginated<LedgerItem>;
+
+export interface LedgerParams {
+  category?: LedgerCategory;
+  from?: IsoDate;
+  to?: IsoDate;
+  page?: number;
+  page_size?: number;
+}
+
+/* ------------------------------------------------------------------ hệ thống */
+
+export type HealthStatus = 'ok' | 'degraded' | 'down';
+
+/** GET /api/v1/health (200 ok|degraded, 503 down cùng dạng body). */
+export interface Health {
+  status: HealthStatus;
+  checks: Record<string, string>;
+  gpu_last_heartbeat: IsoDateTime | null;
+  time: IsoDateTime;
+}

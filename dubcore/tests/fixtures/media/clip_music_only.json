@@ -1,0 +1,18 @@
+{
+  "clip": "clip_music_only.mp4",
+  "duration": 30.0,
+  "language": null,
+  "sample_rate": 44100,
+  "channels": 2,
+  "license": "CC0 (nhạc và hình do script tạo)",
+  "music": {
+    "type": "synth",
+    "seed": 1236,
+    "music_lufs": -22.0,
+    "mix_lufs": -22.0
+  },
+  "speakers": {},
+  "utterances": [],
+  "expected_error": "NO_SPEECH_DETECTED",
+  "notes": "Không có lời nói: khâu asr phải báo NO_SPEECH_DETECTED (mã thoát 12)."
+}

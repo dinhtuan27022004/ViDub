@@ -1,0 +1,429 @@
+"""Hàm dịch chung (dubcore.translate.core): vi_max_chars, translate_segments (lô, ngữ cảnh, dịch lại khi lệch
+xưng hô, rút gọn tối đa 2 lần), translate_one, shorten_one, với adapter dịch giả viết bằng tay."""
+
+from __future__ import annotations
+
+from typing import Any, Callable, Sequence
+
+import pytest
+
+from dubcore.core.interfaces import AddressSuggestion, Stage, StageError, TranslateCapabilities, TranslateItem
+from dubcore.translate.address import other_terms_for
+from dubcore.translate.api import AddressCtx, TranslateContext
+from dubcore.translate.core import (
+    SHORTER_NOTE,
+    shorten_one,
+    translate_one,
+    translate_segments,
+    vi_max_chars,
+)
+
+OTHER = other_terms_for(None)
+
+
+class Scripted:
+    """Adapter dịch giả có ngữ cảnh: fn(item, số lần gọi, context) -> lời Việt; ghi lại mọi lời gọi."""
+
+    name = "scripted"
+    stage = Stage.TRANSLATE
+
+    def __init__(
+        self,
+        fn: Callable[[TranslateItem, int, Any], str],
+        *,
+        uses_address: bool = True,
+        respects_max_chars: bool = True,
+    ) -> None:
+        self.capabilities = TranslateCapabilities(
+            languages=frozenset({"en", "zh"}),
+            uses_context=True,
+            uses_address=uses_address,
+            respects_max_chars=respects_max_chars,
+        )
+        self.fn = fn
+        self.calls: list[dict[str, Any]] = []
+
+    def load(self) -> None: ...
+    def unload(self) -> None: ...
+
+    def translate(
+        self,
+        items: Sequence[TranslateItem],
+        src_lang: str,
+        glossary: Sequence[tuple[str, str]],
+        progress: Any,
+        *,
+        context: TranslateContext | None = None,
+    ) -> list[str]:
+        self.calls.append(
+            {
+                "kind": "translate",
+                "items": list(items),
+                "context": context,
+                "glossary": glossary,
+                "src_lang": src_lang,
+            }
+        )
+        n = len([c for c in self.calls if c["kind"] == "translate"])
+        return [self.fn(it, n, context) for it in items]
+
+
+class ScriptedSuggester(Scripted):
+    """Như Scripted nhưng cài AddressSuggester: shorten(it, vi, lần gọi) -> lời mới."""
+
+    def __init__(
+        self,
+        fn: Callable[[TranslateItem, int, Any], str],
+        shorten_fn: Callable[[TranslateItem, str, int], str],
+        **kw: Any,
+    ) -> None:
+        super().__init__(fn, **kw)
+        self.shorten_fn = shorten_fn
+
+    def shorten(
+        self,
+        items: Sequence[TranslateItem],
+        current_vi: Sequence[str],
+        progress: Any,
+        *,
+        context: TranslateContext | None = None,
+    ) -> list[str]:
+        self.calls.append(
+            {"kind": "shorten", "items": list(items), "current": list(current_vi), "context": context}
+        )
+        n = len([c for c in self.calls if c["kind"] == "shorten"])
+        return [self.shorten_fn(it, vi, n) for it, vi in zip(items, current_vi)]
+
+    def suggest_address(
+        self, items: Any, speakers: Any, src_lang: str, progress: Any, *, context: Any = None
+    ) -> AddressSuggestion:
+        return AddressSuggestion(addressee={}, relation={}, terms={}, self_terms={})
+
+
+class Plain:
+    """Adapter kiểu nllb200: không ngữ cảnh, không xưng hô, không theo vi_max_chars; translate KHÔNG nhận
+    context=."""
+
+    name = "plain"
+    stage = Stage.TRANSLATE
+
+    def __init__(self, fn: Callable[[TranslateItem], str]) -> None:
+        self.capabilities = TranslateCapabilities(languages=frozenset({"en", "zh"}))
+        self.fn = fn
+        self.items: list[TranslateItem] = []
+
+    def load(self) -> None: ...
+    def unload(self) -> None: ...
+
+    def translate(
+        self,
+        items: Sequence[TranslateItem],
+        src_lang: str,
+        glossary: Sequence[tuple[str, str]],
+        progress: Any,
+    ) -> list[str]:
+        self.items.extend(items)
+        return [self.fn(it) for it in items]
+
+
+def make_segments(
+    n: int, speakers: Sequence[str] = ("SPK_0", "SPK_1"), text: str = "Where are you?", dur: float = 2.68
+) -> list[dict[str, Any]]:
+    out = []
+    for i in range(n):
+        start = round(10.0 + 3.0 * i, 2)
+        out.append(
+            {
+                "id": i + 1,
+                "start": start,
+                "end": round(start + dur, 2),
+                "speaker": speakers[i % len(speakers)],
+                "text": f"{text} #{i + 1}",
+                "vi": None,
+            }
+        )
+    return out
+
+
+def address_for(segments: Sequence[dict[str, Any]], term: str = "anh") -> dict[int, AddressCtx]:
+    return {
+        s["id"]: AddressCtx(
+            speaker=s["speaker"],
+            addressee="SPK_1" if s["speaker"] == "SPK_0" else "SPK_0",
+            term=term,
+            self_term="tôi",
+        )
+        for s in segments
+    }
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "cps", "expected"),
+    [
+        (83.42, 86.10, 17, 46),
+        (86.40, 88.95, 17, 43),
+        (0.0, 1.0, 17, 17),
+        (0.0, 0.01, 17, 1),
+        (0.0, 2.0, 12.5, 25),
+        (0.0, 0.5, 17, 8),  # round của Python (làm tròn về số chẵn) như backend: 8,5 -> 8
+    ],
+)
+def test_vi_max_chars(start: float, end: float, cps: float, expected: int) -> None:
+    assert vi_max_chars(start, end, cps) == expected
+
+
+def test_batches_order_progress_and_on_batch() -> None:
+    segs = make_segments(20)
+    tr = Scripted(lambda it, n, c: f"Anh ở đâu {it.id}?")
+    batches: list[list[dict[str, Any]]] = []
+    events: list[tuple[float, str | None]] = []
+    out = translate_segments(
+        tr,
+        segs,
+        "en",
+        address_for(segs),
+        batch_size=8,
+        on_batch=batches.append,
+        progress=lambda f, m=None: events.append((f, m)),
+    )
+    assert [len(c["items"]) for c in tr.calls] == [8, 8, 4]
+    assert [len(b) for b in batches] == [8, 8, 4]
+    assert [r["id"] for r in out] == list(range(1, 21))
+    assert out[0] == {"id": 1, "vi": "Anh ở đâu 1?", "vi_max_chars": 46}
+    assert events[0] == (0.0, "Đã dịch 0/20 câu") and events[-1] == (1.0, "Đã dịch 20/20 câu")
+    assert (0.4, "Đã dịch 8/20 câu") in events
+
+
+def test_items_carry_address_and_budget() -> None:
+    segs = make_segments(2)
+    tr = Scripted(lambda it, n, c: "Anh ơi.")
+    translate_segments(tr, segs, "en", address_for(segs), max_cps=10)
+    it = tr.calls[0]["items"][0]
+    assert (it.id, it.max_chars, it.speaker, it.addressee, it.address_term, it.self_term) == (
+        1,
+        27,
+        "SPK_0",
+        "SPK_1",
+        "anh",
+        "tôi",
+    )
+
+
+def test_context_lines_before_after_and_keep_ids() -> None:
+    segs = make_segments(12)
+    segs[0]["vi"] = "Câu một đã sửa tay."
+    tr = Scripted(lambda it, n, c: f"Anh {it.id}.")
+    translate_segments(
+        tr,
+        segs,
+        "en",
+        address_for(segs),
+        batch_size=4,
+        context=3,
+        keep_ids={1},
+        names={"SPK_0": "Lão Trương", "SPK_1": "Nhân vật 2"},
+    )
+    first, second = tr.calls[0], tr.calls[1]
+    assert [it.id for it in first["items"]] == [2, 3, 4, 5]
+    ctx0: TranslateContext = first["context"]
+    assert [ln["id"] for ln in ctx0.before] == [1] and ctx0.before[0]["vi"] == "Câu một đã sửa tay."
+    assert [ln["id"] for ln in ctx0.after] == [6, 7, 8] and all(ln["vi"] is None for ln in ctx0.after)
+    assert ctx0.names == {"SPK_0": "Lão Trương", "SPK_1": "Nhân vật 2"}
+    ctx1: TranslateContext = second["context"]
+    assert [(ln["id"], ln["vi"]) for ln in ctx1.before] == [(3, "Anh 3."), (4, "Anh 4."), (5, "Anh 5.")]
+    assert all(1 not in [it.id for it in c["items"]] for c in tr.calls)
+
+
+def test_plain_adapter_gets_skeleton_call_without_address() -> None:
+    segs = make_segments(3)
+    tr = Plain(lambda it: "Cậu ở đâu?")
+    out = translate_segments(
+        tr, segs, "en", address_for(segs), glossary=[{"src": "老张", "vi": "Lão Trương"}]
+    )
+    assert all(it.address_term is None and it.self_term is None for it in tr.items)
+    assert len(tr.items) == 3  # không dịch lại khi lệch
+    assert all(r["address_mismatch"] is True for r in out)  # hậu kiểm vẫn gắn cờ
+
+
+def test_glossary_passed_as_pairs() -> None:
+    segs = make_segments(1)
+    tr = Scripted(lambda it, n, c: "Anh ơi.")
+    translate_segments(
+        tr, segs, "en", {}, glossary=[{"src": "老张", "vi": "Lão Trương"}, {"src": "", "vi": "x"}]
+    )
+    assert tr.calls[0]["glossary"] == [("老张", "Lão Trương")]
+
+
+def test_address_retry_with_strict_reminder_fixes_line() -> None:
+    segs = make_segments(3)
+
+    def fn(it: TranslateItem, n: int, ctx: Any) -> str:
+        if ctx.strict_address:
+            return f"Anh đi đâu {it.id}?"
+        return f"Cậu đi đâu {it.id}?" if it.id == 2 else f"Anh đi {it.id}."
+
+    tr = Scripted(fn)
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert [c["context"].strict_address for c in tr.calls] == [False, True]
+    assert [it.id for it in tr.calls[1]["items"]] == [2]
+    assert out[1] == {"id": 2, "vi": "Anh đi đâu 2?", "vi_max_chars": 46}
+
+
+def test_address_retry_still_wrong_flags_and_keeps_first() -> None:
+    segs = make_segments(2)
+    tr = Scripted(lambda it, n, c: "Mày đi đâu?" if c.strict_address else "Cậu đi đâu?")
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert all(r["vi"] == "Cậu đi đâu?" and r["address_mismatch"] is True for r in out)
+
+
+def test_no_address_ctx_never_flags() -> None:
+    segs = make_segments(2)
+    tr = Scripted(lambda it, n, c: "Mày đi đâu?")
+    out = translate_segments(tr, segs, "en", {})
+    assert all("address_mismatch" not in r for r in out) and len(tr.calls) == 1
+
+
+def test_shorten_up_to_two_attempts_keeps_shortest() -> None:
+    segs = make_segments(2, dur=1.0)  # 17 ký tự
+    long_vi = "Anh ơi, anh đang đi đâu vậy hả anh?"  # 35 ký tự
+
+    def shorten_fn(it: TranslateItem, vi: str, n: int) -> str:
+        return {1: "Anh đi đâu vậy hả anh?", 2: "Anh đi đâu vậy hả?"}[n] if it.id == 1 else "Anh đi đâu?"
+
+    tr = ScriptedSuggester(lambda it, n, c: long_vi, shorten_fn)
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    shorten_calls = [c for c in tr.calls if c["kind"] == "shorten"]
+    assert [[it.id for it in c["items"]] for c in shorten_calls] == [[1, 2], [1]]
+    assert shorten_calls[1]["current"] == ["Anh đi đâu vậy hả anh?"]  # lần 2 rút từ bản ngắn nhất
+    assert out[0]["vi"] == "Anh đi đâu vậy hả?" and len(out[0]["vi"]) > out[0]["vi_max_chars"]
+    assert out[1]["vi"] == "Anh đi đâu?"
+
+
+def test_shorten_candidate_breaking_address_is_rejected() -> None:
+    segs = make_segments(1, dur=1.0)
+    tr = ScriptedSuggester(
+        lambda it, n, c: "Anh ơi, anh đang đi đâu vậy hả anh?", lambda it, vi, n: "Đi đâu vậy?"
+    )  # mất từ gọi "anh"
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert out[0]["vi"] == "Anh ơi, anh đang đi đâu vậy hả anh?" and "address_mismatch" not in out[0]
+
+
+def test_shorten_via_translate_when_not_suggester() -> None:
+    segs = make_segments(1, dur=1.0)
+    tr = Scripted(
+        lambda it, n, c: "Anh đi đâu?" if SHORTER_NOTE in c.notes else "Anh ơi, anh đang đi đâu vậy hả anh?"
+    )
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert out[0]["vi"] == "Anh đi đâu?" and len(tr.calls) == 2
+
+
+def test_no_shorten_when_adapter_ignores_max_chars() -> None:
+    segs = make_segments(1, dur=1.0)
+    tr = ScriptedSuggester(
+        lambda it, n, c: "Anh ơi, anh đang đi đâu vậy hả anh?",
+        lambda it, vi, n: "Anh?",
+        respects_max_chars=False,
+    )
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert [c["kind"] for c in tr.calls] == ["translate"] and len(out[0]["vi"]) > out[0]["vi_max_chars"]
+
+
+def test_empty_answer_is_asked_again_then_fails() -> None:
+    segs = make_segments(2)
+    tr = Scripted(lambda it, n, c: "" if (it.id == 1 and n == 1) else "Anh ơi.")
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert out[0]["vi"] == "Anh ơi." and [len(c["items"]) for c in tr.calls] == [2, 1]
+    tr2 = Scripted(lambda it, n, c: "  " if it.id == 2 else "Anh ơi.")
+    with pytest.raises(StageError) as ei:
+        translate_segments(tr2, segs, "en", address_for(segs))
+    assert ei.value.code == "STAGE_FAILED" and ei.value.details["adapter_code"] == "EMPTY_TRANSLATION"
+    assert ei.value.details["segment_id"] == "seg_00002"
+
+
+def test_wrong_count_raises() -> None:
+    class Broken(Scripted):
+        def translate(
+            self, items: Any, src_lang: str, glossary: Any, progress: Any, *, context: Any = None
+        ) -> Any:
+            return ["một câu"]
+
+    with pytest.raises(StageError) as ei:
+        translate_segments(Broken(lambda *a: ""), make_segments(3), "en", {})
+    assert ei.value.details["adapter_code"] == "TRANSLATION_COUNT_MISMATCH"
+
+
+def test_address_lookup_accepts_api_ids() -> None:
+    segs = make_segments(1)
+    tr = Scripted(lambda it, n, c: "Anh ơi.")
+    translate_segments(
+        tr,
+        segs,
+        "en",
+        {"seg_00001": AddressCtx(speaker="SPK_0", addressee="SPK_1", term="anh", self_term="tôi")},
+    )
+    assert tr.calls[0]["items"][0].address_term == "anh"
+
+
+def test_cleans_answers() -> None:
+    segs = make_segments(1)
+    tr = Scripted(lambda it, n, c: '  "Anh   ơi."\n')
+    assert translate_segments(tr, segs, "en", address_for(segs))[0]["vi"] == "Anh ơi."
+
+
+# ---- translate_one, shorten_one ----
+
+
+def test_translate_one_context_hint_strict_budget() -> None:
+    segs = make_segments(7)
+    for s in segs:
+        s["vi"] = f"Lời {s['id']}."
+    seg = segs[3]
+    tr = Scripted(lambda it, n, c: " Anh đi đâu? ")
+    ctx = AddressCtx(speaker="SPK_1", addressee="SPK_0", term="anh", self_term="em")
+    out = translate_one(tr, seg, segs, "en", ctx, hint="giọng nhẹ nhàng", names={"SPK_0": "A"}, strict=True)
+    call = tr.calls[0]
+    assert out == "Anh đi đâu?"
+    assert [ln["id"] for ln in call["context"].before] == [2, 3] and [
+        ln["id"] for ln in call["context"].after
+    ] == [5, 6]
+    assert call["context"].before[0]["vi"] == "Lời 2." and call["context"].hint == "giọng nhẹ nhàng"
+    assert call["context"].strict_address is True and call["context"].names == {"SPK_0": "A"}
+    item = call["items"][0]
+    assert item.max_chars == 46 and item.address_term == "anh" and item.self_term == "em"
+    assert translate_one(tr, {**seg, "vi_max_chars": 30}, [], "en", None).strip()
+    assert tr.calls[-1]["items"][0].max_chars == 30
+
+
+def test_translate_one_empty_raises() -> None:
+    seg = make_segments(1)[0]
+    with pytest.raises(StageError):
+        translate_one(Scripted(lambda *a: ""), seg, [], "en", None)
+
+
+def test_shorten_one_never_longer_and_stops_when_fits() -> None:
+    seg = {**make_segments(1, dur=1.0)[0], "vi": "Anh ơi, anh đang đi đâu vậy hả anh?"}
+    ctx = AddressCtx(speaker="SPK_0", addressee="SPK_1", term="anh", self_term="tôi")
+    tr = ScriptedSuggester(lambda *a: "", lambda it, vi, n: "Anh đi đâu?")
+    assert shorten_one(tr, seg, [], ctx, 17) == "Anh đi đâu?"
+    assert len([c for c in tr.calls if c["kind"] == "shorten"]) == 1
+    longer = ScriptedSuggester(lambda *a: "", lambda it, vi, n: vi + " Nói mau lên đi nào!")
+    assert shorten_one(longer, seg, [], ctx, 17) == seg["vi"]
+    assert len([c for c in longer.calls if c["kind"] == "shorten"]) == 2
+
+
+def test_shorten_one_rejects_address_break_when_checked() -> None:
+    seg = {**make_segments(1, dur=1.0)[0], "vi": "Anh ơi, anh đang đi đâu vậy hả anh?"}
+    ctx = AddressCtx(speaker="SPK_0", addressee="SPK_1", term="anh", self_term="tôi")
+    tr = ScriptedSuggester(lambda *a: "", lambda it, vi, n: "Cậu đi đâu?")
+    assert shorten_one(tr, seg, [], ctx, 17, source_lang="en", other_terms=OTHER) == seg["vi"]
+    assert shorten_one(tr, seg, [], ctx, 17) == "Cậu đi đâu?"  # không kiểm thì nhận
+
+
+def test_shorten_one_errors() -> None:
+    seg = make_segments(1)[0]
+    with pytest.raises(StageError) as ei:
+        shorten_one(ScriptedSuggester(lambda *a: "", lambda *a: ""), seg, [], None, 10)
+    assert ei.value.details["adapter_code"] == "NO_VI"
+    with pytest.raises(StageError) as ei:
+        shorten_one(Plain(lambda it: ""), {**seg, "vi": "dài quá đi mất thôi"}, [], None, 5)
+    assert ei.value.details["adapter_code"] == "SHORTEN_UNSUPPORTED"

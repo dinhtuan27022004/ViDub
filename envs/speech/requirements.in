@@ -1,0 +1,27 @@
+# Venv "speech": adapter asr.faster_whisper, asr.whisperx_align, diarize.pyannote.
+# Gom chung vì whisperx 3.8 đòi torch~=2.8, torchcodec<0.8 và pyannote-audio>=4.0 (xem docs/adr/0401).
+# File này là đầu vào; khoá đầy đủ nằm ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock speech
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+torchvision==0.23.0+cu128
+# torchcodec phải khớp torch: 0.7 đi với torch 2.8 (pyannote.audio 4 dùng để giải mã audio).
+torchcodec==0.7.0
+
+faster-whisper==1.2.1
+ctranslate2==4.8.2
+whisperx==3.8.6
+pyannote.audio==4.0.7
+# whisperx 3.8.6 đòi huggingface-hub<1.0 nên transformers dừng ở nhánh 4.x.
+transformers==4.57.6
+huggingface-hub==0.36.2
+
+# setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
+# triton kéo setuptools mới nhất nếu không ghim.
+setuptools==80.9.0
+
+numpy==2.2.6
+pyyaml==6.0.3
+soundfile==0.14.0
+jsonschema==4.26.0

@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "job_id": "job_7k2m9qxa",
+  "video": "input/source.mp4",
+  "status": "running",
+  "source_lang": "auto",
+  "detected_lang": null,
+  "detected_lang_prob": null,
+  "duration": 312.48,
+  "has_video": true,
+  "audio": {
+    "source_16k": "audio/source_16k.wav",
+    "source_44k": "audio/source_44k.wav",
+    "thumbnail": "audio/thumbnail.jpg"
+  },
+  "options": {
+    "source_lang": "auto",
+    "diarize": {
+      "enabled": true,
+      "min_speakers": null,
+      "max_speakers": null
+    },
+    "translation": {
+      "adapter": "qwen25_hf",
+      "max_chars_per_second": 17,
+      "glossary": [
+        {
+          "src": "老张",
+          "vi": "Lão Trương"
+        }
+      ]
+    },
+    "tts": {
+      "adapter": "indextts2_vi",
+      "duration_mode": 2,
+      "default_voice": "clone"
+    },
+    "mix": {
+      "ducking_db": -12,
+      "max_atempo": 1.3,
+      "burn_subtitles": false
+    }
+  },
+  "run_no": 1,
+  "run": {
+    "run_no": 1,
+    "from_stage": null,
+    "only_stale": false,
+    "keep_manual_edits": true
+  },
+  "speakers": {},
+  "address_matrix": null,
+  "segments": []
+}

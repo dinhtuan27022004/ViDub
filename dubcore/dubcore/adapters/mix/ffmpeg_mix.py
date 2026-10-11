@@ -1,0 +1,435 @@
+"""Adapter ffmpeg_mix của khâu mix: đặt giọng Việt vào đúng mốc, trộn với nhạc nền, chuẩn hoá độ to và
+ghép vào video (venv core, CPU, không có model).
+
+Các bước của mix(inp, progress), file tạm nằm trong thư mục làm việc (mix/ của job, xem
+dubcore.mix.render.RenderInput.work_dir):
+1. Kế hoạch từng câu (dubcore.mix.plan): atempo = min(ngân sách / max(1, pre_speedup), max(1, độ dài /
+   khe)), làm tròn xuống 4 chữ số; chỗ bắt đầu có tiếng đặt đúng mốc start của câu.
+2. Mỗi câu qua ffmpeg (theo lô): atrim bỏ lặng đầu, atempo (hoặc rubberband khi cấu hình và ffmpeg có),
+   aresample 44,1 kHz mono float. Câu ngắn hơn khe không bị làm chậm (atempo 1): phần còn lại là lặng.
+3. Các câu được xếp vào làn không chồng nhau (assign_lanes), ghi tuần tự từng làn dài đúng bằng timeline,
+   rồi trộn chồng các làn bằng amix (normalize=0) thành mix/vi_voice.wav: hai câu nói cùng lúc được
+   trộn chồng, không ép tuần tự.
+4. Hạ nhạc nền khi có giọng Việt bằng sidechaincompress với track giọng làm sidechain (mix/bgm_ducked.wav).
+   Mức hạ đặt bằng tham số mix của filter (1 - 10^(ducking_db/20), có bù phần còn lại của bộ nén), mức
+   sidechain chuẩn về -20 dBFS (level_sc) nên mức hạ gần đúng ducking_db dù giọng to hay nhỏ.
+5. Cộng giọng (đặt giữa, hai kênh) với nhạc nền đã hạ bằng amix, chuẩn hoá hai lượt (đo bằng ebur128 rồi
+   loudnorm áp tuyến tính) về loudnorm_i LUFS, true peak loudnorm_tp dBTP; out_audio là WAV 44,1 kHz stereo
+   PCM16.
+6. Có video: copy luồng hình, mã hoá tiếng AAC (audio_bitrate), +faststart. Luồng hình không đưa được vào
+   MP4 nguyên trạng (ví dụ VP8 của webm) thì mã hoá lại bằng fallback_video_codec. Có phụ đề cần đốt vào
+   hình (inp.subtitles) thì mã hoá lại với filter subtitles (libass).
+Timeline dài đúng bằng luồng hình (không có hình thì bằng nhạc nền); câu tràn quá cuối bị cắt.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import os
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+import soundfile as sf
+
+from dubcore.audio.fftools import run_ffmpeg_progress
+from dubcore.audio.probe import probe_media
+from dubcore.core.audio_utils import audio_info
+from dubcore.core.ffmpeg import atempo_filter, has_filter, run_ffmpeg
+from dubcore.core.interfaces import AdapterBase, AdapterError, Capabilities, MixInput, ProgressFn, Stage
+from dubcore.core.registry import register
+from dubcore.mix.loudness import EBUR128_FILTER, Loudness, loudnorm_filter, parse_ebur128_summary
+from dubcore.mix.plan import ClipPlan, assign_lanes, plan_clips
+
+log = logging.getLogger(__name__)
+
+DUCKING_MODES = ("sidechaincompress", "none")
+STRETCH_ENGINES = ("atempo", "rubberband")
+SC_REF_DB = -20.0             # mức sidechain sau khi chuẩn (dBFS), để mức hạ không phụ thuộc độ to giọng
+DUCK_RESIDUAL = 0.01          # phần còn lại của bộ nén (ratio 20, ngưỡng -60 dBFS) khi giọng ở -20 dBFS
+LEVEL_SC_RANGE = (0.015625, 64.0)
+FADE_IN_S = 0.005
+BLOCK = 1 << 16
+
+
+def _clamp(x: float, lo: float, hi: float) -> float:
+    return max(lo, min(hi, x))
+
+
+def duck_mix(ducking_db: float, residual: float = DUCK_RESIDUAL) -> float:
+    """Tham số mix của sidechaincompress để nhạc nền giảm khoảng ducking_db khi có giọng."""
+    gain = 10 ** (min(0.0, float(ducking_db)) / 20.0)
+    return _clamp((1.0 - gain) / (1.0 - residual), 0.0, 1.0)
+
+
+def _pan_mono(channels: int) -> str:
+    if channels <= 1:
+        return "pan=mono|c0=c0"
+    return "pan=mono|c0=" + "+".join(f"{1.0 / channels:.6f}*c{k}" for k in range(channels))
+
+
+def _pan_stereo(channels: int) -> str:
+    if channels == 1:
+        return "pan=stereo|c0=c0|c1=c0"
+    if channels == 2:
+        return "anull"
+    return "pan=stereo|c0=c0|c1=c1"
+
+
+def _replace(part: Path, final: Path) -> Path:
+    final.parent.mkdir(parents=True, exist_ok=True)
+    os.replace(part, final)
+    return final
+
+
+@register(Stage.MIX, "ffmpeg_mix", venv="core")
+class FfmpegMix(AdapterBase):
+    """Trộn giọng Việt với nhạc nền, chuẩn hoá -16 LUFS, ghép vào video bằng ffmpeg."""
+
+    def __init__(self, ducking: str = "sidechaincompress", loudnorm_i: float = -16.0,
+                 loudnorm_tp: float = -1.0, loudnorm_lra: float = 11.0, two_pass: bool = True,
+                 audio_codec: str = "aac", audio_bitrate: str = "192k", video_codec: str = "copy",
+                 stretch_engine: str = "atempo", sample_rate: int = 44_100,
+                 duck_threshold: float = 0.001, duck_ratio: float = 20.0,
+                 duck_attack_ms: float = 20.0, duck_release_ms: float = 250.0,
+                 fallback_video_codec: str = "libx264", x264_preset: str = "veryfast", x264_crf: int = 20,
+                 subtitle_style: str | None = None, top_db: float = 40.0, clip_batch: int = 24,
+                 timeout_s: float | None = None) -> None:
+        if ducking not in DUCKING_MODES:
+            raise AdapterError("INVALID_ADAPTER_PARAMS", f"ffmpeg_mix: ducking {ducking} không hỗ trợ "
+                               f"({', '.join(DUCKING_MODES)})")
+        if stretch_engine not in STRETCH_ENGINES:
+            raise AdapterError("INVALID_ADAPTER_PARAMS",
+                               f"ffmpeg_mix: stretch_engine {stretch_engine} không hỗ trợ")
+        if not (-70.0 <= loudnorm_i <= -5.0 and -9.0 <= loudnorm_tp <= 0.0 and 1.0 <= loudnorm_lra <= 50.0
+                and sample_rate > 0 and 1.0 <= duck_ratio <= 20.0 and 0.000976563 <= duck_threshold <= 1.0
+                and 0.01 <= duck_attack_ms <= 2000 and 0.01 <= duck_release_ms <= 9000 and clip_batch >= 1):
+            raise AdapterError("INVALID_ADAPTER_PARAMS", "ffmpeg_mix: tham số ngoài khoảng cho phép")
+        self.ducking = ducking
+        self.loudnorm_i = float(loudnorm_i)
+        self.loudnorm_tp = float(loudnorm_tp)
+        self.loudnorm_lra = float(loudnorm_lra)
+        self.two_pass = bool(two_pass)
+        self.audio_codec = audio_codec
+        self.audio_bitrate = str(audio_bitrate)
+        self.video_codec = video_codec
+        self.stretch_engine = stretch_engine
+        self.sample_rate = int(sample_rate)
+        self.duck_threshold = float(duck_threshold)
+        self.duck_ratio = float(duck_ratio)
+        self.duck_attack_ms = float(duck_attack_ms)
+        self.duck_release_ms = float(duck_release_ms)
+        self.fallback_video_codec = fallback_video_codec
+        self.x264_preset = x264_preset
+        self.x264_crf = int(x264_crf)
+        self.subtitle_style = subtitle_style
+        self.top_db = float(top_db)
+        self.clip_batch = int(clip_batch)
+        self.timeout_s = timeout_s
+        self.capabilities = Capabilities(
+            languages=frozenset({"vi"}), sample_rate=self.sample_rate, vram_gb=0.0, needs_gpu=False,
+            license="ffmpeg: LGPL hoặc GPL tuỳ bản build",
+            notes="adelay/atempo theo từng câu, amix trộn chồng, sidechaincompress hạ nhạc nền, loudnorm "
+                  "hai lượt, copy luồng hình.")
+        self._loaded = False
+        self._engine = stretch_engine
+
+    def load(self) -> None:
+        if self.stretch_engine == "rubberband" and not has_filter("rubberband"):
+            log.warning("ffmpeg không có filter rubberband, dùng atempo")
+            self._engine = "atempo"
+        self._loaded = True
+
+    def unload(self) -> None:
+        self._loaded = False
+
+    # ---- mix ----
+
+    def mix(self, inp: MixInput, progress: ProgressFn) -> Path:
+        if not self._loaded:
+            raise AdapterError("MODEL_NOT_LOADED", "gọi load() trước")
+        if not Path(inp.background).is_file():
+            raise AdapterError("FFMPEG_FAILED", f"không có nhạc nền {inp.background}", stderr_tail="")
+        out_audio = Path(inp.out_audio)
+        out_audio.parent.mkdir(parents=True, exist_ok=True)
+        given = getattr(inp, "work_dir", None)
+        # MixInput thường (notebook, test): thư mục tạm riêng cạnh out_audio, xoá khi xong
+        work = Path(given) if given else Path(tempfile.mkdtemp(prefix=".mix-", dir=out_audio.parent))
+        work.mkdir(parents=True, exist_ok=True)
+        try:
+            return self._mix(inp, work, out_audio, progress)
+        finally:
+            if not given:
+                shutil.rmtree(work, ignore_errors=True)
+
+    def _mix(self, inp: MixInput, work: Path, out_audio: Path, progress: ProgressFn) -> Path:
+        sr = self.sample_rate
+        total_s = float(getattr(inp, "duration", None) or self.timeline_duration(inp))
+        frames = max(1, int(round(total_s * sr)))
+        plan: Sequence[ClipPlan] | None = getattr(inp, "plan", None)
+        if plan is None:
+            plan = plan_clips(inp.clips, inp.max_total_speedup, None, self.top_db)
+        progress(0.02, "Đang đặt giọng Việt vào đúng mốc")
+        rendered = self._render_clips(plan, work / "clips", lambda f, m: progress(0.02 + 0.3 * f, m))
+        voice = work / "vi_voice.wav"
+        active_db = self._build_voice(rendered, frames, work, voice)
+        progress(0.45, "Đang hạ nhạc nền khi có lời")
+        ducked = work / "bgm_ducked.wav"
+        self._duck(Path(inp.background), voice, ducked, frames, inp.ducking_db, active_db,
+                   lambda f, m: progress(0.45 + 0.15 * f, m))
+        progress(0.6, "Đang chỉnh độ to")
+        self._normalize(voice, ducked, out_audio, frames / sr, float(inp.loudnorm_i),
+                        lambda f, m: progress(0.6 + 0.25 * f, m))
+        if inp.video is not None and inp.out_video is not None:
+            progress(0.85, "Đang ghép giọng Việt vào video")
+            self._mux(Path(inp.video), out_audio, Path(inp.out_video), inp.subtitles, total_s,
+                      lambda f, m: progress(0.85 + 0.15 * f, m))
+            progress(1.0, "Đã ghép xong video lồng tiếng")
+            return Path(inp.out_video)
+        progress(1.0, "Đã trộn xong âm thanh lồng tiếng")
+        return out_audio
+
+    def timeline_duration(self, inp: MixInput) -> float:
+        """Độ dài timeline: luồng hình của video (không có thì cả file), không có video thì nhạc nền."""
+        if inp.video is not None:
+            info = probe_media(inp.video)
+            if info.has_video and (info.video_duration or info.duration):
+                return float(info.video_duration or info.duration)
+        return audio_info(inp.background).duration
+
+    # ---- bước 2: xử lý từng câu ----
+
+    def _tempo_filter(self, tempo: float) -> str | None:
+        if tempo <= 1.00005:
+            return None
+        if self._engine == "rubberband":
+            return f"rubberband=tempo={tempo:.4f}"
+        return atempo_filter(tempo)
+
+    def _render_clips(self, plan: Sequence[ClipPlan], clips_dir: Path,
+                      progress: ProgressFn) -> list[tuple[ClipPlan, Path]]:
+        if clips_dir.exists():
+            shutil.rmtree(clips_dir)
+        clips_dir.mkdir(parents=True)
+        todo = [p for p in plan if not p.silent]
+        for p in plan:
+            if p.silent:
+                log.warning("câu thứ %d (%s) không có tiếng, bỏ qua", p.index, p.wav_path.name)
+        out: list[tuple[ClipPlan, Path]] = []
+        for b in range(0, len(todo), self.clip_batch):
+            batch = todo[b:b + self.clip_batch]
+            args: list[str] = []
+            chains: list[str] = []
+            outputs: list[str] = []
+            for k, p in enumerate(batch):
+                args += ["-i", str(p.wav_path)]
+                parts = [_pan_mono(audio_info(p.wav_path).channels),
+                         f"atrim=start={p.trim_start:.6f}", "asetpts=PTS-STARTPTS"]
+                if p.trim_start > 0:
+                    parts.append(f"afade=t=in:st=0:d={FADE_IN_S}")
+                tempo = self._tempo_filter(p.atempo)
+                if tempo:
+                    parts.append(tempo)
+                parts += [f"aresample={self.sample_rate}", "aformat=sample_fmts=flt:channel_layouts=mono"]
+                chains.append(f"[{k}:a]" + ",".join(parts) + f"[o{k}]")
+                part = clips_dir / f"{p.index}.wav.part"
+                outputs += ["-map", f"[o{k}]", "-c:a", "pcm_f32le", "-f", "wav", str(part)]
+                out.append((p, clips_dir / f"{p.index}.wav"))
+            try:
+                run_ffmpeg([*args, "-filter_complex", ";".join(chains), *outputs], timeout=self.timeout_s)
+                for p in batch:
+                    os.replace(clips_dir / f"{p.index}.wav.part", clips_dir / f"{p.index}.wav")
+            except BaseException:   # kể cả SystemExit khi runner huỷ bằng SIGTERM: không để lại .part
+                for p in batch:
+                    (clips_dir / f"{p.index}.wav.part").unlink(missing_ok=True)
+                raise
+            done = min(len(todo), b + len(batch))
+            progress(done / max(1, len(todo)), f"Đã đặt {done}/{len(todo)} câu")
+        return out
+
+    # ---- bước 3: làn và track giọng ----
+
+    def _build_voice(self, rendered: Sequence[tuple[ClipPlan, Path]], frames: int, work: Path,
+                     voice: Path) -> float | None:
+        """Ghi mix/vi_voice.wav (mono float, đúng `frames` mẫu); trả mức trung bình của giọng (dBFS)."""
+        sr = self.sample_rate
+        items: list[tuple[int, int, Path]] = []
+        for p, path in rendered:
+            pos = int(round(p.offset * sr))
+            length = min(int(sf.info(str(path)).frames), frames - pos)
+            if pos >= frames or length <= 0:
+                log.warning("câu thứ %d bắt đầu sau cuối video (%.2f giây), bỏ qua", p.index, p.start)
+                continue
+            items.append((pos, length, path))
+        lanes = assign_lanes([(pos, pos + length) for pos, length, _ in items])
+        n_lanes = max(lanes, default=-1) + 1
+        sumsq, count = 0.0, 0
+        lane_paths = [work / f"lane{k}.wav" for k in range(n_lanes)]
+        for k, lane_path in enumerate(lane_paths):
+            mine = sorted((it for it, lane in zip(items, lanes) if lane == k), key=lambda it: it[0])
+            s, c = self._write_lane(lane_path, mine, frames)
+            sumsq += s
+            count += c
+        part = voice.with_name(voice.name + ".part")
+        try:
+            if n_lanes == 0:
+                self._write_lane(part, [], frames)
+            elif n_lanes == 1:
+                os.replace(lane_paths[0], part)
+            else:
+                ins: list[str] = []
+                for lp in lane_paths:
+                    ins += ["-i", str(lp)]
+                run_ffmpeg([*ins, "-filter_complex",
+                            f"amix=inputs={n_lanes}:duration=longest:dropout_transition=0:normalize=0",
+                            "-c:a", "pcm_f32le", "-f", "wav", str(part)], timeout=self.timeout_s)
+            _replace(part, voice)
+        finally:
+            part.unlink(missing_ok=True)
+            for lp in lane_paths:
+                lp.unlink(missing_ok=True)
+            shutil.rmtree(work / "clips", ignore_errors=True)
+        if count == 0 or sumsq <= 0:
+            return None
+        return 10.0 * math.log10(sumsq / count)
+
+    def _write_lane(self, path: Path, items: Sequence[tuple[int, int, Path]],
+                    frames: int) -> tuple[float, int]:
+        """Ghi một làn: lặng, câu, lặng, câu... dài đúng frames mẫu.
+
+        Trả (tổng bình phương, số mẫu) của các câu để tính mức trung bình của giọng."""
+        sumsq, count, cursor = 0.0, 0, 0
+        zeros = np.zeros(BLOCK, dtype=np.float32)
+        with sf.SoundFile(str(path), "w", samplerate=self.sample_rate, channels=1, subtype="FLOAT",
+                          format="WAV") as out:
+            def pad(n: int) -> None:
+                while n > 0:
+                    m = min(n, BLOCK)
+                    out.write(zeros[:m])
+                    n -= m
+
+            for pos, length, clip in items:
+                if pos > cursor:
+                    pad(pos - cursor)
+                    cursor = pos
+                data, _ = sf.read(str(clip), frames=length, dtype="float32", always_2d=False)
+                data = np.asarray(data, dtype=np.float32).reshape(-1)[:length]
+                out.write(data)
+                cursor += len(data)
+                sumsq += float(np.sum(np.square(data, dtype=np.float64)))
+                count += len(data)
+            if cursor < frames:
+                pad(frames - cursor)
+        return sumsq, count
+
+    # ---- bước 4: hạ nhạc nền ----
+
+    def _duck(self, bgm: Path, voice: Path, out: Path, frames: int, ducking_db: float,
+              active_db: float | None, progress: ProgressFn) -> None:
+        sr = self.sample_rate
+        bg = (f"[0:a]{_pan_stereo(audio_info(bgm).channels)},aresample={sr},"
+              f"aformat=sample_fmts=flt:channel_layouts=stereo,apad=whole_len={frames},atrim=end_sample={frames}")
+        part = out.with_name(out.name + ".part")
+        if self.ducking == "none" or ducking_db >= -0.01 or active_db is None:
+            args = ["-i", str(bgm), "-filter_complex", bg + "[out]", "-map", "[out]"]
+        else:
+            level_sc = _clamp(10 ** ((SC_REF_DB - active_db) / 20.0), *LEVEL_SC_RANGE)
+            sc = (f"sidechaincompress=threshold={self.duck_threshold:g}:ratio={self.duck_ratio:g}"
+                  f":attack={self.duck_attack_ms:g}:release={self.duck_release_ms:g}:knee=1"
+                  f":level_sc={level_sc:.5f}:mix={duck_mix(ducking_db):.4f}")
+            args = ["-i", str(bgm), "-i", str(voice), "-filter_complex",
+                    f"{bg}[bg];[1:a]aformat=sample_fmts=flt[sc];[bg][sc]{sc}[out]", "-map", "[out]"]
+        try:
+            run_ffmpeg_progress([*args, "-c:a", "pcm_s16le", "-f", "wav", str(part)], total_s=frames / sr,
+                                progress=progress, message="Đã hạ nhạc nền {done}/{total} giây",
+                                timeout=self.timeout_s)
+            _replace(part, out)
+        finally:
+            part.unlink(missing_ok=True)
+
+    # ---- bước 5: trộn và chuẩn hoá độ to ----
+
+    def _normalize(self, voice: Path, ducked: Path, out_audio: Path, total_s: float, target_i: float,
+                   progress: ProgressFn) -> None:
+        """Cộng giọng (giữa hai kênh) với nhạc nền đã hạ bằng amix rồi chuẩn hoá loudnorm hai lượt; không ghi
+        bản trộn trung gian (mỗi lượt dựng lại đồ thị trộn, rẻ hơn ghi một file float stereo)."""
+        sr = self.sample_rate
+        inputs = ["-i", str(voice), "-i", str(ducked)]
+        graph = ("[0:a]pan=stereo|c0=c0|c1=c0[v];"
+                 "[v][1:a]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0")
+        measured: Loudness | None = None
+        if self.two_pass:
+            stderr = run_ffmpeg_progress(
+                [*inputs, "-filter_complex", f"{graph},{EBUR128_FILTER}[out]", "-map", "[out]",
+                 "-f", "null", "-"],
+                total_s=total_s, progress=lambda f, m: progress(0.5 * f, m),
+                message="Đã đo độ to {done}/{total} giây", timeout=self.timeout_s, loglevel="info")
+            measured = parse_ebur128_summary(stderr)
+        if measured is not None and not measured.measurable:
+            log.warning("bản trộn gần như lặng (%.1f LUFS), không chuẩn hoá độ to", measured.integrated)
+            flt = f"aresample={sr}"
+        else:
+            flt = loudnorm_filter(target_i, self.loudnorm_tp, self.loudnorm_lra, measured)
+            flt += f",aresample={sr}"
+        part = out_audio.with_name(out_audio.name + ".part")
+        try:
+            run_ffmpeg_progress([*inputs, "-filter_complex", f"{graph},{flt}[out]", "-map", "[out]",
+                                 "-ar", str(sr), "-ac", "2", "-c:a", "pcm_s16le", "-f", "wav", str(part)],
+                                total_s=total_s, progress=lambda f, m: progress(0.5 + 0.5 * f, m),
+                                message="Đã chỉnh độ to {done}/{total} giây", timeout=self.timeout_s)
+            _replace(part, out_audio)
+        finally:
+            part.unlink(missing_ok=True)
+
+    # ---- bước 6: ghép vào video ----
+
+    def _encode_args(self, codec: str) -> list[str]:
+        if codec in ("libx264", "h264"):
+            return ["-c:v", "libx264", "-preset", self.x264_preset, "-crf", str(self.x264_crf),
+                    "-pix_fmt", "yuv420p"]
+        return ["-c:v", codec]
+
+    def _mux(self, video: Path, audio: Path, out_video: Path, subtitles: Path | None, total_s: float,
+             progress: ProgressFn) -> None:
+        part = out_video.with_name(out_video.name + ".part")
+        out_video.parent.mkdir(parents=True, exist_ok=True)
+        tail = ["-c:a", self.audio_codec, "-b:a", self.audio_bitrate, "-movflags", "+faststart", "-f", "mp4",
+                str(part)]
+        base = ["-i", str(video), "-i", str(audio), "-map", "0:v:0", "-map", "1:a:0"]
+        msg = "Đã ghép {done}/{total} giây video"
+        try:
+            if subtitles is not None:
+                if not has_filter("subtitles"):
+                    raise AdapterError("FFMPEG_FAILED",
+                                       "ffmpeg không có filter subtitles (cần build với libass)",
+                                       stderr_tail="")
+                vf = f"subtitles=filename={Path(subtitles).name}:charenc=UTF-8"
+                if self.subtitle_style:
+                    vf += ":force_style='" + self.subtitle_style.replace("'", "") + "'"
+                codec = self.video_codec if self.video_codec != "copy" else self.fallback_video_codec
+                run_ffmpeg_progress([*base, "-vf", vf, *self._encode_args(codec), *tail], total_s=total_s,
+                                    progress=progress, message=msg, timeout=self.timeout_s,
+                                    cwd=Path(subtitles).parent)
+            elif self.video_codec == "copy":
+                try:
+                    run_ffmpeg_progress([*base, "-c:v", "copy", *tail], total_s=total_s, progress=progress,
+                                        message=msg, timeout=self.timeout_s)
+                except AdapterError as e:
+                    log.warning("không copy được luồng hình vào MP4 (%s), mã hoá lại bằng %s",
+                                str(e)[:200], self.fallback_video_codec)
+                    part.unlink(missing_ok=True)
+                    run_ffmpeg_progress([*base, *self._encode_args(self.fallback_video_codec), *tail],
+                                        total_s=total_s, progress=progress, message=msg,
+                                        timeout=self.timeout_s)
+            else:
+                run_ffmpeg_progress([*base, *self._encode_args(self.video_codec), *tail], total_s=total_s,
+                                    progress=progress, message=msg, timeout=self.timeout_s)
+            _replace(part, out_video)
+        finally:
+            part.unlink(missing_ok=True)
+
+
+__all__ = ["DUCK_RESIDUAL", "FfmpegMix", "SC_REF_DB", "duck_mix"]

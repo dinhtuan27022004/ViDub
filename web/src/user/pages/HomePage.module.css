@@ -1,0 +1,16 @@
+.main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--vd-user-max-width);
+  margin: 0 auto;
+  padding: 48px var(--vd-gutter);
+  box-sizing: border-box;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(32px, 4.4vw, 52px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}

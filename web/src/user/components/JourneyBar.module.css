@@ -1,0 +1,98 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+.nav {
+  flex: 1 1 560px;
+  min-width: 0;
+  overflow-x: auto;
+  border-radius: 10px;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-radius: 10px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 600px;
+}
+
+.item {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
+.step {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 24px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--vd-color-divider);
+  color: var(--vd-color-subtle);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+}
+
+.step[data-position='first'] {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+
+.step[data-position='last'] {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%);
+}
+
+.step[data-state='done'] {
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary);
+}
+
+.step[data-state='current'] {
+  background: var(--vd-color-primary);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.step[data-state='failed'] {
+  background: var(--vd-color-danger);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.step:hover {
+  filter: brightness(0.97);
+}
+
+.step[data-state='current']:hover,
+.step[data-state='failed']:hover {
+  color: #ffffff;
+  filter: brightness(1.05);
+}
+
+.step:focus-visible {
+  outline-offset: -4px;
+}
+
+.action {
+  flex: none;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

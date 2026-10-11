@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0",
+  "job_id": "job_7k2m9qxa",
+  "video": "input/source.mp4",
+  "status": "awaiting_review",
+  "source_lang": "zh",
+  "background": "stems/bgm.wav",
+  "options": {
+    "source_lang": "auto",
+    "diarize": {
+      "enabled": true,
+      "min_speakers": null,
+      "max_speakers": null
+    },
+    "translation": {
+      "adapter": "qwen25_hf",
+      "max_chars_per_second": 17,
+      "glossary": [
+        {
+          "src": "老张",
+          "vi": "Lão Trương"
+        }
+      ]
+    },
+    "tts": {
+      "adapter": "indextts2_vi",
+      "duration_mode": 2,
+      "default_voice": "clone"
+    },
+    "mix": {
+      "ducking_db": -12,
+      "max_atempo": 1.3,
+      "burn_subtitles": false
+    }
+  },
+  "speakers": {
+    "SPK_0": {
+      "name": "Lão Trương",
+      "voice_mode": "clone",
+      "ref_audio": "refs/SPK_0.wav",
+      "relation": {
+        "age_group": "older",
+        "gender": "male",
+        "role": null
+      }
+    },
+    "SPK_1": {
+      "name": "Nhân vật 2",
+      "voice_mode": "clone_per_line",
+      "ref_audio": "refs/SPK_1.wav",
+      "relation": {
+        "age_group": "younger",
+        "gender": "male",
+        "role": null
+      }
+    },
+    "SPK_2": {
+      "name": "Nhân vật 3",
+      "voice_mode": "voice",
+      "voice_id": "voice_3h8d1x7k",
+      "relation": {
+        "age_group": null,
+        "gender": null,
+        "role": "superior"
+      }
+    }
+  },
+  "address_matrix": {
+    "version": 3,
+    "status": "ready",
+    "self_terms": {
+      "SPK_0": "tôi",
+      "SPK_1": "tôi",
+      "SPK_2": "tôi"
+    },
+    "cells": [
+      {
+        "from": "SPK_0",
+        "to": "SPK_1",
+        "term": "anh",
+        "suggested_term": "anh",
+        "edited": false,
+        "line_count": 31
+      },
+      {
+        "from": "SPK_0",
+        "to": "SPK_2",
+        "term": "sếp",
+        "suggested_term": "sếp",
+        "edited": false,
+        "line_count": 4
+      },
+      {
+        "from": "SPK_0",
+        "to": "all",
+        "term": null,
+        "suggested_term": null,
+        "edited": false,
+        "line_count": 0
+      },
+      {
+        "from": "SPK_1",
+        "to": "SPK_0",
+        "term": "ông",
+        "suggested_term": "ông",
+        "edited": false,
+        "line_count": 38
+      },
+      {
+        "from": "SPK_1",
+        "to": "SPK_2",
+        "term": "sếp",
+        "suggested_term": "sếp",
+        "edited": false,
+        "line_count": 6
+      },
+      {
+        "from": "SPK_1",
+        "to": "all",
+        "term": "mọi người",
+        "suggested_term": "mọi người",
+        "edited": false,
+        "line_count": 2
+      },
+      {
+        "from": "SPK_2",
+        "to": "SPK_0",
+        "term": "ông",
+        "suggested_term": "ông",
+        "edited": false,
+        "line_count": 7
+      },
+      {
+        "from": "SPK_2",
+        "to": "SPK_1",
+        "term": "anh",
+        "suggested_term": "cậu",
+        "edited": true,
+        "line_count": 5
+      },
+      {
+        "from": "SPK_2",
+        "to": "all",
+        "term": "mọi người",
+        "suggested_term": "mọi người",
+        "edited": false,
+        "line_count": 11
+      }
+    ],
+    "approved_version": 3,
+    "approved_at": "2026-10-07T10:47:12Z"
+  },
+  "segments": [
+    {
+      "id": 12,
+      "start": 83.42,
+      "end": 86.1,
+      "speaker": "SPK_0",
+      "addressee": "SPK_1",
+      "text": "你怎么现在才来？",
+      "words": [
+        {
+          "w": "你",
+          "start": 83.42,
+          "end": 83.58
+        }
+      ],
+      "vi": "Sao giờ anh mới tới?",
+      "translation": {
+        "stale": false,
+        "matrix_version": 3
+      },
+      "flags": {
+        "too_long": false,
+        "overlap": false,
+        "low_confidence": false,
+        "address_mismatch": false
+      },
+      "tts": {
+        "audio": "tts/12.wav",
+        "duration": 2.61,
+        "speed": 1.0
+      }
+    }
+  ]
+}

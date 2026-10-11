@@ -1,0 +1,181 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Address.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Ma trận xưng hô",
+      "w": 1440,
+      "x": 4560,
+      "y": 4450
+    },
+    "AdminBilling.dc.html": {
+      "h": 910,
+      "is_interactive": true,
+      "title": "Quản trị: credit và giao dịch",
+      "w": 1440,
+      "x": 4560,
+      "y": 8700
+    },
+    "AdminDashboard.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị: tổng quan",
+      "w": 1440,
+      "x": 1520,
+      "y": 8700
+    },
+    "AdminLogin.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị: đăng nhập",
+      "w": 1440,
+      "x": 0,
+      "y": 8700
+    },
+    "AdminUsers.dc.html": {
+      "h": 940,
+      "is_interactive": true,
+      "title": "Quản trị: người dùng",
+      "w": 1440,
+      "x": 3040,
+      "y": 8700
+    },
+    "Credits.dc.html": {
+      "h": 840,
+      "is_interactive": true,
+      "title": "Credit và nạp thêm",
+      "w": 1440,
+      "x": 0,
+      "y": 7740
+    },
+    "Dashboard.dc.html": {
+      "h": 1290,
+      "is_interactive": true,
+      "title": "Trang chủ",
+      "w": 1440,
+      "x": 0,
+      "y": 3040
+    },
+    "Editor.dc.html": {
+      "h": 910,
+      "is_interactive": true,
+      "title": "Duyệt phụ đề",
+      "w": 1440,
+      "x": 6080,
+      "y": 4450
+    },
+    "Eval.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị: khảo sát chất lượng",
+      "w": 1440,
+      "x": 6080,
+      "y": 8700
+    },
+    "Home.dc.html": {
+      "h": 1900,
+      "is_interactive": true,
+      "title": "Trang giới thiệu (công khai)",
+      "w": 1440,
+      "x": 0,
+      "y": 1020
+    },
+    "JobProgress.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Tải lên và xử lý",
+      "w": 1440,
+      "x": 1520,
+      "y": 4450
+    },
+    "Jobs.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Dự án của tôi",
+      "w": 1440,
+      "x": 0,
+      "y": 4450
+    },
+    "Login.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Đăng nhập và tạo tài khoản",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "MosRate.dc.html": {
+      "h": 840,
+      "is_interactive": true,
+      "title": "Khảo sát nghe thử (công khai)",
+      "w": 1440,
+      "x": 0,
+      "y": 9760
+    },
+    "Result.dc.html": {
+      "h": 930,
+      "is_interactive": true,
+      "title": "Hoàn thành",
+      "w": 1440,
+      "x": 7600,
+      "y": 4450
+    },
+    "Speakers.dc.html": {
+      "h": 1180,
+      "is_interactive": true,
+      "title": "Thông tin nhân vật",
+      "w": 1440,
+      "x": 3040,
+      "y": 4450
+    },
+    "System.dc.html": {
+      "h": 900,
+      "is_interactive": true,
+      "title": "Quản trị: hệ thống",
+      "w": 1440,
+      "x": 7600,
+      "y": 8700
+    },
+    "Voices.dc.html": {
+      "h": 970,
+      "is_interactive": true,
+      "title": "Giọng đọc",
+      "w": 1440,
+      "x": 0,
+      "y": 6650
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-10-10T13:48:01Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {},
+  "order": [
+    "Login.dc.html",
+    "Home.dc.html",
+    "Dashboard.dc.html",
+    "Jobs.dc.html",
+    "JobProgress.dc.html",
+    "Speakers.dc.html",
+    "Address.dc.html",
+    "Editor.dc.html",
+    "Result.dc.html",
+    "Voices.dc.html",
+    "Credits.dc.html",
+    "AdminLogin.dc.html",
+    "AdminDashboard.dc.html",
+    "AdminUsers.dc.html",
+    "AdminBilling.dc.html",
+    "Eval.dc.html",
+    "System.dc.html",
+    "MosRate.dc.html"
+  ],
+  "pages": [],
+  "title": "Prototype web lồng tiếng v2 (bản sao)"
+}

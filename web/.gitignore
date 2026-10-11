@@ -1,0 +1,9 @@
+# Bổ sung cho .gitignore ở gốc repo (node_modules, dist, test-results, playwright-report đã có ở đó).
+node_modules/
+dist/
+test-results/
+playwright-report/
+blob-report/
+*.tsbuildinfo
+*.part
+.vite/

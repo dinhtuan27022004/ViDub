@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Xem và tải về</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 800px; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <!-- 5.2 User top bar: "Dự án của tôi" active -->
+  <header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E7;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 24px); box-sizing: border-box; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;">
+      <a href="Dashboard.dc.html" title="Về trang chủ" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt</span>
+      </a>
+      <nav aria-label="Điều hướng chính" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px;">
+        <a href="Jobs.dc.html" aria-current="true" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">Dự án của tôi</a>
+        <a href="Voices.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Giọng đọc</a>
+        <a href="Credits.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Credit</a>
+      </nav>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px;">
+        <a href="Credits.dc.html" aria-label="Số dư 12 credit. Nạp credit" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 5px 0 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #F5F6F8; color: #14171C; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+          <span>12</span>
+          <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #2348C9; color: #FFFFFF;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>
+        </a>
+        <span style="display: inline-flex; align-items: center; gap: 8px; color: #14171C; font-weight: 500; white-space: nowrap;"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">MA</span>Minh Anh</span>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; color: #5A6170; text-decoration: none; font-weight: 500; white-space: nowrap;">Đăng xuất</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 5.5 Video header, journey bar (step 5), tabs ("Xem và tải về" active) -->
+  <section aria-labelledby="video-title" style="background: transparent;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 16px clamp(16px, 4vw, 24px) 0; box-sizing: border-box;">
+      <nav aria-label="Vị trí" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #5A6170;">
+        <a href="Jobs.dc.html" style="color: #5A6170; text-decoration: underline; text-underline-offset: 2px;">Dự án của tôi</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style="color: #14171C; font-weight: 500;">Phim mẫu 01</span>
+      </nav>
+      <h1 id="video-title" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Phim mẫu 01</h1>
+      <!-- Journey bar with the page's primary action at the end of the same row (same as "Duyệt phụ đề") -->
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px;">
+        <nav aria-label="Các trang của video" style="flex: 1 1 560px; min-width: 0;">
+          <ol aria-label="Các bước của video" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: stretch; gap: 2px; border-radius: 10px; overflow: hidden; width: 100%;">
+            <li aria-current="{{ s2.current }}" style="flex: 1 1 0; min-width: 0; display: flex;">
+              <sc-if value="{{ pg.speakers.live }}" hint-placeholder-val="{{ true }}"><a href="Speakers.dc.html" title="Mở trang Thông tin nhân vật" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s2.chevBg }}; color: {{ s2.chevFg }}; clip-path: {{ s2.chevClip }}; font-size: 14px; font-weight: {{ s2.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s2.num }}.</span><span>{{ s2.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s2.sr }}</span></span></a></sc-if>
+              <sc-if value="{{ pg.speakers.locked }}" hint-placeholder-val="{{ false }}"><div aria-disabled="true" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s2.chevBg }}; color: {{ s2.chevFg }}; clip-path: {{ s2.chevClip }}; font-size: 14px; font-weight: {{ s2.weight }}; white-space: nowrap; text-decoration: none; cursor: not-allowed;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s2.num }}.</span><span>{{ s2.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s2.sr }}</span></span></div></sc-if>
+            </li>
+            <li style="flex: 1 1 0; min-width: 0; display: flex;"><a href="Address.dc.html" title="Mở trang Ma trận xưng hô" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ sx.bg }}; color: {{ sx.fg }}; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); font-size: 14px; font-weight: {{ sx.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ sx.num }}.</span><span>Ma trận xưng hô<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ sx.sr }}</span></span></a></li>
+            <li aria-current="{{ s3.current }}" style="flex: 1 1 0; min-width: 0; display: flex;">
+              <sc-if value="{{ pg.editor.live }}" hint-placeholder-val="{{ true }}"><a href="Editor.dc.html" title="Mở trang Phụ đề" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s3.chevBg }}; color: {{ s3.chevFg }}; clip-path: {{ s3.chevClip }}; font-size: 14px; font-weight: {{ s3.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s3.num }}.</span><span>{{ s3.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s3.sr }}</span></span></a></sc-if>
+              <sc-if value="{{ pg.editor.locked }}" hint-placeholder-val="{{ false }}"><div aria-disabled="true" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s3.chevBg }}; color: {{ s3.chevFg }}; clip-path: {{ s3.chevClip }}; font-size: 14px; font-weight: {{ s3.weight }}; white-space: nowrap; text-decoration: none; cursor: not-allowed;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s3.num }}.</span><span>{{ s3.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s3.sr }}</span></span></div></sc-if>
+            </li>
+            <li aria-current="{{ s4.current }}" style="flex: 1 1 0; min-width: 0; display: flex;">
+              <sc-if value="{{ pg.result.live }}" hint-placeholder-val="{{ true }}"><a href="Result.dc.html" title="Mở trang Hoàn thành" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s4.chevBg }}; color: {{ s4.chevFg }}; clip-path: {{ s4.chevClip }}; font-size: 14px; font-weight: {{ s4.weight }}; white-space: nowrap; text-decoration: none; cursor: pointer;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s4.num }}.</span><span>{{ s4.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s4.sr }}</span></span></a></sc-if>
+              <sc-if value="{{ pg.result.locked }}" hint-placeholder-val="{{ false }}"><div aria-disabled="true" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; background: {{ s4.chevBg }}; color: {{ s4.chevFg }}; clip-path: {{ s4.chevClip }}; font-size: 14px; font-weight: {{ s4.weight }}; white-space: nowrap; text-decoration: none; cursor: not-allowed;"><span aria-hidden="true" style="font-variant-numeric: tabular-nums;">{{ s4.num }}.</span><span>{{ s4.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ s4.sr }}</span></span></div></sc-if>
+            </li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 24px) 32px; box-sizing: border-box;">
+
+    <!-- Tweak "outputs = stale": subtitles were edited after the video was made -->
+    <sc-if value="{{ isStale }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 10px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+        <div style="flex: 1 1 240px; min-width: 0;">
+          <div style="font-weight: 600; color: #8A4B00;">Video chưa có câu bạn vừa sửa</div>
+          <div style="font-size: 14px; margin-top: 2px;">Bạn đã sửa câu lúc 1:23 sau khi video được tạo. Phụ đề trên trình phát và file phụ đề tải về đã có câu mới, còn video và giọng Việt vẫn là bản cũ. Tạo lại video miễn phí, chỉ câu đã sửa được đọc lại.</div>
+        </div>
+        <a href="Editor.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Xem câu đã sửa và tạo lại video</a>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+
+      <!-- Left: preview of the dubbed video -->
+      <section aria-labelledby="player-title" style="flex: 2 1 640px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: 16px clamp(16px, 2vw, 20px);">
+        <h2 id="player-title" style="margin: 0 0 12px; font-size: 17px; line-height: 28px; font-weight: 600;">Xem video lồng tiếng</h2>
+
+        <!-- 5.18 Dark media panel, extended with a timeline and sentence jumps -->
+        <div class="on-dark" style="display: flex; flex-wrap: wrap; background: #111317; border-radius: 12px; overflow: hidden; color: #E8EAED;">
+
+          <!-- Picture, timeline and transport -->
+          <div style="flex: 1 1 100%; min-width: 0;">
+            <div style="position: relative;">
+              <svg viewBox="0 0 1280 720" role="img" aria-label="Khung hình minh hoạ: hai nhân vật trong phòng khách buổi tối" style="display: block; width: 100%; height: auto;">
+                <rect width="1280" height="720" fill="#1A1D23"></rect>
+                <rect x="770" y="90" width="360" height="250" rx="6" fill="#232833"></rect>
+                <path d="M770 215h360M950 90v250" stroke="#2C323E" stroke-width="6"></path>
+                <rect y="560" width="1280" height="160" fill="#15181D"></rect>
+                <circle cx="420" cy="300" r="62" fill="#2B303A"></circle>
+                <path d="M300 560c0-120 54-190 120-190s120 70 120 190z" fill="#2B303A"></path>
+                <circle cx="880" cy="332" r="54" fill="#262B34"></circle>
+                <path d="M780 560c0-104 45-168 100-168s100 64 100 168z" fill="#262B34"></path>
+              </svg>
+              <span style="position: absolute; top: 12px; left: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #9AA1AD; font-size: 12px;">Khung hình minh hoạ</span>
+              <span style="position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #E8EAED; font-size: 12px; font-weight: 600;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: {{ frameDot }};"></span>{{ frameTag }}</span>
+              <sc-if value="{{ showSub }}" hint-placeholder-val="{{ true }}">
+                <div style="position: absolute; left: 16px; right: 16px; bottom: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;">
+                  <sc-if value="{{ hasSubTop }}" hint-placeholder-val="{{ false }}">
+                    <span lang="zh" style="font-size: clamp(12px, 1.3vw, 15px); color: #E8EAED; text-shadow: 0 1px 2px #000000;">{{ subTop }}</span>
+                  </sc-if>
+                  <span lang="{{ subLang }}" style="padding: 2px 10px; border-radius: 4px; background: rgba(0,0,0,.55); color: #FFFFFF; font-size: clamp(15px, 2vw, 24px); line-height: 1.35; font-weight: 600; text-shadow: 0 1px 2px #000000;">{{ subMain }}</span>
+                </div>
+              </sc-if>
+            </div>
+
+            <!-- Transport -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-top: 1px solid #262A31;">
+              <button type="button" aria-label="{{ playLabel }}" onClick="{{ togglePlay }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: #E8EAED; color: #111317; cursor: pointer;">
+                <sc-if value="{{ notPlaying }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                <sc-if value="{{ isPlaying }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+              </button>
+              <button type="button" aria-label="Lùi 5 giây" onClick="{{ back5 }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 40px; padding: 0 10px; box-sizing: border-box; border: 1px solid #3A3F48; border-radius: 8px; background: transparent; color: #E8EAED; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 7-5 5 5 5"></path><path d="m18 7-5 5 5 5"></path></svg>5 giây</button>
+              <button type="button" aria-label="Tua tới 5 giây" onClick="{{ fwd5 }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 40px; padding: 0 10px; box-sizing: border-box; border: 1px solid #3A3F48; border-radius: 8px; background: transparent; color: #E8EAED; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;">5 giây<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 7 5 5-5 5"></path><path d="m6 7 5 5-5 5"></path></svg></button>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px; color: #E8EAED; white-space: nowrap;">{{ tc }} <span style="color: #9AA1AD;">/ 5:12</span></span>
+              <label for="seek" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Vị trí trong video</label>
+              <input id="seek" type="range" min="0" max="312" step="1" value="{{ tInt }}" onChange="{{ seek }}" aria-valuetext="{{ tText }}" style="flex: 1 1 160px; min-width: 120px; height: 28px; accent-color: #8EA6F5; margin: 0; margin: 4px 0 0; accent-color: #8EA6F5; cursor: pointer;">
+              <button type="button" aria-label="Tắt tiếng" aria-pressed="{{ muted }}" title="{{ muteTitle }}" onClick="{{ toggleMute }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; box-sizing: border-box; border: 1px solid #3A3F48; border-radius: 8px; background: transparent; color: #E8EAED; cursor: pointer;">
+                <sc-if value="{{ notMuted }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg></sc-if>
+                <sc-if value="{{ muted }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="m22 9-6 6"></path><path d="m16 9 6 6"></path></svg></sc-if>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Right: download the dubbed video -->
+      <section aria-labelledby="dl-title" style="flex: 1 1 340px; min-width: 0; padding: clamp(16px, 2vw, 20px); background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+        <h2 id="dl-title" style="margin: 0 0 12px; font-size: 17px; line-height: 28px; font-weight: 600;">Tải về</h2>
+            <!-- Main download -->
+            <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8;">
+              <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px;">
+                <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 10px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16"></path><path d="M17 4v16"></path><path d="M3 9h4"></path><path d="M3 15h4"></path><path d="M17 9h4"></path><path d="M17 15h4"></path></svg></span>
+                <span style="flex: 1 1 auto; min-width: 0;">
+                  <span style="display: block; font-size: 16px; font-weight: 600;">Video lồng tiếng Việt</span>
+                  <span style="display: block; font-size: 13px; color: #5A6170; overflow-wrap: anywhere;">{{ videoFile }} · {{ videoSize }}</span>
+                  <sc-if value="{{ isStale }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; margin-top: 4px; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: #8A4B00; background: #FDF0DC;">Chưa có câu vừa sửa</span></sc-if>
+                </span>
+              </div>
+              <button type="button" onClick="{{ getVideo }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 16px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>Tải video MP4</button>
+            </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 5.6 Footer -->
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:930},&quot;outputs&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;fresh&quot;,&quot;stale&quot;],&quot;default&quot;:&quot;fresh&quot;,&quot;section&quot;:&quot;Trạng thái&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tai_ve&quot;,&quot;tuy_chon_phu_de&quot;,&quot;tai_them&quot;,&quot;chat_luong&quot;,&quot;thong_tin&quot;],&quot;default&quot;:&quot;tai_ve&quot;,&quot;section&quot;:&quot;Thẻ bên phải&quot;}}">
+const MONO = "'JetBrains Mono', ui-monospace, monospace";
+const DUR = 312.48;
+const API = '/api/v1/jobs/job_7k2m9qxa/outputs/';
+
+// 4-step journey bar (SPEC2 section 8). Result = journey(4).
+const JOURNEY = ['Tải lên', 'Thông tin nhân vật', 'Duyệt phụ đề', 'Hoàn thành'];
+const JOURNEY_STYLE = {
+  done: { bar: '#2348C9', ring: '#2348C9', dotBg: '#E8EDFC', dotColor: '#2348C9', color: '#14171C', weight: 500, sr: ' (đã xong)' },
+  current: { bar: '#2348C9', ring: '#2348C9', dotBg: '#2348C9', dotColor: '#FFFFFF', color: '#2348C9', weight: 700, sr: ' (bước hiện tại)' },
+  failed: { bar: '#B42318', ring: '#B42318', dotBg: '#FDE8E7', dotColor: '#B42318', color: '#B42318', weight: 700, sr: ' (gặp sự cố)' },
+  todo: { bar: '#DDE1E7', ring: '#B9C0CA', dotBg: '#FFFFFF', dotColor: '#5A6170', color: '#5A6170', weight: 500, sr: ' (chưa tới)' }
+};
+function journey(current, failed) {
+  return JOURNEY.map((label, i) => {
+    const n = i + 1;
+    const st = n === failed ? 'failed' : n < current ? 'done' : n === current ? 'current' : 'todo';
+    const k = JOURNEY_STYLE[st];
+    return {
+      label: label, num: st === 'failed' ? '!' : String(n - 1 + (n >= 3 ? 1 : 0)),
+      pill: st === 'current' ? '#E8EDFC' : st === 'failed' ? '#FDE8E7' : 'transparent',
+      tabLine: st === 'current' ? '#2348C9' : st === 'failed' ? '#B42318' : 'transparent',
+      chevBg: st === 'current' ? '#2348C9' : st === 'failed' ? '#B42318' : st === 'done' ? '#E8EDFC' : '#EEF0F3',
+      chevFg: st === 'current' || st === 'failed' ? '#FFFFFF' : st === 'done' ? '#2348C9' : '#7A808C',
+      chevClip: n === 2 ? 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)'
+        : n === 4 ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)'
+        : 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)',
+      isDone: st === 'done', showNum: st !== 'done',
+      current: st === 'current' || st === 'failed' ? 'step' : 'false',
+      bar: k.bar, ring: k.ring, dotBg: k.dotBg, dotColor: k.dotColor, color: k.color, weight: k.weight, sr: k.sr
+    };
+  });
+}
+
+// The journey bar doubles as the page menu of a video: each step lists the pages that belong to it.
+const VIDEO_PAGES = ['progress', 'editor', 'speakers', 'result'];
+function videoNav(page, locked, hint) {
+  const out = { lockedHint: hint || '' };
+  VIDEO_PAGES.forEach(k => {
+    const on = k === page;
+    out[k] = { live: !locked, locked: !!locked, current: on ? 'page' : 'false',
+      bg: on ? '#E8EDFC' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500 };
+  });
+  return out;
+}
+function stepVals(list) {
+  const reached = list[2].isDone || list[2].current === 'step';
+  const sx = reached
+    ? { num: '2', bg: '#E8EDFC', fg: '#2348C9', weight: 500, sr: ' (đã xong)' }
+    : { num: '2', bg: '#EEF0F3', fg: '#7A808C', weight: 500, sr: ' (chưa tới)' };
+  return { journey: list, s1: list[0], s2: list[1], sx: sx, s3: list[2], s4: list[3] };
+}
+
+// Characters of Phim mẫu 01. `tech` is for "Chi tiết kỹ thuật" only.
+const CHARACTERS = {
+  c1: { name: 'Lão Trương', initials: 'LT', color: '#2348C9', onDark: '#8EA6F5', tech: 'spk_0' },
+  c2: { name: 'Nhân vật 2', initials: 'N2', color: '#B4540A', onDark: '#F2A66B', tech: 'spk_1' },
+  c3: { name: 'Nhân vật 3', initials: 'N3', color: '#0F766E', onDark: '#5CC8BA', tech: 'spk_2' }
+};
+
+// Quality labels with a 5-segment bar (SPEC2 section 8).
+const QUALITY = {
+  'Rất tốt': { color: '#146C3A', bg: '#E3F4EA', bar: '#1F9D55', n: 5 },
+  'Tốt': { color: '#1A3699', bg: '#E8EDFC', bar: '#2348C9', n: 4 },
+  'Khá': { color: '#8A4B00', bg: '#FDF0DC', bar: '#C27A12', n: 3 },
+  'Cần xem lại': { color: '#B42318', bg: '#FDE8E7', bar: '#B42318', n: 2 }
+};
+function quality(label) {
+  const q = QUALITY[label] || QUALITY['Khá'];
+  return { label: label, color: q.color, bg: q.bg, segs: [1, 2, 3, 4, 5].map(i => ({ bg: i <= q.n ? q.bar : '#DDE1E7' })) };
+}
+
+function mmss(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function pad(n, w) { return String(n).padStart(w || 2, '0'); }
+function clampT(t) { return Math.max(0, Math.min(DUR, Math.round(t * 100) / 100)); }
+function cueTime(t, sep) {
+  const ms = Math.round(t * 1000);
+  return pad(Math.floor(ms / 3600000)) + ':' + pad(Math.floor((ms % 3600000) / 60000)) + ':' + pad(Math.floor((ms % 60000) / 1000)) + sep + pad(ms % 1000, 3);
+}
+function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function low(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+
+// The 14 sample sentences (SPEC2 section 6). s / e in seconds.
+const SENTENCES = [
+  { n: 10, start: '1:16', end: '1:19', s: 76.40, e: 79.30, who: 'c1', zh: '都几点了，怎么还不来？', vi: 'Mấy giờ rồi mà vẫn chưa thấy đâu.' },
+  { n: 11, start: '1:19', end: '1:22', s: 79.80, e: 82.95, who: 'c2', zh: '老张，你还在等我吗？', vi: 'Lão Trương, ông vẫn còn đợi tôi à?' },
+  { n: 12, start: '1:23', end: '1:26', s: 83.42, e: 86.10, who: 'c1', zh: '你怎么现在才来？', vi: 'Sao giờ anh mới tới?' },
+  { n: 13, start: '1:26', end: '1:28', s: 86.40, e: 88.95, who: 'c2', zh: '路上堵车了，对不起。', vi: 'Đường kẹt xe quá, xin lỗi nhé.' },
+  { n: 14, start: '1:29', end: '1:32', s: 89.30, e: 92.10, who: 'c1', zh: '算了，快进来吧，外面冷。', vi: 'Thôi, vào nhanh đi, ngoài trời lạnh lắm.' },
+  { n: 15, start: '1:32', end: '1:35', s: 92.60, e: 95.00, who: 'c2', zh: '今天开会怎么样？', vi: 'Hôm nay họp hành thế nào rồi?' },
+  { n: 16, start: '1:35', end: '1:40', s: 95.20, e: 100.90, who: 'c1', zh: '别提了，老板又把预算砍了一半，下个月还不知道怎么撑过去。', vi: 'Đừng nhắc nữa, sếp lại cắt một nửa ngân sách, tháng sau chưa biết xoay xở ra sao.' },
+  { n: 17, start: '1:40', end: '1:42', s: 100.70, e: 102.95, who: 'c2', zh: '那你打算怎么办？', vi: 'Vậy ông định làm thế nào?' },
+  { n: 18, start: '1:43', end: '1:46', s: 103.40, e: 106.80, who: 'c1', zh: '先喝口茶，明天再想办法。', vi: 'Uống ngụm trà đã, mai tính tiếp.' },
+  { n: 30, start: '3:17', end: '3:20', s: 197.20, e: 200.60, who: 'c3', zh: '大家先安静一下，听我说。', vi: 'Mọi người im lặng một chút, nghe tôi nói đã.' },
+  { n: 31, start: '3:21', end: '3:24', s: 201.05, e: 204.70, who: 'c3', zh: '这件事我们明天再说，今天大家都累了。', vi: 'Chuyện này mai bàn tiếp đi, hôm nay ai cũng mệt rồi.' },
+  { n: 32, start: '3:25', end: '3:26', s: 205.10, e: 206.40, who: 'c1', zh: '好吧。', vi: 'Được thôi.' },
+  { n: 33, start: '3:26', end: '3:29', s: 206.90, e: 209.30, who: 'c2', zh: '那我先走了，你们早点休息吧。', vi: 'Vậy tôi về trước nhé, mọi người nghỉ ngơi sớm đi.' },
+  { n: 34, start: '3:30', end: '3:33', s: 210.10, e: 213.00, who: 'c1', zh: '路上小心，到家给我打个电话。', vi: 'Đi đường cẩn thận, về đến nhà thì gọi cho tôi.' }
+];
+function segAt(t) { return SENTENCES.find(g => t >= g.s - 0.001 && t < g.e) || null; }
+function segId(n) { return 'seg_' + pad(n, 5); }
+// Only these stretches of the 5:12 video carry sample sentences.
+const SAMPLE_SPANS = [[76.40, 106.80], [197.20, 213.00]];
+function inSampleSpan(t) { return SAMPLE_SPANS.some(w => t >= w[0] && t < w[1]); }
+
+// Tweak "outputs = stale": câu 12 was edited after the video was made (same edit as Editor "after_result").
+// Subtitles come from the saved sentences, so they already show it; the video and the Vietnamese voice do not.
+const STALE_EDIT = { n: 12, vi: 'Sao giờ này anh mới tới?' };
+function subVi(g, stale) { return stale && g.n === STALE_EDIT.n ? STALE_EDIT.vi : g.vi; }
+
+const JUMPS = [10, 12, 16, 30, 31];
+// Subtitle preview: the sentences at 1:23 and 1:26 (cue 11 and 12 in the file).
+const PREVIEW = [{ n: 12, cue: 11 }, { n: 13, cue: 12 }];
+
+// The finished dub (SPEC2 section 6). One version per video.
+const VERSIONS = [
+  { key: 'b1', n: 1, short: 'video', label: 'Giữ giọng nhân vật', sub: 'Giữ giọng nhân vật', clone: true,
+    voiceDesc: 'Giọng Việt mô phỏng chất giọng từng nhân vật.', timing: 'Ưu tiên khớp khẩu hình', timingDesc: 'Lời Việt được canh vừa lúc nhân vật mở miệng. Hệ thống tự chọn.',
+    origin: 'Lồng đầy đủ từ đầu', created: 'Lúc 13:02 ngày 07/10', credit: 6,
+    overall: 'Tốt', summary: 'Lời rõ, giữ được giọng từng nhân vật. 4 câu phải đọc nhanh hơn một chút.',
+    scores: [
+      { name: 'Độ rõ lời', value: '93/100', label: 'Rất tốt', note: 'Người nghe hiểu gần như mọi câu.' },
+      { name: 'Độ tự nhiên', value: '3,4/5', label: 'Tốt', note: 'Nghe tự nhiên, đôi chỗ hơi đều giọng.' },
+      { name: 'Giống giọng gốc', value: '87/100', label: 'Rất tốt', note: 'Rất gần chất giọng nhân vật.' },
+      { name: 'Khớp thời gian', value: 'Lệch khoảng 0,09 giây', label: 'Tốt', note: '4/142 câu phải đọc nhanh.' }
+    ],
+    loudness: 'Âm lượng: chuẩn', processing: '7 phút 48 giây', processingNote: 'khoảng 1,5 phút cho mỗi phút video',
+    video: { file: 'phim_mau_01_vi.mp4', size: '52,1 MB' }, viVoice: { file: 'tts_vocals.wav', size: '55,1 MB' }, zip: { file: 'phim_mau_01_ban1.zip', size: '205 MB' },
+    tech: ['r1 · indextts2_vi_m2 · adapter indextts2_vi · duration_mode 2', 'CER 6.8% · SECS 0.87 · UTMOS 3.42', 'median duration deviation 0.09 s · at_cap 4/142 (2.8%) · within ±10%: 88%', '−16.2 LUFS · true peak −1.3 dBTP', 'processing 468 s · RTF 1.5 · RTF tts 0.71 · VRAM 7.8 GB'] }
+];
+
+const AUDIO = [{ key: 'vi', label: 'Tiếng Việt', lower: 'tiếng Việt' }, { key: 'orig', label: 'Tiếng gốc', lower: 'tiếng gốc' }];
+const SUB_MODES = [
+  { key: 'vi', label: 'Tiếng Việt', file: 'Phụ đề tiếng Việt', desc: 'Tiếng Việt', api: 'vi' },
+  { key: 'orig', label: 'Câu gốc', file: 'Phụ đề câu gốc', desc: 'Câu gốc tiếng Trung', api: 'source' },
+  { key: 'both', label: 'Song ngữ', file: 'Phụ đề song ngữ', desc: 'Song ngữ Trung và Việt', api: 'both' }
+];
+const SUB_FILES = [
+  { key: 'srt', fmt: 'SRT', file: 'phim_mau_01_vi.srt', size: '14,2 KB', use: 'Dùng được với hầu hết trình phát' },
+  { key: 'vtt', fmt: 'VTT', file: 'phim_mau_01_vi.vtt', size: '13,9 KB', use: 'Dùng cho trình phát trên web' }
+];
+// Audio parts (SPEC2 downloads.more). perVersion: the file follows the chosen version.
+const STEMS = [
+  { key: 'vocals', label: 'Chỉ lời thoại gốc', desc: 'Giọng nói trong video gốc, đã tách khỏi nhạc nền.', file: 'vocals.wav', size: '55,1 MB', perVersion: false, kind: 'vocals' },
+  { key: 'bgm', label: 'Chỉ nhạc nền', desc: 'Nhạc và tiếng động của video gốc, không có lời thoại.', file: 'bgm.wav', size: '55,1 MB', perVersion: false, kind: 'background' },
+  { key: 'vi', label: 'Chỉ giọng Việt', desc: 'Giọng lồng tiếng tiếng Việt, không có nhạc nền.', file: '', size: '55,1 MB', perVersion: true, kind: 'dubbed_audio' }
+];
+const STEM_PREVIEW = 10; // seconds; the stem timer adds 2% every 0,2 giây = 10 giây
+
+// Right column tabs. "Tải về" also has two views opened in place: "Tuỳ chọn phụ đề" and "Tải thêm".
+const RTABS = [
+  { key: 'tai_ve', label: 'Tải về', panel: 'tai-ve' },
+  { key: 'chat_luong', label: 'Chất lượng', panel: 'chat-luong' },
+  { key: 'thong_tin', label: 'Thông tin video', panel: 'thong-tin' }
+];
+// The "tab" tweak: which tab (and which "Tải về" view) the canvas shows.
+const TAB_SEED = {
+  tai_ve: { tab: 'tai_ve', dl: 'main' },
+  tuy_chon_phu_de: { tab: 'tai_ve', dl: 'subopts' },
+  tai_them: { tab: 'tai_ve', dl: 'more' },
+  chat_luong: { tab: 'chat_luong', dl: 'main' },
+  thong_tin: { tab: 'thong_tin', dl: 'main' }
+};
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.playTimer = null;
+    this.stemTimer = null;
+    this.zipTimer = null;
+    this.state = {
+      t: 83.42, playing: false, muted: false, audio: 'vi', subs: true,
+      ver: 'b1', note: '',
+      subMode: 'vi', labels: false,
+      got: {}, lastDl: null,
+      stem: '', stemPct: 0, stemFrom: 0,
+      zip: 'idle', zipPct: 0
+    };
+    this.focusTab = null;
+    Object.assign(this.state, this.seedTab(this.tabTweak()));
+  }
+
+  // Keyed reset: when the "tab" tweak changes, the right column follows it.
+  tabTweak() { return this.props.tab ?? 'tai_ve'; }
+  seedTab(t) { const m = TAB_SEED[t] || TAB_SEED.tai_ve; return { tabTweak: t, tab: m.tab, dlView: m.dl }; }
+  cur() {
+    const t = this.tabTweak();
+    return this.state.tabTweak === t ? this.state : Object.assign({}, this.state, this.seedTab(t));
+  }
+  setTab(tab, dlView, focus) {
+    const c = this.cur();
+    if (focus) this.focusTab = tab;
+    this.setState({ tabTweak: this.tabTweak(), tab: tab, dlView: dlView === undefined ? c.dlView : dlView });
+  }
+  // Arrow keys, Home and End move between tabs (the selected tab is the only one in the Tab order).
+  tabKey(e, key) {
+    const i = RTABS.findIndex(t => t.key === key);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: RTABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.setTab(RTABS[(to + RTABS.length) % RTABS.length].key, undefined, true);
+  }
+  componentDidUpdate() {
+    if (!this.focusTab) return;
+    const el = document.getElementById('rtab-' + this.focusTab);
+    this.focusTab = null;
+    if (el) el.focus();
+  }
+
+  componentWillUnmount() { this.stopPlay(); this.stopStem(); this.stopZip(); }
+  stopPlay() { if (this.playTimer) { clearInterval(this.playTimer); this.playTimer = null; } }
+  stopStem() { if (this.stemTimer) { clearInterval(this.stemTimer); this.stemTimer = null; } }
+  stopZip() { if (this.zipTimer) { clearInterval(this.zipTimer); this.zipTimer = null; } }
+
+  // Main player: a 0,2-second tick while playing.
+  togglePlay() {
+    if (this.state.playing) { this.stopPlay(); this.setState({ playing: false }); return; }
+    this.stopPlay();
+    this.stopStem();
+    const from = this.state.t >= DUR - 1 ? 0 : this.state.t;
+    this.setState({ playing: true, t: from, stem: '', stemPct: 0 });
+    this.playTimer = setInterval(() => {
+      const n = clampT(this.state.t + 0.2);
+      if (n >= DUR) { this.stopPlay(); this.setState({ t: DUR, playing: false }); }
+      else this.setState({ t: n });
+    }, 200);
+  }
+  // Seeking moves away from the moment the last "Đã chuyển sang ..." note talks about, so the note resets.
+  goTo(t) { this.setState({ t: clampT(t), note: '' }); }
+  nudge(d) { this.goTo(this.state.t + d); }
+
+  // Switching the sound keeps the same position.
+  pickAudio(key) {
+    if (this.state.audio === key) return;
+    const a = AUDIO.find(x => x.key === key) || AUDIO[0];
+    this.setState({ audio: key, note: 'Đã chuyển sang ' + a.lower + '. Video vẫn ở ' + mmss(this.state.t) + ', đúng chỗ bạn đang xem.' });
+  }
+
+  // `label` is what the user sees; the raw request goes to "Chi tiết kỹ thuật".
+  download(key, label, req) {
+    const got = Object.assign({}, this.state.got);
+    got[key] = true;
+    const c = this.cur();
+    this.setState({ got: got, lastDl: { label: label, req: req }, tabTweak: this.tabTweak(), tab: 'tai_ve', dlView: c.dlView });
+  }
+
+  // Listening to one audio part pauses the video and plays a 10-second excerpt from where the video is.
+  toggleStem(key) {
+    if (this.state.stem === key) { this.stopStem(); this.setState({ stem: '', stemPct: 0 }); return; }
+    this.stopStem();
+    this.stopPlay();
+    const from = Math.max(0, Math.min(Math.floor(DUR) - STEM_PREVIEW, Math.floor(this.state.t)));
+    this.setState({ stem: key, stemPct: 0, stemFrom: from, playing: false });
+    this.stemTimer = setInterval(() => {
+      const p = Math.min(100, this.state.stemPct + 2);
+      if (p >= 100) { this.stopStem(); this.setState({ stem: '', stemPct: 0 }); }
+      else this.setState({ stemPct: p });
+    }, 200);
+  }
+
+  // Preparing the ZIP takes a few seconds ("Đang nén 62%").
+  startZip() {
+    this.stopZip();
+    this.setState({ zip: 'busy', zipPct: 6 });
+    this.zipTimer = setInterval(() => {
+      const p = Math.min(100, this.state.zipPct + 8);
+      if (p >= 100) { this.stopZip(); this.setState({ zip: 'done', zipPct: 100 }); }
+      else this.setState({ zipPct: p });
+    }, 300);
+  }
+  cancelZip() { this.stopZip(); this.setState({ zip: 'idle', zipPct: 0 }); }
+
+  renderVals() {
+    const s = this.cur();
+    const stale = (this.props.outputs ?? 'fresh') === 'stale';
+    const ver = VERSIONS.find(v => v.key === s.ver) || VERSIONS[0];
+    const seg = segAt(s.t);
+    const ch = seg ? CHARACTERS[seg.who] : null;
+    const isVi = s.audio === 'vi';
+    const mode = SUB_MODES.find(m => m.key === s.subMode) || SUB_MODES[0];
+    const query = '?subtitle=' + mode.api + (s.labels ? '&speaker_labels=true' : '');
+
+    // Burn-in subtitle follows the subtitle options (and, when stale, already shows the edited câu 12).
+    const pre = seg && s.labels ? '[' + ch.name + '] ' : '';
+    let subTop = '';
+    let subMain = '';
+    let subLang = 'vi';
+    if (seg) {
+      if (mode.key === 'orig') { subMain = pre + seg.zh; subLang = 'zh'; }
+      else if (mode.key === 'both') { subTop = pre + seg.zh; subMain = subVi(seg, stale); }
+      else subMain = pre + subVi(seg, stale);
+    }
+    const showSub = s.subs && seg !== null;
+
+
+    const markers = SENTENCES.map(g => ({
+      left: (g.s / DUR * 100).toFixed(2),
+      width: Math.max(0.6, (g.e - g.s) / DUR * 100).toFixed(2),
+      color: CHARACTERS[g.who].onDark
+    }));
+    const legend = ['c1', 'c2', 'c3'].map(k => ({ name: CHARACTERS[k].name, color: CHARACTERS[k].onDark }));
+
+    const audioOpts = AUDIO.map(o => {
+      const on = s.audio === o.key;
+      return { label: o.label, pressed: on, bg: on ? '#E8EAED' : 'transparent', color: on ? '#111317' : '#C9CDD3', weight: on ? 600 : 500, pick: () => this.pickAudio(o.key) };
+    });
+
+    const jumps = JUMPS.map(n => {
+      const g = SENTENCES.find(x => x.n === n);
+      const k = CHARACTERS[g.who];
+      const on = !!seg && seg.n === n;
+      return {
+        start: g.start, who: k.name, current: on ? 'true' : 'false',
+        dot: on ? k.color : k.onDark, bg: on ? '#E8EAED' : 'transparent', color: on ? '#111317' : '#E8EAED', border: on ? '#E8EAED' : '#3A3F48',
+        pick: () => this.goTo(g.s)
+      };
+    });
+
+    // What you hear is the audio track: when stale, the Vietnamese voice still says the old câu 12.
+    const hear = {
+      title: s.muted ? 'Đã tắt tiếng' : 'Đang nghe: ' + (isVi ? 'Tiếng Việt' : 'Tiếng gốc'),
+      sub: s.muted ? 'Bấm biểu tượng loa để nghe lại.' : isVi ? ver.label + (ver.clone ? ' · mỗi nhân vật một giọng riêng' : ' · một giọng chung cho mọi nhân vật') : 'Âm thanh tiếng Trung của video gốc',
+      inSeg: seg !== null, noSeg: seg === null,
+      empty: inSampleSpan(s.t)
+        ? 'Không có lời thoại ở đoạn này, chỉ có nhạc nền và tiếng động.'
+        : 'Dữ liệu minh hoạ chỉ có lời thoại ở 1:16–1:46 và 3:17–3:33. Bấm một câu bên dưới để nghe.',
+      who: ch ? ch.name : '', color: ch ? ch.onDark : '#9AA1AD',
+      line: seg ? (isVi ? seg.vi : seg.zh) : '', lang: isVi ? 'vi' : 'zh',
+      range: seg ? seg.start + '–' + seg.end : ''
+    };
+
+    const aboutTiles = [
+      { label: 'Giọng lồng tiếng', value: ver.sub, sub: ver.voiceDesc },
+      { label: 'Khớp thời lượng', value: ver.timing, sub: ver.timingDesc },
+      { label: 'Cách tạo', value: ver.origin, sub: ver.created + ' · đã dùng ' + ver.credit + ' credit' },
+      { label: 'Thời gian xử lý', value: ver.processing, sub: cap(ver.processingNote) + '.' }
+    ];
+
+    const playerTech = [
+      'job_7k2m9qxa · ' + ver.tech[0],
+      isVi ? 'GET ' + API + 'video?run_no=' + ver.n : 'GET ' + API + 'source (phim_mau_01.mp4)',
+      s.subs ? 'GET ' + API + 'vtt' + query : 'Phụ đề đang tắt, không tải track VTT',
+      't = ' + s.t.toFixed(2) + ' s' + (seg ? ' · ' + segId(seg.n) + ' (' + ch.tech + ') · ' + seg.s.toFixed(2) + '–' + seg.e.toFixed(2) + ' s' : ' · không có câu'),
+      'Đổi âm thanh: giữ currentTime, chỉ đổi nguồn phát'
+    ].map(t => ({ text: t }));
+
+    const got = key => !!s.got[key];
+    const subFiles = SUB_FILES.map((f, i) => {
+      const k = f.key + '-' + mode.key + (s.labels ? '-ten' : '');
+      const done = got(k);
+      return {
+        fmt: f.fmt, title: mode.file + ' (' + f.fmt + ')',
+        meta: (mode.key === 'vi' ? f.size + ' · ' : '') + '142 câu' + (s.labels ? ', có tên nhân vật' : '') + ' · ' + f.use,
+        isFresh: stale, bt: i === 0 ? 'transparent' : '#EEF0F3',
+        got: done, notGot: !done, btn: done ? 'Đã tải' : 'Tải',
+        aria: done ? 'Đã tải ' + low(mode.file) + ' dạng ' + f.fmt + ', bấm để tải lại' : 'Tải ' + low(mode.file) + ' dạng ' + f.fmt,
+        get: () => this.download(k, mode.file + ' (' + f.fmt + ')' + (mode.key === 'vi' ? ', ' + f.size : ''), 'GET ' + API + f.key + query + ' → ' + f.file)
+      };
+    });
+
+    const subModes = SUB_MODES.map(o => {
+      const on = o.key === mode.key;
+      return {
+        label: o.label, pressed: on, bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170',
+        weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none',
+        pick: () => this.setState({ subMode: o.key })
+      };
+    });
+
+    const cues = PREVIEW.map(p => {
+      const g = SENTENCES.find(x => x.n === p.n);
+      const pr = s.labels ? '[' + CHARACTERS[g.who].name + '] ' : '';
+      let lines;
+      if (mode.key === 'orig') lines = [{ text: pr + g.zh, lang: 'zh' }];
+      else if (mode.key === 'both') lines = [{ text: pr + g.zh, lang: 'zh' }, { text: subVi(g, stale), lang: 'vi' }];
+      else lines = [{ text: pr + subVi(g, stale), lang: 'vi' }];
+      return { range: g.start + '–' + g.end, lines: lines };
+    });
+    const firstCue = SENTENCES.find(x => x.n === PREVIEW[0].n);
+
+    const stems = STEMS.map((m, i) => {
+      const file = m.perVersion ? ver.viVoice.file : m.file;
+      const k = m.key + (m.perVersion ? '-' + ver.key : '');
+      const playing = s.stem === m.key;
+      const pct = playing ? s.stemPct : 0;
+      const done = got(k);
+      return {
+        label: m.label, desc: m.desc, meta: 'File WAV · ' + m.size, isStale: stale && m.perVersion,
+        bt: i === 0 ? 'transparent' : '#EEF0F3',
+        playing: playing, notPlaying: !playing,
+        playLabel: (playing ? 'Dừng nghe ' : 'Nghe thử ') + low(m.label),
+        progressLabel: 'Đã nghe ' + low(m.label),
+        pct: pct, time: 'Nghe thử 10 giây từ ' + mmss(s.stemFrom) + ' · còn ' + Math.max(1, Math.ceil(STEM_PREVIEW * (100 - pct) / 100)) + ' giây',
+        toggle: () => this.toggleStem(m.key),
+        got: done, notGot: !done, btn: done ? 'Đã tải' : 'Tải',
+        dlAria: done ? 'Đã tải ' + low(m.label) + ', bấm để tải lại' : 'Tải ' + low(m.label),
+        get: () => this.download(k, m.label + ', file WAV ' + m.size, 'GET ' + API + m.kind + (m.perVersion ? '?run_no=' + ver.n : '') + ' → ' + file)
+      };
+    });
+
+    const last = s.lastDl;
+    const dlText = last ? last.label + '. File sẽ nằm trong thư mục Tải về trên máy bạn.' : '';
+
+    const dlTech = [
+      'GET ' + API + ' (danh sách file của job_7k2m9qxa)',
+      'kind: video · srt · vtt · vocals · background · dubbed_audio · bundle · job_json',
+      'Bản lồng tiếng: run_no=' + ver.n + ' · ' + ver.video.file + ' · ' + ver.viVoice.file + ' · ' + ver.zip.file,
+      'srt, vtt' + query + ' · tạo từ CSDL khi tải, đánh số 1 đến 142 theo thời điểm bắt đầu',
+      'SRT: ' + PREVIEW[0].cue + ' · ' + cueTime(firstCue.s, ',') + ' --> ' + cueTime(firstCue.e, ',') + ' · ' + SUB_FILES[0].file,
+      'VTT: WEBVTT · ' + cueTime(firstCue.s, '.') + ' --> ' + cueTime(firstCue.e, '.') + ' · ' + SUB_FILES[1].file,
+      'Tên file đặt qua Content-Disposition' + (stale ? ' · outputs_stale: true (video, dubbed_audio, bundle)' : ''),
+      last ? 'Yêu cầu gần nhất: ' + last.req : 'Chưa tải file nào trong lần xem này'
+    ].map(t => ({ text: t }));
+
+    const qRows = ver.scores.map(q => Object.assign({ name: q.name, value: q.value, note: q.note }, quality(q.label)));
+    const qTech = ver.tech.map(t => ({ text: t }));
+
+    return {
+      ...stepVals(journey(4)),
+      pg: videoNav('result'),
+      isStale: stale,
+      verSummary: ver.summary,
+      verLoudness: ver.loudness,
+      aboutTiles: aboutTiles,
+      playerTech: playerTech,
+
+      frameTag: isVi ? 'Tiếng Việt' : 'Tiếng gốc',
+      frameDot: isVi ? '#8EA6F5' : '#9AA1AD',
+      showSub: showSub,
+      hasSubTop: showSub && subTop !== '',
+      subTop: subTop,
+      subMain: subMain,
+      subLang: subLang,
+
+      markers: markers,
+      legend: legend,
+      headPct: Math.min(99.4, s.t / DUR * 100).toFixed(2),
+      tInt: Math.floor(s.t),
+      tText: mmss(s.t) + ' trên 5:12',
+      seek: e => {
+        const v = Number(e && e.target ? e.target.value : NaN);
+        if (!isNaN(v)) this.goTo(v);
+      },
+      tc: mmss(s.t),
+      playLabel: s.playing ? 'Tạm dừng' : 'Phát video',
+      isPlaying: s.playing,
+      notPlaying: !s.playing,
+      togglePlay: () => this.togglePlay(),
+      back5: () => this.nudge(-5),
+      fwd5: () => this.nudge(5),
+      muted: s.muted,
+      notMuted: !s.muted,
+      muteTitle: s.muted ? 'Bật lại tiếng' : 'Tắt tiếng',
+      toggleMute: () => this.setState({ muted: !this.state.muted }),
+      audioOpts: audioOpts,
+      subsPressed: s.subs,
+      subsBg: s.subs ? '#E8EAED' : 'transparent',
+      subsColor: s.subs ? '#111317' : '#E8EAED',
+      toggleSubs: () => this.setState({ subs: !this.state.subs }),
+      hear: hear,
+      jumps: jumps,
+
+      note: s.note !== '' ? s.note : 'Đổi giữa tiếng Việt và tiếng gốc vẫn giữ nguyên chỗ bạn đang xem.',
+      noteColor: s.note !== '' ? '#1A3699' : '#5A6170',
+      noteWeight: s.note !== '' ? 500 : 400,
+
+      videoFile: ver.video.file,
+      videoSize: ver.video.size,
+      getVideo: () => this.download('video-' + ver.key, 'Video lồng tiếng, ' + ver.video.file + ', ' + ver.video.size, 'GET ' + API + 'video?run_no=' + ver.n + ' → ' + ver.video.file),
+      hasDl: last !== null,
+      dlText: dlText,
+      closeDl: () => this.setState({ lastDl: null }),
+
+      subFiles: subFiles,
+      subOptsHint: mode.desc + (s.labels ? ', có tên nhân vật' : ''),
+      subModes: subModes,
+      labels: s.labels,
+      toggleLabels: () => this.setState({ labels: !this.state.labels }),
+      cues: cues,
+
+      stems: stems,
+      zipIdle: s.zip === 'idle',
+      zipBusy: s.zip === 'busy',
+      zipDone: s.zip === 'done',
+      zipPct: s.zipPct,
+      zipSize: ver.zip.size,
+      zipNote: 'Video, phụ đề và 3 file âm thanh của ' + ver.short + ', khoảng ' + ver.zip.size + '.' + (s.zip === 'idle' ? ' Hệ thống cần vài giây để gom file.' : ''),
+      startZip: () => this.startZip(),
+      cancelZip: () => this.cancelZip(),
+      getZip: () => this.download('zip-' + ver.key, 'Tất cả file của ' + ver.short + ' trong một file ZIP, ' + ver.zip.size, 'GET ' + API + 'bundle?run_no=' + ver.n + ' → ' + ver.zip.file),
+      getJson: () => this.download('json', 'File dữ liệu đầy đủ của video, 186 KB', 'GET ' + API + 'job_json → job.json'),
+      dlTech: dlTech,
+
+      rtabs: RTABS.map(t => {
+        const on = s.tab === t.key;
+        return {
+          key: t.key, label: t.label, panel: t.panel, selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+          line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+          pick: () => this.setTab(t.key), keys: e => this.tabKey(e, t.key)
+        };
+      }),
+      hideDl: s.tab !== 'tai_ve',
+      hideQ: s.tab !== 'chat_luong',
+      hideInfo: s.tab !== 'thong_tin',
+      dlMain: s.dlView === 'main',
+      dlSubOpts: s.dlView === 'subopts',
+      dlMore: s.dlView === 'more',
+      openSubOpts: () => this.setTab('tai_ve', 'subopts'),
+      openMore: () => this.setTab('tai_ve', 'more'),
+      backDl: () => this.setTab('tai_ve', 'main'),
+
+      overall: quality(ver.overall),
+      qRows: qRows,
+      qTech: qTech
+    };
+  }
+}
+</script>
+
+
+</body></html>

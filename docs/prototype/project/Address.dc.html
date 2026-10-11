@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Ma trận xưng hô</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+[role="tab"]:focus-visible{outline-offset:-3px}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 800px; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <!-- 5.2 User top bar: "Dự án của tôi" active -->
+  <header style="background: #FFFFFF; border-bottom: 1px solid #DDE1E7;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 24px); box-sizing: border-box; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;">
+      <a href="Dashboard.dc.html" title="Về trang chủ" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt</span>
+      </a>
+      <nav aria-label="Điều hướng chính" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px;">
+        <a href="Jobs.dc.html" aria-current="true" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">Dự án của tôi</a>
+        <a href="Voices.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Giọng đọc</a>
+        <a href="Credits.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Credit</a>
+      </nav>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px;">
+        <a href="Credits.dc.html" aria-label="Số dư 12 credit. Nạp credit" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 5px 0 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #F5F6F8; color: #14171C; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+          <span>12</span>
+          <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; background: #2348C9; color: #FFFFFF;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>
+        </a>
+        <span style="display: inline-flex; align-items: center; gap: 8px; color: #14171C; font-weight: 500; white-space: nowrap;"><span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">MA</span>Minh Anh</span>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; color: #5A6170; text-decoration: none; font-weight: 500; white-space: nowrap;">Đăng xuất</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Video header and journey bar ("Ma trận xưng hô" active) -->
+  <section aria-labelledby="video-title" style="background: transparent;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 16px clamp(16px, 4vw, 24px) 0; box-sizing: border-box;">
+      <nav aria-label="Vị trí" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #5A6170;">
+        <a href="Jobs.dc.html" style="color: #5A6170; text-decoration: underline; text-underline-offset: 2px;">Dự án của tôi</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" style="color: #14171C; font-weight: 500;">Phim mẫu 01</span>
+      </nav>
+      <h1 id="video-title" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Phim mẫu 01 · Ma trận xưng hô</h1>
+      <!-- Journey bar with the page's primary action at the end of the same row -->
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px;">
+        <nav aria-label="Các trang của video" style="flex: 1 1 560px; min-width: 0;">
+        <ol aria-label="Các bước của video" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: stretch; gap: 2px; border-radius: 10px; overflow: hidden; width: 100%;">
+          <li style="flex: 1 1 0; min-width: 0; display: flex;"><a href="Speakers.dc.html" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; font-size: 14px; white-space: nowrap; text-decoration: none; cursor: pointer; background: #E8EDFC; color: #2348C9; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); font-weight: 500;"><span aria-hidden="true">1.</span><span>Thông tin nhân vật<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;"> (đã xong)</span></span></a></li>
+          <li aria-current="step" style="flex: 1 1 0; min-width: 0; display: flex;"><a href="Address.dc.html" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; font-size: 14px; white-space: nowrap; text-decoration: none; cursor: pointer; background: #2348C9; color: #FFFFFF; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); font-weight: 700;"><span aria-hidden="true">2.</span><span>Ma trận xưng hô<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;"> (bước hiện tại)</span></span></a></li>
+          <li style="flex: 1 1 0; min-width: 0; display: flex;"><a href="Editor.dc.html" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; font-size: 14px; white-space: nowrap; text-decoration: none; cursor: pointer; background: #EEF0F3; color: #7A808C; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); font-weight: 500;"><span aria-hidden="true">3.</span><span>Duyệt phụ đề<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;"> (chưa tới)</span></span></a></li>
+          <li style="flex: 1 1 0; min-width: 0; display: flex;"><a href="Result.dc.html" style="display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 24px; font-size: 14px; white-space: nowrap; text-decoration: none; cursor: pointer; background: #EEF0F3; color: #7A808C; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%); font-weight: 500;"><span aria-hidden="true">4.</span><span>Hoàn thành<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;"> (chưa tới)</span></span></a></li>
+        </ol>
+        </nav>
+        <div style="flex: none; margin-left: auto; display: flex; align-items: center; gap: 8px;">
+          <button type="button" onClick="{{ goNext }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer;">Tiếp tục<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: 1320px; margin: 0 auto; padding: 20px clamp(16px, 4vw, 24px) 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px;">
+
+    <!-- The matrix: row = người nói (i), column = người nghe (j); cell A[i,j] = i gọi j là gì (one term) -->
+    <section aria-labelledby="mx-title" style="flex: 1 1 100%; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: 20px clamp(16px, 2vw, 24px);">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px;">
+        <div style="min-width: 0;">
+          <h2 id="mx-title" style="margin: 0; font-size: 18px; line-height: 1.35; font-weight: 700;">Ma trận xưng hô</h2>
+        </div>
+      </div>
+
+      <sc-if value="{{ showHint }}" hint-placeholder-val="{{ true }}">
+        <div role="status" style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; padding: 10px 12px; border-radius: 10px; background: #E8EDFC; font-size: 14px; color: #14171C;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"></path><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"></path></svg>
+          <span>Ví dụ: <strong>{{ ex.from }}</strong> {{ ex.verb }}<sc-if value="{{ ex.hasTo }}" hint-placeholder-val="{{ true }}"> <strong>{{ ex.to }}</strong></sc-if> là <strong>“{{ ex.term }}”</strong>.</span>
+        </div>
+      </sc-if>
+
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px;">
+          <caption style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Người ở hàng gọi người ở cột như thế nào</caption>
+          <thead>
+            <tr>
+              <th scope="col" style="width: 168px; padding: 8px 10px; text-align: left; font-size: 12px; font-weight: 600; color: #5A6170; border-bottom: 1px solid #DDE1E7;">Người nói ↓ · Người nghe →</th>
+              <sc-for list="{{ cols }}" as="cl" hint-placeholder-count="4">
+                <th scope="col" style="padding: 8px 10px; text-align: left; border-bottom: 1px solid #DDE1E7; white-space: nowrap;"><span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600;"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 999px; background: {{ cl.dot }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">{{ cl.initials }}</span>{{ cl.name }}</span></th>
+              </sc-for>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="3">
+              <tr>
+                <th scope="row" style="padding: 10px; text-align: left; vertical-align: top; border-bottom: 1px solid #EEF0F3; white-space: nowrap;"><span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 600;"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 999px; background: {{ r.dot }}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">{{ r.initials }}</span>{{ r.name }}</span><span style="display: block; margin: 2px 0 0 32px; font-size: 12px; font-weight: 400; color: #5A6170;">{{ r.meta }}</span></th>
+                <sc-for list="{{ r.cells }}" as="x" hint-placeholder-count="4">
+                  <td style="padding: 8px 6px; vertical-align: top; border-bottom: 1px solid #EEF0F3;">
+                    <sc-if value="{{ x.isSelf }}" hint-placeholder-val="{{ false }}">
+                      <div title="Cách tự xưng khi nói chung" style="display: flex; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 8px; background: #F5F6F8; color: #5A6170; font-size: 13px;">tự xưng: <strong style="margin-left: 4px; color: #14171C;">{{ x.shown }}</strong></div>
+                    </sc-if>
+                    <sc-if value="{{ x.isPair }}" hint-placeholder-val="{{ true }}">
+                      <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;" for="{{ x.id }}">{{ x.aria }}</label>
+                        <input id="{{ x.id }}" type="text" value="{{ x.shown }}" disabled="{{ x.disabled }}" onChange="{{ x.set }}" onFocus="{{ x.focus }}" onClick="{{ x.focus }}" placeholder="{{ x.auto }}" style="width: 100%; min-width: 120px; min-height: 40px; padding: 0 10px; box-sizing: border-box; border: 1px solid {{ x.border }}; border-radius: 8px; background: {{ x.bg }}; color: #14171C; font-size: 14px; font-weight: {{ x.weight }};">
+                        <span style="display: flex; align-items: center; gap: 6px; min-height: 20px; font-size: 12px; color: #5A6170;">
+                          <span>{{ x.count }}</span>
+                          <sc-if value="{{ x.edited }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ x.reset }}" style="margin-left: auto; padding: 0; border: 0; background: transparent; color: #2348C9; font-size: 12px; font-weight: 600; cursor: pointer;">Về gợi ý</button></sc-if>
+                          <sc-if value="{{ x.isAutoCell }}" hint-placeholder-val="{{ true }}"><span style="margin-left: auto; padding: 0 6px; border-radius: 4px; background: #EEF0F3; color: #5A6170; font-size: 11px; font-weight: 600;">Gợi ý</span></sc-if>
+                        </span>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{ x.isNone }}" hint-placeholder-val="{{ false }}">
+                      <div title="Hai nhân vật này không nói chuyện trực tiếp" style="display: flex; align-items: center; justify-content: center; min-height: 40px; color: #A3A9B4;">—</div>
+                    </sc-if>
+                  </td>
+                </sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Processing between steps: shown after "Tiếp tục", opens the next page when done -->
+  <sc-if value="{{ proc.open }}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-modal="true" aria-labelledby="proc-title" style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(20,23,28,.45);">
+      <div style="width: min(520px, 100%); box-sizing: border-box; padding: 28px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 16px 48px rgba(20,23,28,.24); display: flex; flex-direction: column; gap: 20px;">
+        <div>
+          <h2 id="proc-title" style="margin: 0; font-size: 19px; line-height: 1.35; font-weight: 700; color: #14171C;">{{ proc.title }}</h2>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #5A6170;">{{ proc.sub }}</p>
+        </div>
+        <div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 14px;"><span style="font-weight: 600;">{{ proc.now }}</span><span style="color: #2348C9; font-weight: 600; font-variant-numeric: tabular-nums;">{{ proc.pct }}%</span></div>
+          <div role="progressbar" aria-label="{{ proc.title }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ proc.pct }}" style="height: 8px; border-radius: 999px; background: #EEF0F3; overflow: hidden;"><div style="height: 8px; width: {{ proc.pct }}%; border-radius: 999px; background: #2348C9; transition: width .1s linear;"></div></div>
+        </div>
+        <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+          <sc-for list="{{ proc.steps }}" as="ps" hint-placeholder-count="3">
+            <li style="display: flex; align-items: center; gap: 12px; font-size: 15px; color: {{ ps.color }}; font-weight: {{ ps.weight }};">
+              <span aria-hidden="true" style="flex: none; width: 26px; height: 26px; box-sizing: border-box; border-radius: 999px; border: 2px solid {{ ps.ring }}; background: {{ ps.bg }}; color: {{ ps.ink }}; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">
+                <sc-if value="{{ ps.done }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                <sc-if value="{{ ps.notDone }}" hint-placeholder-val="{{ true }}">{{ ps.num }}</sc-if>
+              </span>
+              <span style="flex: 1 1 auto; min-width: 0;">{{ ps.label }}</span>
+              <span style="flex: none; font-size: 13px; font-weight: 500; color: {{ ps.stateColor }};">{{ ps.state }}</span>
+            </li>
+          </sc-for>
+        </ol>
+        <a id="proc-next" href="Editor.dc.html" tabindex="-1" aria-hidden="true" style="display: none;">next</a>
+      </div>
+    </div>
+  </sc-if>
+
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+// Characters of Phim mẫu 01 plus "Cả nhóm" as a listener.
+const PEOPLE = [
+  { key: 'lt', name: 'Lão Trương', initials: 'LT', dot: '#2348C9', meta: 'Nam · lớn tuổi' },
+  { key: 'n2', name: 'Nhân vật 2', initials: 'N2', dot: '#B4540A', meta: 'Nam · trẻ hơn' },
+  { key: 'n3', name: 'Nhân vật 3', initials: 'N3', dot: '#146C3A', meta: 'Chưa rõ · cấp trên' }
+];
+const GROUP = { key: 'all', name: 'Cả nhóm', initials: '··', dot: '#7A808C' };
+// A[i][j]: auto suggestion and how many lines i says to j. Diagonal = how i refers to himself.
+const AUTO = {
+  lt: { lt: 'tôi', n2: 'anh', n3: 'sếp', all: 'mọi người' },
+  n2: { lt: 'ông', n2: 'tôi', n3: 'sếp', all: 'mọi người' },
+  n3: { lt: 'ông', n2: 'cậu', n3: 'tôi', all: 'mọi người' }
+};
+const COUNT = {
+  lt: { n2: 31, n3: 4, all: 0 },
+  n2: { lt: 38, n3: 6, all: 2 },
+  n3: { lt: 7, n2: 5, all: 11 }
+};
+const SAMPLES = [
+  { time: '1:19', from: 'n2', to: 'lt', zh: '老张，你还在等我吗？', vi: (lt, me) => 'Lão Trương, ' + lt + ' vẫn còn đợi ' + me + ' à?' },
+  { time: '1:23', from: 'lt', to: 'n2', zh: '你怎么现在才来？', vi: (you) => 'Sao giờ ' + you + ' mới tới?' },
+  { time: '3:17', from: 'n3', to: 'all', zh: '大家先安静一下，听我说。', vi: (you, me) => cap(you) + ' im lặng một chút, nghe ' + me + ' nói đã.' }
+];
+function cap(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
+const NAME = Object.assign({ all: 'Cả nhóm' }, ...PEOPLE.map(p => ({ [p.key]: p.name })));
+
+// Processing shown between steps after "Tiếp tục".
+const PROC = {"title": "Đang dịch phụ đề", "sub": "Hệ thống dịch lời thoại sang tiếng Việt theo ma trận xưng hô bạn vừa chốt.", "steps": ["Lưu ma trận xưng hô", "Dịch lời thoại sang tiếng Việt", "Áp cách xưng hô vào từng câu", "Kiểm tra độ dài câu"]};
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { modeTweak: this.modeTweak(), mode: this.modeTweak(), edits: {}, focus: 'n2>lt' };
+  }
+  modeTweak() { return 'manual'; }
+  cur() { const t = this.modeTweak(); return this.state.modeTweak === t ? this.state : Object.assign({}, this.state, { modeTweak: t, mode: t }); }
+  upd(ch) { this.setState(Object.assign({}, this.cur(), ch)); }
+  val(s, i, j) {
+    const k = i + '>' + j;
+    if (s.mode === 'manual' && s.edits[k] !== undefined && s.edits[k] !== '') return s.edits[k];
+    return AUTO[i][j];
+  }
+
+  // ---- processing between steps ----
+  startProc() {
+    if (this.procTimer) return;
+    this.upd({ proc: 0 });
+    this.procTimer = setInterval(() => {
+      const p = Math.min(100, (this.cur().proc || 0) + 2);
+      this.upd({ proc: p });
+      if (p >= 100) {
+        clearInterval(this.procTimer); this.procTimer = null;
+        setTimeout(() => { const a = document.getElementById('proc-next'); if (a) a.click(); }, 500);
+      }
+    }, 90);
+  }
+  procVals(s) {
+    const p = s.proc;
+    if (p === undefined || p === null) return { open: false, steps: [] };
+    const n = PROC.steps.length;
+    const cur = Math.min(n - 1, Math.floor(p / (100 / n)));
+    const steps = PROC.steps.map((label, i) => {
+      const done = p >= 100 || i < cur, run = !done && i === cur;
+      return { label: label, num: String(i + 1), done: done, notDone: !done,
+        ring: done || run ? '#2348C9' : '#DDE1E7', bg: done ? '#E8EDFC' : run ? '#2348C9' : '#FFFFFF', ink: done ? '#2348C9' : run ? '#FFFFFF' : '#7A808C',
+        color: done || run ? '#14171C' : '#7A808C', weight: run ? 600 : 400,
+        state: done ? 'Xong' : run ? 'Đang làm' : 'Chờ', stateColor: done ? '#146C3A' : run ? '#2348C9' : '#7A808C' };
+    });
+    return { open: true, title: PROC.title, sub: PROC.sub, pct: Math.round(p), steps: steps,
+      now: p >= 100 ? 'Xong, đang mở bước tiếp theo…' : PROC.steps[cur] + '…' };
+  }
+  componentWillUnmount() { if (this.procTimer) { clearInterval(this.procTimer); this.procTimer = null; } }
+
+  renderVals() {
+    const s = this.cur();
+    const isAuto = s.mode === 'auto';
+    const cols = PEOPLE.concat([GROUP]);
+    return {
+      proc: this.procVals(this.cur()), goNext: () => this.startProc(),
+      isAuto: isAuto, showHint: true,
+      ex: (() => {
+        const f = String(s.focus || 'n2>lt').split('>');
+        const self = f[0] === f[1];
+        return { from: NAME[f[0]], to: NAME[f[1]], hasTo: !self, verb: self ? 'tự xưng' : 'gọi', term: this.val(s, f[0], f[1]) || '…' };
+      })(),
+      modes: [{ key: 'auto', label: 'Tự động' }, { key: 'manual', label: 'Tự chỉnh' }].map(m => {
+        const on = s.mode === m.key;
+        return { label: m.label, pressed: on ? 'true' : 'false', bg: on ? '#FFFFFF' : 'transparent', color: on ? '#14171C' : '#5A6170',
+          weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none', pick: () => this.upd({ mode: m.key }) };
+      }),
+      cols: cols.map(c => ({ name: c.name, initials: c.initials, dot: c.dot })),
+      rows: PEOPLE.map(p => ({
+        name: p.name, initials: p.initials, dot: p.dot, meta: p.meta,
+        cells: cols.map(c => {
+          const k = p.key + '>' + c.key;
+          const self = p.key === c.key;
+          const n = self ? 0 : (COUNT[p.key][c.key] || 0);
+          const edited = !isAuto && s.edits[k] !== undefined && s.edits[k] !== '' && s.edits[k] !== AUTO[p.key][c.key];
+          return {
+            id: 'mx-' + p.key + '-' + c.key,
+            isSelf: false, isPair: self || n > 0, isNone: !self && n === 0,
+            disabled: isAuto,
+            auto: AUTO[p.key][c.key], shown: this.val(s, p.key, c.key),
+            count: self ? 'Tự xưng' : n + ' câu',
+            aria: self ? p.name + ' tự xưng là' : p.name + ' gọi ' + c.name + ' là',
+            edited: edited, isAutoCell: !edited,
+            border: edited ? '#2348C9' : '#DDE1E7', bg: isAuto ? '#F5F6F8' : '#FFFFFF', weight: edited ? 600 : 400,
+            set: e => this.upd({ focus: k, edits: Object.assign({}, this.cur().edits, { [k]: e.target.value }) }),
+            focus: () => { if (this.cur().focus !== k) this.upd({ focus: k }); },
+            reset: () => { const ed = Object.assign({}, this.cur().edits); delete ed[k]; this.upd({ edits: ed }); }
+          };
+        })
+      })),
+      samples: SAMPLES.map(x => {
+        const v = { you: this.val(s, x.from, x.to), me: this.val(s, x.from, x.from) };
+        return { time: x.time, who: NAME[x.from], to: NAME[x.to], zh: x.zh, vi: x.vi(v.you, v.me) };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

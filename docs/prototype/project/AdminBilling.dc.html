@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Credit và giao dịch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+  <aside aria-label="Thanh điều hướng quản trị" style="flex: 1 1 256px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #DDE1E7; color: #14171C;">
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px;">
+      <a href="AdminDashboard.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt · Quản trị</span>
+      </a>
+      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; background: #FDF0DC; color: #8A4B00; font-size: 12px; line-height: 18px; font-weight: 700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path></svg>Khu quản trị</span>
+    </div>
+    <nav aria-label="Trang quản trị" style="display: flex; flex-wrap: wrap; gap: 4px;">
+      <a href="AdminDashboard.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Tổng quan</a>
+      <a href="AdminUsers.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"></path></svg>Người dùng</a>
+      <a href="AdminBilling.dc.html" aria-current="page" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>Credit và giao dịch</a>
+      <a href="Eval.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="5" height="7" rx="2"></rect><rect x="16" y="14" width="5" height="7" rx="2"></rect></svg>Khảo sát chất lượng</a>
+      <a href="System.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Hệ thống</a>
+    </nav>
+    <div aria-hidden="true" style="flex: 1 1 auto;"></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 8px 0; border-top: 1px solid #EEF0F3;">
+      <span style="display: inline-flex; align-items: center; gap: 10px; min-width: 0;">
+        <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">QV</span>
+        <span style="display: flex; flex-direction: column; min-width: 0; line-height: 1.3;">
+          <span style="font-size: 14px; font-weight: 600; color: #14171C;">Quản trị viên</span>
+          <span style="font-size: 12px; color: #5A6170; overflow-wrap: anywhere;">admin@example.com</span>
+        </span>
+      </span>
+      <a href="AdminLogin.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;">Đăng xuất</a>
+    </div>
+  </aside>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <main style="flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 32px) 48px; box-sizing: border-box;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 24px;">
+        <div style="flex: 1 1 420px; min-width: 0;">
+          <h1 style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Credit và giao dịch</h1>
+        </div>
+      </div>
+
+      <div role="tablist" aria-label="Phần của trang Credit và giao dịch" style="display: flex; flex-wrap: wrap; gap: 0 4px; margin-bottom: 24px; box-shadow: inset 0 -1px 0 #DDE1E7;">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+          <button type="button" role="tab" id="tab-{{ t.key }}" aria-selected="{{ t.selected }}" aria-controls="panel-{{ t.key }}" tabindex="{{ t.tabindex }}" onClick="{{ t.pick }}" onKeyDown="{{ t.keys }}" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; box-sizing: border-box; border: 0; border-bottom: 2px solid {{ t.line }}; background: transparent; color: {{ t.color }}; font-size: 15px; font-weight: {{ t.weight }}; white-space: nowrap; cursor: pointer;">{{ t.label }}<sc-if value="{{ t.hasCount }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{ t.countColor }}; background: {{ t.countBg }};">{{ t.count }}</span></sc-if></button>
+        </sc-for>
+      </div>
+
+      <div id="panel-tong_quan" role="tabpanel" aria-labelledby="tab-tong_quan" tabindex="0" hidden="{{ panel.tong_quan }}">
+        <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; margin-bottom: 16px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; color: #14171C;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+          <div style="flex: 1 1 auto; min-width: 0;">
+            <div style="font-weight: 600; color: #1A3699;">Thanh toán đang ở chế độ thử</div>
+            <div style="font-size: 14px; margin-top: 2px;">Đây là bản mẫu: các giao dịch ở trang này là dữ liệu minh hoạ, không có tiền thật được chuyển. Hoàn tiền và kiểm tra thanh toán ở trang này cũng chỉ là mô phỏng.</div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px;">
+          <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4">
+            <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+              <div style="font-size: 14px; color: #5A6170;">{{ t.label }}</div>
+              <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">{{ t.value }}</div>
+              <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">{{ t.note }}</div>
+            </div>
+          </sc-for>
+        </div>
+
+          <section aria-labelledby="rev-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px 40px; align-items: start;">
+            <div style="min-width: 0;">
+            <h2 id="rev-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Doanh thu tháng 10 theo gói</h2>
+            <div style="margin: 12px 0 8px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">{{ rev.total }}</div>
+            <ul aria-label="Doanh thu từng gói" style="list-style: none; margin: 0; padding: 0;">
+              <sc-for list="{{ rev.rows }}" as="r" hint-placeholder-count="3">
+                <li style="padding: 10px 0; border-top: 1px solid #EEF0F3;">
+                  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 14px;"><span style="font-weight: 600;">{{ r.name }}</span><span style="font-weight: 600; font-variant-numeric: tabular-nums;">{{ r.amount }}</span></div>
+                  <div aria-hidden="true" style="margin-top: 6px; height: 8px; border-radius: 999px; background: #EEF0F3; overflow: hidden;"><div style="height: 8px; width: {{ r.pct }}%; border-radius: 999px; background: #2348C9;"></div></div>
+                  <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">{{ r.line }}</div>
+                </li>
+              </sc-for>
+            </ul>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #5A6170;">{{ rev.note }}</p>
+
+            </div>
+            <div style="min-width: 0;">
+            <h3 style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Credit tháng 10</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px;">
+              <sc-for list="{{ creditStats }}" as="c" hint-placeholder-count="3">
+                <div style="padding: 10px 12px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                  <div style="font-size: 13px; color: #5A6170;">{{ c.label }}</div>
+                  <div style="font-size: 20px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums;">{{ c.value }}</div>
+                  <div style="font-size: 12px; color: #5A6170;">credit</div>
+                </div>
+              </sc-for>
+            </div>
+            <a href="AdminDashboard.dc.html" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 4px; color: #2348C9; font-size: 15px; font-weight: 600; text-decoration: none;">Xem mức dùng từng ngày ở Tổng quan<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+            </div>
+            </div>
+          </section>
+      </div>
+
+      <div id="panel-giao_dich" role="tabpanel" aria-labelledby="tab-giao_dich" tabindex="0" hidden="{{ panel.giao_dich }}">
+        <section id="giao-dich" aria-labelledby="tx-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <sc-if value="{{ txList }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px;">
+            <div style="flex: 1 1 320px; min-width: 0;">
+              <h2 id="tx-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Giao dịch</h2>
+            </div>
+            <button type="button" onClick="{{ exportCsv }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>Xuất file CSV</button>
+          </div>
+
+          <sc-if value="{{ hasExport }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid {{ exportBorder }}; background: {{ exportBg }}; color: #14171C;">
+              <sc-if value="{{ exportOk }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ exportIcon }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg></sc-if>
+              <sc-if value="{{ exportWarn }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ exportIcon }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+              <div style="flex: 1 1 auto; min-width: 0; font-size: 14px;">{{ exportMsg }}</div>
+              <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissExport }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #14171C; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+          </sc-if>
+
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 16px;">
+            <div role="group" aria-label="Lọc theo trạng thái" style="display: inline-flex; align-self: flex-start; flex-wrap: wrap; gap: 4px; padding: 4px; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: #EEF0F3;">
+              <sc-for list="{{ txTabs }}" as="o" hint-placeholder-count="5">
+                <button type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font-size: 14px; font-weight: {{ o.weight }}; box-shadow: {{ o.shadow }}; cursor: pointer;">{{ o.label }}<span style="font-size: 12px; font-weight: 500; color: #5A6170; font-variant-numeric: tabular-nums;">{{ o.count }}</span></button>
+              </sc-for>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;">
+              <div style="flex: 2 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+                <label for="tx-search" style="font-size: 14px; font-weight: 500; color: #14171C;">Tìm giao dịch</label>
+                <div style="position: relative;">
+                  <span aria-hidden="true" style="position: absolute; left: 12px; top: 13px; color: #5A6170; display: flex;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></span>
+                  <input id="tx-search" type="search" value="{{ query }}" onChange="{{ setQuery }}" placeholder="Tên người dùng hoặc mã giao dịch" style="width: 100%; height: 44px; padding: 0 12px 0 38px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                </div>
+              </div>
+              <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+                <label for="tx-method" style="font-size: 14px; font-weight: 500; color: #14171C;">Cách thanh toán</label>
+                <select id="tx-method" value="{{ method }}" onChange="{{ setMethod }}" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; cursor: pointer;">
+                  <option value="all">Mọi cách thanh toán</option>
+                  <option value="qr">Quét mã QR ngân hàng</option>
+                  <option value="vi">Ví điện tử</option>
+                  <option value="the">Thẻ quốc tế</option>
+                </select>
+              </div>
+              <div style="flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+                <label for="tx-pack" style="font-size: 14px; font-weight: 500; color: #14171C;">Gói</label>
+                <select id="tx-pack" value="{{ packFilter }}" onChange="{{ setPackFilter }}" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; cursor: pointer;">
+                  <option value="all">Mọi gói</option>
+                  <option value="dung_thu">Gói Dùng thử</option>
+                  <option value="pho_bien">Gói Phổ biến</option>
+                  <option value="lon">Gói Lớn</option>
+                </select>
+              </div>
+              <sc-if value="{{ hasFilter }}" hint-placeholder-val="{{ false }}">
+                <button type="button" onClick="{{ clearFilters }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2348C9; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer;">Xoá bộ lọc</button>
+              </sc-if>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px; overflow-x: auto; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+            <div role="table" aria-label="Giao dịch mua credit" style="min-width: 900px; font-size: 14px;">
+              <div role="rowgroup">
+                <div role="row" style="display: grid; grid-template-columns: 80px minmax(130px, 1.5fr) 100px 84px minmax(120px, 1.3fr) 108px 100px 60px; gap: 12px; align-items: center; padding: 10px 16px; background: #F5F6F8; border-bottom: 1px solid #DDE1E7; font-size: 13px; font-weight: 600; color: #5A6170;">
+                  <span role="columnheader">Mã giao dịch</span>
+                  <span role="columnheader">Người dùng</span>
+                  <span role="columnheader">Gói</span>
+                  <span role="columnheader" style="text-align: right;">Số tiền</span>
+                  <span role="columnheader">Cách thanh toán</span>
+                  <span role="columnheader">Trạng thái</span>
+                  <span role="columnheader">Thời gian</span>
+                  <span role="columnheader" style="text-align: right;">Chi tiết</span>
+                </div>
+              </div>
+              <div role="rowgroup">
+                <sc-for list="{{ txRows }}" as="t" hint-placeholder-count="10">
+                  <div role="row" style="display: grid; grid-template-columns: 80px minmax(130px, 1.5fr) 100px 84px minmax(120px, 1.3fr) 108px 100px 60px; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #EEF0F3; background: {{ t.bg }};">
+                    <span role="cell" style="color: #5A6170; font-variant-numeric: tabular-nums; white-space: nowrap;">{{ t.id }}</span>
+                    <span role="cell" style="display: flex; align-items: center; gap: 10px; min-width: 0;"><span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #EEF0F3; color: #4A5160; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">{{ t.initials }}</span><span style="min-width: 0; font-weight: 600;">{{ t.user }}</span></span>
+                    <span role="cell">{{ t.pack }}</span>
+                    <span role="cell" style="text-align: right; font-weight: 700; font-variant-numeric: tabular-nums;">{{ t.amount }}</span>
+                    <span role="cell" style="display: flex; align-items: center; gap: 8px; min-width: 0; color: #14171C;">
+                      <span aria-hidden="true" style="flex: none; display: inline-flex; color: #5A6170;">
+                        <sc-if value="{{ t.isQr }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3z"></path><path d="M20 14v7h-3"></path></svg></sc-if>
+                        <sc-if value="{{ t.isWallet }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7z"></path><path d="M4 7l11-3v3"></path><path d="M16 13.5h.01"></path></svg></sc-if>
+                        <sc-if value="{{ t.isCard }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"></rect><path d="M2.5 10h19"></path><path d="M6 15h4"></path></svg></sc-if>
+                      </span>
+                      <span style="min-width: 0;">{{ t.method }}</span>
+                    </span>
+                    <span role="cell"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ t.statusColor }}; background: {{ t.statusBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ t.statusLabel }}</span></span>
+                    <span role="cell" style="color: #5A6170; font-variant-numeric: tabular-nums;">{{ t.when }}</span>
+                    <span role="cell" style="display: flex; justify-content: flex-end;"><button type="button" aria-pressed="{{ t.selected }}" aria-label="{{ t.openAria }}" onClick="{{ t.pick }}" style="display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer;">Xem<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></span>
+                  </div>
+                </sc-for>
+                <sc-if value="{{ noTxRows }}" hint-placeholder-val="{{ false }}">
+                  <div role="row" style="padding: 24px 16px; text-align: center;">
+                    <span role="cell" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; color: #5A6170;">Không có giao dịch nào khớp với bộ lọc.<button type="button" onClick="{{ clearFilters }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2348C9; font-size: 15px; font-weight: 600; cursor: pointer;">Xoá bộ lọc</button></span>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 44px; padding-top: 8px;">
+            <span style="font-size: 13px; color: #5A6170;">{{ txFoot }}</span>
+            <sc-if value="{{ txPager.show }}" hint-placeholder-val="{{ true }}">
+              <nav aria-label="Trang danh sách giao dịch" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                <button type="button" disabled="{{ txPager.prevOff }}" onClick="{{ txPager.prev }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; font-size: 14px; font-weight: 500; color: {{ txPager.prevColor }}; cursor: {{ txPager.prevCursor }};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Trang trước</button>
+                <span aria-live="polite" style="min-width: 72px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;">Trang {{ txPager.page }}/{{ txPager.pages }}</span>
+                <button type="button" disabled="{{ txPager.nextOff }}" onClick="{{ txPager.next }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; font-size: 14px; font-weight: 500; color: {{ txPager.nextColor }}; cursor: {{ txPager.nextCursor }};">Trang sau<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+              </nav>
+            </sc-if>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ txDetail }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ backToTx }}" style="display: inline-flex; align-items: center; gap: 4px; min-height: 40px; margin: -4px 0 8px -10px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 8px; background: transparent; color: #2348C9; font-size: 15px; font-weight: 600; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Về danh sách giao dịch</button>
+            <section aria-labelledby="tx-detail-title" style="padding: clamp(16px, 2vw, 20px); border: 1px solid #B9C0CA; border-radius: 12px; background: #FFFFFF;">
+              <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0;">
+                  <h3 id="tx-detail-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">Giao dịch {{ sel.id }}</h3>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ sel.statusColor }}; background: {{ sel.statusBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ sel.statusLabel }}</span>
+                </div>
+                <button type="button" aria-label="Đóng chi tiết giao dịch" onClick="{{ closeDetail }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+              </div>
+              <p style="margin: 6px 0 0; font-size: 15px;">{{ sel.story }}</p>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 24px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #EEF0F3;">
+                <div style="min-width: 0;"><div style="font-size: 13px; color: #5A6170;">Người dùng</div><div style="font-weight: 600;">{{ sel.user }}</div></div>
+                <div style="min-width: 0;"><div style="font-size: 13px; color: #5A6170;">Gói</div><div style="font-weight: 600;">{{ sel.pack }}</div></div>
+                <div style="min-width: 0;"><div style="font-size: 13px; color: #5A6170;">Số tiền</div><div style="font-weight: 600; font-variant-numeric: tabular-nums;">{{ sel.amount }}</div></div>
+                <div style="min-width: 0;"><div style="font-size: 13px; color: #5A6170;">Cách thanh toán</div><div style="font-weight: 600;">{{ sel.method }}</div></div>
+                <div style="min-width: 0;"><div style="font-size: 13px; color: #5A6170;">Thời gian</div><div style="font-weight: 600; font-variant-numeric: tabular-nums;">{{ sel.time }}</div></div>
+                <div style="min-width: 0;"><div style="font-size: 13px; color: #5A6170;">Credit</div><div style="font-weight: 600;">{{ sel.creditLine }}</div></div>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px;">
+                <sc-if value="{{ sel.isSuccess }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" onClick="{{ downloadInvoice }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6"></path><path d="M9 12h6"></path></svg>Tải hoá đơn</button>
+                  <button type="button" onClick="{{ askRefund }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #E7A39C; border-radius: 8px; background: #FFFFFF; color: #B42318; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer;">Hoàn tiền</button>
+                </sc-if>
+                <sc-if value="{{ sel.isPending }}" hint-placeholder-val="{{ true }}">
+                  <button type="button" onClick="{{ recheck }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Kiểm tra lại thanh toán</button>
+                </sc-if>
+                <a href="AdminUsers.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"></path></svg>Xem ở trang Người dùng<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">: {{ sel.user }}</span></a>
+                <sc-if value="{{ sel.hasHint }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size: 14px; color: #5A6170;">{{ sel.hint }}</span>
+                </sc-if>
+              </div>
+
+              <sc-if value="{{ refundOpen }}" hint-placeholder-val="{{ false }}">
+                <div role="alertdialog" aria-labelledby="refund-title" aria-describedby="refund-desc" style="margin-top: 16px; padding: 20px; max-width: 520px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #B9C0CA; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+                  <h4 id="refund-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">{{ sel.refundTitle }}</h4>
+                  <p id="refund-desc" style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">{{ sel.refundDesc }}</p>
+                  <p style="margin: 6px 0 0; font-size: 14px; color: #14171C;">{{ sel.refundMonth }}</p>
+                  <p style="margin: 6px 0 0; font-size: 13px; color: #5A6170;">Thanh toán thử: đây là bản mẫu, không có tiền thật được chuyển.</p>
+                  <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                    <button type="button" onClick="{{ cancelRefund }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; cursor: pointer;">Giữ nguyên</button>
+                    <button type="button" onClick="{{ confirmRefund }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #B42318; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer;">Hoàn tiền</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ hasTxMsg }}" hint-placeholder-val="{{ false }}">
+                <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+                  <div style="flex: 1 1 auto; min-width: 0; font-size: 14px;">{{ txMsg }}</div>
+                </div>
+              </sc-if>
+
+              <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+                <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+                <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                  <span>{{ sel.tech1 }}</span>
+                  <span>{{ sel.tech2 }}</span>
+                  <span>{{ sel.tech3 }}</span>
+                </div>
+              </details>
+            </section>
+          </sc-if>
+        </section>
+      </div>
+
+      <div id="panel-bang_gia" role="tabpanel" aria-labelledby="tab-bang_gia" tabindex="0" hidden="{{ panel.bang_gia }}">
+        <section id="bang-gia" aria-labelledby="pricing-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px;">
+            <div style="flex: 1 1 280px; min-width: 0;">
+              <h2 id="pricing-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Bảng giá</h2>
+            </div>
+            <sc-if value="{{ pr.isView }}" hint-placeholder-val="{{ true }}">
+              <button type="button" onClick="{{ startEditPricing }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="m13.5 6.5 4 4"></path></svg>Sửa bảng giá</button>
+            </sc-if>
+            <sc-if value="{{ pr.isEditing }}" hint-placeholder-val="{{ false }}">
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: #8A4B00; background: #FDF0DC;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>Đang sửa, chưa lưu</span>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{ pr.hasSaved }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600; color: #146C3A;">Đã lưu bảng giá lúc 14:32</div>
+                <div style="font-size: 14px; margin-top: 2px;">Áp dụng cho video bắt đầu từ bây giờ. Trang Credit của người dùng đã cập nhật.</div>
+                <ul style="margin: 6px 0 0; padding-left: 18px; font-size: 14px;">
+                  <sc-for list="{{ pr.savedChanges }}" as="c" hint-placeholder-count="1"><li>{{ c.text }}</li></sc-for>
+                </ul>
+              </div>
+              <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissSaved }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #14171C; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ pr.isView }}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top: 16px;">
+              <sc-for list="{{ pr.rows }}" as="r" hint-placeholder-count="6">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; padding: 12px 0; border-top: 1px solid #EEF0F3;">
+                  <span style="min-width: 0;"><span style="display: block; font-weight: 600;">{{ r.label }}</span><span style="display: block; font-size: 13px; color: #5A6170;">{{ r.note }}</span></span>
+                  <span style="min-width: 0; font-weight: 600;">{{ r.value }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ pr.isEditing }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 16px;">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px 12px;">
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                  <label for="price-per-minute" style="font-size: 14px; font-weight: 500; color: #14171C;">Số credit cho mỗi phút video</label>
+                  <input id="price-per-minute" type="text" inputmode="numeric" value="{{ pr.per }}" onChange="{{ setPer }}" aria-invalid="{{ pr.perInvalid }}" aria-describedby="price-per-minute-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ pr.perBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                  <span id="price-per-minute-help" style="font-size: 13px; color: {{ pr.perHelpColor }};">{{ pr.perHelp }}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                  <label for="price-bonus" style="font-size: 14px; font-weight: 500; color: #14171C;">Tặng khi đăng ký (credit)</label>
+                  <input id="price-bonus" type="text" inputmode="numeric" value="{{ pr.bonus }}" onChange="{{ setBonus }}" aria-invalid="{{ pr.bonusInvalid }}" aria-describedby="price-bonus-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ pr.bonusBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                  <span id="price-bonus-help" style="font-size: 13px; color: {{ pr.bonusHelpColor }};">{{ pr.bonusHelp }}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                  <label for="price-extra" style="font-size: 14px; font-weight: 500; color: #14171C;">Lồng lại bằng giọng khác</label>
+                  <select id="price-extra" value="{{ pr.extra }}" onChange="{{ setExtra }}" aria-describedby="price-extra-help" style="width: 100%; height: 44px; padding: 0 6px 0 10px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; cursor: pointer;">
+                    <option value="same">Tính như lồng mới</option>
+                    <option value="half">Giảm một nửa</option>
+                    <option value="free">Miễn phí</option>
+                  </select>
+                  <span id="price-extra-help" style="font-size: 13px; color: #5A6170;">Khi người dùng lồng lại một video bằng giọng khác.</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                  <label for="price-rerun" style="font-size: 14px; font-weight: 500; color: #14171C;">Sửa phụ đề rồi tạo lại video</label>
+                  <select id="price-rerun" value="{{ pr.rerun }}" onChange="{{ setRerun }}" aria-describedby="price-rerun-help" style="width: 100%; height: 44px; padding: 0 6px 0 10px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; cursor: pointer;">
+                    <option value="free">Miễn phí (khuyên dùng)</option>
+                    <option value="charge">Tính như lồng mới</option>
+                  </select>
+                  <span id="price-rerun-help" style="font-size: 13px; color: #5A6170;">Chỉ những câu đã sửa được đọc lại giọng.</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                  <label for="price-expiry" style="font-size: 14px; font-weight: 500; color: #14171C;">Hạn dùng credit</label>
+                  <select id="price-expiry" value="{{ pr.expiry }}" onChange="{{ setExpiry }}" aria-describedby="price-expiry-help" style="width: 100%; height: 44px; padding: 0 6px 0 10px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; cursor: pointer;">
+                    <option value="never">Không hết hạn</option>
+                    <option value="m12">Hết hạn sau 12 tháng</option>
+                    <option value="m6">Hết hạn sau 6 tháng</option>
+                  </select>
+                  <span id="price-expiry-help" style="font-size: 13px; color: #5A6170;">Chỉ áp dụng cho credit được cộng sau khi lưu.</span>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start;">
+                <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+              <div style="padding: 16px; border-radius: 10px; border: 1px solid #DDE1E7; min-width: 0;">
+                  <h3 style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;">Hoàn credit tự động</h3>
+                  <button type="button" role="switch" aria-checked="{{ pr.rfOn }}" onClick="{{ toggleRf }}" style="display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; box-sizing: border-box; border: 0; background: transparent; color: #14171C; text-align: left; cursor: pointer;">
+                    <span aria-hidden="true" style="flex: none; position: relative; display: block; width: 40px; height: 24px; margin-top: 1px; border-radius: 999px; background: {{ pr.rfTrack }}; transition: background .15s;">
+                      <span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.3); transform: translateX({{ pr.rfKnob }}px); transition: transform .15s;"></span>
+                    </span>
+                    <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;"><span style="font-size: 15px; font-weight: 500;">Tự hoàn credit khi video gặp sự cố</span><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #1A3699; background: #E8EDFC;">Khuyên dùng</span></span>
+                      <span style="font-size: 13px; color: #5A6170;">Người dùng không mất credit khi hệ thống chưa lồng xong được video của họ.</span>
+                    </span>
+                  </button>
+                  <button type="button" role="switch" aria-checked="{{ pr.rcOn }}" onClick="{{ toggleRc }}" style="display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; box-sizing: border-box; border: 0; background: transparent; color: #14171C; text-align: left; cursor: pointer;">
+                    <span aria-hidden="true" style="flex: none; position: relative; display: block; width: 40px; height: 24px; margin-top: 1px; border-radius: 999px; background: {{ pr.rcTrack }}; transition: background .15s;">
+                      <span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.3); transform: translateX({{ pr.rcKnob }}px); transition: transform .15s;"></span>
+                    </span>
+                    <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                      <span style="font-size: 15px; font-weight: 500;">Tự hoàn credit khi người dùng huỷ video</span>
+                      <span style="font-size: 13px; color: #5A6170;">Áp dụng khi người dùng huỷ trước lúc video lồng xong.</span>
+                    </span>
+                  </button>
+              </div>
+                  <sc-if value="{{ pr.showActions }}" hint-placeholder-val="{{ true }}">
+                  <div style="padding: 16px; border-radius: 10px; border: 1px solid #DDE1E7; min-width: 0;">
+                    <h3 style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;">{{ pr.changeTitle }}</h3>
+                    <sc-if value="{{ pr.hasChanges }}" hint-placeholder-val="{{ true }}">
+                      <ul style="margin: 8px 0 0; padding-left: 18px; font-size: 14px;">
+                        <sc-for list="{{ pr.changes }}" as="c" hint-placeholder-count="1"><li style="padding: 2px 0;">{{ c.text }}</li></sc-for>
+                      </ul>
+                    </sc-if>
+                    <sc-if value="{{ pr.noChanges }}" hint-placeholder-val="{{ false }}">
+                      <p style="margin: 4px 0 0; font-size: 14px; color: #5A6170;">Bạn đổi một ô bất kỳ, thay đổi sẽ hiện ở đây để bạn xem lại trước khi lưu.</p>
+                    </sc-if>
+                  </div>
+                  </sc-if>
+                  <sc-if value="{{ pr.isConfirm }}" hint-placeholder-val="{{ false }}">
+                    <div role="alertdialog" aria-labelledby="pricing-confirm-title" aria-describedby="pricing-confirm-desc" style="padding: 20px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #B9C0CA; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+                      <h3 id="pricing-confirm-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">Áp dụng bảng giá mới?</h3>
+                      <p id="pricing-confirm-desc" style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">Bảng giá mới áp dụng cho video bắt đầu từ bây giờ. Video đang xử lý và credit đang giữ tạm vẫn tính theo cách cũ.</p>
+                      <ul style="margin: 8px 0 0; padding-left: 18px; font-size: 14px;">
+                        <sc-for list="{{ pr.changes }}" as="c" hint-placeholder-count="1"><li style="padding: 2px 0;">{{ c.text }}</li></sc-for>
+                      </ul>
+                      <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                        <button type="button" onClick="{{ backToEdit }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; cursor: pointer;">Xem lại</button>
+                        <button type="button" onClick="{{ confirmPricing }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer;">Lưu và áp dụng</button>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="padding: 16px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                  <h3 style="margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600;">Người dùng sẽ trả bao nhiêu</h3>
+                  <sc-for list="{{ pr.examples }}" as="x" hint-placeholder-count="6">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 6px 0; border-top: 1px solid #DDE1E7; font-size: 14px;"><span>{{ x.label }}</span><span style="font-weight: 600; font-variant-numeric: tabular-nums;">{{ x.value }}</span></div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <sc-if value="{{ pr.showActions }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;">
+                  <sc-if value="{{ pr.canSave }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ askSavePricing }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Lưu bảng giá</button>
+                  </sc-if>
+                  <sc-if value="{{ pr.cannotSave }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" disabled="" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 8px; background: #EEF0F3; color: #7A808C; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: not-allowed;">Lưu bảng giá</button>
+                  </sc-if>
+                  <button type="button" onClick="{{ cancelPricing }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;">Huỷ thay đổi</button>
+                  <sc-if value="{{ pr.cannotSave }}" hint-placeholder-val="{{ false }}">
+                    <span style="font-size: 13px; color: #5A6170;">Bạn chưa đổi mục nào.</span>
+                  </sc-if>
+                  <sc-if value="{{ pr.showErr }}" hint-placeholder-val="{{ false }}">
+                    <span role="alert" style="font-size: 14px; color: #B42318;">{{ pr.errSummary }}</span>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+              <sc-for list="{{ pr.tech }}" as="l" hint-placeholder-count="4"><span>{{ l.text }}</span></sc-for>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <div id="panel-goi_credit" role="tabpanel" aria-labelledby="tab-goi_credit" tabindex="0" hidden="{{ panel.goi_credit }}">
+        <section id="goi-credit" aria-labelledby="packs-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px;">
+            <div style="flex: 1 1 320px; min-width: 0;">
+              <h2 id="packs-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Gói credit</h2>
+              <p style="margin: 0; font-size: 14px; color: #5A6170;">{{ packsSub }}</p>
+            </div>
+            <button type="button" onClick="{{ openNewPack }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>Thêm gói</button>
+          </div>
+
+          <sc-if value="{{ pkList }}" hint-placeholder-val="{{ true }}">
+          <div style="margin-top: 16px; overflow-x: auto; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+            <div role="table" aria-label="Các gói credit" style="min-width: 900px; font-size: 14px;">
+              <div role="rowgroup">
+                <div role="row" style="display: grid; grid-template-columns: minmax(170px, 2fr) 76px 96px 140px 96px 124px 76px; gap: 12px; align-items: center; padding: 10px 16px; background: #F5F6F8; border-bottom: 1px solid #DDE1E7; font-size: 13px; font-weight: 600; color: #5A6170;">
+                  <span role="columnheader">Gói</span>
+                  <span role="columnheader" style="text-align: right;">Số credit</span>
+                  <span role="columnheader" style="text-align: right;">Giá bán</span>
+                  <span role="columnheader">Giá mỗi credit</span>
+                  <span role="columnheader" style="text-align: right;">Đã bán tháng 10</span>
+                  <span role="columnheader">Đang bán</span>
+                  <span role="columnheader" style="text-align: right;"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Sửa</span></span>
+                </div>
+              </div>
+              <div role="rowgroup">
+                <sc-for list="{{ packRows }}" as="p" hint-placeholder-count="3">
+                  <div role="row" style="display: grid; grid-template-columns: minmax(170px, 2fr) 76px 96px 140px 96px 124px 76px; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #EEF0F3; background: {{ p.bg }};">
+                    <span role="cell" style="min-width: 0;">
+                      <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;"><span style="font-weight: 600;">{{ p.name }}</span><sc-if value="{{ p.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #146C3A; background: #E3F4EA;">{{ p.badge }}</span></sc-if></span>
+                      <sc-if value="{{ p.isOff }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 13px; color: #5A6170;">Người dùng không thấy gói này</span></sc-if>
+                    </span>
+                    <span role="cell" style="text-align: right; font-variant-numeric: tabular-nums;">{{ p.credits }}</span>
+                    <span role="cell" style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums;">{{ p.price }}</span>
+                    <span role="cell" style="color: #5A6170; font-variant-numeric: tabular-nums;">{{ p.perCredit }}</span>
+                    <span role="cell" style="text-align: right; font-variant-numeric: tabular-nums;">{{ p.sold }}</span>
+                    <span role="cell">
+                      <button type="button" role="switch" aria-checked="{{ p.onSale }}" aria-label="{{ p.switchAria }}" onClick="{{ p.toggle }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 4px; border: 0; border-radius: 8px; background: transparent; color: {{ p.saleColor }}; font-size: 14px; font-weight: 600; cursor: pointer;">
+                        <span aria-hidden="true" style="flex: none; position: relative; display: block; width: 40px; height: 24px; border-radius: 999px; background: {{ p.track }}; transition: background .15s;"><span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.3); transform: translateX({{ p.knob }}px); transition: transform .15s;"></span></span>
+                        <span aria-hidden="true">{{ p.saleLabel }}</span>
+                      </button>
+                    </span>
+                    <span role="cell" style="display: flex; justify-content: flex-end;"><button type="button" aria-pressed="{{ p.editing }}" aria-label="{{ p.editAria }}" onClick="{{ p.edit }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="m13.5 6.5 4 4"></path></svg>Sửa</button></span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+
+          <sc-if value="{{ hasPackNote }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0; font-size: 14px;">{{ packNote }}</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ hasPackWarn }}" hint-placeholder-val="{{ false }}">
+            <div role="alert" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0; font-size: 14px;">{{ packWarn }}</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ off.open }}" hint-placeholder-val="{{ false }}">
+            <div role="alertdialog" aria-labelledby="off-title" aria-describedby="off-desc" style="margin-top: 16px; padding: 20px; max-width: 520px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #B9C0CA; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+              <h3 id="off-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">{{ off.title }}</h3>
+              <p id="off-desc" style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">Người dùng sẽ không thấy gói này ở trang Credit nữa. Ai đã mua vẫn giữ nguyên credit. Bạn bật lại được bất cứ lúc nào.</p>
+              <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px;">
+                <button type="button" onClick="{{ cancelOff }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; cursor: pointer;">Vẫn bán</button>
+                <button type="button" onClick="{{ confirmOff }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #B42318; border-radius: 8px; background: #B42318; color: #FFFFFF; font-size: 15px; font-weight: 600; cursor: pointer;">Ngừng bán</button>
+              </div>
+            </div>
+          </sc-if>
+          </sc-if>
+
+          <sc-if value="{{ pk.open }}" hint-placeholder-val="{{ false }}">
+            <section aria-labelledby="pack-edit-title" style="margin-top: 16px; padding: clamp(16px, 2vw, 20px); border: 1px solid #B9C0CA; border-radius: 12px; background: #FFFFFF;">
+              <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;">
+                <div style="min-width: 0;">
+                  <h3 id="pack-edit-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">{{ pk.title }}</h3>
+                  <p style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ pk.sub }}</p>
+                </div>
+                <button type="button" aria-label="Đóng phần sửa gói" onClick="{{ cancelPack }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; margin-top: 16px;">
+                <div style="flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                      <label for="pack-name" style="font-size: 14px; font-weight: 500; color: #14171C;">Tên gói</label>
+                      <input id="pack-name" type="text" value="{{ pk.name }}" onChange="{{ setPkName }}" placeholder="Ví dụ: Gói Sinh viên" aria-invalid="{{ pk.nameInvalid }}" aria-describedby="pack-name-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ pk.nameBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                      <span id="pack-name-help" style="font-size: 13px; color: {{ pk.nameHelpColor }};">{{ pk.nameHelp }}</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                      <label for="pack-credits" style="font-size: 14px; font-weight: 500; color: #14171C;">Số credit</label>
+                      <input id="pack-credits" type="text" inputmode="numeric" value="{{ pk.credits }}" onChange="{{ setPkCredits }}" placeholder="Ví dụ: 50" aria-invalid="{{ pk.creditsInvalid }}" aria-describedby="pack-credits-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ pk.creditsBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                      <span id="pack-credits-help" style="font-size: 13px; color: {{ pk.creditsHelpColor }};">{{ pk.creditsHelp }}</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                      <label for="pack-price" style="font-size: 14px; font-weight: 500; color: #14171C;">Giá bán (đồng)</label>
+                      <input id="pack-price" type="text" inputmode="numeric" value="{{ pk.price }}" onChange="{{ setPkPrice }}" placeholder="Ví dụ: 149000" aria-invalid="{{ pk.priceInvalid }}" aria-describedby="pack-price-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ pk.priceBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                      <span id="pack-price-help" style="font-size: 13px; color: {{ pk.priceHelpColor }};">{{ pk.priceHelp }}</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                      <label for="pack-badge" style="font-size: 14px; font-weight: 500; color: #14171C;">Nhãn trên gói</label>
+                      <input id="pack-badge" type="text" value="{{ pk.badge }}" onChange="{{ setPkBadge }}" placeholder="Ví dụ: Tiết kiệm 15%" aria-invalid="{{ pk.badgeInvalid }}" aria-describedby="pack-badge-help" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ pk.badgeBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                      <span id="pack-badge-help" style="font-size: 13px; color: {{ pk.badgeHelpColor }};">{{ pk.badgeHelp }}</span>
+                    </div>
+                  </div>
+
+                  <button type="button" role="switch" aria-checked="{{ pk.onSale }}" onClick="{{ togglePkSale }}" style="display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 44px; padding: 4px 0; box-sizing: border-box; border: 0; background: transparent; color: #14171C; text-align: left; cursor: pointer;">
+                    <span aria-hidden="true" style="flex: none; position: relative; display: block; width: 40px; height: 24px; margin-top: 1px; border-radius: 999px; background: {{ pk.track }}; transition: background .15s;">
+                      <span style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.3); transform: translateX({{ pk.knob }}px); transition: transform .15s;"></span>
+                    </span>
+                    <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                      <span style="font-size: 15px; font-weight: 500;">Đang bán</span>
+                      <span style="font-size: 13px; color: #5A6170;">Tắt để ẩn gói khỏi trang Credit mà không mất dữ liệu.</span>
+                    </span>
+                  </button>
+
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-radius: 10px; background: #F5F6F8;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ pk.compareColor }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+                    <span style="flex: 1 1 240px; min-width: 0; font-size: 14px; color: {{ pk.compareColor }};">{{ pk.compare }}</span>
+                    <sc-if value="{{ pk.hasSuggest }}" hint-placeholder-val="{{ false }}">
+                      <button type="button" onClick="{{ usePkBadge }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;">{{ pk.suggestLabel }}</button>
+                    </sc-if>
+                  </div>
+
+                  <sc-if value="{{ pk.showErr }}" hint-placeholder-val="{{ false }}">
+                    <p role="alert" style="margin: 0; font-size: 14px; color: #B42318;">{{ pk.errSummary }}</p>
+                  </sc-if>
+
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                    <button type="button" onClick="{{ savePack }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #FFFFFF; color: #2348C9; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{ pk.saveLabel }}</button>
+                    <button type="button" onClick="{{ cancelPack }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;">Huỷ</button>
+                  </div>
+                </div>
+
+                <div style="flex: 1 1 260px; min-width: 0;">
+                  <div style="margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #5A6170;">Người dùng sẽ thấy</div>
+                  <div style="display: flex; flex-direction: column; gap: 10px; padding: 20px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 12px; background: {{ pk.pvBg }}; min-width: 0;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+                      <h4 style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; color: {{ pk.pvNameColor }};">{{ pk.pvName }}</h4>
+                      <sc-if value="{{ pk.pvHasBadge }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #146C3A; background: #E3F4EA;">{{ pk.pvBadge }}</span></sc-if>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 6px;"><span style="font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;">{{ pk.pvCredits }}</span><span style="font-size: 16px; font-weight: 600;">credit</span></div>
+                    <div style="font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums;">{{ pk.pvPrice }}</div>
+                    <div style="font-size: 13px; color: #5A6170;">{{ pk.pvMeta }}</div>
+                    <span aria-hidden="true" style="display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #FFFFFF; color: #2348C9; font-size: 15px; font-weight: 600;">Chọn gói này</span>
+                  </div>
+                  <p style="margin: 8px 0 0; font-size: 13px; color: {{ pk.pvNoteColor }};">{{ pk.pvNote }}</p>
+                </div>
+              </div>
+            </section>
+          </sc-if>
+
+          <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+              <sc-for list="{{ packTech }}" as="l" hint-placeholder-count="3"><span>{{ l.text }}</span></sc-for>
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
+    <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 32px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:910},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;edit_pricing&quot;,&quot;edit_pack&quot;,&quot;add_pack&quot;,&quot;confirm_refund&quot;],&quot;default&quot;:&quot;normal&quot;,&quot;section&quot;:&quot;Trạng thái&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;tong_quan&quot;,&quot;giao_dich&quot;,&quot;bang_gia&quot;,&quot;goi_credit&quot;],&quot;default&quot;:&quot;tong_quan&quot;,&quot;section&quot;:&quot;Trang&quot;}}">
+// Pricing rules as saved today (shared sample data). Number fields are strings because they come from text inputs.
+const PRICING = { perMinute: '1', bonus: '10', extra: 'same', rerun: 'free', refundFailed: true, refundCancel: true, expiry: 'never' };
+const EXTRA_OPTS = { same: 'Tính như lồng mới', half: 'Giảm một nửa', free: 'Miễn phí' };
+const EXTRA_TECH = { same: 'same_as_new', half: 'half_price', free: 'free' };
+const RERUN_OPTS = { free: 'Miễn phí', charge: 'Tính như lồng mới' };
+const EXPIRY_OPTS = { never: 'Không hết hạn', m12: 'Hết hạn sau 12 tháng', m6: 'Hết hạn sau 6 tháng' };
+const EXPIRY_TECH = { never: 'none', m12: '12_months', m6: '6_months' };
+const SAMPLE_MINUTES = 6; // Phim mẫu 01 dài 5:12, làm tròn lên thành 6 phút
+
+// Credit packs. `sold` = purchases in October (45 x 99.000đ + 15 x 279.000đ = 8.640.000đ).
+const PACKS = [
+  { key: 'dung_thu', name: 'Gói Dùng thử', credits: 30, price: 99000, badge: '', onSale: true, sold: 45 },
+  { key: 'pho_bien', name: 'Gói Phổ biến', credits: 100, price: 279000, badge: 'Tiết kiệm 15%', onSale: true, sold: 15 },
+  { key: 'lon', name: 'Gói Lớn', credits: 300, price: 749000, badge: '', onSale: true, sold: 0 }
+];
+const PACK_BY_NAME = { 'Gói Dùng thử': PACKS[0], 'Gói Phổ biến': PACKS[1], 'Gói Lớn': PACKS[2] };
+
+// October totals: 66 transactions = 60 thành công + 3 thất bại + 1 đang chờ + 2 đã hoàn tiền.
+const MONTH = { tx: 66, success: 60, failed: 3, pending: 1, refunded: 2, gifted: 1270, used: 3120 };
+
+// The 10 newest purchases, newest first.
+const TRANSACTIONS = [
+  { id: 'GD-10566', user: 'Đỗ Ngọc Mai', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Ví điện tử', status: 'success', time: '08/10/2026 13:58' },
+  { id: 'GD-10565', user: 'Trần Quốc Bảo', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Quét mã QR ngân hàng', status: 'success', time: '08/10/2026 11:20' },
+  { id: 'GD-10564', user: 'Lê Thu Hà', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Thẻ quốc tế', status: 'failed', time: '08/10/2026 10:47' },
+  { id: 'GD-10561', user: 'Vũ Thanh Tâm', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Ví điện tử', status: 'pending', time: '08/10/2026 09:31' },
+  { id: 'GD-10552', user: 'Bùi Khánh Linh', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Quét mã QR ngân hàng', status: 'success', time: '07/10/2026 20:41' },
+  { id: 'GD-10540', user: 'Nguyễn Hoàng Long', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Thẻ quốc tế', status: 'refunded', time: '06/10/2026 15:12' },
+  { id: 'GD-10533', user: 'Phạm Gia Huy', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Thẻ quốc tế', status: 'success', time: '05/10/2026 08:05' },
+  { id: 'GD-10518', user: 'Hoàng Minh Đức', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Ví điện tử', status: 'success', time: '04/10/2026 19:22' },
+  { id: 'GD-10507', user: 'Minh Anh', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Quét mã QR ngân hàng', status: 'success', time: '03/10/2026 09:15' },
+  { id: 'GD-10488', user: 'Phạm Gia Huy', pack: 'Gói Lớn', amount: '749.000đ', method: 'Quét mã QR ngân hàng', status: 'success', time: '29/09/2026 21:05' }
+];
+const METHODS = {
+  qr: { label: 'Quét mã QR ngân hàng', tech: 'bank_qr' },
+  vi: { label: 'Ví điện tử', tech: 'e_wallet' },
+  the: { label: 'Thẻ quốc tế', tech: 'intl_card' }
+};
+const METHOD_KEY = { 'Quét mã QR ngân hàng': 'qr', 'Ví điện tử': 'vi', 'Thẻ quốc tế': 'the' };
+const TX_STATUS = {
+  success: { label: 'Thành công', color: '#146C3A', bg: '#E3F4EA' },
+  pending: { label: 'Đang chờ', color: '#8A4B00', bg: '#FDF0DC' },
+  failed: { label: 'Thất bại', color: '#B42318', bg: '#FDE8E7' },
+  refunded: { label: 'Đã hoàn tiền', color: '#4A5160', bg: '#EDEFF2' }
+};
+const TX_TECH = { success: 'PAYMENT_SUCCEEDED', pending: 'PAYMENT_PENDING', failed: 'PAYMENT_DECLINED', refunded: 'PAYMENT_REFUNDED' };
+const TX_TABS = [
+  { key: 'all', label: 'Tất cả' }, { key: 'success', label: 'Thành công' }, { key: 'pending', label: 'Đang chờ' },
+  { key: 'failed', label: 'Thất bại' }, { key: 'refunded', label: 'Đã hoàn tiền' }
+];
+// Page tabs; the `tab` tweak and the tab bar share these keys.
+const TABS = [
+  { key: 'tong_quan', label: 'Tổng quan' },
+  { key: 'giao_dich', label: 'Giao dịch' },
+  { key: 'bang_gia', label: 'Bảng giá' },
+  { key: 'goi_credit', label: 'Gói credit' }
+];
+const STATES = ['normal', 'edit_pricing', 'edit_pack', 'add_pack', 'confirm_refund'];
+// Where each `state` demo lives when the `tab` tweak is left on the first tab.
+const STATE_TAB = { edit_pricing: 'bang_gia', edit_pack: 'goi_credit', add_pack: 'goi_credit', confirm_refund: 'giao_dich' };
+const TX_PAGE = 5;
+const TODAY = '08/10';
+const YESTERDAY = '07/10';
+
+function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function money(n) { return num(n) + 'đ'; }
+// Whole numbers only. Dots are accepted as thousands separators (149.000), so 1.5 or 1,5 is rejected
+// instead of silently becoming 15.
+function parseNum(v) {
+  const t = String(v == null ? '' : v).replace(/[\sđ]/g, '');
+  return /^\d+$/.test(t) || /^\d{1,3}(\.\d{3})+$/.test(t) ? Number(t.replace(/\./g, '')) : NaN;
+}
+function plain(str) { return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0111/g, 'd').replace(/\u0110/g, 'D').toLowerCase(); }
+function initials(name) { return name.split(' ').slice(-2).map(w => w.charAt(0)).join('').toUpperCase(); }
+function whenLabel(stamp) {
+  const parts = stamp.split(' ');
+  const dm = parts[0].slice(0, 5);
+  const t = parts[parts.length - 1];
+  return dm === TODAY ? 'Hôm nay, ' + t : dm === YESTERDAY ? 'Hôm qua, ' + t : dm + ', ' + t;
+}
+function segment(on) {
+  return { bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none' };
+}
+function sw(on) { return { track: on ? '#2348C9' : '#7A808C', knob: on ? 16 : 0 }; }
+function perCreditLabel(price, credits) {
+  const v = price / credits;
+  return Number.isInteger(v) ? num(v) + 'đ / credit' : 'Khoảng ' + num(Math.round(v / 100) * 100) + 'đ / credit';
+}
+function creditText(n) { return n === 0 ? 'Miễn phí' : num(n) + ' credit'; }
+function extraCredit(extra, cost) { return extra === 'free' ? 0 : extra === 'half' ? Math.ceil(cost / 2) : cost; }
+function holdText(v) {
+  const tail = v.refundFailed && v.refundCancel ? ', tự hoàn khi gặp sự cố hoặc bị huỷ'
+    : v.refundFailed ? ', tự hoàn khi gặp sự cố'
+    : v.refundCancel ? ', tự hoàn khi bị huỷ' : ', không tự hoàn';
+  return 'Giữ tạm khi bắt đầu, trừ khi xong' + tail;
+}
+
+// Pricing: validation, normalising and the "what changed" list.
+function pricingErrors(d) {
+  const per = parseNum(d.perMinute);
+  const bonus = parseNum(d.bonus);
+  return {
+    per: Number.isInteger(per) && per >= 1 && per <= 20 ? '' : 'Bạn nhập một số nguyên từ 1 đến 20.',
+    bonus: Number.isInteger(bonus) && bonus >= 0 && bonus <= 500 ? '' : 'Bạn nhập một số nguyên từ 0 đến 500.'
+  };
+}
+function normPricing(d) {
+  const per = parseNum(d.perMinute);
+  const bonus = parseNum(d.bonus);
+  return Object.assign({}, d, { perMinute: isNaN(per) ? d.perMinute : String(per), bonus: isNaN(bonus) ? d.bonus : String(bonus) });
+}
+const P_FIELDS = [
+  { key: 'perMinute', label: 'Credit cho mỗi phút video', show: v => (isNaN(parseNum(v.perMinute)) ? 'chưa hợp lệ' : v.perMinute + ' credit / phút') },
+  { key: 'bonus', label: 'Tặng khi đăng ký', show: v => (isNaN(parseNum(v.bonus)) ? 'chưa hợp lệ' : v.bonus + ' credit') },
+  { key: 'extra', label: 'Tạo thêm một bản giọng khác', show: v => EXTRA_OPTS[v.extra] },
+  { key: 'rerun', label: 'Sửa phụ đề rồi tạo lại video', show: v => RERUN_OPTS[v.rerun] },
+  { key: 'refundFailed', label: 'Tự hoàn khi video gặp sự cố', show: v => (v.refundFailed ? 'Bật' : 'Tắt') },
+  { key: 'refundCancel', label: 'Tự hoàn khi người dùng huỷ', show: v => (v.refundCancel ? 'Bật' : 'Tắt') },
+  { key: 'expiry', label: 'Hạn dùng credit', show: v => EXPIRY_OPTS[v.expiry] }
+];
+function pricingDiff(from, to) {
+  const a = normPricing(from);
+  const b = normPricing(to);
+  return P_FIELDS.filter(f => String(a[f.key]) !== String(b[f.key])).map(f => ({ text: f.label + ': ' + f.show(a) + ' → ' + f.show(b) }));
+}
+
+// Packs: validation of the editor.
+function blankPack() { return { name: '', credits: '', price: '', badge: '', onSale: true }; }
+function draftOf(p) { return { name: p.name, credits: String(p.credits), price: String(p.price), badge: p.badge, onSale: p.onSale }; }
+function packErrors(d, packs, editKey) {
+  const name = d.name.trim();
+  const credits = parseNum(d.credits);
+  const price = parseNum(d.price);
+  const dup = packs.some(p => p.key !== editKey && p.name.toLowerCase() === name.toLowerCase());
+  return {
+    name: !name ? 'Bạn đặt tên cho gói, ví dụ: Gói Sinh viên.' : dup ? 'Đã có gói tên này, bạn chọn tên khác nhé.' : '',
+    credits: Number.isInteger(credits) && credits >= 1 && credits <= 10000 ? '' : 'Số credit là số nguyên từ 1 đến 10.000.',
+    price: Number.isInteger(price) && price >= 1000 ? '' : 'Giá bán từ 1.000đ trở lên.',
+    badge: d.badge.trim().length > 24 ? 'Nhãn tối đa 24 ký tự để hiện gọn trên thẻ gói.' : ''
+  };
+}
+
+// October numbers after any refund or confirmation done on this page.
+function monthStats(over) {
+  const m = { success: MONTH.success, failed: MONTH.failed, pending: MONTH.pending, refunded: MONTH.refunded, sold: {} };
+  PACKS.forEach(p => { m.sold[p.key] = p.sold; });
+  TRANSACTIONS.forEach(t => {
+    const now = over[t.id];
+    if (!now || now === t.status || t.time.slice(3, 5) !== '10') return;
+    const p = PACK_BY_NAME[t.pack];
+    m[t.status] -= 1;
+    m[now] += 1;
+    if (t.status === 'success') m.sold[p.key] -= 1;
+    if (now === 'success') m.sold[p.key] += 1;
+  });
+  m.revenue = PACKS.reduce((a, p) => a + m.sold[p.key] * p.price, 0);
+  m.credits = PACKS.reduce((a, p) => a + m.sold[p.key] * p.credits, 0);
+  return m;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.seed(this.tweak());
+  }
+
+  // Keyed reset: the `state` tweak seeds which editor is open and which transaction is shown;
+  // the `tab` tweak seeds the open tab.
+  tweak() {
+    const st = this.props.state ?? 'normal';
+    const tab = this.props.tab ?? 'tong_quan';
+    return (STATES.indexOf(st) >= 0 ? st : 'normal') + '|' + (TABS.some(x => x.key === tab) ? tab : 'tong_quan');
+  }
+  seed(key) {
+    const parts = key.split('|');
+    const t = parts[0];
+    const tab = parts[1] === 'tong_quan' && STATE_TAB[t] ? STATE_TAB[t] : parts[1];
+    const packKey = t === 'edit_pack' ? 'pho_bien' : t === 'add_pack' ? 'new' : '';
+    return {
+      tweak: key, tab: tab,
+      txView: t === 'confirm_refund' ? 'detail' : 'list', txPage: 1,
+      saved: Object.assign({}, PRICING),
+      draft: Object.assign({}, PRICING, t === 'edit_pricing' ? { bonus: '15' } : {}),
+      pMode: t === 'edit_pricing' ? 'edit' : 'view',
+      pTried: false, pSaved: null,
+      packs: PACKS.map(p => Object.assign({}, p)),
+      packEdit: packKey,
+      packDraft: packKey === 'pho_bien' ? draftOf(PACKS[1]) : blankPack(),
+      packTried: false, packNote: '', packWarn: '', offAsk: '',
+      txOver: {},
+      txSel: t === 'confirm_refund' ? 'GD-10565' : 'GD-10561',
+      refundAsk: t === 'confirm_refund',
+      txMsg: '', exportMsg: '', exportEmpty: false,
+      txFilter: 'all', query: '', method: 'all', packFilter: 'all'
+    };
+  }
+  cur() {
+    const t = this.tweak();
+    return this.state.tweak === t ? this.state : Object.assign({}, this.state, this.seed(t));
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  // ---- page tabs ----
+  goTab(k, focus) {
+    if (focus) this.focusTab = k;
+    this.upd({ tab: k });
+  }
+  tabKey(e, k) {
+    const i = TABS.findIndex(t => t.key === k);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.goTab(TABS[(to + TABS.length) % TABS.length].key, true);
+  }
+  componentDidUpdate() {
+    if (!this.focusTab) return;
+    const el = document.getElementById('tab-' + this.focusTab);
+    this.focusTab = null;
+    if (el) el.focus();
+  }
+
+  // Pricing flow: view → edit → confirm → saved.
+  setDraft(change) {
+    const s = this.cur();
+    if (s.pMode !== 'edit' && s.pMode !== 'confirm') return;
+    // Changing a field while the confirm box is open goes back to editing, so the box never shows stale changes.
+    this.upd({ draft: Object.assign({}, s.draft, change), pMode: 'edit' });
+  }
+  askSavePricing() {
+    const s = this.cur();
+    if (s.pMode !== 'edit') return;
+    const e = pricingErrors(s.draft);
+    if (e.per || e.bonus) { this.upd({ pTried: true }); return; }
+    if (pricingDiff(s.saved, s.draft).length === 0) return;
+    this.upd({ pMode: 'confirm', pTried: false });
+  }
+  confirmPricing() {
+    const s = this.cur();
+    if (s.pMode !== 'confirm') return;
+    const next = normPricing(s.draft);
+    this.upd({ pSaved: { changes: pricingDiff(s.saved, next) }, saved: next, draft: Object.assign({}, next), pMode: 'view', pTried: false });
+  }
+
+  // Packs.
+  togglePack(key) {
+    const s = this.cur();
+    const p = s.packs.find(x => x.key === key);
+    if (!p) return;
+    if (p.onSale) {
+      if (s.packs.filter(x => x.onSale).length <= 1) {
+        this.upd({ offAsk: '', packNote: '', packWarn: 'Cần ít nhất một gói đang bán để người dùng nạp được credit.' });
+        return;
+      }
+      this.upd({ offAsk: key, packNote: '', packWarn: '' });
+      return;
+    }
+    this.upd({
+      packs: s.packs.map(x => (x.key === key ? Object.assign({}, x, { onSale: true }) : x)),
+      packDraft: s.packEdit === key ? Object.assign({}, s.packDraft, { onSale: true }) : s.packDraft,
+      offAsk: '', packWarn: '', packNote: p.name + ' được bán trở lại. Người dùng thấy gói này ở trang Credit.'
+    });
+  }
+  confirmOff() {
+    const s = this.cur();
+    const p = s.packs.find(x => x.key === s.offAsk);
+    if (!p) return;
+    this.upd({
+      packs: s.packs.map(x => (x.key === p.key ? Object.assign({}, x, { onSale: false }) : x)),
+      // Keep an open editor for this pack in step, so saving it later does not switch it back on.
+      packDraft: s.packEdit === p.key ? Object.assign({}, s.packDraft, { onSale: false }) : s.packDraft,
+      offAsk: '', packWarn: '', packNote: 'Đã ngừng bán ' + p.name + '. Ai đã mua vẫn giữ nguyên credit.'
+    });
+  }
+  openPack(key) {
+    const s = this.cur();
+    const p = s.packs.find(x => x.key === key);
+    if (!p) return;
+    this.upd({ packEdit: key, packDraft: draftOf(p), packTried: false, packNote: '', packWarn: '', offAsk: '' });
+  }
+  setPackDraft(change) {
+    const s = this.cur();
+    if (!s.packEdit) return;
+    this.upd({ packDraft: Object.assign({}, s.packDraft, change) });
+  }
+  savePack() {
+    const s = this.cur();
+    if (!s.packEdit) return;
+    const d = s.packDraft;
+    const e = packErrors(d, s.packs, s.packEdit);
+    if (e.name || e.credits || e.price || e.badge) { this.upd({ packTried: true }); return; }
+    const vals = { name: d.name.trim(), credits: parseNum(d.credits), price: parseNum(d.price), badge: d.badge.trim(), onSale: d.onSale };
+    const isNew = s.packEdit === 'new';
+    const packs = isNew
+      ? s.packs.concat([Object.assign({ key: 'moi_' + (s.packs.length + 1), sold: 0 }, vals)])
+      : s.packs.map(p => (p.key === s.packEdit ? Object.assign({}, p, vals) : p));
+    if (!packs.some(p => p.onSale)) {
+      this.upd({ packTried: true, packWarn: 'Cần ít nhất một gói đang bán để người dùng nạp được credit. Bạn bật “Đang bán” rồi lưu lại.' });
+      return;
+    }
+    const note = isNew
+      ? 'Đã thêm ' + vals.name + '. ' + (vals.onSale ? 'Người dùng thấy gói này ở cuối danh sách trên trang Credit.' : 'Gói đang tắt, người dùng chưa thấy.')
+      : 'Đã lưu ' + vals.name + '. Giá mới áp dụng cho lần mua sau.';
+    this.upd({ packs: packs, packEdit: '', packDraft: blankPack(), packTried: false, packNote: note, packWarn: '', offAsk: '' });
+  }
+
+  // Transactions.
+  status(s, t) { return s.txOver[t.id] || t.status; }
+  setTx(id, st) {
+    const s = this.cur();
+    const over = Object.assign({}, s.txOver);
+    over[id] = st;
+    return over;
+  }
+
+  renderVals() {
+    const s = this.cur();
+
+    // ---- Month numbers (tiles, revenue by pack, credit) ----
+    const m = monthStats(s.txOver);
+    const rate = Math.round(m.success / MONTH.tx * 100);
+    const tiles = [
+      { label: 'Doanh thu tháng 10', value: money(m.revenue), note: m.success + ' giao dịch thành công' },
+      { label: 'Giao dịch tháng 10', value: String(MONTH.tx), note: m.success + ' thành công · ' + m.failed + ' thất bại · ' + m.pending + ' đang chờ · ' + m.refunded + ' đã hoàn tiền' },
+      { label: 'Tỷ lệ thành công', value: rate + '%', note: m.success + ' trên ' + MONTH.tx + ' giao dịch' },
+      { label: 'Credit đã bán tháng 10', value: num(m.credits), note: 'Ngoài ra đã tặng ' + num(MONTH.gifted) + ' credit' }
+    ];
+    const revRows = PACKS.map(p => {
+      const n = m.sold[p.key];
+      const amt = n * p.price;
+      const share = m.revenue ? Math.round(amt / m.revenue * 100) : 0;
+      return { name: p.name, amount: money(amt), pct: share, line: n + ' lượt mua · ' + share + '% doanh thu' };
+    });
+    const unsold = PACKS.filter(p => m.sold[p.key] === 0).map(p => p.name);
+    const rev = {
+      total: money(m.revenue), rows: revRows,
+      note: unsold.length ? unsold.join(', ') + ' chưa có lượt mua nào trong tháng 10.' : 'Gói nào cũng có người mua trong tháng 10.'
+    };
+    const creditStats = [
+      { label: 'Đã bán', value: num(m.credits) },
+      { label: 'Đã tặng', value: num(MONTH.gifted) },
+      { label: 'Đã dùng', value: num(MONTH.used) }
+    ];
+
+    // ---- Pricing ----
+    const editing = s.pMode === 'edit' || s.pMode === 'confirm';
+    const sv = s.saved;
+    const sPer = parseNum(sv.perMinute) || 1;
+    const sBonus = parseNum(sv.bonus) || 0;
+    const sCost = SAMPLE_MINUTES * sPer;
+    const rows = [
+      { label: 'Credit cho mỗi phút video', value: sv.perMinute + ' credit / phút, làm tròn lên', note: 'Video 5:12 tính là 6 phút, cần ' + sCost + ' credit.' },
+      { label: 'Tặng khi đăng ký', value: sv.bonus + ' credit', note: sBonus > 0 ? 'Đủ lồng khoảng ' + Math.floor(sBonus / sPer) + ' phút video.' : 'Tài khoản mới không được tặng credit.' },
+      { label: 'Tạo thêm một bản giọng khác', value: EXTRA_OPTS[sv.extra], note: 'Bản thêm của video 5:12: ' + creditText(extraCredit(sv.extra, sCost)) + '.' },
+      { label: 'Sửa phụ đề rồi tạo lại video', value: RERUN_OPTS[sv.rerun], note: sv.rerun === 'free' ? 'Chỉ những câu đã sửa được đọc lại giọng.' : 'Video 5:12 tạo lại cần ' + sCost + ' credit.' },
+      { label: 'Giữ tạm và hoàn credit', value: holdText(sv), note: sv.refundFailed && sv.refundCancel ? 'Người dùng không mất credit khi video gặp sự cố hoặc bị huỷ.' : 'Trường hợp hệ thống không tự hoàn, bạn cộng lại credit cho người dùng ở trang Người dùng.' },
+      { label: 'Hạn dùng credit', value: EXPIRY_OPTS[sv.expiry], note: sv.expiry === 'never' ? 'Credit đã mua hoặc được tặng dùng được mãi.' : 'Tính từ ngày credit được cộng vào tài khoản.' }
+    ];
+    const d = s.draft;
+    const pe = pricingErrors(d);
+    const showPerErr = s.pTried && !!pe.per;
+    const showBonusErr = s.pTried && !!pe.bonus;
+    const dPer = pe.per ? sPer : parseNum(d.perMinute);
+    const dBonus = pe.bonus ? sBonus : parseNum(d.bonus);
+    const dCost = SAMPLE_MINUTES * dPer;
+    const popular = s.packs.find(p => p.key === 'pho_bien');
+    const examples = [
+      { label: 'Lồng tiếng video 5:12', value: creditText(dCost) },
+      { label: 'Thêm một bản giọng khác', value: creditText(extraCredit(d.extra, dCost)) },
+      { label: 'Sửa phụ đề rồi tạo lại video', value: d.rerun === 'free' ? 'Miễn phí' : creditText(dCost) },
+      { label: 'Nếu video gặp sự cố', value: d.refundFailed ? 'Tự hoàn ' + dCost + ' credit' : 'Không tự hoàn' },
+      { label: 'Nếu người dùng huỷ video', value: d.refundCancel ? 'Tự hoàn ' + dCost + ' credit' : 'Không tự hoàn' },
+      { label: 'Tài khoản mới được tặng', value: dBonus > 0 ? dBonus + ' credit, khoảng ' + Math.floor(dBonus / dPer) + ' phút video' : 'Không tặng' }
+    ];
+    if (popular) examples.push({ label: popular.name + ' ' + num(popular.credits) + ' credit', value: 'Khoảng ' + num(Math.floor(popular.credits / dPer)) + ' phút video' });
+    const changes = pricingDiff(sv, d);
+    const errCount = (pe.per ? 1 : 0) + (pe.bonus ? 1 : 0);
+    const pr = {
+      isView: !editing, isEditing: editing, isConfirm: s.pMode === 'confirm', showActions: s.pMode === 'edit',
+      rows: rows,
+      hasSaved: !editing && !!s.pSaved, savedChanges: s.pSaved ? s.pSaved.changes : [],
+      per: d.perMinute, perInvalid: showPerErr, perBorder: showPerErr ? '#B42318' : '#B9C0CA',
+      perHelp: showPerErr ? pe.per : 'Làm tròn lên theo phút: video 5:12 tính là 6 phút.', perHelpColor: showPerErr ? '#B42318' : '#5A6170',
+      bonus: d.bonus, bonusInvalid: showBonusErr, bonusBorder: showBonusErr ? '#B42318' : '#B9C0CA',
+      bonusHelp: showBonusErr ? pe.bonus : 'Cộng một lần cho mỗi tài khoản mới.', bonusHelpColor: showBonusErr ? '#B42318' : '#5A6170',
+      extra: d.extra, rerun: d.rerun, expiry: d.expiry,
+      rfOn: d.refundFailed, rfTrack: sw(d.refundFailed).track, rfKnob: sw(d.refundFailed).knob,
+      rcOn: d.refundCancel, rcTrack: sw(d.refundCancel).track, rcKnob: sw(d.refundCancel).knob,
+      examples: examples,
+      changes: changes, hasChanges: changes.length > 0, noChanges: changes.length === 0,
+      changeTitle: changes.length ? 'Bạn đã đổi ' + changes.length + ' mục' : 'Chưa có thay đổi',
+      canSave: s.pMode === 'edit' && changes.length > 0, cannotSave: s.pMode === 'edit' && changes.length === 0,
+      showErr: s.pTried && errCount > 0,
+      errSummary: errCount > 1 ? 'Có ' + errCount + ' ô cần sửa trước khi lưu.' : 'Có 1 ô cần sửa trước khi lưu.',
+      tech: [
+        { text: 'credit_per_minute ' + sv.perMinute + ' · rounding ceil_minute' },
+        { text: 'signup_bonus ' + sv.bonus + ' · extra_version ' + EXTRA_TECH[sv.extra] + ' · rerun_edited ' + (sv.rerun === 'free' ? 'free' : 'full_price') },
+        { text: 'hold_on_start true · auto_refund ' + ([sv.refundFailed ? 'failed' : '', sv.refundCancel ? 'cancelled' : ''].filter(Boolean).join(', ') || 'none') },
+        { text: 'credit_expiry ' + EXPIRY_TECH[sv.expiry] }
+      ]
+    };
+
+    // ---- Packs ----
+    const onSaleCount = s.packs.filter(p => p.onSale).length;
+    const packRows = s.packs.map(p => {
+      const k = sw(p.onSale);
+      return {
+        name: p.name, badge: p.badge, hasBadge: !!p.badge, isOff: !p.onSale,
+        // October purchases follow refunds and confirmations made on this page, like the tiles and revenue bars.
+        credits: num(p.credits), price: money(p.price), perCredit: perCreditLabel(p.price, p.credits), sold: num(m.sold[p.key] ?? p.sold),
+        onSale: p.onSale, saleLabel: p.onSale ? 'Đang bán' : 'Đã ngừng bán', saleColor: p.onSale ? '#146C3A' : '#5A6170',
+        track: k.track, knob: k.knob, switchAria: 'Đang bán ' + p.name,
+        editing: s.packEdit === p.key, editAria: 'Sửa ' + p.name,
+        bg: s.packEdit === p.key || s.offAsk === p.key ? '#E8EDFC' : '#FFFFFF',
+        toggle: () => this.togglePack(p.key),
+        edit: () => this.openPack(p.key)
+      };
+    });
+    const offPack = s.packs.find(p => p.key === s.offAsk);
+    const pd = s.packDraft;
+    const pErr = packErrors(pd, s.packs, s.packEdit);
+    const tried = s.packTried;
+    const field = (key, help) => {
+      const bad = tried && !!pErr[key];
+      return { invalid: bad, border: bad ? '#B42318' : '#B9C0CA', help: bad ? pErr[key] : help, color: bad ? '#B42318' : '#5A6170' };
+    };
+    const dCredits = parseNum(pd.credits);
+    const dPrice = parseNum(pd.price);
+    const validNums = !pErr.credits && !pErr.price;
+    const base = s.packs.find(p => p.key === 'dung_thu');
+    let compare = 'Nhập số credit và giá bán, hệ thống tính giá mỗi credit cho bạn.';
+    let compareColor = '#5A6170';
+    let suggest = '';
+    if (validNums) {
+      const pc = perCreditLabel(dPrice, dCredits);
+      if (!base || s.packEdit === 'dung_thu') {
+        compare = pc + '. Giá mỗi credit của gói này là mốc để so sánh các gói khác.';
+      } else {
+        const save = Math.round((1 - (dPrice / dCredits) / (base.price / base.credits)) * 100);
+        if (save > 0) {
+          compare = pc + ', rẻ hơn ' + save + '% mỗi credit so với ' + base.name + '.';
+          compareColor = '#146C3A';
+          if (pd.badge.trim() !== 'Tiết kiệm ' + save + '%') suggest = 'Tiết kiệm ' + save + '%';
+        } else if (save < 0) {
+          compare = pc + ', đắt hơn ' + base.name + ' tính theo mỗi credit. Bạn kiểm tra lại giá nhé.';
+          compareColor = '#8A4B00';
+        } else {
+          compare = pc + ', bằng giá mỗi credit của ' + base.name + '.';
+        }
+      }
+    }
+    const fName = field('name', 'Tên hiện trên thẻ gói ở trang Credit.');
+    const fCredits = field('credits', validNums ? 'Khoảng ' + num(Math.floor(dCredits / sPer)) + ' phút video với bảng giá hiện tại.' : 'Số credit người dùng nhận khi mua gói.');
+    const fPrice = field('price', !pErr.price ? 'Người dùng thấy: ' + money(dPrice) + '.' : 'Nhập số tiền, ví dụ 149000 hoặc 149.000.');
+    const fBadge = field('badge', 'Không bắt buộc. Hiện ở góc thẻ gói.');
+    const pkErrCount = tried ? ['name', 'credits', 'price', 'badge'].filter(k => pErr[k]).length : 0;
+    const isNew = s.packEdit === 'new';
+    const editPack = s.packs.find(p => p.key === s.packEdit);
+    const pk = {
+      open: !!s.packEdit,
+      title: isNew ? 'Thêm gói mới' : 'Sửa ' + (editPack ? editPack.name : ''),
+      sub: isNew ? 'Gói mới hiện ở cuối danh sách trên trang Credit.' : 'Giá mới chỉ áp dụng cho lần mua sau. Người đã mua giữ nguyên credit.',
+      name: pd.name, nameInvalid: fName.invalid, nameBorder: fName.border, nameHelp: fName.help, nameHelpColor: fName.color,
+      credits: pd.credits, creditsInvalid: fCredits.invalid, creditsBorder: fCredits.border, creditsHelp: fCredits.help, creditsHelpColor: fCredits.color,
+      price: pd.price, priceInvalid: fPrice.invalid, priceBorder: fPrice.border, priceHelp: fPrice.help, priceHelpColor: fPrice.color,
+      badge: pd.badge, badgeInvalid: fBadge.invalid, badgeBorder: fBadge.border, badgeHelp: fBadge.help, badgeHelpColor: fBadge.color,
+      onSale: pd.onSale, track: sw(pd.onSale).track, knob: sw(pd.onSale).knob,
+      compare: compare, compareColor: compareColor, hasSuggest: !!suggest, suggestLabel: 'Dùng nhãn “' + suggest + '”',
+      showErr: pkErrCount > 0, errSummary: 'Có ' + pkErrCount + ' ô cần sửa trước khi lưu.',
+      saveLabel: isNew ? 'Lưu gói mới' : 'Lưu gói',
+      pvName: pd.name.trim() || 'Tên gói', pvNameColor: pd.name.trim() ? '#14171C' : '#5A6170',
+      pvBadge: pd.badge.trim(), pvHasBadge: !!pd.badge.trim(),
+      pvCredits: Number.isInteger(dCredits) ? num(dCredits) : '0',
+      pvPrice: Number.isInteger(dPrice) ? money(dPrice) : '0đ',
+      pvMeta: validNums ? perCreditLabel(dPrice, dCredits) + ' · Khoảng ' + num(Math.floor(dCredits / sPer)) + ' phút video' : 'Giá mỗi credit sẽ hiện khi bạn nhập đủ số credit và giá bán',
+      pvBg: pd.onSale ? '#FFFFFF' : '#F5F6F8',
+      pvNote: pd.onSale ? 'Bản xem trước, giống thẻ gói trên trang Credit.' : 'Gói đang tắt: người dùng không thấy thẻ này.',
+      pvNoteColor: pd.onSale ? '#5A6170' : '#8A4B00'
+    };
+    const packTech = s.packs.map(p => ({ text: p.key + ' · credits ' + p.credits + ' · price_vnd ' + p.price + ' · on_sale ' + p.onSale + (p.badge ? ' · badge "' + p.badge + '"' : '') }));
+
+    // ---- Transactions ----
+    const st = t => this.status(s, t);
+    const q = plain(s.query.trim());
+    const inFilters = t => (s.method === 'all' || METHOD_KEY[t.method] === s.method)
+      && (s.packFilter === 'all' || PACK_BY_NAME[t.pack].key === s.packFilter)
+      && (!q || plain(t.user).indexOf(q) >= 0 || plain(t.id).indexOf(q) >= 0);
+    const base2 = TRANSACTIONS.filter(inFilters);
+    const txTabs = TX_TABS.map(o => {
+      const n = o.key === 'all' ? base2.length : base2.filter(t => st(t) === o.key).length;
+      return Object.assign({ label: o.label, count: String(n), pressed: s.txFilter === o.key, pick: () => this.upd({ txFilter: o.key, txPage: 1, exportMsg: '' }) }, segment(s.txFilter === o.key));
+    });
+    const list = base2.filter(t => s.txFilter === 'all' || st(t) === s.txFilter);
+    const txPages = Math.max(1, Math.ceil(list.length / TX_PAGE));
+    const txPage = Math.min(Math.max(1, s.txPage || 1), txPages);
+    const txFrom = (txPage - 1) * TX_PAGE;
+    const txPager = {
+      show: txPages > 1, page: txPage, pages: txPages,
+      prevOff: txPage <= 1, nextOff: txPage >= txPages,
+      prevColor: txPage <= 1 ? '#9AA1AD' : '#14171C', prevCursor: txPage <= 1 ? 'not-allowed' : 'pointer',
+      nextColor: txPage >= txPages ? '#9AA1AD' : '#14171C', nextCursor: txPage >= txPages ? 'not-allowed' : 'pointer',
+      prev: () => this.upd({ txPage: Math.max(1, txPage - 1) }),
+      next: () => this.upd({ txPage: Math.min(txPages, txPage + 1) })
+    };
+    const txRows = list.slice(txFrom, txFrom + TX_PAGE).map(t => {
+      const k = TX_STATUS[st(t)];
+      const mk = METHOD_KEY[t.method];
+      const on = t.id === s.txSel;
+      return {
+        id: t.id, user: t.user, initials: initials(t.user), pack: t.pack, amount: t.amount, method: t.method,
+        isQr: mk === 'qr', isWallet: mk === 'vi', isCard: mk === 'the',
+        statusLabel: k.label, statusColor: k.color, statusBg: k.bg, when: whenLabel(t.time),
+        selected: on, bg: on ? '#E8EDFC' : '#FFFFFF', openAria: 'Xem chi tiết giao dịch ' + t.id + ' của ' + t.user,
+        pick: () => this.upd({ txSel: t.id, txView: 'detail', refundAsk: false, txMsg: '' })
+      };
+    });
+    const hasFilter = s.txFilter !== 'all' || s.method !== 'all' || s.packFilter !== 'all' || !!q;
+    const shownRange = txPages > 1 ? ' (dòng ' + (txFrom + 1) + ' đến ' + (txFrom + txRows.length) + ')' : '';
+    const txFoot = (hasFilter
+      ? 'Đang hiện ' + list.length + ' trên ' + TRANSACTIONS.length + ' giao dịch gần nhất' + shownRange + '.'
+      : 'Đang hiện ' + TRANSACTIONS.length + ' giao dịch gần nhất' + shownRange + '.')
+      + ' Bấm “Xem” để xem chi tiết, tải hoá đơn hoặc hoàn tiền.';
+
+    const selTx = TRANSACTIONS.find(t => t.id === s.txSel);
+    let sel = { id: '', user: '', pack: '', amount: '', method: '', time: '', creditLine: '', story: '', statusLabel: '', statusColor: '', statusBg: '', isSuccess: false, isPending: false, hasHint: false, hint: '', refundTitle: '', refundDesc: '', refundMonth: '', tech1: '', tech2: '', tech3: '' };
+    if (selTx) {
+      const now = st(selTx);
+      const k = TX_STATUS[now];
+      const p = PACK_BY_NAME[selTx.pack];
+      const byPage = !!s.txOver[selTx.id];
+      const story = now === 'success'
+        ? 'Đã cộng ' + p.credits + ' credit vào tài khoản của ' + selTx.user + '.'
+        : now === 'pending'
+          ? 'Đang chờ xác nhận thanh toán nên chưa cộng credit. Khi có xác nhận, hệ thống tự cộng ' + p.credits + ' credit.'
+          : now === 'failed'
+            ? 'Thanh toán không thành công. Người dùng chưa bị trừ tiền và chưa được cộng credit.'
+            : byPage
+              ? 'Đã hoàn ' + selTx.amount + ' cho ' + selTx.user + ' và thu lại ' + p.credits + ' credit của gói này.'
+              : 'Đã hoàn ' + selTx.amount + ' cho ' + selTx.user + '. Người dùng đã dùng gần hết credit của gói trước khi hoàn, tài khoản đang bị khoá để kiểm tra.';
+      const creditLine = now === 'success' ? 'Đã cộng ' + p.credits + ' credit'
+        : now === 'pending' ? 'Chưa cộng, chờ xác nhận'
+        : now === 'failed' ? 'Không cộng'
+        : byPage ? 'Đã thu lại ' + p.credits + ' credit' : 'Chưa thu lại, tài khoản đang khoá';
+      const hint = now === 'failed' ? 'Không cần làm gì thêm. Người dùng có thể thử lại ở trang Credit.'
+        : now === 'refunded' ? (byPage ? 'Giao dịch đã xong, không cần làm gì thêm.' : 'Tiền đã hoàn. Credit còn lại chưa thu vì tài khoản đang khoá để kiểm tra; xử lý ở trang Người dùng (Điều chỉnh credit).')
+        : now === 'pending' ? 'Hệ thống tự kiểm tra lại. Bạn cũng có thể kiểm tra ngay.' : '';
+      const inOctober = selTx.time.slice(3, 5) === '10';
+      sel = {
+        id: selTx.id, user: selTx.user, pack: selTx.pack + ' · ' + p.credits + ' credit', amount: selTx.amount, method: selTx.method,
+        time: selTx.time.replace(' ', ' lúc '), creditLine: creditLine, story: story,
+        statusLabel: k.label, statusColor: k.color, statusBg: k.bg,
+        isSuccess: now === 'success', isPending: now === 'pending', hasHint: !!hint, hint: hint,
+        refundTitle: 'Hoàn ' + selTx.amount + ' cho ' + selTx.user + '?',
+        refundDesc: 'Hệ thống thu lại ' + p.credits + ' credit của gói này khỏi tài khoản người dùng. Nếu người dùng đã dùng bớt, chỉ phần còn lại bị thu, số dư không xuống dưới 0. Bạn không thể hoàn tác.',
+        refundMonth: inOctober ? 'Doanh thu tháng 10 sẽ giảm ' + selTx.amount + '.' : 'Giao dịch này thuộc tháng ' + Number(selTx.time.slice(3, 5)) + ', số liệu tháng 10 không đổi.',
+        tech1: selTx.id + ' · ' + TX_TECH[now] + ' (mô phỏng)' + (now === 'success' ? ' · invoice HĐ-' + selTx.id.slice(3) : ''),
+        tech2: 'method ' + METHODS[METHOD_KEY[selTx.method]].tech + ' · pack ' + p.key + ' · amount_vnd ' + p.price,
+        tech3: 'created_at ' + selTx.time.slice(6, 10) + '-' + selTx.time.slice(3, 5) + '-' + selTx.time.slice(0, 2) + 'T' + selTx.time.slice(11) + ':00+07:00'
+      };
+    }
+
+    const exportCount = list.length;
+
+    const pendingCount = TRANSACTIONS.filter(t => st(t) === 'pending').length;
+    const tabs = TABS.map(t => {
+      const on = t.key === s.tab;
+      const c = t.key === 'giao_dich' && pendingCount > 0 ? String(pendingCount) + ' đang chờ' : '';
+      return {
+        key: t.key, label: t.label, selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+        line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+        hasCount: !!c, count: c, countColor: '#8A4B00', countBg: '#FDF0DC',
+        pick: () => this.goTab(t.key), keys: e => this.tabKey(e, t.key)
+      };
+    });
+    const panel = {};
+    TABS.forEach(t => { panel[t.key] = t.key !== s.tab; });
+    const showDetail = s.txView === 'detail' && !!selTx;
+
+    return {
+      tabs: tabs, panel: panel,
+      txList: !showDetail, txDetail: showDetail, txPager: txPager,
+      backToTx: () => this.upd({ txView: 'list', refundAsk: false }),
+      tiles: tiles, rev: rev, creditStats: creditStats,
+
+      pr: pr,
+      startEditPricing: () => this.upd({ pMode: 'edit', draft: Object.assign({}, this.cur().saved), pTried: false, pSaved: null }),
+      cancelPricing: () => this.upd({ pMode: 'view', draft: Object.assign({}, this.cur().saved), pTried: false }),
+      askSavePricing: () => this.askSavePricing(),
+      backToEdit: () => { if (this.cur().pMode === 'confirm') this.upd({ pMode: 'edit' }); },
+      confirmPricing: () => this.confirmPricing(),
+      dismissSaved: () => this.upd({ pSaved: null }),
+      setPer: e => this.setDraft({ perMinute: e.target.value }),
+      setBonus: e => this.setDraft({ bonus: e.target.value }),
+      setExtra: e => this.setDraft({ extra: e.target.value }),
+      setRerun: e => this.setDraft({ rerun: e.target.value }),
+      setExpiry: e => this.setDraft({ expiry: e.target.value }),
+      toggleRf: () => this.setDraft({ refundFailed: !this.cur().draft.refundFailed }),
+      toggleRc: () => this.setDraft({ refundCancel: !this.cur().draft.refundCancel }),
+
+      packsSub: onSaleCount + ' trên ' + s.packs.length + ' gói đang bán. Người dùng thấy các gói đang bán ở trang Credit, theo thứ tự dưới đây.',
+      packRows: packRows,
+      pkList: !s.packEdit,
+      hasPackNote: !!s.packNote, packNote: s.packNote,
+      hasPackWarn: !!s.packWarn, packWarn: s.packWarn,
+      off: { open: !!offPack, title: offPack ? 'Ngừng bán ' + offPack.name + '?' : '' },
+      cancelOff: () => this.upd({ offAsk: '' }),
+      confirmOff: () => this.confirmOff(),
+      openNewPack: () => this.upd({ packEdit: 'new', packDraft: blankPack(), packTried: false, packNote: '', packWarn: '', offAsk: '' }),
+      pk: pk,
+      setPkName: e => this.setPackDraft({ name: e.target.value }),
+      setPkCredits: e => this.setPackDraft({ credits: e.target.value }),
+      setPkPrice: e => this.setPackDraft({ price: e.target.value }),
+      setPkBadge: e => this.setPackDraft({ badge: e.target.value }),
+      togglePkSale: () => this.setPackDraft({ onSale: !this.cur().packDraft.onSale }),
+      usePkBadge: () => { if (suggest) this.setPackDraft({ badge: suggest }); },
+      savePack: () => this.savePack(),
+      cancelPack: () => this.upd({ packEdit: '', packDraft: blankPack(), packTried: false, packWarn: '' }),
+      packTech: packTech,
+
+      txTabs: txTabs,
+      query: s.query, setQuery: e => this.upd({ query: e.target.value, txPage: 1, exportMsg: '' }),
+      method: s.method, setMethod: e => this.upd({ method: e.target.value, txPage: 1, exportMsg: '' }),
+      packFilter: s.packFilter, setPackFilter: e => this.upd({ packFilter: e.target.value, txPage: 1, exportMsg: '' }),
+      hasFilter: hasFilter,
+      clearFilters: () => this.upd({ txFilter: 'all', query: '', method: 'all', packFilter: 'all', txPage: 1, exportMsg: '' }),
+      txRows: txRows, noTxRows: txRows.length === 0, txFoot: txFoot,
+      exportCsv: () => this.upd(exportCount
+        ? { exportMsg: 'Đã tạo file CSV gồm ' + exportCount + ' giao dịch đang hiện trong bảng. Bạn mở file bằng phần mềm bảng tính bất kỳ.', exportEmpty: false }
+        : { exportMsg: 'Không có giao dịch nào để xuất. Bạn thử bỏ bớt bộ lọc.', exportEmpty: true }),
+      hasExport: !!s.exportMsg, exportMsg: s.exportMsg,
+      exportOk: !s.exportEmpty, exportWarn: s.exportEmpty,
+      exportBorder: s.exportEmpty ? '#F1D29F' : '#B6DEC5', exportBg: s.exportEmpty ? '#FDF0DC' : '#E3F4EA', exportIcon: s.exportEmpty ? '#8A4B00' : '#146C3A',
+      dismissExport: () => this.upd({ exportMsg: '' }),
+
+      sel: sel, hasSel: !!selTx, noSel: !selTx,
+      closeDetail: () => this.upd({ txSel: '', txView: 'list', refundAsk: false, txMsg: '' }),
+      downloadInvoice: () => { if (selTx && st(selTx) === 'success') this.upd({ txMsg: 'Đã tải hoá đơn HĐ-' + selTx.id.slice(3) + ' của ' + selTx.user + '.' }); },
+      askRefund: () => { if (selTx && st(selTx) === 'success') this.upd({ refundAsk: true, txMsg: '' }); },
+      cancelRefund: () => this.upd({ refundAsk: false }),
+      confirmRefund: () => {
+        const c = this.cur();
+        const t = TRANSACTIONS.find(x => x.id === c.txSel);
+        if (!t || !c.refundAsk || this.status(c, t) !== 'success') return;
+        const p = PACK_BY_NAME[t.pack];
+        this.upd({ txOver: this.setTx(t.id, 'refunded'), refundAsk: false, txMsg: 'Đã hoàn ' + t.amount + ' cho ' + t.user + ' và thu lại ' + p.credits + ' credit. ' + (t.time.slice(3, 5) === '10' ? 'Số liệu tháng 10 ở đầu trang đã cập nhật.' : 'Giao dịch này thuộc tháng ' + Number(t.time.slice(3, 5)) + ' nên số liệu tháng 10 không đổi.') });
+      },
+      recheck: () => {
+        const c = this.cur();
+        const t = TRANSACTIONS.find(x => x.id === c.txSel);
+        if (!t || this.status(c, t) !== 'pending') return;
+        const p = PACK_BY_NAME[t.pack];
+        this.upd({ txOver: this.setTx(t.id, 'success'), txMsg: 'Đã có xác nhận thanh toán. Hệ thống đã cộng ' + p.credits + ' credit cho ' + t.user + '.' });
+      },
+      refundOpen: !!selTx && s.refundAsk && st(selTx) === 'success',
+      hasTxMsg: !!s.txMsg, txMsg: s.txMsg
+    };
+  }
+}
+</script>
+
+
+</body></html>

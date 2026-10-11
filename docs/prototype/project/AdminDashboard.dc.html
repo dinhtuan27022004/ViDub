@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Tổng quan quản trị</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+  <aside aria-label="Thanh điều hướng quản trị" style="flex: 1 1 256px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #DDE1E7; color: #14171C;">
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px;">
+      <a href="AdminDashboard.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt · Quản trị</span>
+      </a>
+      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; background: #FDF0DC; color: #8A4B00; font-size: 12px; line-height: 18px; font-weight: 700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path></svg>Khu quản trị</span>
+    </div>
+    <nav aria-label="Trang quản trị" style="display: flex; flex-wrap: wrap; gap: 4px;">
+      <a href="AdminDashboard.dc.html" aria-current="page" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Tổng quan</a>
+      <a href="AdminUsers.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"></path></svg>Người dùng</a>
+      <a href="AdminBilling.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>Credit và giao dịch</a>
+      <a href="Eval.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="5" height="7" rx="2"></rect><rect x="16" y="14" width="5" height="7" rx="2"></rect></svg>Khảo sát chất lượng</a>
+      <a href="System.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Hệ thống</a>
+    </nav>
+    <div aria-hidden="true" style="flex: 1 1 auto;"></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 8px 0; border-top: 1px solid #EEF0F3;">
+      <span style="display: inline-flex; align-items: center; gap: 10px; min-width: 0;">
+        <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">QV</span>
+        <span style="display: flex; flex-direction: column; min-width: 0; line-height: 1.3;">
+          <span style="font-size: 14px; font-weight: 600; color: #14171C;">Quản trị viên</span>
+          <span style="font-size: 12px; color: #5A6170; overflow-wrap: anywhere;">admin@example.com</span>
+        </span>
+      </span>
+      <a href="AdminLogin.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;">Đăng xuất</a>
+    </div>
+  </aside>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <main style="flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px clamp(16px, 4vw, 32px) 48px; box-sizing: border-box;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 24px;">
+        <div style="flex: 1 1 420px; min-width: 0;">
+          <h1 style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Tổng quan</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <a href="System.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px 0 14px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 999px; background: #1F9D55; box-shadow: 0 0 0 3px #E3F4EA;"></span>Mọi thứ hoạt động bình thường<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">. Mở trang Hệ thống</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+        </div>
+      </div>
+
+      <div role="tablist" aria-label="Phần của trang Tổng quan" style="display: flex; flex-wrap: wrap; gap: 0 4px; margin-bottom: 24px; box-shadow: inset 0 -1px 0 #DDE1E7;">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+          <button type="button" role="tab" id="tab-{{ t.key }}" aria-selected="{{ t.selected }}" aria-controls="panel-{{ t.key }}" tabindex="{{ t.tabindex }}" onClick="{{ t.pick }}" onKeyDown="{{ t.keys }}" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; box-sizing: border-box; border: 0; border-bottom: 2px solid {{ t.line }}; background: transparent; color: {{ t.color }}; font-size: 15px; font-weight: {{ t.weight }}; white-space: nowrap; cursor: pointer;">{{ t.label }}<sc-if value="{{ t.hasCount }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: {{ t.countColor }}; background: {{ t.countBg }};">{{ t.count }}</span></sc-if></button>
+        </sc-for>
+      </div>
+      <div id="panel-chung" role="tabpanel" aria-labelledby="tab-chung" tabindex="0" hidden="{{ panel.chung }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+          <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+            <div style="font-size: 14px; color: #5A6170;">Người dùng</div>
+            <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">248</div>
+            <div style="margin-top: 4px; font-size: 13px; color: #146C3A; font-weight: 500;">+31 người mới tuần này</div>
+          </div>
+          <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+            <div style="font-size: 14px; color: #5A6170;">Video hôm nay</div>
+            <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">42</div>
+            <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">Tính đến 14:32</div>
+          </div>
+          <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+            <div style="font-size: 14px; color: #5A6170;">Credit đã dùng tháng này</div>
+            <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">3.120</div>
+            <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">Từ 01/10 đến hôm nay</div>
+          </div>
+          <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+            <div style="font-size: 14px; color: #5A6170;">Doanh thu tháng 10</div>
+            <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">8.640.000đ</div>
+            <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">60 giao dịch thành công</div>
+          </div>
+          <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+            <div style="font-size: 14px; color: #5A6170;">Video gặp sự cố 24 giờ qua</div>
+            <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">2</div>
+            <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">Đã hoàn credit tự động</div>
+            <button type="button" onClick="{{ goIncidents }}" style="display: inline-flex; align-items: center; gap: 2px; min-height: 32px; margin-top: 2px; padding: 0; border: 0; background: transparent; color: #2348C9; font-size: 14px; font-weight: 600; cursor: pointer;">Xem sự cố<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+          <div style="flex: 3 1 520px; min-width: 0;">
+        <section aria-labelledby="queue-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;">
+            <h2 id="queue-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Hàng chờ xử lý</h2>
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: #146C3A; background: #E3F4EA;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>Bình thường</span>
+          </div>
+          <p style="margin: 8px 0 0; font-size: 16px; line-height: 1.45; font-weight: 600;">2 video đang xử lý, 1 video đang xếp hàng.</p>
+          <p style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">Video mới sẽ chờ khoảng 2 phút trước khi bắt đầu.</p>
+          <div style="margin-top: 16px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; margin-bottom: 6px;">
+              <span style="font-weight: 600;">Đang dùng 3 trên 5 chỗ</span>
+              <span style="color: #5A6170;">Còn trống 2 chỗ</span>
+            </div>
+            <div role="img" aria-label="2 chỗ đang xử lý, 1 chỗ đang xếp hàng, 2 chỗ còn trống" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;">
+              <span style="display: block; height: 10px; border-radius: 999px; background: #2348C9;"></span>
+              <span style="display: block; height: 10px; border-radius: 999px; background: #2348C9;"></span>
+              <span style="display: block; height: 10px; border-radius: 999px; background: #7A808C;"></span>
+              <span style="display: block; height: 10px; border-radius: 999px; background: #EEF0F3;"></span>
+              <span style="display: block; height: 10px; border-radius: 999px; background: #EEF0F3;"></span>
+            </div>
+            <div aria-hidden="true" style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: #5A6170;">
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2348C9;"></span>Đang xử lý</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #7A808C;"></span>Đang xếp hàng</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 3px; background: #EEF0F3; border: 1px solid #B9C0CA;"></span>Còn trống</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px; border-radius: 10px; background: #F5F6F8;">
+            <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg></span>
+            <span style="min-width: 0; font-size: 14px;"><span style="display: block; font-weight: 600;">Máy xử lý chính đang bận</span>Đang lồng giọng cho “Clip tiếng Anh 03” của Minh Anh.</span>
+          </div>
+          <a href="System.dc.html" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 8px; color: #2348C9; font-size: 15px; font-weight: 600; text-decoration: none;">Xem chi tiết ở trang Hệ thống<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+          <details style="margin-top: 8px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+              <span>running 2 · queued 1 · limit 5 (queued + running)</span>
+              <span>queues: cpu 0 · gpu 1 · gpu_interactive 0</span>
+              <span>gpu load 87% · vram 13.2 / [24] GB</span>
+              <span>tts · indextts2_vi · job_2c8v5n1d</span>
+            </div>
+          </details>
+        </section>
+          </div>
+          <div style="flex: 2 1 360px; min-width: 0;">
+        <section aria-labelledby="links-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <h2 id="links-title" style="margin: 0 0 12px; font-size: 17px; line-height: 28px; font-weight: 600;">Lối tắt</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
+            <li>
+              <a href="AdminUsers.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; color: #14171C; text-decoration: none;">
+                <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"></path></svg></span>
+                <span style="flex: 1 1 auto; min-width: 0;"><span style="display: block; font-size: 15px; font-weight: 600;">Điều chỉnh credit cho người dùng</span><span style="display: block; font-size: 13px; color: #5A6170;">Cộng hoặc trừ credit, kèm lý do</span></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="m9 6 6 6-6 6"></path></svg>
+              </a>
+            </li>
+            <li>
+              <a href="AdminBilling.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; color: #14171C; text-decoration: none;">
+                <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg></span>
+                <span style="flex: 1 1 auto; min-width: 0;"><span style="display: block; font-size: 15px; font-weight: 600;">Sửa bảng giá và gói credit</span><span style="display: block; font-size: 13px; color: #5A6170;">Giá mỗi phút và các gói đang bán</span></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="m9 6 6 6-6 6"></path></svg>
+              </a>
+            </li>
+            <li>
+              <a href="Eval.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; color: #14171C; text-decoration: none;">
+                <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="5" height="7" rx="2"></rect><rect x="16" y="14" width="5" height="7" rx="2"></rect></svg></span>
+                <span style="flex: 1 1 auto; min-width: 0;"><span style="display: block; font-size: 15px; font-weight: 600;">Xem kết quả khảo sát</span><span style="display: block; font-size: 13px; color: #5A6170;">14 người đã tham gia</span></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="m9 6 6 6-6 6"></path></svg>
+              </a>
+            </li>
+            <li>
+              <a href="System.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; color: #14171C; text-decoration: none;">
+                <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg></span>
+                <span style="flex: 1 1 auto; min-width: 0;"><span style="display: block; font-size: 15px; font-weight: 600;">Tình trạng máy xử lý</span><span style="display: block; font-size: 13px; color: #5A6170;">Máy xử lý, hàng chờ và ổ lưu trữ</span></span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none;"><path d="m9 6 6 6-6 6"></path></svg>
+              </a>
+            </li>
+          </ul>
+        </section>
+          </div>
+        </div>
+      </div>
+      <div id="panel-credit" role="tabpanel" aria-labelledby="tab-credit" tabindex="0" hidden="{{ panel.credit }}">
+      <section aria-labelledby="usage-title" style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px;">
+          <div style="flex: 1 1 260px; min-width: 0;">
+            <h2 id="usage-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Mức sử dụng credit</h2>
+          </div>
+          <div role="group" aria-label="Khoảng thời gian" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: #EEF0F3;">
+            <sc-for list="{{ rangeOpts }}" as="o" hint-placeholder-count="3">
+              <button type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font-size: 14px; font-weight: {{ o.weight }}; box-shadow: {{ o.shadow }}; cursor: pointer;">{{ o.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+          <sc-for list="{{ rangeTiles }}" as="t" hint-placeholder-count="3">
+            <div style="padding: 16px 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); min-width: 0;">
+              <div style="font-size: 14px; color: #5A6170;">{{ t.label }}</div>
+              <div style="margin-top: 4px; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">{{ t.value }}<span style="margin-left: 6px; font-size: 15px; font-weight: 600; letter-spacing: 0;">credit</span></div>
+              <div style="margin-top: 4px; font-size: 13px; color: #5A6170;">{{ t.note }}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <section aria-labelledby="chart-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <h3 id="chart-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">{{ chart.title }}</h3>
+          <p aria-live="polite" style="margin: 12px 0 0; font-size: 15px;"><span style="font-weight: 600;">{{ chart.readDate }}</span> · {{ chart.readValue }}</p>
+          <div style="overflow-x: auto; margin-top: 8px;">
+            <div style="min-width: {{ chart.minW }}px; padding-top: 8px;">
+              <div style="position: relative; height: 180px; margin-left: 44px;">
+                <span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 180px; height: 1px; background: #EEF0F3;"></span>
+                <span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 120px; height: 1px; background: #EEF0F3;"></span>
+                <span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 60px; height: 1px; background: #EEF0F3;"></span>
+                <span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: #B9C0CA;"></span>
+                <span aria-hidden="true" style="position: absolute; left: -44px; width: 36px; bottom: 172px; text-align: right; font-size: 12px; line-height: 16px; color: #5A6170;">600</span>
+                <span aria-hidden="true" style="position: absolute; left: -44px; width: 36px; bottom: 112px; text-align: right; font-size: 12px; line-height: 16px; color: #5A6170;">400</span>
+                <span aria-hidden="true" style="position: absolute; left: -44px; width: 36px; bottom: 52px; text-align: right; font-size: 12px; line-height: 16px; color: #5A6170;">200</span>
+                <span aria-hidden="true" style="position: absolute; left: -44px; width: 36px; bottom: -8px; text-align: right; font-size: 12px; line-height: 16px; color: #5A6170;">0</span>
+                <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 180px; display: grid; grid-template-columns: repeat({{ chart.cols }}, minmax(0, 1fr)); align-items: end;">
+                  <sc-for list="{{ chart.bars }}" as="b" hint-placeholder-count="14">
+                    <button type="button" aria-label="{{ b.aria }}" aria-pressed="{{ b.pressed }}" title="{{ b.aria }}" onClick="{{ b.pick }}" onFocus="{{ b.pick }}" onMouseEnter="{{ b.hoverOn }}" onMouseLeave="{{ b.hoverOff }}" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 180px; min-width: 0; padding: 0 2px; border: 0; background: transparent; cursor: pointer;">
+                      <sc-if value="{{ b.showVal }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="display: block; font-size: 12px; line-height: 16px; font-weight: 600; color: #14171C; white-space: nowrap; font-variant-numeric: tabular-nums;">{{ b.valShort }}</span></sc-if>
+                      <span style="display: block; width: 100%; max-width: 24px; height: {{ b.h }}px; border-radius: 4px 4px 0 0; background: {{ b.fill }}; outline: {{ b.ring }}; outline-offset: 2px;"></span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div aria-hidden="true" style="display: grid; grid-template-columns: repeat({{ chart.cols }}, minmax(0, 1fr)); margin: 8px 0 0 44px; font-size: 12px; color: #5A6170; text-align: center; font-variant-numeric: tabular-nums;">
+                <sc-for list="{{ chart.bars }}" as="x" hint-placeholder-count="14"><span style="font-weight: {{ x.xWeight }}; color: {{ x.xColor }};">{{ x.short }}</span></sc-for>
+              </div>
+              <div aria-hidden="true" style="display: grid; grid-template-columns: repeat({{ chart.cols }}, minmax(0, 1fr)); margin: 4px 0 0 44px; font-size: 12px; color: #5A6170;">
+                <sc-for list="{{ chart.months }}" as="m" hint-placeholder-count="2"><span style="grid-column: span {{ m.span }}; padding: 2px 0 0 6px; border-left: 1px solid #DDE1E7; white-space: nowrap;">{{ m.label }}</span></sc-for>
+              </div>
+            </div>
+          </div>
+          <p style="margin: 12px 0 0; font-size: 14px; color: #5A6170;">Riêng tháng 10, từ 01/10 đến hôm nay: 3.120 credit. Mỗi credit là một phút video được lồng tiếng.</p>
+          <details style="margin-top: 12px; font-size: 14px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Xem dạng bảng</summary>
+            <div role="table" aria-label="Credit sử dụng mỗi ngày" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 16px; padding: 4px 0 8px; color: #14171C;">
+              <sc-for list="{{ chart.bars }}" as="t" hint-placeholder-count="14">
+                <div role="row" style="display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid #EEF0F3;"><span role="cell">{{ t.date }}</span><span role="cell" style="font-variant-numeric: tabular-nums; font-weight: 600;">{{ t.value }}</span></div>
+              </sc-for>
+            </div>
+          </details>
+        </section>
+      </section>
+      </div>
+      <div id="panel-giao_dich" role="tabpanel" aria-labelledby="tab-giao_dich" tabindex="0" hidden="{{ panel.giao_dich }}">
+      <section aria-labelledby="tx-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; margin-bottom: 8px;">
+          <div style="flex: 1 1 260px; min-width: 0;">
+            <h2 id="tx-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Giao dịch mới</h2>
+            <p style="margin: 0; font-size: 14px; color: #5A6170;">{{ txSummary }}</p>
+          </div>
+          <div role="group" aria-label="Lọc giao dịch" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: #EEF0F3;">
+            <sc-for list="{{ txTabs }}" as="o" hint-placeholder-count="2">
+              <button type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font-size: 14px; font-weight: {{ o.weight }}; box-shadow: {{ o.shadow }}; cursor: pointer;">{{ o.label }}<span style="font-size: 12px; font-weight: 500; color: #5A6170; font-variant-numeric: tabular-nums;">{{ o.count }}</span></button>
+            </sc-for>
+          </div>
+        </div>
+        <ul aria-label="Danh sách giao dịch" style="list-style: none; margin: 0; padding: 0;">
+          <sc-for list="{{ txRows }}" as="t" hint-placeholder-count="6">
+            <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid #EEF0F3;">
+              <span style="flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 12px;">
+                <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 999px; background: #EEF0F3; color: #4A5160; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">{{ t.initials }}</span>
+                <span style="min-width: 0;">
+                  <span style="display: block; font-weight: 600;">{{ t.user }}</span>
+                  <span style="display: block; font-size: 13px; color: #5A6170; overflow-wrap: anywhere;">{{ t.meta }}</span>
+                  <sc-if value="{{ t.hasHint }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 13px; color: #5A6170;">{{ t.hint }}</span></sc-if>
+                </span>
+              </span>
+              <span style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; margin-left: auto;">
+                <span style="display: flex; flex-direction: column; align-items: flex-end; min-width: 96px;">
+                  <span style="font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;">{{ t.amount }}</span>
+                  <span style="font-size: 13px; color: #5A6170; white-space: nowrap;">{{ t.when }}</span>
+                </span>
+                <span style="flex: none; width: 132px; display: flex; justify-content: flex-end;"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ t.statusColor }}; background: {{ t.statusBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ t.statusLabel }}</span></span>
+              </span>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{ noTx }}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; padding: 16px 0; border-top: 1px solid #EEF0F3; font-size: 14px; color: #5A6170;">Không có giao dịch nào cần chú ý.</p>
+        </sc-if>
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-top: 8px; border-top: 1px solid #EEF0F3;">
+          <span style="font-size: 13px; color: #5A6170;">{{ txFoot }}</span>
+          <a href="AdminBilling.dc.html" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: #2348C9; font-size: 15px; font-weight: 600; text-decoration: none;">Xem tất cả giao dịch<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+        </div>
+      </section>
+      </div>
+      <div id="panel-su_co" role="tabpanel" aria-labelledby="tab-su_co" tabindex="0" hidden="{{ panel.su_co }}">
+      <section id="su-co" aria-labelledby="incident-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;">
+          <h2 id="incident-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Sự cố cần xem</h2>
+          <span role="status" style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: {{ incBadge.color }}; background: {{ incBadge.bg }};">{{ incBadge.label }}</span>
+        </div>
+        <p style="margin: 2px 0 12px; font-size: 14px; color: #5A6170;">Video gặp sự cố trong 24 giờ qua. Credit đã được hoàn tự động cho người dùng.</p>
+        <ul aria-label="Danh sách sự cố" style="list-style: none; margin: 0; padding: 0;">
+          <sc-for list="{{ incidents }}" as="i" hint-placeholder-count="2">
+            <li style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid #EEF0F3;">
+              <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: {{ i.iconBg }}; color: {{ i.iconColor }}; display: inline-flex; align-items: center; justify-content: center;">
+                <sc-if value="{{ i.unseen }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+                <sc-if value="{{ i.seen }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+              </span>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600;">{{ i.what }}</div>
+                <div style="font-size: 14px;">{{ i.problem }}</div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: 13px; color: #5A6170;">
+                  <span>{{ i.when }}</span>
+                  <span style="display: inline-flex; align-items: center; padding: 0 6px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: #1A3699; background: #E8EDFC;">{{ i.refund }}</span>
+                  <sc-if value="{{ i.seen }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 0 6px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: #4A5160; background: #EDEFF2;">Đã xem</span></sc-if>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;">
+                  <a href="System.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Xem ở Hệ thống<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">: {{ i.short }}</span></a>
+                  <button type="button" aria-pressed="{{ i.seen }}" onClick="{{ i.toggle }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ i.btnBorder }}; border-radius: 8px; background: {{ i.btnBg }}; color: {{ i.btnColor }}; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;"><sc-if value="{{ i.seen }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>Đánh dấu đã xem<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">: {{ i.short }}</span></button>
+                </div>
+              </div>
+            </li>
+          </sc-for>
+        </ul>
+        <sc-if value="{{ allSeen }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0; font-size: 14px;">Bạn đã xem hết sự cố trong 24 giờ qua.</div>
+          </div>
+        </sc-if>
+        <details style="margin-top: 12px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+          <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+            <span>“Cảnh đêm 2”: TTS_FAILED · f5tts_vi</span>
+            <span>“Hội thoại nhóm”: LANGUAGE_NOT_SUPPORTED (ko)</span>
+          </div>
+        </details>
+      </section>
+      </div>
+    </main>
+    <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 32px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;chung&quot;,&quot;credit&quot;,&quot;giao_dich&quot;,&quot;su_co&quot;],&quot;default&quot;:&quot;chung&quot;,&quot;section&quot;:&quot;Trang&quot;},&quot;range&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;7d&quot;,&quot;14d&quot;,&quot;30d&quot;],&quot;default&quot;:&quot;14d&quot;,&quot;section&quot;:&quot;Biểu đồ&quot;}}">
+// Credit used per day across all users. 25/09 to 08/10 come from the shared sample data
+// (01/10 to 08/10 sums to 3.120); 09/09 to 24/09 extend it for the 30-day view.
+// 08/10 is today and only counts up to 14:32.
+const USAGE = [
+  { d: '09/09', v: 118 }, { d: '10/09', v: 126 }, { d: '11/09', v: 142 }, { d: '12/09', v: 171 },
+  { d: '13/09', v: 184 }, { d: '14/09', v: 133 }, { d: '15/09', v: 129 }, { d: '16/09', v: 147 },
+  { d: '17/09', v: 152 }, { d: '18/09', v: 168 }, { d: '19/09', v: 213 }, { d: '20/09', v: 226 },
+  { d: '21/09', v: 174 }, { d: '22/09', v: 181 }, { d: '23/09', v: 197 }, { d: '24/09', v: 205 },
+  { d: '25/09', v: 248 }, { d: '26/09', v: 276 }, { d: '27/09', v: 301 }, { d: '28/09', v: 233 },
+  { d: '29/09', v: 219 }, { d: '30/09', v: 340 }, { d: '01/10', v: 372 }, { d: '02/10', v: 398 },
+  { d: '03/10', v: 425 }, { d: '04/10', v: 384 }, { d: '05/10', v: 361 }, { d: '06/10', v: 441 },
+  { d: '07/10', v: 503 }, { d: '08/10', v: 236 }
+];
+const TODAY = '08/10';
+const YESTERDAY = '07/10';
+const DEFAULT_DAY = '07/10';
+
+// Page tabs; the `tab` tweak and the tab bar share these keys.
+const TABS = [
+  { key: 'chung', label: 'Tình hình chung' },
+  { key: 'credit', label: 'Mức sử dụng credit' },
+  { key: 'giao_dich', label: 'Giao dịch mới' },
+  { key: 'su_co', label: 'Sự cố cần xem' }
+];
+
+// The `range` tweak and the on-page control share these keys.
+const RANGES = [
+  { key: '7d', label: '7 ngày', days: 7, minW: 320 },
+  { key: '14d', label: '14 ngày', days: 14, minW: 520 },
+  { key: '30d', label: '30 ngày', days: 30, minW: 600 }
+];
+
+// The 6 newest purchases, newest first.
+const TRANSACTIONS = [
+  { id: 'GD-10566', user: 'Đỗ Ngọc Mai', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Ví điện tử', status: 'success', time: '08/10/2026 13:58' },
+  { id: 'GD-10565', user: 'Trần Quốc Bảo', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Quét mã QR ngân hàng', status: 'success', time: '08/10/2026 11:20' },
+  { id: 'GD-10564', user: 'Lê Thu Hà', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Thẻ quốc tế', status: 'failed', time: '08/10/2026 10:47' },
+  { id: 'GD-10561', user: 'Vũ Thanh Tâm', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Ví điện tử', status: 'pending', time: '08/10/2026 09:31' },
+  { id: 'GD-10552', user: 'Bùi Khánh Linh', pack: 'Gói Phổ biến', amount: '279.000đ', method: 'Quét mã QR ngân hàng', status: 'success', time: '07/10/2026 20:41' },
+  { id: 'GD-10540', user: 'Nguyễn Hoàng Long', pack: 'Gói Dùng thử', amount: '99.000đ', method: 'Thẻ quốc tế', status: 'refunded', time: '06/10/2026 15:12' }
+];
+const TX_STATUS = {
+  success: { label: 'Thành công', color: '#146C3A', bg: '#E3F4EA' },
+  pending: { label: 'Đang chờ', color: '#8A4B00', bg: '#FDF0DC' },
+  failed: { label: 'Thất bại', color: '#B42318', bg: '#FDE8E7' },
+  refunded: { label: 'Đã hoàn tiền', color: '#4A5160', bg: '#EDEFF2' }
+};
+const TX_HINT = {
+  pending: 'Đang chờ xác nhận thanh toán, chưa cộng credit.',
+  failed: 'Thanh toán không thành công, người dùng chưa bị trừ tiền.'
+};
+
+// Videos of other users that failed in the last 24 hours (credit already refunded).
+const INCIDENTS = [
+  { short: '“Cảnh đêm 2”', what: '“Cảnh đêm 2” của Vũ Thanh Tâm', problem: 'Chưa lồng được giọng cho một nhân vật', when: '08/10 10:12', refund: 'Đã hoàn 4 credit' },
+  { short: '“Hội thoại nhóm”', what: '“Hội thoại nhóm” của Hoàng Minh Đức', problem: 'Video nói ngôn ngữ chưa hỗ trợ', when: '07/10 18:40', refund: 'Đã hoàn 3 credit' }
+];
+
+const WEEKDAY = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+function weekday(dm) { const p = dm.split('/'); return WEEKDAY[new Date(2026, Number(p[1]) - 1, Number(p[0])).getDay()]; }
+function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function sum(list) { return list.reduce((a, d) => a + d.v, 0); }
+function initials(name) { return name.split(' ').slice(-2).map(w => w.charAt(0)).join('').toUpperCase(); }
+// '08/10/2026 13:58' or '08/10 13:58' -> 'Hôm nay, 13:58' / 'Hôm qua, 20:41' / '06/10, 15:12'
+function whenLabel(stamp) {
+  const parts = stamp.split(' ');
+  const dm = parts[0].slice(0, 5);
+  const t = parts[parts.length - 1];
+  return dm === TODAY ? 'Hôm nay, ' + t : dm === YESTERDAY ? 'Hôm qua, ' + t : dm + ', ' + t;
+}
+function segment(on) {
+  return { bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none' };
+}
+
+// Page tabs (one view at a time instead of one long page). Arrow keys, Home and End move between tabs;
+// only the selected tab is in the Tab order.
+function tabList(tabs, active, go, keys, counts) {
+  return tabs.map(t => {
+    const on = t.key === active;
+    const c = counts && counts[t.key];
+    return {
+      key: t.key, label: t.label, selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+      line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+      hasCount: !!(c && c.text), count: c ? c.text : '', countColor: c ? c.color : '', countBg: c ? c.bg : '',
+      pick: () => go(t.key), keys: e => keys(e, t.key)
+    };
+  });
+}
+function panelHidden(tabs, active) {
+  const out = {};
+  tabs.forEach(t => { out[t.key] = t.key !== active; });
+  return out;
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = Object.assign({ txFilter: 'all', seen: {} }, this.seed(this.tweak()));
+  }
+
+  // Keyed reset: the `range` and `tab` tweaks seed the range and the open tab; the page controls change them afterwards.
+  tweak() {
+    const r = this.props.range ?? '14d';
+    const t = this.props.tab ?? 'chung';
+    return (RANGES.some(x => x.key === r) ? r : '14d') + '|' + (TABS.some(x => x.key === t) ? t : 'chung');
+  }
+  seed(t) {
+    const p = t.split('|');
+    return { tweak: t, range: p[0], tab: p[1], day: DEFAULT_DAY, hover: '' };
+  }
+  cur() {
+    const t = this.tweak();
+    return this.state.tweak === t ? this.state : Object.assign({}, this.state, this.seed(t));
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  // ---- page tabs ----
+  goTab(k, focus) {
+    if (focus) this.focusTab = k;
+    this.upd(Object.assign({ tab: k }, this.onTab ? this.onTab(k) : {}));
+  }
+  tabKey(e, k) {
+    const i = TABS.findIndex(t => t.key === k);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.goTab(TABS[(to + TABS.length) % TABS.length].key, true);
+  }
+  componentDidUpdate() {
+    if (!this.focusTab) return;
+    const el = document.getElementById('tab-' + this.focusTab);
+    this.focusTab = null;
+    if (el) el.focus();
+  }
+
+  renderVals() {
+    const s = this.cur();
+
+    // Range control and the numbers it scopes.
+    const range = RANGES.find(r => r.key === s.range) || RANGES[1];
+    const rangeOpts = RANGES.map(r => Object.assign({
+      label: r.label, pressed: r.key === range.key,
+      pick: () => this.upd({ range: r.key, hover: '' })
+    }, segment(r.key === range.key)));
+
+    const win = USAGE.slice(-range.days);
+    const has = d => win.some(x => x.d === d);
+    const selDay = has(s.day) ? s.day : DEFAULT_DAY;
+    const activeDay = s.hover && has(s.hover) ? s.hover : selDay;
+    const total = sum(win);
+    const fullDays = win.filter(d => d.d !== TODAY);
+    const avg = Math.round(sum(fullDays) / fullDays.length);
+    const peak = win.reduce((a, d) => (d.v > a.v ? d : a), win[0]);
+    const dense = range.days > 14;
+
+    const rangeTiles = [
+      { label: 'Credit đã dùng ' + range.days + ' ngày qua', value: num(total), note: 'Tương đương khoảng ' + num(Math.round(total / 60)) + ' giờ video' },
+      { label: 'Trung bình mỗi ngày', value: num(avg), note: 'Không tính hôm nay vì chưa hết ngày' },
+      { label: 'Ngày dùng nhiều nhất', value: num(peak.v), note: weekday(peak.d) + ', ' + peak.d }
+    ];
+
+    const bars = win.map((d, i) => {
+      const isToday = d.d === TODAY;
+      const sel = d.d === selDay;
+      const active = d.d === activeDay;
+      const hovered = d.d === s.hover && !sel;
+      const aria = weekday(d.d) + ', ' + d.d + ': ' + num(d.v) + ' credit' + (isToday ? ' (hôm nay, tính đến 14:32)' : '');
+      const showTick = !dense || i % 2 === (win.length - 1) % 2 || active;
+      return {
+        h: Math.round(d.v * 0.3), fill: isToday ? '#6F89E0' : '#2348C9',
+        ring: sel ? '2px solid #14171C' : hovered ? '2px solid #8EA6F5' : 'none',
+        pressed: sel, aria: aria,
+        showVal: active || (!dense && d.d === peak.d), valShort: num(d.v),
+        short: showTick ? d.d.slice(0, 2) : '', xWeight: active ? 700 : 400, xColor: active ? '#14171C' : '#5A6170',
+        date: d.d, value: num(d.v) + ' credit' + (isToday ? ' (đến 14:32)' : ''),
+        pick: () => this.upd({ day: d.d, hover: '' }),
+        hoverOn: () => this.upd({ hover: d.d }),
+        hoverOff: () => this.upd({ hover: '' })
+      };
+    });
+
+    const months = [];
+    win.forEach(d => {
+      const m = Number(d.d.slice(3, 5));
+      const last = months[months.length - 1];
+      if (last && last.m === m) last.span += 1; else months.push({ m: m, span: 1 });
+    });
+
+    const act = win.find(d => d.d === activeDay) || win[win.length - 1];
+    const chart = {
+      title: 'Credit sử dụng ' + range.days + ' ngày qua',
+      desc: 'Mỗi cột là tổng credit người dùng đã dùng trong ngày, từ ' + win[0].d + ' đến ' + TODAY + '. Cột nhạt là hôm nay, tính đến 14:32. Bấm vào một cột để xem số của ngày đó.',
+      readDate: weekday(act.d) + ', ' + act.d,
+      readValue: num(act.v) + ' credit' + (act.d === TODAY ? ', tính đến 14:32' : ''),
+      cols: win.length, minW: range.minW, bars: bars,
+      months: months.map(m => ({ label: 'Tháng ' + m.m, span: m.span }))
+    };
+
+    // Newest purchases with a simple "needs attention" filter.
+    const attention = TRANSACTIONS.filter(t => t.status === 'pending' || t.status === 'failed');
+    const txList = s.txFilter === 'attention' ? attention : TRANSACTIONS;
+    const txTabs = [
+      { key: 'all', label: 'Tất cả', count: '' },
+      { key: 'attention', label: 'Cần chú ý', count: String(attention.length) }
+    ].map(o => Object.assign({
+      label: o.label, count: o.count, pressed: s.txFilter === o.key,
+      pick: () => this.upd({ txFilter: o.key })
+    }, segment(s.txFilter === o.key)));
+    const txRows = txList.map(t => {
+      const st = TX_STATUS[t.status];
+      const hint = TX_HINT[t.status] || '';
+      return {
+        user: t.user, initials: initials(t.user), meta: t.pack + ' · ' + t.method + ' · ' + t.id,
+        amount: t.amount, when: whenLabel(t.time),
+        statusLabel: st.label, statusColor: st.color, statusBg: st.bg,
+        hint: hint, hasHint: !!hint
+      };
+    });
+    const todayTx = TRANSACTIONS.filter(t => t.time.slice(0, 5) === TODAY);
+    const countOf = k => todayTx.filter(t => t.status === k).length;
+    const txFoot = s.txFilter === 'attention'
+      ? 'Đang hiện ' + txRows.length + ' giao dịch cần chú ý trong ' + TRANSACTIONS.length + ' giao dịch gần nhất.'
+      : 'Đang hiện ' + TRANSACTIONS.length + ' giao dịch gần nhất.';
+    const txSummary = 'Hôm nay có ' + todayTx.length + ' giao dịch: ' + countOf('success') + ' thành công, ' + countOf('pending') + ' đang chờ, ' + countOf('failed') + ' thất bại.';
+
+    // Incidents the admin can mark as seen (this does not change the facts, only the reminder).
+    const incidents = INCIDENTS.map((x, i) => {
+      const seen = !!s.seen[i];
+      return {
+        short: x.short, what: x.what, problem: x.problem, when: whenLabel(x.when), refund: x.refund,
+        seen: seen, unseen: !seen,
+        iconBg: seen ? '#EDEFF2' : '#FDE8E7', iconColor: seen ? '#4A5160' : '#B42318',
+        btnBorder: seen ? '#2348C9' : '#B9C0CA', btnBg: seen ? '#E8EDFC' : '#FFFFFF', btnColor: seen ? '#1A3699' : '#14171C',
+        toggle: () => {
+          const c = this.cur();
+          const next = Object.assign({}, c.seen);
+          next[i] = !c.seen[i];
+          this.upd({ seen: next });
+        }
+      };
+    });
+    const unseen = incidents.filter(x => x.unseen).length;
+
+    const counts = { su_co: unseen > 0 ? { text: String(unseen), color: '#8A4B00', bg: '#FDF0DC' } : null };
+    return {
+      tabs: tabList(TABS, s.tab, k => this.goTab(k), (e, k) => this.tabKey(e, k), counts),
+      panel: panelHidden(TABS, s.tab),
+      goIncidents: () => this.goTab('su_co', true),
+      rangeOpts: rangeOpts,
+      rangeTiles: rangeTiles,
+      chart: chart,
+      txTabs: txTabs,
+      txRows: txRows,
+      noTx: txRows.length === 0,
+      txSummary: txSummary,
+      txFoot: txFoot,
+      incidents: incidents,
+      allSeen: unseen === 0,
+      incBadge: unseen > 0
+        ? { label: unseen + ' chưa xem', color: '#8A4B00', bg: '#FDF0DC' }
+        : { label: 'Đã xem hết', color: '#146C3A', bg: '#E3F4EA' }
+    };
+  }
+}
+</script>
+
+
+</body></html>

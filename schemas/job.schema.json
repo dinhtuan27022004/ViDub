@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vidub.local/schemas/job.schema.json",
+  "title": "job.json",
+  "description": "File JSON chung giữa các khâu của một job (/data/jobs/{job_id}/job.json). Theo mục 'Định dạng dữ liệu chung (job.json)' và 'Ánh xạ sang job.json' của Hợp đồng API: segments[].id là số (seg_00012 <-> 12), nhân vật khoá bằng nhãn SPK_n, mọi đường dẫn tương đối với thư mục job. Khâu đọc file phải bỏ qua trường lạ nên mọi object cho phép trường thêm (docs/adr/0102).",
+  "type": "object",
+  "required": ["video", "segments"],
+  "properties": {
+    "schema_version": {"type": "string", "description": "Phiên bản schema của file export, ví dụ 1.0."},
+    "job_id": {"$ref": "#/$defs/jobId"},
+    "video": {"$ref": "#/$defs/relPath", "description": "Video gốc, ví dụ input/source.mp4 (API ghi khi tạo job)."},
+    "status": {"$ref": "#/$defs/jobStatus"},
+    "source_lang": {
+      "enum": ["auto", "en", "zh"],
+      "description": "Ngôn ngữ nguồn; khâu asr ghi en hoặc zh khi options.source_lang là auto."
+    },
+    "detected_lang": {"type": ["string", "null"], "description": "Mã ngôn ngữ whisper trả về, không giới hạn giá trị (ví dụ ja)."},
+    "detected_lang_prob": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "duration": {"type": ["number", "null"], "minimum": 0, "description": "Độ dài media (giây), khâu extract ghi."},
+    "has_video": {"type": "boolean"},
+    "audio": {
+      "type": "object",
+      "description": "File của khâu extract.",
+      "properties": {
+        "source_16k": {"$ref": "#/$defs/relPath"},
+        "source_44k": {"$ref": "#/$defs/relPath"},
+        "thumbnail": {"$ref": "#/$defs/relPathOrNull"}
+      }
+    },
+    "vocals": {"$ref": "#/$defs/relPath", "description": "stems/vocals.wav (khâu separate)."},
+    "background": {"$ref": "#/$defs/relPath", "description": "stems/bgm.wav (khâu separate), mix luôn cần."},
+    "options": {"$ref": "#/$defs/options"},
+    "run_no": {"type": "integer", "minimum": 1},
+    "run": {"$ref": "#/$defs/run"},
+    "task_params": {
+      "type": "object",
+      "description": "Tham số từng câu của tác vụ lẻ do runner ghi (synthesize, retranslate, shorten).",
+      "propertyNames": {"$ref": "#/$defs/segApiId"},
+      "additionalProperties": {"$ref": "#/$defs/taskParams"}
+    },
+    "speakers": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/speakerLabel"},
+      "additionalProperties": {"$ref": "#/$defs/speaker"}
+    },
+    "address_matrix": {
+      "oneOf": [{"$ref": "#/$defs/addressMatrix"}, {"type": "null"}]
+    },
+    "segments": {"type": "array", "items": {"$ref": "#/$defs/segment"}},
+    "outputs": {"$ref": "#/$defs/outputs"}
+  },
+  "$defs": {
+    "relPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!(?:.*[/\\\\])?\\.\\.(?:[/\\\\]|$)).+$",
+      "description": "Đường dẫn tương đối với thư mục job, không bắt đầu bằng / và không có '..'."
+    },
+    "relPathOrNull": {"oneOf": [{"$ref": "#/$defs/relPath"}, {"type": "null"}]},
+    "jobId": {"type": "string", "pattern": "^job_[0-9a-hjkmnp-tv-z]{8}$"},
+    "taskId": {"type": "string", "pattern": "^task_[0-9a-hjkmnp-tv-z]{8}$"},
+    "voiceId": {"type": "string", "pattern": "^voice_[0-9a-hjkmnp-tv-z]{8}$"},
+    "segApiId": {"type": "string", "pattern": "^seg_[0-9]{5}$"},
+    "speakerLabel": {"type": "string", "pattern": "^SPK_[0-9]+$"},
+    "addressee": {
+      "description": "Người nghe: nhãn nhân vật hoặc all (Cả nhóm).",
+      "anyOf": [{"$ref": "#/$defs/speakerLabel"}, {"const": "all"}]
+    },
+    "stageName": {"enum": ["extract", "separate", "asr", "diarize", "translate", "tts", "mix"]},
+    "jobStatus": {
+      "enum": ["queued", "running", "awaiting_speakers", "awaiting_review", "completed", "failed", "cancelled"]
+    },
+    "seconds": {"type": "number", "minimum": 0},
+    "durationMode": {"enum": [1, 2, 3]},
+    "adapterName": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
+    "options": {
+      "type": "object",
+      "description": "Schema tuỳ chọn chung cho POST /jobs, cột jobs.options và job.json.",
+      "properties": {
+        "source_lang": {"enum": ["auto", "en", "zh"]},
+        "diarize": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "min_speakers": {"type": ["integer", "null"], "minimum": 1},
+            "max_speakers": {"type": ["integer", "null"], "minimum": 1}
+          }
+        },
+        "translation": {
+          "type": "object",
+          "properties": {
+            "adapter": {"$ref": "#/$defs/adapterName"},
+            "max_chars_per_second": {"type": "number", "exclusiveMinimum": 0},
+            "glossary": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["src", "vi"],
+                "properties": {"src": {"type": "string", "minLength": 1}, "vi": {"type": "string"}}
+              }
+            }
+          }
+        },
+        "tts": {
+          "type": "object",
+          "properties": {
+            "adapter": {"$ref": "#/$defs/adapterName"},
+            "duration_mode": {"$ref": "#/$defs/durationMode"},
+            "default_voice": {
+              "description": "clone hoặc một voice_id.",
+              "anyOf": [{"const": "clone"}, {"$ref": "#/$defs/voiceId"}]
+            }
+          }
+        },
+        "mix": {
+          "type": "object",
+          "properties": {
+            "ducking_db": {"type": "number", "maximum": 0},
+            "max_atempo": {"type": "number", "minimum": 1.0, "maximum": 2.0},
+            "burn_subtitles": {"type": "boolean"}
+          }
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "description": "Khối run runner ghi trước mỗi khâu.",
+      "properties": {
+        "run_no": {"type": "integer", "minimum": 1},
+        "from_stage": {"oneOf": [{"$ref": "#/$defs/stageName"}, {"type": "null"}]},
+        "only_stale": {"type": "boolean"},
+        "keep_manual_edits": {"type": "boolean"}
+      }
+    },
+    "taskParams": {
+      "type": "object",
+      "properties": {
+        "task_id": {"$ref": "#/$defs/taskId"},
+        "seed": {"type": ["integer", "null"]},
+        "duration_mode": {"$ref": "#/$defs/durationMode"},
+        "target_duration": {"type": "number", "exclusiveMinimum": 0},
+        "duration_factor": {"type": "number", "minimum": 0.5, "maximum": 2.0},
+        "hint": {"type": ["string", "null"]},
+        "max_chars": {"type": ["integer", "null"], "minimum": 1}
+      }
+    },
+    "span": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {"start": {"$ref": "#/$defs/seconds"}, "end": {"$ref": "#/$defs/seconds"}}
+    },
+    "relation": {
+      "type": "object",
+      "description": "Do address_suggest suy ra.",
+      "properties": {
+        "age_group": {"enum": ["older", "younger", "peer", null]},
+        "gender": {"enum": ["male", "female", null]},
+        "role": {"enum": ["superior", "subordinate", "peer", null]}
+      }
+    },
+    "speaker": {
+      "type": "object",
+      "required": ["voice_mode"],
+      "properties": {
+        "name": {"type": ["string", "null"]},
+        "gender": {"enum": ["male", "female", null], "description": "Đoán theo cao độ, chỉ làm gợi ý."},
+        "voice_mode": {"enum": ["clone", "clone_per_line", "voice"]},
+        "voice_id": {"oneOf": [{"$ref": "#/$defs/voiceId"}, {"type": "null"}]},
+        "ref_audio": {"$ref": "#/$defs/relPathOrNull"},
+        "ref_spans": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "ref_duration": {"type": ["number", "null"], "minimum": 0},
+        "ref_text": {"type": ["string", "null"]},
+        "ref_lang": {"type": ["string", "null"]},
+        "ref_source": {"enum": ["auto", "manual", "upload"]},
+        "relation": {"oneOf": [{"$ref": "#/$defs/relation"}, {"type": "null"}]},
+        "segment_count": {"type": "integer", "minimum": 0},
+        "total_speech": {"$ref": "#/$defs/seconds"}
+      }
+    },
+    "addressCell": {
+      "type": "object",
+      "required": ["from", "to", "term"],
+      "properties": {
+        "from": {"$ref": "#/$defs/speakerLabel"},
+        "to": {"$ref": "#/$defs/addressee"},
+        "term": {"type": ["string", "null"]},
+        "suggested_term": {"type": ["string", "null"]},
+        "edited": {"type": "boolean"},
+        "line_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "addressMatrix": {
+      "type": "object",
+      "required": ["version", "self_terms", "cells"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1},
+        "status": {"enum": ["suggesting", "ready"]},
+        "self_terms": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/speakerLabel"},
+          "additionalProperties": {"type": "string"}
+        },
+        "cells": {"type": "array", "items": {"$ref": "#/$defs/addressCell"}},
+        "approved_version": {"type": ["integer", "null"], "minimum": 1},
+        "approved_at": {"type": ["string", "null"], "format": "date-time"},
+        "suggest_task_id": {"oneOf": [{"$ref": "#/$defs/taskId"}, {"type": "null"}]}
+      }
+    },
+    "word": {
+      "type": "object",
+      "required": ["w", "start", "end"],
+      "properties": {
+        "w": {"type": "string"},
+        "start": {"$ref": "#/$defs/seconds"},
+        "end": {"$ref": "#/$defs/seconds"},
+        "score": {"type": ["number", "null"]}
+      }
+    },
+    "flags": {
+      "type": "object",
+      "properties": {
+        "too_long": {"type": "boolean"},
+        "overlap": {"type": "boolean"},
+        "low_confidence": {"type": "boolean"},
+        "address_mismatch": {"type": "boolean"}
+      }
+    },
+    "translation": {
+      "type": "object",
+      "properties": {
+        "stale": {"type": "boolean"},
+        "matrix_version": {"type": ["integer", "null"], "minimum": 1}
+      }
+    },
+    "ttsRef": {
+      "type": "object",
+      "description": "Nguồn mẫu của câu khi voice_mode là clone_per_line.",
+      "required": ["source"],
+      "properties": {
+        "source": {"enum": ["line", "speaker"]},
+        "audio": {"$ref": "#/$defs/relPath"},
+        "fallback": {"enum": ["too_short", "overlap", "noisy", null]}
+      }
+    },
+    "segmentTts": {
+      "type": "object",
+      "required": ["audio"],
+      "properties": {
+        "audio": {"$ref": "#/$defs/relPath"},
+        "adapter": {"$ref": "#/$defs/adapterName"},
+        "duration": {"$ref": "#/$defs/seconds"},
+        "target_duration": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "duration_mode": {"$ref": "#/$defs/durationMode"},
+        "strategy": {"enum": ["none", "regenerate", "native", "post_stretch"]},
+        "control": {"enum": ["none", "speed", "total_duration", "tokens"]},
+        "pre_speed": {"type": "number", "exclusiveMinimum": 0},
+        "speed": {"type": "number", "exclusiveMinimum": 0},
+        "total_speedup": {"type": "number", "exclusiveMinimum": 0},
+        "stretch": {"type": "number", "exclusiveMinimum": 0},
+        "mix_atempo": {"type": "number", "exclusiveMinimum": 0},
+        "fit_error": {"type": "number"},
+        "overflow_sec": {"$ref": "#/$defs/seconds"},
+        "attempts": {"type": "integer", "minimum": 1},
+        "seed": {"type": ["integer", "null"]},
+        "hash": {"type": "string", "minLength": 1},
+        "too_long": {"type": "boolean"},
+        "ref": {"$ref": "#/$defs/ttsRef"},
+        "meta": {"type": "object"}
+      }
+    },
+    "segment": {
+      "type": "object",
+      "required": ["id", "start", "end", "text"],
+      "properties": {
+        "id": {"type": "integer", "minimum": 1, "maximum": 99999, "description": "idx; id API là seg_ + 5 chữ số."},
+        "idx": {"type": "integer", "minimum": 1},
+        "start": {"$ref": "#/$defs/seconds"},
+        "end": {"type": "number", "exclusiveMinimum": 0},
+        "speaker": {"oneOf": [{"$ref": "#/$defs/speakerLabel"}, {"type": "null"}]},
+        "addressee": {"oneOf": [{"$ref": "#/$defs/addressee"}, {"type": "null"}]},
+        "text": {"type": "string"},
+        "words": {"type": "array", "items": {"$ref": "#/$defs/word"}},
+        "asr_confidence": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "vi": {"type": ["string", "null"]},
+        "vi_edited": {"type": "boolean"},
+        "vi_max_chars": {"type": ["integer", "null"], "minimum": 0},
+        "address_mismatch": {"type": "boolean", "description": "Dạng của export; khâu ghi flags.address_mismatch."},
+        "translation": {"oneOf": [{"$ref": "#/$defs/translation"}, {"type": "null"}]},
+        "flags": {"$ref": "#/$defs/flags"},
+        "tts_stale": {"type": "boolean"},
+        "tts": {"oneOf": [{"$ref": "#/$defs/segmentTts"}, {"type": "null"}]}
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "description": "Kết quả của lượt mix gần nhất.",
+      "required": ["run_no", "tts_adapter"],
+      "properties": {
+        "run_no": {"type": "integer", "minimum": 1},
+        "tts_adapter": {"$ref": "#/$defs/adapterName"},
+        "video": {"$ref": "#/$defs/relPathOrNull"},
+        "dubbed_audio": {"$ref": "#/$defs/relPath"},
+        "loudness_lufs": {"type": "number"},
+        "applied_speed": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},
+        "overflow": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "overflow_sec"],
+            "properties": {"id": {"type": "integer", "minimum": 1}, "overflow_sec": {"$ref": "#/$defs/seconds"}}
+          }
+        }
+      }
+    }
+  }
+}

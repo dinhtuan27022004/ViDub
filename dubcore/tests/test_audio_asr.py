@@ -1,0 +1,307 @@
+"""Khâu asr: run_asr (asr + bước con align), adapter mock asr/align, ghi job.json."""
+
+from __future__ import annotations
+
+import math
+import sys
+import types
+from pathlib import Path
+from typing import Any, Iterator
+
+import media_builder as mb
+import numpy as np
+import pytest
+import soundfile as sf
+
+from dubcore.adapters.mock.align import MockAligner, even_words
+from dubcore.adapters.mock.asr import MockASR, placeholder_text
+from dubcore.audio import asr as asr_stage
+from dubcore.audio.asr import run_asr
+from dubcore.core import jobfile, registry
+from dubcore.core.interfaces import (
+    ASR,
+    AdapterBase,
+    AdapterError,
+    Aligner,
+    AsrResult,
+    Capabilities,
+    Segment,
+    StageError,
+    Word,
+    stage_error,
+)
+from dubcore.core.progress import MemoryChannel
+
+pytestmark = pytest.mark.skipif(not mb.HAVE_FFMPEG, reason="cần ffmpeg và ffprobe")
+
+DUR = 12.0
+LINES = [mb.Line(0.5, 2.0, 140, 0.3), mb.Line(3.5, 3.0, 220, 0.3), mb.Line(7.5, 3.5, 140, 0.06)]
+
+
+@pytest.fixture(scope="module")
+def work(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    yield from mb.fast_tmpdir(tmp_path_factory.mktemp("asr"))
+
+
+@pytest.fixture(scope="module")
+def vocals(work: Path) -> Path:
+    return mb.write_wav(work / "vocals.wav", mb.dialogue(LINES, DUR, music_amp=None))
+
+
+def test_run_asr_with_mock_adapters(vocals: Path) -> None:
+    ch = MemoryChannel("asr")
+    out = run_asr(MockASR(), MockAligner(), str(vocals), "auto", ch)
+    assert out["language"] == "en" and out["language_prob"] == pytest.approx(0.99)
+    segs = out["segments"]
+    assert [s["id"] for s in segs] == list(range(1, len(segs) + 1)) == [1, 2, 3]
+    for want, s in zip(LINES, segs):
+        assert s["start"] == pytest.approx(want.start, abs=0.05)
+        assert s["end"] == pytest.approx(want.end, abs=0.05)
+        assert 0 <= s["start"] < s["end"] <= DUR
+        assert s["text"] and s["words"]
+        assert all(s["start"] <= w["start"] <= w["end"] <= s["end"] for w in s["words"])
+        assert [w["start"] for w in s["words"]] == sorted(w["start"] for w in s["words"])
+        assert all(round(v, 2) == v for v in (s["start"], s["end"]))
+    assert segs == sorted(segs, key=lambda s: s["start"])
+    assert segs[2]["asr_confidence"] < 0.6 < segs[0]["asr_confidence"]   # câu nhỏ hơn khoảng 14 dB
+    progress = [e["progress"] for e in ch.of("progress")]
+    assert progress == sorted(progress) and progress[-1] == 1.0
+
+
+def test_run_asr_chinese_words_by_character(vocals: Path) -> None:
+    out = run_asr(MockASR(), MockAligner(), str(vocals), "zh")
+    assert out["language"] == "zh" and out["language_prob"] == 1.0
+    seg = out["segments"][0]
+    assert seg["text"].endswith("。") and all(len(w["w"]) == 1 for w in seg["words"])
+    assert "".join(w["w"] for w in seg["words"]) == seg["text"].rstrip("。")
+
+
+def test_run_asr_groups_chinese_words_with_jieba(vocals: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = types.ModuleType("jieba")
+
+    def lcut(text: str) -> list[str]:   # tách hai chữ một từ, dấu câu riêng
+        body = text.rstrip("。")
+        return [body[i:i + 2] for i in range(0, len(body), 2)] + ["。"]
+
+    fake.lcut = lcut  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "jieba", fake)
+    seg = run_asr(MockASR(), MockAligner(), str(vocals), "zh")["segments"][0]
+    assert all(len(w["w"]) == 2 for w in seg["words"][:-1])
+    assert "".join(w["w"] for w in seg["words"]) == seg["text"].rstrip("。")
+    assert all(seg["start"] <= w["start"] < w["end"] <= seg["end"] for w in seg["words"])
+
+
+def test_run_asr_no_speech(work: Path) -> None:
+    silent = mb.write_wav(work / "silent.wav", np.zeros((int(3 * mb.SR), 2), np.float32))
+    with pytest.raises(StageError) as ei:
+        run_asr(MockASR(), MockAligner(), str(silent), "auto")
+    error, code = stage_error("asr", ei.value)
+    assert (error["code"], code) == ("NO_SPEECH_DETECTED", 12)
+    assert error["details"]["adapter_code"] == "NO_SPEECH_DETECTED"
+
+
+def test_run_asr_language_not_supported_only_for_auto(vocals: Path) -> None:
+    with pytest.raises(StageError) as ei:
+        run_asr(MockASR(language="ja", language_prob=0.91), MockAligner(), str(vocals), "auto")
+    error, code = stage_error("asr", ei.value)
+    assert (error["code"], code) == ("LANGUAGE_NOT_SUPPORTED", 13)
+    assert error["details"]["detected_lang"] == "ja" and error["details"]["detected_lang_prob"] == 0.91
+    assert "chọn ngôn ngữ" in error["message"]
+    # người dùng đã chọn ngôn ngữ thủ công: không kiểm ngôn ngữ nhận ra
+    assert run_asr(MockASR(language="ja"), MockAligner(), str(vocals), "en")["language"] == "en"
+    with pytest.raises(StageError) as ei2:
+        run_asr(MockASR(), MockAligner(), str(vocals), "fr")
+    assert ei2.value.code == "LANGUAGE_NOT_SUPPORTED"
+
+
+def test_run_asr_no_speech_takes_precedence_over_language(work: Path) -> None:
+    silent = mb.write_wav(work / "silent2.wav", np.zeros(int(2 * mb.SR), np.float32))
+    with pytest.raises(StageError) as ei:
+        run_asr(MockASR(language="nn"), None, str(silent), "auto")
+    assert ei.value.code == "NO_SPEECH_DETECTED"
+
+
+class _Recorder:
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+        self.audio_info: list[tuple[int, int]] = []
+
+
+class _FakeASR(AdapterBase):
+    def __init__(self, rec: _Recorder, segments: list[Segment], language: str = "en") -> None:
+        self.rec, self.segments, self.language = rec, segments, language
+        self.capabilities = Capabilities(languages=frozenset({"en", "zh"}), license="test")
+
+    def load(self) -> None:
+        self.rec.calls.append("asr.load")
+
+    def unload(self) -> None:
+        self.rec.calls.append("asr.unload")
+
+    def transcribe(self, audio: Path, language: str | None, progress: Any) -> AsrResult:
+        info = sf.info(str(audio))
+        self.rec.audio_info.append((int(info.samplerate), int(info.channels)))
+        self.rec.calls.append(f"asr.transcribe:{language}")
+        progress(0.5, "nửa chừng")
+        return AsrResult(segments=list(self.segments), language=self.language, language_prob=0.8)
+
+
+class _FakeAligner(AdapterBase):
+    def __init__(self, rec: _Recorder) -> None:
+        self.rec = rec
+        self.capabilities = Capabilities(languages=frozenset({"en", "zh"}), license="test")
+
+    def load(self) -> None:
+        self.rec.calls.append("align.load")
+
+    def unload(self) -> None:
+        self.rec.calls.append("align.unload")
+
+    def align(self, audio: Path, segments: list[Segment], language: str, progress: Any) -> list[Segment]:
+        info = sf.info(str(audio))
+        self.rec.audio_info.append((int(info.samplerate), int(info.channels)))
+        self.rec.calls.append(f"align.align:{language}")
+        return segments
+
+
+def test_run_asr_unloads_asr_before_loading_aligner_and_passes_16k_mono(vocals: Path) -> None:
+    rec = _Recorder()
+    asr = _FakeASR(rec, [Segment(id=1, start=0.5, end=2.5, text="hello there")])
+    aligner = _FakeAligner(rec)
+    run_asr(asr, aligner, str(vocals), "auto")
+    assert rec.calls == ["asr.load", "asr.transcribe:None", "asr.unload", "align.load", "align.align:en",
+                         "align.unload"]
+    assert rec.audio_info == [(16_000, 1), (16_000, 1)]   # stems 44,1 kHz stereo đổi về 16 kHz mono
+
+
+def test_run_asr_unloads_on_error(vocals: Path) -> None:
+    rec = _Recorder()
+
+    class Boom(_FakeASR):
+        def transcribe(self, audio: Path, language: str | None, progress: Any) -> AsrResult:
+            raise RuntimeError("hỏng")
+
+    with pytest.raises(RuntimeError):
+        run_asr(Boom(rec, []), _FakeAligner(rec), str(vocals), "en")
+    assert rec.calls == ["asr.load", "asr.unload"]
+
+
+def test_run_asr_cleans_messy_segments(vocals: Path) -> None:
+    nan = float("nan")
+    raw = [
+        Segment(id=9, start=8.0, end=13.5, text="  past the end  ", asr_confidence=1.7,
+                words=[Word("past", 8.0, 8.5), Word("the", nan, 9.0), Word("end", 9.0, 14.0),
+                       Word("...", 9, 9.1)]),
+        Segment(id=1, start=-0.3, end=1.0, text="before zero", asr_confidence=0.42,
+                words=[Word("before", -0.3, 0.4), Word("zero", 0.4, 1.0)]),
+        Segment(id=2, start=2.0, end=3.0, text="   ", asr_confidence=0.9),
+        Segment(id=3, start=4.0, end=4.004, text="tiny", asr_confidence=0.9),
+        Segment(id=4, start=5.0, end=6.0, text="？！", asr_confidence=0.9),
+        Segment(id=5, start=nan, end=6.0, text="nan start"),
+    ]
+    out = run_asr(_FakeASR(_Recorder(), raw), None, str(vocals), "en")["segments"]
+    assert [s["text"] for s in out] == ["before zero", "past the end"]
+    first, last = out
+    assert first["id"] == 1 and first["start"] == 0.0 and first["asr_confidence"] == 0.42
+    assert first["words"][0] == {"w": "before", "start": 0.0, "end": 0.4}
+    assert last["id"] == 2 and last["end"] == DUR and last["asr_confidence"] == 1.0
+    assert [w["w"] for w in last["words"]] == ["past", "end"]
+    assert last["words"][-1]["end"] == DUR
+
+
+def test_run_asr_nullable_confidence(vocals: Path) -> None:
+    out = run_asr(_FakeASR(_Recorder(), [Segment(1, 1.0, 2.0, "x", asr_confidence=None)]), None, str(vocals))
+    assert out["segments"][0]["asr_confidence"] is None and out["segments"][0]["words"] == []
+    assert asr_stage.job_segment(out["segments"][0])["flags"] == {"low_confidence": False}
+
+
+# ---- khâu ----
+
+
+def _job(work: Path, name: str, vocals_src: Path, **fields: Any) -> Path:
+    job_dir = mb.new_job(work / name, **fields)
+    (job_dir / "stems").mkdir(exist_ok=True)
+    (job_dir / jobfile.VOCALS).write_bytes(vocals_src.read_bytes())
+    job = jobfile.load(job_dir)
+    job.update(vocals=jobfile.VOCALS, background=jobfile.BACKGROUND, duration=DUR)
+    jobfile.save(job_dir, job)
+    return job_dir
+
+
+def _run(job_dir: Path, pipeline_cfg: dict[str, Any]) -> None:
+    asr_stage.run(job_dir, mb.build_stage_cfg(pipeline_cfg, "asr", job_dir), MemoryChannel("asr"))
+
+
+def test_asr_stage_writes_job_json(work: Path, vocals: Path, pipeline_cfg: dict[str, Any]) -> None:
+    job_dir = _job(work, "stage", vocals)
+    _run(job_dir, pipeline_cfg)
+    job = jobfile.load(job_dir, validate=True)
+    assert (job["source_lang"], job["detected_lang"], job["detected_lang_prob"]) == ("en", "en", 0.99)
+    segs = job["segments"]
+    assert len(segs) == 3 and all("speaker" not in s and "vi" not in s for s in segs)
+    assert [s["flags"]["low_confidence"] for s in segs] == [False, False, True]
+    assert all(set(s) >= {"id", "start", "end", "text", "words", "asr_confidence", "flags"} for s in segs)
+
+
+def test_asr_stage_explicit_language_and_rerun_replaces_segments(work: Path, vocals: Path,
+                                                                  pipeline_cfg: dict[str, Any]) -> None:
+    job_dir = _job(work, "zh", vocals, options={"source_lang": "zh"},
+                   segments=[{"id": 1, "start": 0.0, "end": 1.0, "text": "cũ", "speaker": "SPK_0",
+                              "vi": "x"}],
+                   detected_lang="ja", detected_lang_prob=0.9)
+    _run(job_dir, pipeline_cfg)
+    job = jobfile.load(job_dir, validate=True)
+    assert job["source_lang"] == "zh" and job["detected_lang"] is None and job["detected_lang_prob"] is None
+    assert all("vi" not in s and s["text"].endswith("。") for s in job["segments"])
+    first = jobfile.load(job_dir)["segments"]
+    _run(job_dir, pipeline_cfg)
+    assert jobfile.load(job_dir)["segments"] == first   # chạy lại cho cùng kết quả
+
+
+def test_asr_stage_errors_leave_job_untouched(work: Path, pipeline_cfg: dict[str, Any]) -> None:
+    silent = mb.write_wav(work / "silent_stage.wav", np.zeros((int(2 * mb.SR), 2), np.float32))
+    job_dir = _job(work, "nospeech", silent)
+    before = (job_dir / "job.json").read_bytes()
+    with pytest.raises(StageError) as ei:
+        _run(job_dir, pipeline_cfg)
+    assert ei.value.code == "NO_SPEECH_DETECTED"
+    assert (job_dir / "job.json").read_bytes() == before
+    missing = mb.new_job(work / "novocals")
+    with pytest.raises(StageError) as ei2:
+        _run(missing, pipeline_cfg)
+    assert ei2.value.code == "STAGE_FAILED"
+
+
+# ---- adapter mock ----
+
+
+def test_mock_asr_and_aligner_contract(vocals: Path) -> None:
+    for stage, cls, proto in (("asr", MockASR, ASR), ("align", MockAligner, Aligner)):
+        spec = registry.get_spec(stage, "mock")
+        assert spec.venv == "core" and spec.cls is cls
+        adapter = registry.create(stage, "mock", {})
+        assert isinstance(adapter, proto) and adapter.capabilities.languages == frozenset({"en", "zh"})
+    with pytest.raises(AdapterError) as ei:
+        MockASR().transcribe(vocals, None, lambda f, m: None)
+    assert ei.value.code == "MODEL_NOT_LOADED"
+    with MockASR() as m, pytest.raises(AdapterError) as ei2:
+        m.transcribe(vocals, "fr", lambda f, m: None)
+    assert ei2.value.code == "LANGUAGE_NOT_SUPPORTED"
+    with pytest.raises(AdapterError):
+        registry.create("asr", "mock", {"language_prob": 2.0})
+
+
+def test_placeholder_text_is_deterministic() -> None:
+    assert placeholder_text(3, 2.0, "en") == placeholder_text(3, 2.0, "en")
+    assert len(placeholder_text(1, 2.0, "en").split()) == 5
+    zh = placeholder_text(2, 2.0, "zh")
+    assert zh.endswith("。") and len(zh) == 9
+    assert placeholder_text(1, 2.0, "en") != placeholder_text(2, 2.0, "en")
+
+
+def test_even_words() -> None:
+    seg = Segment(id=1, start=1.0, end=3.0, text="Hello there, my friend.")
+    ws = even_words(seg, "en")
+    assert [w.text for w in ws] == ["Hello", "there,", "my", "friend."]
+    assert [round(w.start, 3) for w in ws] == [1.0, 1.5, 2.0, 2.5] and math.isclose(ws[-1].end, 3.0)
+    assert even_words(Segment(id=1, start=0, end=1, text="。"), "zh") == []

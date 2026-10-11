@@ -1,0 +1,22 @@
+# Venv "demucs": adapter separate.demucs (htdemucs_ft, hạ bậc OOM dùng htdemucs).
+# File này là đầu vào; khoá đầy đủ nằm ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock demucs
+# Chỉ ghi phụ thuộc trực tiếp; mọi phiên bản ghim cứng (==).
+
+# PyTorch bản CUDA 12.8 cho GPU Blackwell sm_120 (index https://download.pytorch.org/whl/cu128).
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+
+# demucs 4.1.0 (fork adefossez/demucs trên PyPI): có demucs.separate.main, demucs.api.Separator;
+# --repo <thư mục> nạp file .th + .yaml cục bộ (LocalRepo), không cần torchaudio, ghi wav bằng sphn.
+demucs==4.1.0
+
+# Phụ thuộc lõi dubcore (pyyaml, numpy, soundfile, jsonschema) ghim chung để khoá ổn định.
+# setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
+# triton kéo setuptools mới nhất nếu không ghim.
+setuptools==80.9.0
+
+numpy==2.2.6
+pyyaml==6.0.3
+soundfile==0.14.0
+jsonschema==4.26.0

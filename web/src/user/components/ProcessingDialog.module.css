@@ -1,0 +1,126 @@
+/* Hộp nhận focus khi mở (không có nút nào để focus lúc đang chạy): không vẽ viền focus quanh cả hộp. */
+.content:focus,
+.content:focus-visible {
+  outline: none;
+}
+
+.header {
+  min-height: 0;
+  padding: 28px 28px 0;
+}
+
+.modalBody {
+  padding: 4px 28px 28px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.description {
+  margin: 0;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.now {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.nowText {
+  font-weight: 600;
+}
+
+.pct {
+  color: var(--vd-color-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--vd-color-subtle);
+  font-weight: 400;
+}
+
+.step[data-state='done'] {
+  color: var(--vd-color-text);
+}
+
+.step[data-state='running'] {
+  color: var(--vd-color-text);
+  font-weight: 600;
+}
+
+.marker {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 2px solid var(--vd-color-border);
+  background: var(--vd-color-surface);
+  color: var(--vd-color-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.marker[data-state='done'] {
+  border-color: var(--vd-color-primary);
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary);
+}
+
+.marker[data-state='running'] {
+  border-color: var(--vd-color-primary);
+  background: var(--vd-color-primary);
+  color: #ffffff;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.state {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vd-color-subtle);
+}
+
+.state[data-state='done'] {
+  color: var(--vd-color-success);
+}
+
+.state[data-state='running'] {
+  color: var(--vd-color-primary);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

@@ -1,0 +1,45 @@
+.section {
+  background: transparent;
+}
+
+.inner {
+  max-width: var(--vd-user-max-width);
+  margin: 0 auto;
+  padding: 16px var(--vd-gutter) 0;
+  box-sizing: border-box;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.crumbLink {
+  color: var(--vd-color-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.crumbLink:hover {
+  color: var(--vd-color-text);
+}
+
+.crumbCurrent {
+  color: var(--vd-color-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  position: relative;
+}

@@ -1,0 +1,8 @@
+.shell {
+  flex: 1 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--vd-color-bg);
+  color: var(--vd-color-text);
+}

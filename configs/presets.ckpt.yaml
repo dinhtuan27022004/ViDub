@@ -1,0 +1,12 @@
+# configs/presets.ckpt.yaml: preset checkpoint indextts25_vi_s<step> do scripts/register_ckpt.py sinh (GĐ2).
+# configs/pipeline.yaml gộp file này qua includes (gộp sâu, file trống thì bỏ qua). Mỗi checkpoint là một
+# preset của khâu tts, chọn bằng --preset hoặc options.tts.adapter, ví dụ:
+#
+# presets:
+#   tts:
+#     indextts25_vi_s2000:
+#       adapter: indextts25_vi
+#       params: {model_dir: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/ckpt_s2000",
+#                cfg_path: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/config.yaml",
+#                use_bf16: false, forced_stop: true, duration_embedding: false,
+#                text_normalization: false, vi_normalize: true, lowercase: true}
