@@ -4,6 +4,8 @@
   (tài khoản hệ thống usr_00000001). Chỉ có admin_session thì 401. Request ghi dùng cookie phải cùng origin.
 - `require_admin` (alias `AdminUser`): router quản trị. Nhận cookie `admin_session` của tài khoản admin hoặc
   X-API-Key. Có phiên user mà không phải admin thì 403 FORBIDDEN; không có phiên thì 401 UNAUTHORIZED.
+- `user_or_admin` (alias `UserOrAdmin`): endpoint chỉ đọc dùng chung cho cả hai khu (GET
+  /system/capabilities): cookie `session`, X-API-Key, hoặc `admin_session` của tài khoản admin (ADR 0980).
 - `optional_current_user`, `optional_admin`: chỉ cho POST /auth/logout và POST /admin/auth/logout (204 kể cả
   khi phiên đã hết hạn).
 - `get_owned_job`, `get_owned_voice`, `get_writable_voice`, `get_owned_task`, `get_owned_order`: kiểm chủ
@@ -210,7 +212,33 @@ def optional_admin(
     return None
 
 
+def user_or_admin(
+    request: Request,
+    db: DbSession,
+    api_key: ApiKeyValue = None,
+    session_token: UserSessionToken = None,
+    admin_token: AdminSessionToken = None,
+) -> User:
+    """Endpoint chỉ đọc mà trang quản trị cũng cần (GET /system/capabilities cho trang Hệ thống, ADR 0980):
+    nhận như `current_user`, thêm admin_session của tài khoản admin. Không có phiên hợp lệ nào thì 401."""
+    if api_key is not None or session_token is not None:
+        try:
+            return current_user(request, db, api_key, session_token)
+        except ApiError as exc:
+            # Cookie session cũ đã hết hạn nhưng còn admin_session hợp lệ thì vẫn cho đọc.
+            if exc.code != "UNAUTHORIZED" or api_key is not None or admin_token is None:
+                raise
+    admin = _user_for_session(db, read_session(admin_token, SessionKind.ADMIN))
+    if admin is None or admin.role != UserRole.ADMIN:
+        raise ApiError("UNAUTHORIZED")
+    verify_same_origin(request, request.method)
+    touch_last_active(admin)
+    _remember(request, admin, "admin_session")
+    return admin
+
+
 CurrentUser = Annotated[User, Depends(current_user)]
+UserOrAdmin = Annotated[User, Depends(user_or_admin)]
 AdminUser = Annotated[User, Depends(require_admin)]
 OptionalUser = Annotated[User | None, Depends(optional_current_user)]
 OptionalAdmin = Annotated[User | None, Depends(optional_admin)]
@@ -308,6 +336,6 @@ OwnedTask = Annotated[Task, Depends(get_owned_task)]
 OwnedOrder = Annotated[Order, Depends(get_owned_order)]
 
 # Các hàm mà test_routes_have_auth coi là "có kiểm quyền".
-USER_AUTH_DEPENDENCIES = (current_user,)
+USER_AUTH_DEPENDENCIES = (current_user, user_or_admin)
 ADMIN_AUTH_DEPENDENCIES = (require_admin,)
 LOGOUT_AUTH_DEPENDENCIES = (optional_current_user, optional_admin)

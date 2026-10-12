@@ -533,3 +533,28 @@ def test_first_person_term_suggestion_falls_back_to_default() -> None:
     out = A.suggest_address(llm, DIALOG[:2], SPEAKERS, "zh")
     cells = {(c["from"], c["to"]): c["term"] for c in out["cells"]}
     assert cells[("SPK_0", "SPK_1")] == "anh" and cells[("SPK_1", "SPK_0")] == "ông"
+
+
+def test_proper_noun_anh_is_not_an_address_term() -> None:
+    """Tên riêng viết hoa giữa câu (bảng Anh, nước Anh) không phải từ gọi; đầu câu vẫn là từ gọi."""
+    from dubcore.translate.address import find_terms
+
+    assert find_terms("Quần đảo Falkland dùng đồng bảng Falkland, ngang giá với bảng Anh.", ["anh"]) == set()
+    assert find_terms("Ngay sau khi xung đột nổ ra, Anh bắt đầu phong tỏa đường biển Đức.", ["anh"],
+                      ignore_capitalized=True) == set()
+    assert find_terms("Tôi học tiếng Anh.", ["anh"]) == set()
+    assert find_terms("Sao giờ Anh mới tới?", ["anh"]) == {"anh"}       # viết hoa tôn kính vẫn là từ gọi
+    assert find_terms("Anh đi đâu vậy?", ["anh"]) == {"anh"}
+    assert find_terms("Tôi biết. Anh cứ yên tâm.", ["anh"]) == {"anh"}
+    assert find_terms("Sao giờ anh mới tới?", ["anh"]) == {"anh"}
+
+
+def test_check_address_ignores_country_names() -> None:
+    from dubcore.translate.address import check_address
+
+    ctx = {"term": "mọi người", "self_term": "tôi"}
+    vi = "Ngay sau khi xung đột nổ ra, Anh bắt đầu phong tỏa đường biển Đức."
+    src = "敌对行动爆发后不久，英国开始对德国实施海上封锁。"
+    assert check_address(src, vi, ctx, {"anh", "em"}, "zh") is False
+    vi2 = "Quần đảo Falkland dùng đồng bảng Falkland, ngang giá với bảng Anh."
+    assert check_address("福克兰群岛的官方货币是福克兰英镑，与英镑等值。", vi2, ctx, {"anh"}, "zh") is False

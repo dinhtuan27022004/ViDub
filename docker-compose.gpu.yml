@@ -1,0 +1,47 @@
+# Máy demo có GPU (Thiết kế hệ thống: Triển khai): Ubuntu 22.04, driver NVIDIA >= 535, NVIDIA Container Toolkit,
+# GPU 12-24 GB, ổ dữ liệu 500 GB. Ghép sau docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml build
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d       # web: http://<máy>:80
+# - worker-gpu dùng image CUDA có sẵn venv uv của mọi adapter (/opt/venvs/<env>), được cấp GPU;
+# - DUB_PROFILE mặc định gpu12 (đổi sang gpu24 trong .env cho GPU 24 GB), GPU_MODE local;
+# - nginx mở cổng 80 (máy demo không có dịch vụ nào khác ở cổng này).
+# Dữ liệu và model ở DUB_DATA_HOST (mặc định ./data); tải model trước bằng
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml run --rm --no-deps -e HF_HUB_OFFLINE=0 \
+#     --entrypoint /opt/venvs/speech/bin/python worker-gpu /app/scripts/fetch_models.py --all
+services:
+  api:
+    environment:
+      DUB_PROFILE: ${DUB_PROFILE:-gpu12}
+
+  worker-cpu:
+    environment:
+      DUB_PROFILE: ${DUB_PROFILE:-gpu12}
+
+  worker-gpu:
+    build: {context: ., dockerfile: docker/worker-gpu.Dockerfile}
+    image: vidub-worker-gpu:local
+    environment:
+      DUB_PROFILE: ${DUB_PROFILE:-gpu12}
+      HF_HUB_OFFLINE: "1"
+      HF_HOME: /data/models/hf
+      TORCH_HOME: /data/models/torch
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+  nginx:
+    ports: !override
+      - "${DUB_HTTP_PORT:-80}:80"
+
+  pipeline:                            # chạy trọn pipeline trên GPU không qua web: run --rm pipeline <video> --profile gpu12
+    image: vidub-worker-gpu:local
+    environment:
+      DUB_PROFILE: ${DUB_PROFILE:-gpu12}
+      HF_HOME: /data/models/hf
+      TORCH_HOME: /data/models/torch
+    entrypoint: ["/opt/venvs/core/bin/python", "scripts/run_full.py"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]

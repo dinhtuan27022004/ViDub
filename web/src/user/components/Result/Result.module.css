@@ -1,0 +1,115 @@
+/* Trang Xem và tải về (prototype Result.dc.html). Khung video tối dùng chung lớp của Editor.module.css. */
+
+.banner {
+  margin-bottom: 16px;
+}
+
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.card {
+  min-width: 0;
+  background: var(--vd-color-surface);
+  border: 1px solid var(--vd-color-border);
+  border-radius: var(--vd-radius-xl);
+  box-shadow: var(--vd-shadow-card);
+  box-sizing: border-box;
+}
+
+.playerCard {
+  flex: 2 1 640px;
+  padding: 16px clamp(16px, 2vw, 20px);
+}
+
+.downloadCard {
+  flex: 1 1 340px;
+  padding: clamp(16px, 2vw, 20px);
+}
+
+.cardTitle {
+  margin: 0 0 12px;
+  font-size: 17px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: 13px;
+  color: var(--vd-color-placeholder);
+}
+
+.note[data-active='true'] {
+  color: var(--vd-color-primary-on-dark);
+  font-weight: 500;
+}
+
+.file {
+  padding: 12px 14px;
+  border-radius: var(--vd-radius-lg);
+  background: var(--vd-color-bg);
+}
+
+.fileHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.fileIcon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--vd-radius-lg);
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fileText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fileTitle {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fileMeta {
+  display: block;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+  overflow-wrap: anywhere;
+}
+
+.staleChip {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: var(--vd-radius-sm);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--vd-tone-warning-color);
+  background: var(--vd-tone-warning-bg);
+}
+
+.seekLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

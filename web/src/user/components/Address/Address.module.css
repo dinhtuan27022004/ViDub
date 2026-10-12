@@ -1,0 +1,185 @@
+/* Trang Ma trận xưng hô theo prototype Address.dc.html. */
+
+.banners {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: var(--vd-color-surface);
+  border: 1px solid var(--vd-color-border);
+  border-radius: var(--vd-radius-xl);
+  box-shadow: var(--vd-shadow-card);
+  padding: 20px clamp(16px, 2vw, 24px);
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+.example {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--vd-color-primary-soft);
+  font-size: 14px;
+  color: var(--vd-color-text);
+}
+
+.exampleIcon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--vd-color-primary);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+.corner {
+  width: 168px;
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vd-color-muted);
+  border-bottom: 1px solid var(--vd-color-border);
+}
+
+.colHead {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--vd-color-border);
+  white-space: nowrap;
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.rowHead {
+  padding: 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--vd-color-divider);
+  white-space: nowrap;
+}
+
+.rowMeta {
+  display: block;
+  margin: 2px 0 0 32px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--vd-color-muted);
+}
+
+.cell {
+  padding: 8px 6px;
+  vertical-align: top;
+  border-bottom: 1px solid var(--vd-color-divider);
+}
+
+.cellBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.input {
+  width: 100%;
+  min-width: 120px;
+  min-height: 40px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 8px;
+  background: var(--vd-color-surface);
+  color: var(--vd-color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.input[data-edited='true'] {
+  border-color: var(--vd-color-primary);
+  font-weight: 600;
+}
+
+.input:disabled {
+  background: var(--vd-color-bg);
+  cursor: not-allowed;
+}
+
+.input::placeholder {
+  color: var(--vd-color-placeholder);
+}
+
+.cellFoot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  font-size: 12px;
+  color: var(--vd-color-muted);
+}
+
+.reset {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--vd-color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset:hover {
+  text-decoration: underline;
+}
+
+.suggested {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: var(--vd-radius-xs);
+  background: var(--vd-color-divider);
+  color: var(--vd-color-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  color: var(--vd-color-disabled);
+}

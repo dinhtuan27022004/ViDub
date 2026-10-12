@@ -85,7 +85,7 @@ def test_tts_adapter_falls_back_to_job_options(work: Path, pipeline_cfg: dict[st
         seg["tts"].pop("adapter")
     jobfile.save(job_dir, job)
     mix_run(job_dir, mb.build_stage_cfg(pipeline_cfg, "mix", job_dir), MemoryChannel("mix"))
-    assert jobfile.load(job_dir)["outputs"]["tts_adapter"] == "indextts2_vi"
+    assert jobfile.load(job_dir)["outputs"]["tts_adapter"] == "indextts25_vi"
 
 
 def test_duration_rules(tmp_path: Path, pipeline_cfg: dict[str, Any]) -> None:

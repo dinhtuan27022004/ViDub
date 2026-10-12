@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { DASHBOARD, JOB_LIST } from './fixtures/jobs';
 import { BALANCE, ME, UNAUTHORIZED, errorBody, mockApi } from './mockApi';
 
 const JOB_ID = 'job_7k2m9qxa';
@@ -75,7 +76,7 @@ test('chưa đăng nhập mở /jobs thì sang /login, giữ đường quay lạ
   await mockApi(page, { 'GET /api/v1/auth/me': UNAUTHORIZED });
   await page.goto('/jobs?status=failed');
   await expect(page).toHaveURL('/login?next=%2Fjobs%3Fstatus%3Dfailed');
-  await expect(page.getByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Chào mừng bạn trở lại' })).toBeVisible();
 });
 
 test('Trang chủ trong khung người dùng: thanh trên cùng theo prototype, không có lối vào quản trị', async ({ page }) => {
@@ -83,6 +84,8 @@ test('Trang chủ trong khung người dùng: thanh trên cùng theo prototype, 
     'GET /api/v1/auth/me': { body: ME },
     'GET /api/v1/credits/balance': { body: BALANCE },
     'GET /api/v1/health': { body: HEALTH_OK },
+    'GET /api/v1/me/dashboard': { body: DASHBOARD },
+    'GET /api/v1/jobs': { body: JOB_LIST },
   });
   await page.goto('/home');
 
@@ -199,7 +202,7 @@ test('khu quản trị nạp lười: trang người dùng không tải chunk ad
   });
 
   await page.goto('/login');
-  await expect(page.getByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Chào mừng bạn trở lại' })).toBeVisible();
   expect(scripts.some((path) => path.includes('/src/admin/'))).toBe(false);
 
   await page.goto('/admin/users');

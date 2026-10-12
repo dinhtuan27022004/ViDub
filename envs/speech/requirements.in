@@ -17,6 +17,11 @@ pyannote.audio==4.0.7
 transformers==4.57.6
 huggingface-hub==0.36.2
 
+# jieba: gom chữ Hán căn mốc theo ký tự thành từ (dubcore.audio.words.group_zh_words, words của job.json).
+jieba==0.42.1
+
+# pytest KHÔNG nằm trong khoá: cài tay khi chạy bộ kiểm thử chung adapter trong venv này
+#   uv pip install --python .venvs/speech/bin/python pytest
 # setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
 # triton kéo setuptools mới nhất nếu không ghim.
 setuptools==80.9.0

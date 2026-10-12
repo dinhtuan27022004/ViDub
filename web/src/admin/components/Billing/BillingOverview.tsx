@@ -1,0 +1,172 @@
+import { Link } from 'react-router-dom';
+
+import type { AdminPack, TransactionsSummary } from '@/api/adminBilling';
+import { ErrorState } from '@/shared/components/ErrorState';
+import { IconArrowRight } from '@/shared/components/icons';
+import { LoadingState } from '@/shared/components/LoadingState';
+import { formatMoney, formatNumber, formatPercent } from '@/shared/format';
+import { paths } from '@/shared/routes';
+
+import classes from './Billing.module.css';
+import type { MonthRange } from './billingModel';
+import { SimulatedNotice } from './SimulatedNotice';
+
+/** Số đơn thành công và doanh thu của một gói trong tháng (từ summary lọc theo pack_id). */
+export interface PackMonthStat {
+  pack: AdminPack;
+  succeeded: number;
+  revenue: number;
+}
+
+export interface BillingOverviewProps {
+  month: MonthRange;
+  simulated: boolean;
+  summary: TransactionsSummary | null;
+  summaryError: unknown;
+  onRetry: () => void;
+  packStats: PackMonthStat[] | null;
+  packStatsError: unknown;
+  /** tiles.credits_used_this_month của GET /admin/stats; null khi chưa tải được. */
+  creditsUsed: number | null;
+}
+
+/** Tab Tổng quan: bốn ô số liệu tháng này, doanh thu theo gói và credit của tháng. */
+export function BillingOverview({
+  month,
+  simulated,
+  summary,
+  summaryError,
+  onRetry,
+  packStats,
+  packStatsError,
+  creditsUsed,
+}: BillingOverviewProps) {
+  if (!summary) {
+    return summaryError ? (
+      <ErrorState error={summaryError} onRetry={onRetry} />
+    ) : (
+      <LoadingState label="Đang tải số liệu tháng này…" />
+    );
+  }
+  const m = month.month;
+  const creditsSold = packStats?.reduce((sum, s) => sum + s.succeeded * s.pack.credits, 0) ?? null;
+  const tiles = [
+    {
+      label: `Doanh thu tháng ${m}`,
+      value: formatMoney(summary.revenue_vnd),
+      note: `${formatNumber(summary.succeeded)} giao dịch thành công`,
+    },
+    {
+      label: `Giao dịch tháng ${m}`,
+      value: formatNumber(summary.total),
+      note: `${summary.succeeded} thành công · ${summary.failed} thất bại · ${summary.pending} đang chờ · ${summary.refunded} đã hoàn tiền${summary.expired ? ` · ${summary.expired} hết hạn` : ''}`,
+    },
+    {
+      label: 'Tỷ lệ thành công',
+      value: summary.total ? formatPercent(summary.success_rate) : '—',
+      note: summary.total
+        ? `${summary.succeeded} trên ${summary.total} giao dịch`
+        : `Chưa có giao dịch nào trong tháng ${m}`,
+    },
+    {
+      label: `Credit đã bán tháng ${m}`,
+      value: creditsSold === null ? '—' : formatNumber(creditsSold),
+      note: 'Tính theo số credit của gói ở các giao dịch thành công',
+    },
+  ];
+
+  return (
+    <div className={classes.stack}>
+      {simulated ? <SimulatedNotice /> : null}
+      <div className={classes.tiles}>
+        {tiles.map((t) => (
+          <div key={t.label} className={classes.tile}>
+            <div className={classes.tileLabel}>{t.label}</div>
+            <div className={classes.tileValue}>{t.value}</div>
+            <div className={classes.tileNote}>{t.note}</div>
+          </div>
+        ))}
+      </div>
+      <section aria-labelledby="rev-title" className={classes.card}>
+        <div className={classes.revenue}>
+          <div className={classes.revenueMain}>
+            <h2 id="rev-title" className={classes.h2}>
+              Doanh thu tháng {m} theo gói
+            </h2>
+            <div className={classes.revenueTotal}>{formatMoney(summary.revenue_vnd)}</div>
+            <RevenueByPack month={m} total={summary.revenue_vnd} stats={packStats} error={packStatsError} />
+          </div>
+          <div className={classes.revenueSide}>
+            <h3 className={classes.h3}>Credit tháng {m}</h3>
+            <div className={classes.creditStats}>
+              <div className={classes.creditStat}>
+                <div className={classes.tileLabel}>Đã bán</div>
+                <div className={classes.creditStatValue}>{creditsSold === null ? '—' : formatNumber(creditsSold)}</div>
+                <div className={classes.tileLabel}>credit</div>
+              </div>
+              <div className={classes.creditStat}>
+                <div className={classes.tileLabel}>Đã dùng</div>
+                <div className={classes.creditStatValue}>{creditsUsed === null ? '—' : formatNumber(creditsUsed)}</div>
+                <div className={classes.tileLabel}>credit</div>
+              </div>
+            </div>
+            <Link to={paths.admin.dashboard} className={classes.link}>
+              Xem mức dùng từng ngày ở Tổng quan
+              <IconArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function RevenueByPack({
+  month,
+  total,
+  stats,
+  error,
+}: {
+  month: number;
+  total: number;
+  stats: PackMonthStat[] | null;
+  error: unknown;
+}) {
+  if (!stats) {
+    return error ? (
+      <p className={classes.sub}>Chưa tải được doanh thu từng gói. Bạn tải lại trang sau ít phút nhé.</p>
+    ) : (
+      <LoadingState variant="inline" label="Đang tính doanh thu từng gói…" />
+    );
+  }
+  const shown = stats.filter((s) => s.pack.is_active || s.succeeded > 0);
+  const unsold = shown.filter((s) => s.succeeded === 0).map((s) => s.pack.name);
+  return (
+    <>
+      <ul aria-label="Doanh thu từng gói" className={classes.revenueList}>
+        {shown.map((s) => {
+          const share = total ? Math.round((s.revenue / total) * 100) : 0;
+          return (
+            <li key={s.pack.id}>
+              <div className={classes.revenueHead}>
+                <span>{s.pack.name}</span>
+                <span className="vd-num">{formatMoney(s.revenue)}</span>
+              </div>
+              <div aria-hidden="true" className={classes.bar}>
+                <div className={classes.barFill} style={{ width: `${share}%` }} />
+              </div>
+              <div className={classes.muted}>
+                {s.succeeded} lượt mua · {share}% doanh thu
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={classes.sub}>
+        {unsold.length
+          ? `${unsold.join(', ')} chưa có lượt mua nào trong tháng ${month}.`
+          : `Gói nào cũng có người mua trong tháng ${month}.`}
+      </p>
+    </>
+  );
+}

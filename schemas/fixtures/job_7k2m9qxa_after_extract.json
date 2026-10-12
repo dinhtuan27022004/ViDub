@@ -21,7 +21,7 @@
       "max_speakers": null
     },
     "translation": {
-      "adapter": "qwen25_hf",
+      "adapter": "llm_api",
       "max_chars_per_second": 17,
       "glossary": [
         {
@@ -31,7 +31,7 @@
       ]
     },
     "tts": {
-      "adapter": "indextts2_vi",
+      "adapter": "indextts25_vi",
       "duration_mode": 2,
       "default_voice": "clone"
     },

@@ -1,0 +1,74 @@
+# Máy dev này (RTX 5070 Ti dùng chung, ổ / gần đầy): KHÔNG dựng image worker-gpu (khoảng 35 GB). Worker và lệnh
+# pipeline chạy bằng venv adapter và cache model có sẵn trên /data_hdd, mount vào container đúng đường dẫn của máy
+# chủ (venv do scripts/build_envs.sh dựng trỏ tới Python uv và mã dubcore, server theo đường dẫn tuyệt đối của
+# repo); model trong data/models là symlink tới cache HF và checkpoint của nhóm (scripts/fetch_models.py --link).
+#
+#   source scripts/dev-env.sh                                  # đặt DUB_ROOT, DUB_PROFILE...
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml run --rm pipeline <video> --profile gpu12
+# Ghép được sau docker-compose.gpu.yml (file này trả worker-gpu về image nhẹ và nginx về cổng 18080).
+# GPU đang có dịch vụ khác dùng: chỉ chạy khâu GPU khi `nvidia-smi --query-gpu=memory.free ...` đủ (docs/dev/docker.md).
+x-local-env: &local-env
+  DUB_ROOT: ${DUB_ROOT:-${PWD}}
+  DUB_VENVS_DIR: ${DUB_ROOT:-${PWD}}/.venvs
+  DUB_CONFIG: ${DUB_ROOT:-${PWD}}/configs/pipeline.yaml
+  HF_HUB_OFFLINE: "1"
+  HF_HUB_CACHE: ${DUB_ROOT:-${PWD}}/.cache/hf/hub
+  TORCH_HOME: ${DUB_ROOT:-${PWD}}/.cache/torch
+  TMPDIR: ${DUB_ROOT:-${PWD}}/.cache/tmp
+  HOME: ${DUB_ROOT:-${PWD}}/.cache
+
+x-local-volumes: &local-volumes
+  - ${DUB_ROOT:-${PWD}}:${DUB_ROOT:-${PWD}}
+  - ${DUB_ROOT:-${PWD}}/data:/data
+  - ${HOME}/.cache/huggingface:${HOME}/.cache/huggingface:ro
+  - /data_hdd/Vidub:/data_hdd/Vidub:ro
+
+# Chạy bằng uid/gid của người dùng máy chủ để file trong data/ và .cache/ không thuộc root.
+x-user: &user "${DUB_UID:-1000}:${DUB_GID:-1000}"
+
+services:
+  api:
+    user: *user
+    volumes:                           # cấu hình đọc thẳng từ repo (khỏi build lại image khi đổi configs/)
+      - ${DUB_ROOT:-${PWD}}/configs:/app/configs:ro
+
+  worker-cpu:                          # tiến trình Celery và khâu chạy bằng venv core của máy chủ (cùng mã với repo)
+    user: *user
+    environment: *local-env
+    working_dir: ${DUB_ROOT:-${PWD}}/server
+    command: ["${DUB_ROOT:-${PWD}}/.venvs/core/bin/python", "-m", "app.worker", "--queues", "cpu"]
+    healthcheck:
+      test: ["CMD-SHELL", "$$DUB_VENVS_DIR/core/bin/celery -A app.worker.celery_app inspect ping -d cpu@$$HOSTNAME -t 10 >/dev/null"]
+    volumes: *local-volumes
+
+  worker-gpu:                          # image nhẹ + venv adapter của máy chủ + GPU dùng chung
+    image: vidub-api:local
+    build: !reset null
+    user: *user
+    environment: *local-env
+    working_dir: ${DUB_ROOT:-${PWD}}/server
+    command: ["${DUB_ROOT:-${PWD}}/.venvs/core/bin/python", "-m", "app.worker", "--queues", "gpu_interactive,gpu"]
+    healthcheck:
+      test: ["CMD-SHELL", "$$DUB_VENVS_DIR/core/bin/celery -A app.worker.celery_app inspect ping -d gpu@$$HOSTNAME -t 10 >/dev/null"]
+    volumes: *local-volumes
+    deploy:                            # !override: không nhân đôi thiết bị khi ghép sau docker-compose.gpu.yml
+      resources:
+        reservations:
+          devices: !override [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+  nginx:
+    ports: !override
+      - "${DUB_HTTP_PORT:-18080}:80"
+
+  pipeline:
+    image: vidub-api:local
+    user: *user
+    environment: *local-env
+    working_dir: ${DUB_ROOT:-${PWD}}
+    entrypoint: ["${DUB_ROOT:-${PWD}}/.venvs/core/bin/python", "scripts/run_full.py"]
+    volumes: *local-volumes
+    deploy:                            # !override: không nhân đôi thiết bị khi ghép sau docker-compose.gpu.yml
+      resources:
+        reservations:
+          devices: !override [{driver: nvidia, count: 1, capabilities: [gpu]}]

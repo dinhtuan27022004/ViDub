@@ -77,3 +77,15 @@ export const BALANCE = {
 };
 
 export const UNAUTHORIZED: MockResponse = { status: 401, body: errorBody('UNAUTHORIZED', 'Bạn cần đăng nhập.') };
+
+/** GET /api/v1/billing/packs (công khai): trang /login đọc pricing.signup_bonus. */
+export const PACKS = {
+  packs: [
+    { id: 'pack_2d4f6h8k', name: 'Gói Dùng thử', credits: 30, price_vnd: 99000, badge: null },
+    { id: 'pack_3p5r7t9v', name: 'Gói Phổ biến', credits: 100, price_vnd: 279000, badge: 'Tiết kiệm 15%' },
+    { id: 'pack_4w6x8y0z', name: 'Gói Lớn', credits: 300, price_vnd: 749000, badge: null },
+  ],
+  pricing: { credits_per_minute: 1, signup_bonus: 10 },
+  methods: ['bank_qr', 'e_wallet', 'card'],
+  simulated: true,
+};

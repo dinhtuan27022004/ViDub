@@ -35,13 +35,13 @@ stages:
   separate:
     adapter: demucs
     params: {model: htdemucs_ft, repo: "${DUB_DATA_DIR:-/data}/models/demucs", two_stems: vocals, segment: 7,
-             shifts: 1, device: cuda}
+             shifts: 1, overlap: 0.25, other_method: minus, device: cuda}   # docs/adr/0700
     oom_fallback: {params: {model: htdemucs, segment: 5, shifts: 0}}   # giảm segment, shifts=0 (mục Giao diện nội bộ)
     timeout_s: 1800
   asr:
     adapter: faster_whisper
     params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-large-v3", compute_type: int8_float16,
-             batch_size: 8, beam_size: 5, vad_filter: true, device: cuda}
+             batch_size: 8, beam_size: 5, vad_filter: true, word_timestamps: true, device: cuda}   # docs/adr/0702
     oom_fallback:                      # batch 4; căn mốc chạy CPU (bảng "Chạy model trên GPU")
       params: {batch_size: 4}
       align: {params: {device: cpu}}
@@ -59,24 +59,24 @@ stages:
       params: {ref_min_s: 4.0, ref_max_s: 10.0}
     oom_fallback: {params: {device: cpu}}
     timeout_s: 1200
-  translate:
-    adapter: qwen25_hf
-    params: {model: "${DUB_DATA_DIR:-/data}/models/Qwen2.5-7B-Instruct", quant: nf4, batch_lines: 20, context_lines: 3,
-             temperature: 0.3, max_new_tokens: 1024}
-    oom_fallback:                      # hạ 1 bậc = đổi sang GGUF (canon mục 10)
-      adapter: qwen25_gguf
-      params: {model_path: "${DUB_DATA_DIR:-/data}/models/qwen2.5-7b-instruct-gguf/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
-               n_gpu_layers: -1, n_ctx: 8192, batch_lines: 20, context_lines: 3, temperature: 0.3}
-               # trỏ vào phần 00001 để nạp file tách đôi: chưa kiểm chứng, chạy thử trong GĐ1
+  translate:                           # mặc định: LLM qua API xah (OpenAI-compatible); khoá trong .env (ADR 0500)
+    adapter: llm_api
+    params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
+             model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
+             temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
     timeout_s: 1800
   tts:
-    adapter: indextts2_vi              # baseline chính GĐ1; GĐ3 đổi sang preset indextts25_vi
-    params: {model_dir: "${DUB_DATA_DIR:-/data}/models/index-tts-2-vietnamese",
-             cfg_path: "${DUB_DATA_DIR:-/data}/models/index-tts-2-vietnamese/config.yaml",
-             use_fp16: true, use_qwen_emo: false, forced_stop: true, patch_duration_factor: false}
+    adapter: indextts25_vi             # GĐ3: bản fine-tune tiếng Việt của nhóm (Run 3) qua cổng kiểm tra (ADR 0992)
+    params: {model_dir: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/ckpt_main",
+             cfg_path: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/config.yaml",
+             use_bf16: false, forced_stop: true, overflow: compress, max_compress: 1.3,   # ADR 0733
+             duration_embedding: false, text_normalization: false, vi_normalize: true,
+             lowercase: true}  # giống hệt lúc chuẩn bị dữ liệu fine-tune
     seed: 1234
     duration: {tolerance: 0.05, max_attempts: 2, min_speed: 1.0, max_speed: 1.3, max_total_speedup: 1.3,
-               sec_per_syllable: 0.22, top_db: 40, stretch_engine: atempo, fallback_post_stretch: true}
+               sec_per_syllable: 0.24, top_db: 40, stretch_engine: atempo, fallback_post_stretch: true}
+                                       # 0,24 s/âm tiết: tốc độ nói tự nhiên đo được của indextts25_vi (ADR 0733);
+                                       # preset và profile đổi adapter TTS ghim số của mình
     oom_fallback: {params: {max_text_tokens_per_segment: 60}}
     timeout_s: 3600
   mix:
@@ -94,31 +94,64 @@ presets:                               # --preset <tên>, hoặc options.tts.ada
                vocoder_local_path: "${DUB_DATA_DIR:-/data}/models/vocos-mel-24khz",
                model_cfg: F5TTS_Base, vocoder_name: vocos, nfe_step: 32, cfg_strength: 2.0,
                lowercase: true, sec_per_syllable: 0.22}
+      duration: {sec_per_syllable: 0.22}   # ghim, không thừa hưởng số của khối gốc
       oom_fallback: {params: {nfe_step: 16}}
     vixtts:
       adapter: vixtts
       params: {checkpoint_dir: "${DUB_DATA_DIR:-/data}/models/viXTTS", language: vi, temperature: 0.3, top_k: 30,
                top_p: 0.85, repetition_penalty: 10.0, length_penalty: 1.0, enable_text_splitting: true}
+      duration: {sec_per_syllable: 0.22}
     indextts25_base:                   # 'vi' có trong bảng ngôn ngữ nhưng chưa huấn luyện: mốc trước fine-tune
       adapter: indextts25_base
       params: {model_dir: "${DUB_DATA_DIR:-/data}/models/IndexTTS-2.5",
                cfg_path: "${DUB_DATA_DIR:-/data}/models/IndexTTS-2.5/config.yaml",
-               use_bf16: false, forced_stop: true, text_normalization: false, vi_normalize: true,
-               lowercase: true}
-    indextts25_vi:                     # luôn trỏ checkpoint chính; checkpoint thử nằm ở presets.ckpt.yaml
-      adapter: indextts25_vi
-      params: {model_dir: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/ckpt_main",
-               cfg_path: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/config.yaml",
-               use_bf16: false, forced_stop: true, duration_embedding: false,
-               text_normalization: false, vi_normalize: true, lowercase: true}  # giống hệt lúc chuẩn bị dữ liệu
+               use_bf16: false, forced_stop: true, overflow: compress, max_compress: 1.3,
+               text_normalization: false, vi_normalize: true, lowercase: true}
+      duration: {sec_per_syllable: 0.17}   # tốc độ nói tự nhiên đo được của preset (ADR 0733)
+      oom_fallback: {params: {max_text_tokens_per_segment: 60}}   # đoạn văn bản ngắn hơn, ít VRAM hơn
+    indextts2_vi:                      # baseline GĐ1: IndexTTS2 tiếng Việt cộng đồng (dinhthuan)
+      adapter: indextts2_vi
+      params: {model_dir: "${DUB_DATA_DIR:-/data}/models/index-tts-2-vietnamese",
+               cfg_path: "${DUB_DATA_DIR:-/data}/models/index-tts-2-vietnamese/config.yaml",
+               use_fp16: true, use_qwen_emo: false, forced_stop: true, patch_duration_factor: false,
+               overflow: compress, max_compress: 1.3,   # nói hết rồi S2M nén về T (ADR 0733)
+               vi_normalize: true, lowercase: false}   # dinhthuan học trên chữ hoa của upstream (ADR 0731)
+      duration: {sec_per_syllable: 0.27}   # tốc độ nói tự nhiên đo được của indextts2_vi (ADR 0981)
+      oom_fallback: {params: {max_text_tokens_per_segment: 60}}
     mms_tts_vie:
       adapter: mms_tts_vie
-      params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: cuda}
+      params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: auto}   # cuda khi có, không thì cpu
+      duration: {sec_per_syllable: 0.22}
   translate:
+    xah:                               # = khối stages.translate (preset trùng tên để chọn được qua options)
+      adapter: llm_api
+      params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
+               model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    openrouter:
+      adapter: llm_api
+      params: {provider: openrouter, base_url: "https://openrouter.ai/api/v1", api_key_env: OPENROUTER_API_KEY,
+               model: "${OPENROUTER_MODEL:-google/gemini-2.5-flash}", batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    xai:
+      adapter: llm_api
+      params: {provider: xai, base_url: "https://api.x.ai/v1", api_key_env: XAI_API_KEY,
+               model: "${XAI_MODEL:-grok-4-fast-non-reasoning}", batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    qwen25_hf:                         # Qwen2.5-7B cục bộ trên GPU (bản gốc của kế hoạch)
+      adapter: qwen25_hf
+      params: {model: "${DUB_DATA_DIR:-/data}/models/Qwen2.5-7B-Instruct", quant: nf4, batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 1024}
+      oom_fallback:                      # hạ 1 bậc = đổi sang GGUF (canon mục 10)
+        adapter: qwen25_gguf
+        params: {model_path: "${DUB_DATA_DIR:-/data}/models/qwen2.5-7b-instruct-gguf/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+                 n_gpu_layers: -1, n_ctx: 8192, batch_lines: 20, context_lines: 3, temperature: 0.3}
+                 # trỏ vào phần 00001: llama.cpp tự nạp phần 00002 (đã kiểm chứng, docs/adr/0721)
+      timeout_s: 1800
     nllb200:
       adapter: nllb200
       params: {model: "${DUB_DATA_DIR:-/data}/models/nllb-200-distilled-600M", src_codes: {en: eng_Latn, zh: zho_Hans},
-               tgt_code: vie_Latn, num_beams: 4, max_length: 256}
+               tgt_code: vie_Latn, num_beams: 4, max_length: 256, batch_size: 16}   # device auto: cuda khi có
 
 profiles:                              # --profile hoặc DUB_PROFILE; khối stages trên đã là gpu12
   gpu12:                               # mặc định trên máy GPU 12 GB
@@ -130,14 +163,16 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
   cpu_debug:                           # model thật nhỏ chạy CPU, chỉ để thử luồng trên máy không GPU
     device: cpu
     stages:
-      separate: {params: {model: htdemucs, device: cpu}}
+      separate: {params: {model: htdemucs, device: cpu, cpu_threads: 4}}   # cpu_threads: docs/adr/0705
       asr: {params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-small", compute_type: int8, batch_size: 1,
-                     device: cpu},
-            align: {params: {device: cpu}}}
+                     device: cpu, cpu_threads: 4},
+            align: {params: {device: cpu, cpu_threads: 4}}}
       diarize: {adapter: single_speaker, params: {ref_min_s: 4.0, ref_max_s: 10.0}}
       translate: {adapter: nllb200, params: {model: "${DUB_DATA_DIR:-/data}/models/nllb-200-distilled-600M",
-                  src_codes: {en: eng_Latn, zh: zho_Hans}, tgt_code: vie_Latn}}
-      tts: {adapter: mms_tts_vie, params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: cpu}}
+                  src_codes: {en: eng_Latn, zh: zho_Hans}, tgt_code: vie_Latn, num_beams: 4, max_length: 256,
+                  batch_size: 8, device: cpu, cpu_threads: 4}}   # cpu_threads: docs/adr/0724
+      tts: {adapter: mms_tts_vie, params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: cpu,
+                                              cpu_threads: 4}, duration: {sec_per_syllable: 0.22}}
   dev:                                 # CI, test, laptop: adapter mock ở venv core; extract và mix vẫn là ffmpeg thật
     device: cpu
     stages:
@@ -145,14 +180,14 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
       asr: {adapter: mock, params: {}, align: {adapter: mock, params: {}}}
       diarize: {adapter: mock, params: {}}
       translate: {adapter: mock, params: {}}
-      tts: {adapter: mock, params: {}}
+      tts: {adapter: mock, params: {}, duration: {sec_per_syllable: 0.22}}
 
 bench:                                 # một CLI (canon mục 18): python -m dubcore.bench run|score|report
   runs_dir: "${DUB_DATA_DIR:-/data}/eval/runs"   #   --suite <tên> --presets <a,b,c>; kết quả ở <runs_dir>/{run_id}/
   suites:
     tts:
       testset: "${DUB_DATA_DIR:-/data}/eval/bench/tts_v1"   # manifest.jsonl kèm sha256: câu vi, target_duration, mẫu giọng en/zh/vi có ref_text
-      presets: [indextts2_vi, f5tts_vi, vixtts, indextts25_base, mms_tts_vie]
+      presets: [indextts25_vi, indextts2_vi, f5tts_vi, vixtts, indextts25_base, mms_tts_vie]
       duration_modes: [1, 2, 3]        # khoá hệ thống <preset>_m<mức> (canon mục 18); mức không hỗ trợ ghi skipped
       strategies: [none, regenerate, native, post_stretch]   # ép từng chiến lược để so riêng; none = tốc độ tự nhiên
       seeds: [1234]

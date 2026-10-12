@@ -23,9 +23,9 @@ from dubcore.audio.words import split_words
 from dubcore.core import jobfile, registry
 from dubcore.core.audio_utils import audio_info, speech_span
 from dubcore.core.config import deep_merge
-from dubcore.core.interfaces import Stage
+from dubcore.core.interfaces import AdapterError, Stage
 from dubcore.translate.address import check_address, other_terms_for
-from dubcore.translate.api import build_address_ctx
+from dubcore.translate.api import build_address_ctx, capabilities_of, is_suggester
 from dubcore.translate.core import vi_max_chars
 from dubcore.translate.prompts import has_han
 
@@ -327,8 +327,14 @@ def test_cli_fake_oom_exits_10_then_degraded_rerun_passes(cli_case: cs.AdapterCa
     assert oom.last["details"]["adapter_code"] == "GPU_OUT_OF_MEMORY"
     assert oom.last["details"]["profile"] == case.res.profile and oom.last["details"]["oom_level"] == level
     assert not oom.bad_lines and cs.part_files(job_dir) == []
-    again = _run(contract_env, case, job_dir, args=_args(case, job_dir, oom_level=level + 1),
-                 extra_env={"DUBCORE_FAKE_OOM": str(level + 1)})
+    # oom_fallback có thể đổi adapter sang venv khác: chạy lại bằng python của venv adapter ở mức mới.
+    python, venv = cs.oom_retry_python(contract_env, case, level + 1)
+    if python is None:
+        pytest.skip(f"oom_fallback ở oom_level {level + 1} cần venv {venv} chưa dựng: "
+                    f"scripts/build_envs.sh {venv}")
+    child = contract_env.child_env(DUB_PROFILE=case.res.profile, DUBCORE_FAKE_OOM=str(level + 1))
+    again = cs.run_cli(python, case.cli_stage.value, _args(case, job_dir, oom_level=level + 1), child,
+                       job_dir, timeout=RUN_TIMEOUT)
     assert again.returncode == 0, again.describe()
     jobfile.load(job_dir, validate=True)
 
@@ -469,6 +475,23 @@ def test_cli_translate_requires_approved_matrix(cli_translate_case: cs.AdapterCa
     assert all(not s.get("vi") for s in jobfile.load(job_dir)["segments"])
 
 
+def _shorten_supported(env: cs.ContractEnv, case: cs.AdapterCase) -> bool:
+    """Như dubcore.translate.stage._shorten: rút gọn bằng adapter của job nếu là AddressSuggester hoặc nhận
+    giới hạn ký tự; không thì bằng adapter mặc định của máy chủ (stages_default.translate) khi nó khác adapter
+    của job và là AddressSuggester."""
+    assert case.res is not None
+    primary = case.create()
+    if is_suggester(primary) or capabilities_of(primary).respects_max_chars:
+        return True
+    default = registry.resolve_stage(env.cfg, Stage.TRANSLATE, case.res.profile, case.res.oom_level)
+    if default.get("adapter") == case.name:
+        return False
+    try:
+        return is_suggester(registry.create_from_config(Stage.TRANSLATE, default))
+    except AdapterError:
+        return False
+
+
 def test_cli_translate_tasks(cli_translate_case: cs.AdapterCase, contract_env: cs.ContractEnv,
                              job_min: cs.JobMin, work: Path) -> None:
     """address_suggest ghi addressee, relation và ma trận status ready; retranslate và shorten báo
@@ -506,6 +529,8 @@ def test_cli_translate_tasks(cli_translate_case: cs.AdapterCase, contract_env: c
             assert new["translation"]["stale"] is False
         else:
             assert new == old
+    if not _shorten_supported(contract_env, case):
+        return      # không adapter nào rút gọn được (adapter mặc định của máy chủ cũng là nó)
     target = before["segments"][2]
     sid = jobfile.seg_id(target["id"])
     budget = max(4, len(target["vi"]) // 2)

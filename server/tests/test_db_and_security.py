@@ -121,7 +121,10 @@ def test_record_and_purge_login_attempts(db: Session) -> None:
 
 
 def test_startup_tasks_isolated_failures(db_reset: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.lifecycle.STARTUP_TASKS", dict(STARTUP_TASKS))
+    # Chỉ giữ việc gốc: module khác (billing) đăng ký thêm việc khởi động khi được import, tuỳ thứ tự test.
+    monkeypatch.setattr(
+        "app.lifecycle.STARTUP_TASKS", {"purge_old_login_attempts": STARTUP_TASKS["purge_old_login_attempts"]}
+    )
 
     def broken(_db: Session) -> None:
         raise RuntimeError("hỏng")

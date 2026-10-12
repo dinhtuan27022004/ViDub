@@ -289,3 +289,122 @@ export function IconFilm(props: IconProps) {
     </Svg>
   );
 }
+
+/** Ổ khoá (nút Đăng nhập khi đang tạm dừng). */
+export function IconLock(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Svg>
+  );
+}
+
+/** Nút phát (tam giác đặc). */
+export function IconPlay(props: IconProps) {
+  return (
+    <Svg fill="currentColor" stroke="none" {...props}>
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" />
+    </Svg>
+  );
+}
+
+/** Nút tạm dừng (hai thanh đặc). */
+export function IconPause(props: IconProps) {
+  return (
+    <Svg fill="currentColor" stroke="none" {...props}>
+      <rect x="6.5" y="5" width="4" height="14" rx="1" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1" />
+    </Svg>
+  );
+}
+
+/** Tách lời thoại khỏi nhạc nền (trang giới thiệu). */
+export function IconSplitAudio(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 9v6M7 6v12M11 9v6" />
+      <path d="M15 12h6M18 9l3 3-3 3" />
+    </Svg>
+  );
+}
+
+/** Dịch (trang giới thiệu). */
+export function IconTranslate(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 5h8M8 3v2M6 5c0 4 2.5 7 5.5 8.5M10 5c-.5 3.5-3 6.5-6 8" />
+      <path d="M13 21l4-9 4 9M14.5 18h5" />
+    </Svg>
+  );
+}
+
+/** Người nói kèm sóng âm (giữ giọng nhân vật). */
+export function IconSpeaker(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+      <path d="M17 8c1 1 1 3 0 4M19.5 6c2 2 2 6 0 8" />
+    </Svg>
+  );
+}
+
+/** Đồng hồ bấm giờ (khớp thời lượng). */
+export function IconTimer(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5M9 2h6" />
+    </Svg>
+  );
+}
+
+/** Khung phụ đề (sửa phụ đề). */
+export function IconSubtitles(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M7 14h4M13 14h4M7 10h10" />
+    </Svg>
+  );
+}
+
+/** Dấu trừ (Trừ credit). */
+export function IconMinus(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 12h14" />
+    </Svg>
+  );
+}
+
+/** Phong bì (Gửi email). */
+export function IconMail(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </Svg>
+  );
+}
+
+/** Ổ khoá mở (Mở khoá tài khoản). */
+export function IconUnlock(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 7.5-2" />
+    </Svg>
+  );
+}
+
+/** Khiên có dấu tích (Đăng nhập khu quản trị). */
+export function IconShieldCheck(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z" />
+      <path d="m9 12 2 2 4-4" />
+    </Svg>
+  );
+}

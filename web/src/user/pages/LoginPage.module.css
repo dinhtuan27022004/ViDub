@@ -1,0 +1,378 @@
+/* Trang /login theo prototype Login.dc.html; khung hai cột do AuthLayout lo. */
+
+/* ---------- Hai tab Đăng nhập / Tạo tài khoản ---------- */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--vd-color-divider);
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vd-color-muted);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab[aria-pressed='true'] {
+  background: var(--vd-color-surface);
+  color: var(--vd-color-primary);
+  font-weight: 600;
+  box-shadow: var(--vd-shadow-raised);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: -8px 0 12px -12px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--vd-color-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.back:hover {
+  color: var(--vd-color-primary-dark);
+}
+
+/* ---------- Form ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.signupForm {
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vd-color-text);
+}
+
+.forgotLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: -6px -8px -6px 0;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--vd-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.forgotLink:hover,
+.inlineLink:hover,
+.switchLink:hover {
+  color: var(--vd-color-primary-dark);
+}
+
+.eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  color: var(--vd-color-muted);
+}
+
+.errorStack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tip {
+  color: var(--vd-color-muted);
+}
+
+.caps {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vd-color-warning);
+}
+
+.caps svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Thanh độ mạnh mật khẩu: 3 vạch, luôn có chữ. */
+.meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 13px;
+  --meter-ink: var(--vd-color-muted);
+  --meter-bar: var(--vd-color-border);
+}
+
+.meter[data-level='1'] {
+  --meter-ink: var(--vd-color-warning);
+  --meter-bar: var(--vd-color-warning-chart);
+}
+
+.meter[data-level='2'] {
+  --meter-ink: var(--vd-color-primary-dark);
+  --meter-bar: var(--vd-color-primary);
+}
+
+.meter[data-level='3'] {
+  --meter-ink: var(--vd-color-success);
+  --meter-bar: var(--vd-color-success-dot);
+}
+
+.meterLabel {
+  font-weight: 600;
+  color: var(--meter-ink);
+}
+
+.meterBars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.meterBar {
+  display: block;
+  width: 28px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vd-color-border);
+}
+
+.meterBar[data-on] {
+  background: var(--meter-bar);
+}
+
+.meterHint {
+  color: var(--vd-color-muted);
+}
+
+/* "Ghi nhớ tôi…": ô 18px, nhãn 15px, gợi ý khi bỏ chọn. */
+.remember {
+  margin-top: -6px;
+  padding: 10px 0;
+}
+
+.agree {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: -6px;
+  padding: 4px 0;
+}
+
+.agreeLabel {
+  font-size: 14px;
+}
+
+.agreeError {
+  margin: 4px 0 4px 28px;
+  font-size: 13px;
+  color: var(--vd-color-danger);
+}
+
+.takenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--vd-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Nút chính ---------- */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.submit[data-state='busy']:disabled {
+  background-color: var(--vd-color-primary-dark);
+  border-color: var(--vd-color-primary-dark);
+  color: var(--vd-color-surface);
+  cursor: progress;
+}
+
+.submit[data-state='locked']:disabled {
+  background-color: var(--vd-color-divider);
+  border-color: var(--vd-color-border);
+  color: var(--vd-color-subtle);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+  text-align: center;
+}
+
+.note:empty {
+  display: none;
+}
+
+/* ---------- Tạm dừng đăng nhập (429) ---------- */
+.lockRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.lockTrack {
+  flex: 1 1 auto;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vd-color-warning-border);
+  overflow: hidden;
+}
+
+.lockFill {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vd-color-warning);
+  transition: width 1s linear;
+}
+
+.lockText {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vd-color-warning);
+}
+
+.lockForgot {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 8px 0 0 -8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--vd-color-primary-dark);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Chân thẻ: Chưa có tài khoản? ---------- */
+.separator {
+  height: 1px;
+  margin: 16px 0 12px;
+  background: var(--vd-color-border);
+}
+
+.switchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 4px;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+  text-align: center;
+}
+
+.switchLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--vd-color-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.bonusBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--vd-color-success);
+  background: var(--vd-color-success-soft);
+}
+
+/* ---------- Đã gửi link ---------- */
+.anywhere {
+  overflow-wrap: anywhere;
+}
+
+.resent {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.sentLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+
+.linkButton {
+  padding: 0 12px;
+}

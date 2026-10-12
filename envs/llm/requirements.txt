@@ -5,6 +5,8 @@
 
 accelerate==1.15.0
     # via -r envs/llm/requirements.in
+anyio==4.15.1
+    # via httpx
 attrs==26.1.0
     # via
     #   jsonschema
@@ -26,8 +28,14 @@ fsspec==2026.9.0
     # via
     #   huggingface-hub
     #   torch
+h11==0.16.0
+    # via httpcore
 hf-xet==1.7.0
     # via huggingface-hub
+httpcore==1.0.9
+    # via httpx
+httpx==0.28.1
+    # via -r envs/llm/requirements.in
 huggingface-hub==0.36.2
     # via
     #   accelerate

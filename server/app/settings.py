@@ -56,6 +56,8 @@ class Settings(BaseSettings):
     DUB_DATA_DIR: Path = Path("/data")
     DUB_PROFILE: str = "gpu12"
     DUB_CONFIG: Path = REPO_ROOT / "configs" / "pipeline.yaml"
+    # Giá mặc định khi CSDL chưa có pricing_settings (trước migration GĐ3), ADR 0212.
+    DUB_BILLING_CONFIG: Path = REPO_ROOT / "configs" / "billing.yaml"
     GPU_MODE: Literal["local", "batch"] = "local"
     DUB_TRACE: bool = False
 

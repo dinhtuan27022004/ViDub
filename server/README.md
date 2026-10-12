@@ -10,8 +10,10 @@ VIRTUAL_ENV=.venvs/core uv pip install -e "server[dev]"
 Khung này gồm: cấu hình (`app/settings.py`), định dạng lỗi (`app/errors.py`), ID (`app/ids.py`), đường dẫn
 `/data` (`app/core/storage.py`), sự kiện SSE (`app/core/events.py`), heartbeat worker (`app/core/heartbeat.py`),
 phân trang và thời gian (`app/core/pagination.py`, `app/core/timeutil.py`), CSDL (`app/db/`), migration
-(`alembic/`), xác thực (`app/auth/`), script tài khoản (`app/users/`) và các router rỗng (trừ health) để các
-phần khác gắn endpoint vào. Quyết định lệch kế hoạch ghi ở `docs/adr/0200`–`0249`.
+(`alembic/`), xác thực (`app/auth/`), script tài khoản (`app/users/`), CreditService (`app/credits/service.py`:
+`grant_signup`, `credit_summary`, `current_pricing`, ADR 0212), hộp thư thử cục bộ (`app/core/mail.py`: thư ghi
+thành file `.eml` trong `$DUB_DATA_DIR/mail/outbox/`, ADR 0213), endpoint tài khoản người dùng (`/auth/*`) và các
+router còn rỗng để các phần khác gắn endpoint vào. Quyết định lệch kế hoạch ghi ở `docs/adr/0200`–`0249`.
 
 ## Chạy
 
@@ -26,6 +28,8 @@ pytest -q                                  # CSDL dub_test, Redis DB 15
 ruff check . && ruff format --check .
 ```
 
+- Cả stack (API, worker CPU, worker GPU, web) để lồng tiếng thật qua giao diện: `docs/dev/run-local.md` (lệnh
+  từng terminal, profile, options chọn model, e2e `web/e2e/live/`).
 - OpenAPI: `/api/v1/openapi.json`, trang thử `/api/v1/docs`. Không bật CORS (web và API cùng origin).
 - Biến môi trường chính: `DATABASE_URL` (role `dub_app`), `MIGRATION_DATABASE_URL` (role chủ), `REDIS_URL`,
   `SECRET_KEY` (bắt buộc trừ profile `dev`, `cpu_debug`), `API_KEY` (header `X-API-Key`), `DUB_DATA_DIR`,
@@ -144,6 +148,40 @@ mỗi loại: `job_status`, `stage_started`, `stage_progress`, `stage_completed`
 Heartbeat (`app/core/heartbeat.py`): worker ghi `write_worker_status("gpu"|"cpu", {...})` mỗi 10 giây (TTL 30
 giây, trường `at` ISO UTC); `read_worker_status`, `gpu_worker_online()` (task lẻ trả 503 GPU_UNAVAILABLE khi
 False), `write_gpu_capabilities`/`read_gpu_capabilities` (`worker:gpu:capabilities`), `cancel_key(job_id)`.
+
+## Worker Celery (`app/worker/`)
+
+Chạy trên máy dev (sau `source scripts/dev-env.sh`, trong thư mục server; cần Redis và PostgreSQL):
+
+```bash
+python -m app.worker --queues gpu_interactive,gpu    # worker GPU: concurrency 1, prefetch 1, node gpu@<máy>
+python -m app.worker --queues cpu                    # worker CPU: concurrency 2 (extract, mix)
+python -m app.worker --queues cpu,gpu_interactive,gpu --pool solo   # một tiến trình cho cả ba hàng (laptop)
+```
+
+Tuỳ chọn: `--concurrency N`, `--pool prefork|solo|threads`, `--loglevel`, `--hostname`, `--parent-pid PID`
+(worker tự tắt khi tiến trình cha PID chết, dùng cho test và script tự khởi worker, ADR 0868). Lệnh tương đương:
+`celery -A app.worker.celery_app worker -Q gpu_interactive,gpu -c 1 --prefetch-multiplier 1 -n gpu@%h` (ADR
+0646, 0861). Khi khởi động (trước khi nhận task đầu tiên) worker ghi heartbeat `worker:{gpu|cpu}:status` mỗi
+10 giây (pynvml: tên GPU, VRAM, % dùng, nhiệt độ; tiến trình nghe cả ba hàng ghi cả hai khoá), chạy reconcile
+(khâu mất heartbeat quá 30 giây: lần đầu đẩy lại, lần hai WORKER_LOST; khâu của lần chạy trước còn heartbeat
+mới thì chờ quá hạn rồi reconcile lại), đối soát sổ credit chỉ đọc (lệch thì ghi log, sửa bằng `python -m
+app.billing.reconcile --fix`); worker GPU ghi `worker:gpu:capabilities` (adapter theo profile, venv import
+được dubcore) và mỗi giờ xoá file nghe thử quá 24 giờ (ADR 0869).
+
+- Mỗi khâu là một tiến trình con `<venv>/bin/python -m dubcore.run <khâu> --job-dir ... --profile ...
+  --progress-fd N` (lệnh từ `dubcore.core.registry.stage_command` theo options của job). stdout, stderr vào
+  `logs/{khâu}.log`; tiến độ đi trên pipe riêng, gộp còn tối đa 2 stage.progress mỗi giây (ADR 0860).
+- Cờ `cancel:{job_id}` kiểm mỗi giây: SIGTERM cả nhóm tiến trình, sau 3 giây SIGKILL. Timeout khâu là số nhỏ
+  hơn giữa `timeout_s` của khâu trong configs/pipeline.yaml và 3 × độ dài video + 600 giây (STAGE_TIMEOUT, ADR
+  0869). Thoát mã 10 (OOM) lần đầu thì chạy lại với `--oom-level 1`.
+- Task lẻ (retranslate, shorten, address_suggest, synthesize, preview) ở hàng gpu_interactive, gom cùng job và
+  action vào một tiến trình con (preview không gắn job: gom theo adapter); kết quả giao
+  `orchestrator.on_task_finished` (ADR 0867). Callback của orchestrator được gọi lại khi CSDL lỗi tạm thời.
+- `DUB_TRACE=1`: bọc mỗi tiến trình con bằng viztracer, file ở `/data/traces/jobs/{job_id}/{khâu}.json`.
+- `GPU_MODE=batch`: khâu GPU chạy ở Colab/Kaggle qua `GET /internal/jobs/{id}/bundle` và
+  `POST /internal/jobs/{id}/results` (ADR 0644, 0865).
+- Test tích hợp `tests/test_worker_integration.py` khởi một worker thật (pool solo) và chạy trọn job profile dev.
 
 ## CSDL
 

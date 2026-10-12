@@ -1,0 +1,644 @@
+"""Kiểm thử đơn vị cho bốn adapter âm thanh thật (separate.demucs, asr.faster_whisper, align.whisperx_align,
+diarize.pyannote) chạy được trong venv core, không cần torch hay model: import nhẹ, đăng ký, kiểm tham số,
+capabilities, mọi khối YAML, lỗi có mã khi thiếu model, và các hàm thuần (chia khối Demucs, độ tin cậy, lọc
+câu ảo giác, gom từ tiếng Trung, lượt nói exclusive). Chạy model thật: test_adapters_audio_models.py."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from dubcore.core import registry
+from dubcore.core.interfaces import (
+    ADAPTER_TO_STAGE,
+    ASR,
+    AdapterError,
+    Aligner,
+    Diarizer,
+    Separator,
+    SpeakerTurn,
+    Stage,
+    Word,
+)
+
+KEYS: list[tuple[str, str, Any, str]] = [   # (khâu, tên, Protocol, venv)
+    ("separate", "demucs", Separator, "demucs"),
+    ("asr", "faster_whisper", ASR, "speech"),
+    ("align", "whisperx_align", Aligner, "speech"),
+    ("diarize", "pyannote", Diarizer, "speech"),
+]
+HEAVY = ("torch", "torchaudio", "demucs", "faster_whisper", "ctranslate2", "whisperx", "pyannote", "jieba",
+         "transformers")
+
+
+@pytest.mark.parametrize("stage,name", [(k[0], k[1]) for k in KEYS])
+def test_import_is_light(stage: str, name: str) -> None:
+    """Import module adapter (venv core) không kéo thư viện nặng; tạo adapter chưa nạp gì."""
+    module = registry.MANIFEST[f"{stage}.{name}"]
+    code = (f"import sys, importlib; importlib.import_module({module!r});"
+            f"from dubcore.core import registry; registry.create({stage!r}, {name!r}, {{}});"
+            f"bad = [m for m in {HEAVY!r} if m in sys.modules]; print(bad); sys.exit(1 if bad else 0)")
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+@pytest.mark.parametrize("stage,name,proto,venv", KEYS)
+def test_registration_and_capabilities(stage: str, name: str, proto: Any, venv: str,
+                                       pipeline_cfg: dict[str, Any]) -> None:
+    spec = registry.get_spec(stage, name)
+    assert spec.venv == venv and venv in pipeline_cfg["envs"]
+    assert spec.requires_env == ()            # không đòi HF_TOKEN lúc chạy (docs/adr/0704)
+    assert spec.cls.name == name and spec.cls.stage is Stage(stage)
+    for device in ("cuda", "cpu"):
+        adapter = registry.create(stage, name, {"device": device})
+        assert isinstance(adapter, proto)
+        caps = adapter.capabilities
+        assert caps.languages == frozenset({"en", "zh"})
+        assert caps.license.strip()
+        assert caps.needs_gpu is (device == "cuda")
+        assert (caps.vram_gb > 0) is caps.needs_gpu
+    if stage == "separate":
+        assert registry.create(stage, name, {}).capabilities.sample_rate == 44_100
+
+
+@pytest.mark.parametrize("stage,name,bad", [
+    ("separate", "demucs", {"model": "mdx_extra"}),
+    ("separate", "demucs", {"two_stems": "drums"}),
+    ("separate", "demucs", {"segment": 9}),
+    ("separate", "demucs", {"shifts": -1}),
+    ("separate", "demucs", {"other_method": "none"}),
+    ("separate", "demucs", {"device": "tpu"}),
+    ("asr", "faster_whisper", {"compute_type": "int3"}),
+    ("asr", "faster_whisper", {"batch_size": 0}),
+    ("asr", "faster_whisper", {"vad_filter": "yes"}),
+    ("asr", "faster_whisper", {"device": "mps"}),
+    ("align", "whisperx_align", {"interpolate_method": "cubic"}),
+    ("align", "whisperx_align", {"model_cache_only": "true"}),
+    ("diarize", "pyannote", {"ref_min_s": 12.0, "ref_max_s": 10.0}),
+    ("diarize", "pyannote", {"exclusive": 1}),
+    ("diarize", "pyannote", {"ref_min_confidence": 1.5}),
+    ("diarize", "pyannote", {"tham_so_khong_co": 1}),
+    *[(st, nm, {"cpu_threads": bad}) for st, nm, _p, _v in KEYS for bad in (0, -2, "4", True, 2.0)],
+])
+def test_bad_params_are_invalid_adapter_params(stage: str, name: str, bad: dict[str, Any]) -> None:
+    with pytest.raises(AdapterError) as ei:
+        registry.create(stage, name, bad)
+    assert ei.value.code == "INVALID_ADAPTER_PARAMS"
+
+
+def _blocks_for(cfg: dict[str, Any], stage: str, adapter: str) -> list[dict[str, Any]]:
+    out = []
+    for profile in cfg["profiles"]:
+        for oom in (0, 1):
+            st = registry.resolve_stage(cfg, stage if stage != "align" else "asr", profile, oom)
+            block = st.get("align") if stage == "align" else st
+            if isinstance(block, dict) and block.get("adapter") == adapter:
+                out.append(block)
+    return out
+
+
+@pytest.mark.parametrize("stage,name", [(k[0], k[1]) for k in KEYS])
+def test_every_yaml_block_creates_adapter(stage: str, name: str, pipeline_cfg: dict[str, Any]) -> None:
+    """Mọi profile (kể cả oom_fallback) chọn adapter này đều tạo được; model nằm dưới /data/models."""
+    blocks = _blocks_for(pipeline_cfg, stage, name)
+    assert blocks, f"không có khối YAML nào chọn {stage}.{name}"
+    for block in blocks:
+        adapter = registry.create_from_config(stage, block)
+        for key in ("model", "repo", "model_dir"):
+            value = (block.get("params") or {}).get(key)
+            if isinstance(value, str) and "/" in value:
+                assert value.startswith("/data/models/"), (key, value)
+        assert adapter.capabilities.languages
+
+
+def test_profiles_select_expected_params(pipeline_cfg: dict[str, Any]) -> None:
+    sep = registry.resolve_stage(pipeline_cfg, "separate", "gpu12", 1)["params"]
+    assert (sep["model"], sep["segment"], sep["shifts"]) == ("htdemucs", 5, 0)
+    gpu = registry.resolve_stage(pipeline_cfg, "separate", "gpu12")["params"]
+    assert (gpu["model"], gpu["two_stems"], gpu["segment"], gpu["shifts"]) == ("htdemucs_ft", "vocals", 7, 1)
+    assert "cpu_threads" not in gpu                # GPU: torch giữ số luồng mặc định
+    sep_cpu = registry.resolve_stage(pipeline_cfg, "separate", "cpu_debug")["params"]
+    assert (sep_cpu["model"], sep_cpu["device"], sep_cpu["cpu_threads"]) == ("htdemucs", "cpu", 4)
+    asr = registry.resolve_stage(pipeline_cfg, "asr", "cpu_debug")
+    assert asr["params"]["model"].endswith("faster-whisper-small")
+    assert (asr["params"]["compute_type"], asr["params"]["device"]) == ("int8", "cpu")
+    assert asr["params"]["cpu_threads"] == 4 and asr["align"]["params"]["cpu_threads"] == 4
+    assert asr["align"]["params"]["device"] == "cpu"
+    gpu_asr = registry.resolve_stage(pipeline_cfg, "asr", "gpu12")["params"]
+    assert (gpu_asr["compute_type"], gpu_asr["batch_size"], gpu_asr["beam_size"]) == ("int8_float16", 8, 5)
+    assert gpu_asr["vad_filter"] is True and gpu_asr["word_timestamps"] is True
+    big = registry.resolve_stage(pipeline_cfg, "asr", "gpu24")["params"]
+    assert (big["compute_type"], big["batch_size"]) == ("float16", 16)
+    oom = registry.resolve_stage(pipeline_cfg, "asr", "gpu12", 1)
+    assert oom["params"]["batch_size"] == 4 and oom["align"]["params"]["device"] == "cpu"
+    dia = registry.resolve_stage(pipeline_cfg, "diarize", "gpu12", 1)
+    assert dia["adapter"] == "pyannote" and dia["params"]["device"] == "cpu"
+    off = registry.resolve_stage(pipeline_cfg, "diarize", "gpu12",
+                                 job_options={"diarize": {"enabled": False}})
+    assert off["adapter"] == "single_speaker"
+
+
+@pytest.mark.parametrize("stage,name,key", [
+    ("separate", "demucs", "repo"),
+    ("asr", "faster_whisper", "model"),
+    ("align", "whisperx_align", "model_dir"),
+    ("diarize", "pyannote", "model"),
+])
+def test_missing_model_is_model_load_failed(stage: str, name: str, key: str, tmp_path: Path) -> None:
+    """Thư mục model không có: load() báo MODEL_LOAD_FAILED trước khi import thư viện nặng (không tải
+    ngầm)."""
+    adapter = registry.create(stage, name, {key: str(tmp_path / "khong_co"), "device": "cpu"})
+    with pytest.raises(AdapterError) as ei:
+        adapter.load()
+    assert ei.value.code == "MODEL_LOAD_FAILED"
+    adapter.unload()
+
+
+def test_whisperx_partial_model_dir(tmp_path: Path) -> None:
+    """model_dir có thư mục nhưng không có model của ngôn ngữ nào: MODEL_LOAD_FAILED."""
+    (tmp_path / "rong").mkdir()
+    params = {"model_dir": str(tmp_path / "rong"), "device": "cpu"}
+    adapter = registry.create("align", "whisperx_align", params)
+    with pytest.raises(AdapterError) as ei:
+        adapter.load()
+    assert ei.value.code == "MODEL_LOAD_FAILED"
+
+
+@pytest.mark.parametrize("stage,name,call", [
+    ("separate", "demucs", lambda a, p: a.separate(p, p.parent, lambda *_: None)),
+    ("asr", "faster_whisper", lambda a, p: a.transcribe(p, None, lambda *_: None)),
+    ("align", "whisperx_align", lambda a, p: a.align(p, [], "en", lambda *_: None)),
+    ("diarize", "pyannote", lambda a, p: a.diarize(p, None, None, lambda *_: None)),
+])
+def test_use_before_load_is_model_not_loaded(stage: str, name: str, call: Any, tmp_path: Path) -> None:
+    adapter = registry.create(stage, name, {"device": "cpu"})
+    with pytest.raises(AdapterError) as ei:
+        call(adapter, tmp_path / "a.wav")
+    assert ei.value.code == "MODEL_NOT_LOADED"
+
+
+def test_adapter_codes_are_mapped() -> None:
+    """Mọi mã AdapterError("<MÃ>") trong bốn module đều có trong ADAPTER_TO_STAGE."""
+    import re
+
+    root = Path(__file__).resolve().parents[1] / "dubcore" / "adapters"
+    files = [root / "separate" / "demucs.py", root / "asr" / "faster_whisper.py",
+             root / "asr" / "whisperx_align.py", root / "diarize" / "pyannote.py"]
+    codes = set()
+    for f in files:
+        codes |= set(re.findall(r'AdapterError\(\s*"([A-Z_]+)"', f.read_text(encoding="utf-8")))
+    assert codes and codes <= set(ADAPTER_TO_STAGE), codes - set(ADAPTER_TO_STAGE)
+
+
+# ---- demucs: chia khối và trộn chéo ----
+
+@pytest.mark.parametrize("frames", [1, 10, 44_100 * 5, 44_100 * 120, 44_100 * 121, 44_100 * 240 + 7,
+                                    44_100 * 250])
+def test_demucs_block_weights_sum_to_one(frames: int) -> None:
+    from dubcore.adapters.separate.demucs import CONTEXT_S, XFADE_S, block_plan, fade_weights
+
+    sr = 44_100
+    plan = block_plan(frames, sr)
+    half = int(round(XFADE_S * sr / 2))
+    total = np.zeros(frames)
+    for read_a, read_b, keep_a, keep_b in plan:
+        assert 0 <= read_a <= keep_a < keep_b <= read_b <= frames
+        assert keep_a - read_a <= round(CONTEXT_S * sr) and read_b - keep_b <= round(CONTEXT_S * sr)
+        total[keep_a:keep_b] += fade_weights(keep_a, keep_b, frames, half)
+    assert plan[0][2] == 0 and plan[-1][3] == frames
+    np.testing.assert_allclose(total, 1.0, atol=1e-6)
+
+
+def test_demucs_short_tail_is_merged() -> None:
+    from dubcore.adapters.separate.demucs import block_plan
+
+    sr = 100
+    plan = block_plan(120 * sr + 30, sr, block_s=120.0)
+    assert len(plan) == 1 and plan[0][3] == 120 * sr + 30
+
+
+def test_demucs_pass_fraction_tracks_segments_models_and_shifts() -> None:
+    """Tiến độ trong một khối: đi theo segment_offset trên audio_length, qua từng model của bag và từng
+    lần dịch (shifts); chỉ sự kiện "end" mới tính; luôn trong [0, 1] và không lùi."""
+    from dubcore.adapters.separate.demucs import pass_fraction
+
+    seg = 7 * 44_100
+    length = 30 * 44_100
+    assert pass_fraction({"state": "start", "audio_length": length}, 1, seg) is None
+    # htdemucs (1 model), shifts 1: đoạn đầu (offset 0) xong ~ 7/30
+    first = pass_fraction({"state": "end", "models": 1, "audio_length": length, "segment_offset": 0}, 1, seg)
+    assert first == pytest.approx(7 / 30, abs=1e-3)
+    # htdemucs_ft (bag 4 model), shifts 2: model 2, lần dịch 1, đoạn cuối -> (2 * 2 + 1 + 1) / 8
+    late = pass_fraction({"state": "end", "models": 4, "model_idx_in_bag": 2, "shift_idx": 1,
+                          "audio_length": length, "segment_offset": length - seg // 2}, 2, seg)
+    assert late == pytest.approx(6 / 8)
+    seq = []
+    stride = int(seg * 0.75)
+    for m in range(4):
+        for s in range(2):
+            for off in range(0, length + 22_050, stride):   # shifts > 0: đoạn có thể vượt audio_length
+                seq.append(pass_fraction({"state": "end", "models": 4, "model_idx_in_bag": m, "shift_idx": s,
+                                          "audio_length": length, "segment_offset": off}, 2, seg))
+    assert all(f is not None and 0.0 <= f <= 1.0 for f in seq)
+    assert seq == sorted(seq) and seq[-1] == 1.0
+    # thiếu audio_length (bản demucs khác): không lỗi, chỉ thô hơn
+    assert pass_fraction({"state": "end"}, 0, seg) == 1.0
+
+
+# ---- faster_whisper: độ tin cậy, câu ảo giác, OOM của ctranslate2 ----
+
+def test_segment_confidence_prefers_word_probabilities() -> None:
+    from dubcore.adapters.asr.faster_whisper import segment_confidence
+
+    words = [Word("a", 0, 1, 0.9), Word("b", 1, 2, 0.5), Word("c", 2, 3, None)]
+    assert segment_confidence(words, -3.0) == pytest.approx(0.7)
+    assert segment_confidence([], -0.105) == pytest.approx(0.9003, abs=1e-3)
+    assert segment_confidence([], None) is None
+    assert segment_confidence([], 0.5) == 1.0
+
+
+def test_hallucination_rule_matches_whisper() -> None:
+    from dubcore.adapters.asr.faster_whisper import is_hallucination
+
+    assert is_hallucination(0.9, -1.5)
+    assert not is_hallucination(0.9, -0.5)        # lời rõ dù no_speech cao
+    assert not is_hallucination(0.2, -1.5)
+    assert not is_hallucination(None, -1.5)
+
+
+def _fake_whisper(monkeypatch: pytest.MonkeyPatch, language: str, n_segments: int = 3,
+                  speech: list[tuple[float, float]] | None = None,
+                  ) -> tuple[list[tuple[str, dict[str, Any]]], list[int], Any, Any]:
+    """faster_whisper giả (venv core không có thư viện): ghi lại lệnh gọi và số câu generator đã sinh.
+    speech: vùng có tiếng (giây) mà VAD giả trả về; mặc định trùng đúng các câu (không có gì để chép lại)."""
+    import types
+    from types import SimpleNamespace
+
+    sr = 16_000
+    fake_audio = types.ModuleType("faster_whisper.audio")
+    fake_audio.decode_audio = lambda _p, sampling_rate: np.zeros(40 * sampling_rate,  # type: ignore[attr-defined]
+                                                                 dtype=np.float32)
+    fake_vad = types.ModuleType("faster_whisper.vad")
+    spans = speech if speech is not None else [(2.0 + 5 * i, 4.0 + 5 * i) for i in range(n_segments)]
+    fake_vad.VadOptions = lambda **kw: kw  # type: ignore[attr-defined]
+    fake_vad.get_speech_timestamps = (  # type: ignore[attr-defined]
+        lambda _a, _o, sampling_rate: [{"start": int(a * sampling_rate), "end": int(b * sampling_rate)}
+                                       for a, b in spans])
+    fake_pkg = types.ModuleType("faster_whisper")
+    fake_pkg.audio = fake_audio  # type: ignore[attr-defined]
+    fake_pkg.vad = fake_vad  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_pkg)
+    monkeypatch.setitem(sys.modules, "faster_whisper.audio", fake_audio)
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", fake_vad)
+    calls: list[tuple[str, dict[str, Any]]] = []
+    yielded: list[int] = []
+    info = SimpleNamespace(language=language, language_probability=0.97, duration_after_vad=30.0)
+
+    def gen() -> Any:
+        for i in range(n_segments):
+            yielded.append(i)
+            t = 2.0 + 5 * i
+            yield SimpleNamespace(text=f" Câu số {i}.", start=t, end=t + 2.0, no_speech_prob=0.01,
+                                  avg_logprob=-0.2,
+                                  words=[SimpleNamespace(word=" Câu", start=t, end=t + 0.5, probability=0.9),
+                                         SimpleNamespace(word=f" {i}.", start=t + 0.5, end=t + 9.0,
+                                                         probability=0.7)])
+
+    def gen_piece(n: int) -> Any:
+        # lát cắt chép lại: lời ở giữa lát, nhưng mốc câu mở từ đầu lát như Whisper tuần tự hay làm
+        t = n / sr / 2 - 0.5
+        yield SimpleNamespace(text=" Câu bị sót.", start=0.0, end=n / sr, no_speech_prob=0.01,
+                              avg_logprob=-0.3,
+                              words=[SimpleNamespace(word=" Câu", start=t, end=t + 0.4, probability=0.8),
+                                     SimpleNamespace(word=" sót.", start=t + 0.4, end=t + 1.0,
+                                                     probability=0.6)])
+
+    class Model:
+        feature_extractor = SimpleNamespace(sampling_rate=sr, chunk_length=30)
+
+        def transcribe(self, audio: Any, **kw: Any) -> Any:
+            calls.append(("tuan_tu", kw))
+            if len(audio) < 40 * sr:
+                return gen_piece(len(audio)), info
+            return gen(), info
+
+    class Pipeline:
+        def transcribe(self, _audio: Any, **kw: Any) -> Any:
+            calls.append(("theo_lo", kw))
+            return gen(), info
+
+    return calls, yielded, Model(), Pipeline()
+
+
+def test_faster_whisper_batched_with_vad_sequential_without(monkeypatch: pytest.MonkeyPatch,
+                                                            tmp_path: Path) -> None:
+    """vad_filter=true: BatchedInferencePipeline (câu theo mốc, có từ); vad_filter=false:
+    WhisperModel.transcribe tuần tự (chế độ theo lô không chia được audio dài khi tắt VAD). Câu đổi sang
+    Segment: từ kẹp trong câu, asr_confidence là trung bình xác suất từ."""
+    calls, _yielded, model, pipeline = _fake_whisper(monkeypatch, "en")
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    for vad in (True, False):
+        adapter: Any = registry.create("asr", "faster_whisper", {"device": "cpu", "vad_filter": vad})
+        adapter._model, adapter._pipeline = model, pipeline
+        seen: list[float] = []
+        res = adapter.transcribe(wav, None, lambda f, _m, seen=seen: seen.append(f))
+        assert res.language == "en" and res.language_prob == pytest.approx(0.97)
+        assert [s.id for s in res.segments] == [1, 2, 3]
+        first = res.segments[0]
+        assert (first.start, first.end) == (2.0, 4.0) and [w.text for w in first.words] == ["Câu", "0."]
+        assert first.words[-1].end == 4.0                       # từ kẹp trong câu
+        assert first.asr_confidence == pytest.approx(0.8)
+        assert seen == sorted(seen) and seen[-1] == 1.0
+    (mode_vad, kw_vad), (mode_plain, kw_plain) = calls
+    assert mode_vad == "theo_lo" and kw_vad["vad_filter"] is True and kw_vad["without_timestamps"] is False
+    assert kw_vad["batch_size"] == 8 and kw_vad["beam_size"] == 5 and kw_vad["word_timestamps"] is True
+    assert mode_plain == "tuan_tu" and kw_plain["vad_filter"] is False and "batch_size" not in kw_plain
+    assert kw_plain["condition_on_previous_text"] is False and kw_plain["word_timestamps"] is True
+
+
+def test_uncovered_spans() -> None:
+    from dubcore.adapters.asr.faster_whisper import uncovered_spans
+
+    speech = [(1.0, 5.0), (6.0, 12.0), (20.0, 20.5)]
+    covered = [(1.0, 4.9), (6.2, 8.0)]
+    # câu nới 0,4 s mỗi bên: (0,6; 5,3) và (5,8; 8,4) -> phần sót (8,4; 12); vùng 0,5 s ngắn quá thì bỏ
+    assert uncovered_spans(speech, covered) == [(8.4, 12.0)]
+    assert uncovered_spans(speech, []) == [(1.0, 5.0), (6.0, 12.0)]
+    assert uncovered_spans([(0.0, 3.0)], [(0.0, 3.0)]) == []
+    # hai phần sót cách nhau không quá 0,5 s thì nối
+    assert uncovered_spans([(0.0, 10.0)], [(4.0, 4.1)], pad=0.1) == [(0.0, 10.0)]
+
+
+def test_faster_whisper_recovers_speech_dropped_by_batched_mode(monkeypatch: pytest.MonkeyPatch,
+                                                                tmp_path: Path) -> None:
+    """VAD thấy lời ở 30-34 s mà chế độ theo lô không ra câu nào: chép lại riêng vùng đó tuần tự (nhiệt độ 0,
+    cùng ngôn ngữ), dời mốc về cả file, thu mốc câu về từ đầu/từ cuối, đánh số lại câu theo thứ tự thời gian
+    (docs/adr/0706)."""
+    speech = [(2.0, 4.0), (7.0, 9.0), (12.0, 14.0), (30.0, 34.0)]
+    calls, _y, model, pipeline = _fake_whisper(monkeypatch, "en", speech=speech)
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    adapter: Any = registry.create("asr", "faster_whisper", {"device": "cpu"})
+    adapter._model, adapter._pipeline = model, pipeline
+    res = adapter.transcribe(wav, None, lambda *_: None)
+    assert [s.id for s in res.segments] == [1, 2, 3, 4]
+    last = res.segments[-1]
+    assert last.text == "Câu bị sót."
+    assert last.start == pytest.approx(31.5) and last.end == pytest.approx(32.5)
+    assert last.words[0].start == pytest.approx(31.5) and last.words[-1].end == pytest.approx(32.5)
+    mode, kw = calls[-1]
+    assert mode == "tuan_tu" and kw["language"] == "en" and kw["temperature"] == 0.0
+    assert kw["vad_filter"] is False and kw["condition_on_previous_text"] is False
+    # Tắt VAD (giải mã tuần tự cả file) thì không có bước chép lại
+    calls.clear()
+    adapter = registry.create("asr", "faster_whisper", {"device": "cpu", "vad_filter": False})
+    adapter._model, adapter._pipeline = model, pipeline
+    assert len(adapter.transcribe(wav, None, lambda *_: None).segments) == 3 and len(calls) == 1
+
+
+def test_parse_cpu_list() -> None:
+    from dubcore.adapters.asr.faster_whisper import parse_cpu_list
+
+    assert parse_cpu_list("0-7\n") == set(range(8))
+    assert parse_cpu_list("0-3,8,10-11") == {0, 1, 2, 3, 8, 10, 11}
+    assert parse_cpu_list("") == set()
+
+
+def test_pin_to_performance_cores(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """CPU lai: mọi luồng của tiến trình chỉ còn chạy trên P-core được phép (docs/adr/0707); không phải CPU
+    lai, cpuset không có P-core hoặc đã chỉ chạy trên P-core thì không đổi gì."""
+    from dubcore.adapters.asr import faster_whisper as fw
+
+    calls: list[tuple[int, set[int]]] = []
+    allowed = {0, 1, 2, 3, 8, 9, 10, 11}
+    monkeypatch.setattr(fw.os, "sched_getaffinity", lambda _pid: set(allowed))
+    monkeypatch.setattr(fw.os, "sched_setaffinity", lambda pid, cpus: calls.append((pid, set(cpus))))
+    monkeypatch.setattr(fw.os, "listdir", lambda _p: ["100", "101"])
+    cpulist = tmp_path / "cpus"
+    assert fw.pin_to_performance_cores(cpulist) is None and calls == []          # không phải CPU lai
+    cpulist.write_text("0-7\n")
+    assert fw.pin_to_performance_cores(cpulist) == {0, 1, 2, 3}
+    assert calls == [(100, {0, 1, 2, 3}), (101, {0, 1, 2, 3})]
+    calls.clear()
+    allowed = {0, 1}
+    assert fw.pin_to_performance_cores(cpulist) is None and calls == []          # đã chỉ chạy trên P-core
+    allowed = {8, 9}
+    assert fw.pin_to_performance_cores(cpulist) is None and calls == []          # cpuset không có P-core
+    cpulist.write_text("không phải danh sách CPU")
+    allowed = {0, 8}
+    assert fw.pin_to_performance_cores(cpulist) is None and calls == []
+
+
+def test_faster_whisper_pins_only_int8_on_cpu(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Ghim P-core chỉ khi int8 chạy CPU; float32 trên CPU (tái lập được ở mọi loại nhân) thì không ghim."""
+    import types
+
+    from dubcore.adapters.asr import faster_whisper as fw
+
+    pinned: list[int] = []
+    monkeypatch.setattr(fw, "pin_to_performance_cores", lambda: pinned.append(1) or None)
+    fake = types.ModuleType("faster_whisper")
+    fake.WhisperModel = lambda *a, **k: object()  # type: ignore[attr-defined]
+    fake.BatchedInferencePipeline = lambda model: model  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake)
+    model = tmp_path / "m"
+    model.mkdir()
+    for name in ("model.bin", "config.json"):
+        (model / name).write_text("x")
+    for compute_type, expect in (("int8", 1), ("float32", 0)):
+        pinned.clear()
+        adapter: Any = registry.create("asr", "faster_whisper", {"model": str(model), "device": "cpu",
+                                                                 "compute_type": compute_type})
+        adapter.load()
+        assert len(pinned) == expect, compute_type
+
+
+def test_faster_whisper_stops_early_on_unsupported_language(monkeypatch: pytest.MonkeyPatch,
+                                                            tmp_path: Path) -> None:
+    """Nhận ra ngôn ngữ ngoài en/zh: lấy một câu làm bằng chứng có lời rồi dừng, không chép hết phim; run_asr
+    báo LANGUAGE_NOT_SUPPORTED kèm detected_lang."""
+    _calls, yielded, model, pipeline = _fake_whisper(monkeypatch, "ja", n_segments=5)
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    adapter: Any = registry.create("asr", "faster_whisper", {"device": "cpu"})
+    adapter._model, adapter._pipeline = model, pipeline
+    res = adapter.transcribe(wav, None, lambda *_: None)
+    assert res.language == "ja" and len(res.segments) == 1 and yielded == [0]
+
+
+def test_ct2_oom_detection() -> None:
+    from dubcore.adapters.asr.faster_whisper import is_ct2_oom
+
+    assert is_ct2_oom(RuntimeError("CUDA failed with error out of memory"))
+    assert is_ct2_oom(RuntimeError("cuBLAS failed with status CUBLAS_STATUS_ALLOC_FAILED"))
+    assert not is_ct2_oom(RuntimeError("Unable to open file 'model.bin'"))
+    assert not is_ct2_oom(ValueError("out of memory"))
+
+
+def test_faster_whisper_rejects_foreign_language_before_load_check(tmp_path: Path) -> None:
+    adapter: Any = registry.create("asr", "faster_whisper", {"device": "cpu"})
+    adapter._pipeline = object()                  # coi như đã nạp: kiểm ngôn ngữ đứng trước mọi việc khác
+    with pytest.raises(AdapterError) as ei:
+        adapter.transcribe(tmp_path / "a.wav", "fr", lambda *_: None)
+    assert ei.value.code == "LANGUAGE_NOT_SUPPORTED" and ei.value.details["detected_lang"] == "fr"
+
+
+# ---- whisperx_align: mốc từ, gom chữ Hán ----
+
+def test_fill_times_interpolates_and_clamps() -> None:
+    from dubcore.adapters.asr.whisperx_align import fill_times
+
+    raw = [{"word": "Hello,", "start": 0.9, "end": 1.4, "score": 0.8}, {"word": "1990"},
+           {"word": "world", "start": 1.6, "end": 9.0}, {"word": "  "}]
+    words = fill_times(raw, 1.0, 2.0)
+    assert [w.text for w in words] == ["Hello,", "1990", "world"]
+    assert (words[0].start, words[0].end) == (1.0, 1.4)
+    assert (words[1].start, words[1].end) == (1.4, 1.4)      # không căn được: lấy mốc từ liền trước
+    assert (words[2].start, words[2].end) == (1.6, 2.0)      # kẹp trong câu
+    assert words[0].score == 0.8 and words[1].score is None
+
+
+def _chars(text: str) -> list[Word]:
+    return [Word(ch, i * 0.1, i * 0.1 + 0.1, 0.5) for i, ch in enumerate(c for c in text if not c.isspace())]
+
+
+def test_group_cjk_words_with_cutter() -> None:
+    from dubcore.adapters.asr.whisperx_align import group_cjk_words
+
+    text = "福克兰群岛的官方货币，2020年iPhone。"
+    cut = ["福克兰", "群岛", "的", "官方", "货币", "，", "2020", "年", "iPhone", "。"]
+    words = group_cjk_words(_chars(text), text, lambda _t: cut)
+    assert [w.text for w in words] == ["福克兰", "群岛", "的", "官方", "货币", "2020", "年", "iPhone"]
+    assert words[0].start == pytest.approx(0.0) and words[0].end == pytest.approx(0.3)
+    assert words[-1].end == pytest.approx(2.2)     # iPhone: ký tự 16..21
+
+
+def test_group_cjk_words_without_jieba_and_mismatch() -> None:
+    from dubcore.adapters.asr.whisperx_align import group_cjk_words
+
+    text = "我们 2020 年"
+    words = group_cjk_words(_chars(text), text, None)
+    assert [w.text for w in words] == ["我", "们", "2020", "年"]
+    # bộ tách từ lệch với ký tự đã căn: phần còn lại giữ theo ký tự, không mất chữ nào
+    odd = group_cjk_words(_chars("我们走"), "我们走", lambda _t: ["我们", "跑"])
+    assert [w.text for w in odd] == ["我们", "走"]
+
+
+def test_align_windows_pad_without_crossing_neighbours() -> None:
+    """Cửa sổ căn mốc nới tối đa 1 s mỗi bên, không quá nửa khoảng trống tới câu kề, không đệm phía câu đang
+    chồng câu khác, kẹp trong [0, độ dài audio]; thứ tự vào không ảnh hưởng."""
+    from dubcore.adapters.asr.whisperx_align import align_windows
+    from dubcore.core.interfaces import Segment
+
+    segs = [Segment(1, 1.0, 4.0, "a"), Segment(2, 4.6, 8.0, "b"), Segment(3, 12.0, 15.0, "c"),
+            Segment(4, 14.5, 16.0, "d")]
+    want = [(0.0, 4.3), (4.3, 9.0), (11.0, 15.0), (14.5, 15.8)]
+    got = align_windows(segs, 15.8)
+    assert [pytest.approx(w) for w in want] == got
+    rev = align_windows(list(reversed(segs)), 15.8)
+    assert [pytest.approx(w) for w in reversed(want)] == rev
+    assert align_windows([Segment(1, 0.3, 2.0, "x")], 2.4) == [(0.0, 2.4)]
+    assert align_windows([], 10.0) == []
+
+
+def _fake_aligner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                  words_for: Any) -> tuple[Any, Path, list[tuple[float, float]]]:
+    """Adapter whisperx_align với module alignment giả: words_for(văn bản, cửa sổ) -> words kiểu WhisperX."""
+    from types import SimpleNamespace
+
+    import soundfile as sf
+
+    wav = tmp_path / "a16.wav"
+    sf.write(str(wav), np.zeros(16_000 * 20, dtype=np.float32), 16_000)
+    windows: list[tuple[float, float]] = []
+
+    def align(transcript: Any, _model: Any, _meta: Any, _audio: Any, _device: str, **_kw: Any) -> Any:
+        tr = transcript[0]
+        windows.append((tr["start"], tr["end"]))
+        return {"segments": [{"start": tr["start"], "end": tr["end"], "text": tr["text"],
+                              "words": words_for(tr["text"], (tr["start"], tr["end"]))}]}
+
+    adapter: Any = registry.create("align", "whisperx_align", {"device": "cpu"})
+    adapter._ready = True
+    adapter._alignment = SimpleNamespace(nltk_load=None, align=align)
+    adapter._model, adapter._meta, adapter._lang, adapter._cut = object(), {"language": "en"}, "en", None
+    return adapter, wav, windows
+
+
+def test_align_only_expands_segment_to_aligned_words(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Whisper trễ đầu câu và sớm cuối câu: câu được nới cho chứa trọn các từ căn trong cửa sổ đã nới; từ căn
+    nằm gọn trong câu thì mốc câu giữ nguyên (không thu hẹp); câu không căn được giữ mốc và words của
+    Whisper."""
+    from dubcore.core.interfaces import Segment
+
+    aligned = {
+        "Aerosmith have cancelled": [{"word": "Aerosmith", "start": 5.9, "end": 6.6, "score": 0.9},
+                                     {"word": "have", "start": 6.7, "end": 6.9, "score": 0.8},
+                                     {"word": "cancelled", "start": 7.0, "end": 9.8, "score": 0.9}],
+        "The scenes": [{"word": "The", "start": 10.9, "end": 11.0, "score": 0.9},
+                       {"word": "scenes", "start": 11.1, "end": 11.6, "score": 0.9}],
+        "Không căn được": [],
+    }
+    adapter, wav, windows = _fake_aligner(monkeypatch, tmp_path, lambda text, _w: aligned[text])
+    whisper_words = [Word("Không", 15.2, 15.6, 0.5), Word("căn", 15.6, 16.0, 0.5),
+                     Word("được", 16.0, 16.4, 0.5)]
+    segs = [Segment(2, 6.48, 9.16, "Aerosmith have cancelled"), Segment(3, 10.7, 12.0, "The scenes"),
+            Segment(4, 15.2, 16.4, "Không căn được", words=whisper_words)]
+    out = adapter.align(wav, segs, "en", lambda *_: None)
+    assert [s.id for s in out] == [2, 3, 4]
+    assert (out[0].start, out[0].end) == (5.9, 9.8)                  # nới cả hai đầu theo từ đã căn
+    assert (out[1].start, out[1].end) == (10.7, 12.0)                # từ nằm trong câu: không thu hẹp
+    assert (out[2].start, out[2].end) == (15.2, 16.4) and out[2].words == whisper_words
+    for seg in out:
+        assert all(seg.start <= w.start <= w.end <= seg.end for w in seg.words)
+    # cửa sổ: câu đầu nới 1 s bên trái (không có câu trước), phải nới nửa khoảng trống 9,16 -> 10,7
+    assert windows[0] == pytest.approx((5.48, 9.93)) and windows[1] == pytest.approx((9.93, 13.0))
+    assert out[0].end <= out[1].start
+
+
+def test_whole_text_splitter_keeps_one_sentence() -> None:
+    from types import SimpleNamespace
+
+    from dubcore.adapters.asr.whisperx_align import _no_sentence_split
+
+    original = object()
+    mod = SimpleNamespace(nltk_load=original)
+    with _no_sentence_split(mod):
+        splitter = mod.nltk_load("tokenizers/punkt_tab/english.pickle")
+        assert splitter.span_tokenize("One. Two. Three.") == [(0, 16)]
+    assert mod.nltk_load is original
+
+
+# ---- pyannote: lượt nói ----
+
+def test_merge_turns_joins_same_speaker() -> None:
+    from dubcore.adapters.diarize.pyannote import merge_turns
+
+    turns = [SpeakerTurn(2.0, 3.0, "B"), SpeakerTurn(0.0, 1.0, "A"), SpeakerTurn(1.0, 1.5, "A")]
+    assert merge_turns(turns) == [SpeakerTurn(0.0, 1.5, "A"), SpeakerTurn(2.0, 3.0, "B")]
+
+
+def test_make_exclusive_removes_overlap() -> None:
+    from dubcore.adapters.diarize.pyannote import make_exclusive
+
+    turns = [SpeakerTurn(0.0, 5.0, "A"), SpeakerTurn(2.0, 3.0, "B"), SpeakerTurn(4.5, 6.0, "C")]
+    out = make_exclusive(turns)
+    assert out == [SpeakerTurn(0.0, 2.0, "A"), SpeakerTurn(2.0, 3.0, "B"), SpeakerTurn(3.0, 4.5, "A"),
+                   SpeakerTurn(4.5, 6.0, "C")]
+    for a, b in zip(out, out[1:]):
+        assert b.start >= a.end
+
+
+def test_speaker_bounds() -> None:
+    from dubcore.adapters.diarize.pyannote import _bounds
+
+    assert _bounds(None, None) == (None, None)
+    assert _bounds(0, 3) == (None, 3)
+    assert _bounds(4, 2) == (2, 2)
+    assert _bounds(2, None) == (2, None)

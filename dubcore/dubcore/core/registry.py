@@ -49,6 +49,7 @@ MANIFEST: dict[str, str] = {
     "translate.qwen25_hf": "dubcore.adapters.translate.qwen25_hf",
     "translate.qwen25_gguf": "dubcore.adapters.translate.qwen25_gguf",
     "translate.nllb200": "dubcore.adapters.translate.nllb200",
+    "translate.llm_api": "dubcore.adapters.translate.llm_api",
     "tts.indextts2_vi": "dubcore.adapters.tts.indextts",
     "tts.indextts25_base": "dubcore.adapters.tts.indextts",
     "tts.indextts25_vi": "dubcore.adapters.tts.indextts",

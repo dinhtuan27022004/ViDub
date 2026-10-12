@@ -88,7 +88,7 @@ def build_job(n: int, *, version: int = 1, approved: int | None = 1) -> dict[str
         "status": "running",
         "source_lang": "en",
         "duration": 5.0 + 3.0 * n + 5,
-        "options": {"translation": {"adapter": "qwen25_hf", "glossary": []}},
+        "options": {"translation": {"adapter": "llm_api", "glossary": []}},
         "run_no": 1,
         "run": {"run_no": 1, "from_stage": None, "only_stale": False, "keep_manual_edits": True},
         "speakers": {

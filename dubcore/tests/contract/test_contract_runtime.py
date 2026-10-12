@@ -582,8 +582,8 @@ def _truth_items(lang: str, start_id: int) -> list[TranslateItem]:
 
 
 def test_translate_generic(translate_case: cs.AdapterCase, adapter_pool: Any) -> None:
-    """Số câu ra bằng số câu vào, đúng thứ tự; không câu rỗng; không còn chữ Hán; giữ thuật ngữ glossary; ít
-    nhất 90 % câu có len(vi) <= vi_max_chars × 1,2."""
+    """Số câu ra bằng số câu vào, đúng thứ tự; không câu rỗng; không còn chữ Hán; giữ thuật ngữ glossary;
+    adapter respects_max_chars=True thì ít nhất 90 % câu có len(vi) <= vi_max_chars × 1,2."""
     adapter = adapter_pool.get(translate_case)
     caps = capabilities_of(adapter)
     zh_extra = [TranslateItem(id=100 + i, text=t, max_chars=vi_max_chars(0, d))
@@ -598,8 +598,9 @@ def test_translate_generic(translate_case: cs.AdapterCase, adapter_pool: Any) ->
         if lang == "zh":
             with_name = [v for it, v in zip(items, out) if "老张" in it.text]
             assert with_name and all("Lão Trương" in v for v in with_name), with_name
-        fits = sum(len(v) <= it.max_chars * 1.2 for it, v in zip(items, out))
-        assert fits >= 0.9 * len(items), f"chỉ {fits}/{len(items)} câu vừa vi_max_chars × 1,2"
+        if caps.respects_max_chars:     # adapter không nhận giới hạn ký tự (nllb200) thì khâu rút gọn lo
+            fits = sum(len(v) <= it.max_chars * 1.2 for it, v in zip(items, out))
+            assert fits >= 0.9 * len(items), f"chỉ {fits}/{len(items)} câu vừa vi_max_chars × 1,2"
 
 
 def _address_job() -> dict[str, Any]:

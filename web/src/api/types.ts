@@ -5,7 +5,15 @@
  * OpenAPI của server) hiện còn là bản giữ chỗ. Khi OpenAPI có đủ, có thể đổi từng kiểu ở đây thành alias
  * `components['schemas']['...']` mà không phải sửa nơi dùng. Trang nào cần thêm kiểu thì thêm vào cuối file
  * theo cùng cách đặt tên.
+ *
+ * Toàn bộ kiểu sinh từ OpenAPI có ở `ApiSchemas` (ví dụ `ApiSchemas['SegmentTaskAccepted']`); trang mới nên
+ * dùng thẳng các kiểu đó. Các kiểu viết tay dưới đây đã được đối chiếu với OpenAPI (ADR 0620, 0601, 0660).
  */
+
+import type { components } from './schema';
+
+/** Mọi schema của OpenAPI server (sinh bằng `npm run gen:api`). */
+export type ApiSchemas = components['schemas'];
 
 /* ------------------------------------------------------------------ chung */
 
@@ -173,7 +181,8 @@ export interface Job {
   is_sample: boolean;
   archived: boolean;
   options: JobOptions;
-  input: { filename: string; size_bytes: number; duration: number };
+  /** duration null khi chưa đọc được độ dài (cột jobs.duration cho phép NULL). */
+  input: { filename: string; size_bytes: number; duration: number | null };
   counts: { segments: number; speakers: number };
   address_matrix: JobAddressMatrixSummary | null;
   stages: Stage[];
@@ -197,7 +206,7 @@ export interface JobListItem {
   queue_position: number | null;
   source_lang: SourceLang;
   detected_lang: string | null;
-  duration: number;
+  duration: number | null;
   has_video: boolean;
   is_sample: boolean;
   archived: boolean;
@@ -239,7 +248,7 @@ export interface Dashboard {
     id: string;
     title: string;
     status: JobStatus;
-    duration: number;
+    duration: number | null;
     current_stage: StageName | null;
     error_code?: string | null;
     thumbnail_url: string | null;
@@ -296,10 +305,11 @@ export interface SegmentListParams {
   stale?: boolean;
 }
 
+/** "peer" là ngang hàng (ADR 0620). */
 export interface SpeakerRelation {
-  age_group: 'older' | 'younger' | null;
+  age_group: 'older' | 'younger' | 'peer' | null;
   gender: 'male' | 'female' | null;
-  role: 'superior' | 'subordinate' | null;
+  role: 'superior' | 'subordinate' | 'peer' | null;
 }
 
 export type VoiceMode = 'clone' | 'clone_per_line' | 'voice';
@@ -327,8 +337,9 @@ export interface AddressCell {
   from: string;
   /** speaker_id hoặc "all" (cột Cả nhóm). */
   to: string;
-  term: string;
-  suggested_term: string;
+  /** null khi cặp có 0 câu (ADR 0620); PUT gửi null để trả về gợi ý. */
+  term: string | null;
+  suggested_term: string | null;
   edited: boolean;
   line_count: number;
 }
@@ -370,7 +381,15 @@ export interface Task {
 /* ------------------------------------------------------------------ credit */
 
 export type LedgerCategory = 'topup' | 'usage' | 'refund' | 'adjustment';
-export type LedgerType = 'signup_bonus' | 'purchase' | 'hold' | 'release' | 'adjust' | 'purchase_reversal';
+/** 'expire' thuộc nhóm adjustment (ADR 0601). */
+export type LedgerType =
+  | 'signup_bonus'
+  | 'purchase'
+  | 'hold'
+  | 'release'
+  | 'adjust'
+  | 'purchase_reversal'
+  | 'expire';
 export type HoldStatus = 'held' | 'charged' | 'released';
 
 /** Một dòng của GET /api/v1/credits/ledger và GET /api/v1/admin/users/{user_id}/ledger. */

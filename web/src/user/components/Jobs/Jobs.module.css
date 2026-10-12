@@ -1,0 +1,581 @@
+/* Dự án của tôi (prototype Jobs.dc.html): thanh lọc, thẻ dự án, bảng, hộp xác nhận, khung trống. */
+
+.banners:not(:empty) {
+  margin-bottom: 16px;
+}
+
+.messageSlot:not(:empty) {
+  margin-bottom: 16px;
+}
+
+/* ------------------------------------------------------------------ thanh lọc */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 260px;
+  max-width: 440px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vd-color-text);
+  white-space: nowrap;
+}
+
+.select {
+  min-width: 180px;
+}
+
+.toolbarEnd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.optionLabel {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+.optionCount {
+  flex: none;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.optionCheck {
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  width: 16px;
+  color: var(--vd-color-primary);
+}
+
+.layoutOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ------------------------------------------------------------------ lưới thẻ */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--vd-color-surface);
+  border: 1px solid var(--vd-color-border);
+  border-radius: 12px;
+  box-shadow: var(--vd-shadow-card);
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+  cursor: pointer;
+}
+
+.card:hover {
+  box-shadow: var(--vd-shadow-hover);
+}
+
+.card:focus-within {
+  outline: 2px solid var(--vd-color-primary);
+  outline-offset: 2px;
+}
+
+.card[data-open='true'] {
+  border-color: var(--vd-color-border-strong);
+}
+
+.thumb {
+  position: relative;
+  border-radius: 11px 11px 0 0;
+  overflow: hidden;
+  background: #111317;
+  aspect-ratio: 16 / 9;
+}
+
+.thumbImg,
+.thumbSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.example {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--vd-color-surface);
+  color: var(--vd-color-text);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.duration {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(17, 19, 23, 0.85);
+  color: #e8eaed;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.cardLink {
+  color: var(--vd-color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.cardLink:hover {
+  color: var(--vd-color-primary-dark);
+}
+
+/* Cả thẻ bấm được: vùng bấm của tên phủ lên thẻ; nút và hộp xác nhận nằm trên (.above). */
+.cardLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  z-index: 0;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.above {
+  position: relative;
+  z-index: 1;
+  cursor: auto;
+}
+
+.dot {
+  flex: none;
+  margin-top: 7px;
+}
+
+.lang {
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.footMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--vd-color-text);
+  font-weight: 600;
+}
+
+.created {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.footActions,
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1px solid var(--vd-color-border);
+  background: var(--vd-color-bg);
+  color: var(--vd-color-subtle);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.iconBtn[data-tone='primary'] {
+  border-color: var(--vd-tone-info-border);
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary);
+}
+
+.iconBtn[data-tone='danger'] {
+  border-color: var(--vd-tone-danger-border);
+  background: var(--vd-color-danger-soft);
+  color: var(--vd-color-danger);
+}
+
+.iconBtn[data-tone='off'] {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.menuNote {
+  color: var(--vd-color-muted);
+  font-weight: 400;
+}
+
+/* Vòng tiến độ */
+.ring {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.ringSvg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.ringTrack {
+  stroke: var(--vd-color-divider);
+}
+
+.ringBar {
+  stroke: var(--vd-color-primary);
+  transition: stroke-dasharray 0.4s;
+}
+
+.ringText {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vd-color-text);
+}
+
+/* Màu ảnh minh hoạ khi video chưa có ảnh thu nhỏ (prototype tint, tint2). */
+.tintFloor {
+  fill: #15181d;
+}
+
+.tintPerson {
+  fill: #3a404c;
+}
+
+.tintPerson2 {
+  fill: #353a45;
+}
+
+.thumbSvg[data-tint='0'] .tintBg { fill: #1f2430; }
+.thumbSvg[data-tint='0'] .tintFrame { fill: #2c3445; }
+.thumbSvg[data-tint='1'] .tintBg { fill: #22262e; }
+.thumbSvg[data-tint='1'] .tintFrame { fill: #343a46; }
+.thumbSvg[data-tint='2'] .tintBg { fill: #262a22; }
+.thumbSvg[data-tint='2'] .tintFrame { fill: #383d31; }
+.thumbSvg[data-tint='3'] .tintBg { fill: #2a2224; }
+.thumbSvg[data-tint='3'] .tintFrame { fill: #3d3134; }
+.thumbSvg[data-tint='4'] .tintBg { fill: #20262b; }
+.thumbSvg[data-tint='4'] .tintFrame { fill: #2e373e; }
+.thumbSvg[data-tint='5'] .tintBg { fill: #24222a; }
+.thumbSvg[data-tint='5'] .tintFrame { fill: #35323d; }
+.thumbSvg[data-tint='6'] .tintBg { fill: #252525; }
+.thumbSvg[data-tint='6'] .tintFrame { fill: #363636; }
+.thumbSvg[data-tint='7'] .tintBg { fill: #2a2620; }
+.thumbSvg[data-tint='7'] .tintFrame { fill: #3b3429; }
+.thumbSvg[data-tint='8'] .tintBg { fill: #1d2826; }
+.thumbSvg[data-tint='8'] .tintFrame { fill: #2a3a36; }
+
+/* ------------------------------------------------------------------ bảng */
+
+.tableBox {
+  overflow-x: auto;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 12px;
+  background: var(--vd-color-surface);
+  box-shadow: var(--vd-shadow-card);
+}
+
+.table {
+  width: 100%;
+  min-width: 880px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vd-color-muted);
+  background: var(--vd-color-bg);
+  border-bottom: 1px solid var(--vd-color-border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--vd-color-divider);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tr[data-open='true'] td {
+  background: var(--vd-color-bg);
+}
+
+.thumbCol {
+  width: 96px;
+}
+
+.rowThumb {
+  display: block;
+  width: 80px;
+  border-radius: 6px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #111317;
+}
+
+.rowTitle {
+  display: block;
+  font-weight: 600;
+  color: var(--vd-color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.rowTitle:hover {
+  color: var(--vd-color-primary-dark);
+  text-decoration: underline;
+}
+
+.rowExample {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--vd-color-divider);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rowDate {
+  display: block;
+}
+
+.muted {
+  color: var(--vd-color-muted);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.dialogRow td {
+  background: var(--vd-color-bg);
+  padding: 12px;
+}
+
+/* ------------------------------------------------------------------ hộp xác nhận */
+
+.note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--vd-tone-info-border);
+  background: var(--vd-tone-info-bg);
+  font-size: 14px;
+  color: var(--vd-color-text);
+}
+
+.note[data-tone='warning'] {
+  border-color: var(--vd-tone-warning-border);
+  background: var(--vd-tone-warning-bg);
+}
+
+.note[data-tone='danger'] {
+  border-color: var(--vd-tone-danger-border);
+  background: var(--vd-tone-danger-bg);
+}
+
+.noteTitle {
+  display: block;
+  font-weight: 600;
+  color: var(--vd-tone-warning-color);
+}
+
+.creditLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--vd-color-text);
+}
+
+.creditIcon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--vd-color-primary);
+}
+
+.short {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--vd-tone-warning-border);
+  background: var(--vd-tone-warning-bg);
+}
+
+.shortTitle {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vd-tone-warning-color);
+}
+
+.langLabel {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------------ khung trống, phân trang */
+
+.pager {
+  margin-top: 16px;
+}
+
+.steps {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--vd-color-bg);
+}
+
+.stepNum {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepText {
+  font-size: 14px;
+}
+
+.stepTitle {
+  display: block;
+  font-weight: 600;
+}

@@ -1,18 +1,19 @@
 import { expect, test } from '@playwright/test';
 
-import { UNAUTHORIZED, mockApi } from './mockApi';
+import { PACKS, UNAUTHORIZED, mockApi } from './mockApi';
 
 test('trang /login hiện đúng khung của prototype, không gọi API lạ', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    // GET /auth/me trả 401 là bình thường ở trang đăng nhập (trang hỏi phiên để chuyển người đã đăng nhập vào trong).
+    if (message.type() === 'error' && !message.text().includes('status of 401')) errors.push(message.text());
   });
-  const api = await mockApi(page, { 'GET /api/v1/auth/me': UNAUTHORIZED });
+  const api = await mockApi(page, { 'GET /api/v1/auth/me': UNAUTHORIZED, 'GET /api/v1/billing/packs': { body: PACKS } });
 
   await page.goto('/login');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Chào mừng bạn trở lại' })).toBeVisible();
   await expect(page).toHaveTitle('Đăng nhập · Lồng Tiếng Việt');
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
   const logo = page.getByRole('link', { name: 'Lồng Tiếng Việt' });

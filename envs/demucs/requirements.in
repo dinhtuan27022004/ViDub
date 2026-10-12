@@ -11,6 +11,9 @@ torchaudio==2.8.0+cu128
 # --repo <thư mục> nạp file .th + .yaml cục bộ (LocalRepo), không cần torchaudio, ghi wav bằng sphn.
 demucs==4.1.0
 
+# pytest KHÔNG nằm trong khoá: cài tay khi chạy bộ kiểm thử chung adapter trong venv này
+#   uv pip install --python .venvs/demucs/bin/python pytest
+
 # Phụ thuộc lõi dubcore (pyyaml, numpy, soundfile, jsonschema) ghim chung để khoá ổn định.
 # setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
 # triton kéo setuptools mới nhất nếu không ghim.

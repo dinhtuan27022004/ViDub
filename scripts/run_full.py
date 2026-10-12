@@ -1,15 +1,17 @@
 """Chạy trọn pipeline lồng tiếng cho một video từ dòng lệnh, không cần web/API/worker.
 
-Script làm thay phần API, orchestrator và runner: tạo thư mục job và job.json như POST /api/v1/jobs, chạy từng
-khâu bằng `python -m dubcore.run` trong đúng venv của adapter (registry.stage_command), và tự "duyệt" hai điểm dừng:
-awaiting_speakers (đặt tên nhân vật, chạy address_suggest, duyệt ma trận gợi ý) và awaiting_review (giữ bản dịch).
+Script làm thay phần API, orchestrator và runner: tạo thư mục job và job.json như POST /api/v1/jobs,
+chạy từng khâu bằng `python -m dubcore.run` trong đúng venv của adapter (registry.stage_command), và tự
+"duyệt" hai điểm dừng: awaiting_speakers (đặt tên nhân vật, chạy address_suggest, duyệt ma trận gợi ý)
+và awaiting_review (giữ bản dịch).
 
 Ví dụ:
     source scripts/dev-env.sh
     python scripts/run_full.py data/samples/sample_en_01/source.mp4 --profile dev
     python scripts/run_full.py phim.mp4 --profile cpu_debug --lang zh
     python scripts/run_full.py phim.mp4 --profile gpu12 --tts f5tts_vi
-    python scripts/run_full.py --job-dir data/jobs/job_xxxxxxxx --from tts --profile dev   # chạy lại từ một khâu
+    python scripts/run_full.py phim.mp4 --profile gpu12 --translate xai
+    python scripts/run_full.py --job-dir data/jobs/job_xxxxxxxx --from tts --profile dev  # chạy lại
 """
 
 from __future__ import annotations
@@ -36,7 +38,8 @@ def new_id(prefix: str) -> str:
     return f"{prefix}_" + "".join(secrets.choice(ID_ALPHABET) for _ in range(8))
 
 
-def create_job(media: Path, data_dir: Path, cfg: dict[str, Any], lang: str, tts: str | None) -> Path:
+def create_job(media: Path, data_dir: Path, cfg: dict[str, Any], lang: str, tts: str | None,
+               translate: str | None = None) -> Path:
     """Thư mục job và job.json ban đầu như POST /api/v1/jobs ghi."""
     job_id = new_id("job")
     job_dir = data_dir / "jobs" / job_id
@@ -50,6 +53,8 @@ def create_job(media: Path, data_dir: Path, cfg: dict[str, Any], lang: str, tts:
     options["source_lang"] = lang
     if tts:
         options.setdefault("tts", {})["adapter"] = tts
+    if translate:
+        options.setdefault("translation", {})["adapter"] = translate
     job = {"schema_version": "1.0", "job_id": job_id, "video": rel, "status": "queued", "source_lang": lang,
            "detected_lang": None, "detected_lang_prob": None, "options": options, "run_no": 1,
            "speakers": {}, "address_matrix": None, "segments": []}
@@ -81,7 +86,7 @@ def run_cmd(name: str, job_dir: Path, cfg: dict[str, Any], cfg_path: Path, profi
     t0 = time.monotonic()
     print(f"▶ {name:<16} {Path(cmd[0]).parent.parent.name:<8}", end="", flush=True)
     with open(log, "ab") as err:
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=err, cwd=job_dir, env=env)
+        proc = subprocess.run(cmd, check=False, stdout=subprocess.PIPE, stderr=err, cwd=job_dir, env=env)
     dt = time.monotonic() - t0
     last = proc.stdout.decode("utf-8", "replace").strip().splitlines()[-1:] or [""]
     if proc.returncode != 0:
@@ -117,8 +122,11 @@ def main() -> None:
     ap.add_argument("--profile", default=os.environ.get("DUB_PROFILE", "dev"),
                     help="dev (mock, CPU) | cpu_debug (model nhỏ, CPU) | gpu12 | gpu24")
     ap.add_argument("--lang", default="auto", choices=("auto", "en", "zh"), help="ngôn ngữ trong video")
-    ap.add_argument("--tts", help="preset TTS (indextts2_vi, f5tts_vi, vixtts, indextts25_vi, mms_tts_vie...)")
-    ap.add_argument("--config", type=Path, default=None, help="mặc định DUB_CONFIG hoặc configs/pipeline.yaml")
+    ap.add_argument("--tts", 
+                    help="TTS: indextts25_vi (mặc định), indextts2_vi, f5tts_vi, vixtts, mms_tts_vie...")
+    ap.add_argument("--translate", help="preset dịch: xah (mặc định), openrouter, xai, qwen25_hf, nllb200")
+    ap.add_argument("--config", type=Path, default=None, 
+                    help="mặc định DUB_CONFIG hoặc configs/pipeline.yaml")
     a = ap.parse_args()
 
     root = Path(__file__).resolve().parents[1]
@@ -130,7 +138,7 @@ def main() -> None:
         job_dir = a.job_dir.resolve()
         start = a.from_stage or "extract"
     elif a.video:
-        job_dir = create_job(a.video.resolve(), data_dir, cfg, a.lang, a.tts)
+        job_dir = create_job(a.video.resolve(), data_dir, cfg, a.lang, a.tts, a.translate)
         start = "extract"
     else:
         ap.error("cần video hoặc --job-dir")

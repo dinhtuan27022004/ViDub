@@ -154,7 +154,9 @@ def test_every_yaml_block_creates_adapter_with_local_models(static_case: cs.Adap
             assert obj.startswith(models_root + "/"), f"{where} = {obj}: không nằm dưới {models_root}"
 
     for res in blocks:
-        walk(f"{case.key} ({res.describe()})", res.block.get("params") or {})
+        params = res.block.get("params") or {}
+        if not params.get("api_key_env"):      # adapter gọi API (ADR 0500) không có model cục bộ
+            walk(f"{case.key} ({res.describe()})", params)
         try:
             registry.create_from_config(case.stage, res.block)
         except AdapterError as e:

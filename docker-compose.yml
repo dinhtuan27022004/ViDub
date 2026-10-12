@@ -1,0 +1,129 @@
+# ViDub: nginx (web + proxy), api (FastAPI), worker-cpu, worker-gpu (Celery), postgres, redis; "pipeline" chạy
+# dubcore bằng dòng lệnh (profile tools). Thiết kế hệ thống: Thành phần, Triển khai; hướng dẫn: docs/dev/docker.md.
+#
+# File này chạy được trên mọi máy, kể cả không có GPU: worker-gpu dùng image nhẹ vidub-api:local và chỉ chạy được
+# adapter của venv core (mock, ffmpeg, single_speaker), hợp với DUB_PROFILE=dev. Ghép thêm:
+#   docker-compose.gpu.yml    máy demo có GPU: image worker-gpu (CUDA, mọi venv uv), cấp GPU, nginx cổng 80, gpu12
+#   docker-compose.dev.yml    máy dev: uvicorn --reload, mã nguồn mount vào container, DUB_PROFILE=dev
+#   docker-compose.local.yml  máy dev này: venv adapter và cache model có sẵn trên /data_hdd, cấp GPU dùng chung
+#
+#   docker compose build                    # api, nginx (không dựng image worker-gpu)
+#   docker compose up -d                    # web: http://localhost:${DUB_HTTP_PORT:-18080}
+#   docker compose run --rm pipeline <video> --profile dev
+name: vidub
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://dub_app:${DUB_APP_PASSWORD:-dub_app}@postgres:5432/dub
+  MIGRATION_DATABASE_URL: postgresql+psycopg://dub_owner:${POSTGRES_PASSWORD:-dub_owner}@postgres:5432/dub
+  REDIS_URL: redis://redis:6379/0
+  SECRET_KEY: ${SECRET_KEY:?đặt SECRET_KEY trong .env}
+  API_KEY: ${API_KEY:-}
+  DUB_DATA_DIR: /data
+  DUB_PROFILE: ${DUB_DOCKER_PROFILE:-${DUB_PROFILE:-dev}}   # DUB_DOCKER_PROFILE (.env): profile riêng cho stack Docker
+  GPU_MODE: ${GPU_MODE:-local}
+  DUB_TRACE: ${DUB_TRACE:-0}
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-simulated}
+  PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+  XAH_API_KEY: ${XAH_API_KEY:-}
+  XAH_MODEL: ${XAH_MODEL:-}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+  XAI_API_KEY: ${XAI_API_KEY:-}
+  XAI_MODEL: ${XAI_MODEL:-}
+  HF_TOKEN: ${HF_TOKEN:-}
+
+# Worker Celery (`python -m app.worker --queues ...`, ADR 0861): không chạy migration (api làm), không có HTTP nên
+# healthcheck bằng celery inspect ping tới đúng tên node.
+x-worker: &worker
+  image: vidub-api:local
+  restart: unless-stopped
+  working_dir: /app/server
+  entrypoint: []
+  volumes:
+    - ${DUB_DATA_HOST:-./data}:/data
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    api: {condition: service_healthy}
+  stop_grace_period: 30s               # runner huỷ tiến trình con: SIGTERM, 3 giây sau SIGKILL
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dub_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dub_owner}
+      POSTGRES_DB: dub
+      DUB_APP_PASSWORD: ${DUB_APP_PASSWORD:-dub_app}
+    volumes:
+      - ${DUB_PG_DIR:-./.local/docker-pg}:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dub_owner -d dub"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - ${DUB_REDIS_DIR:-./.local/docker-redis}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  api:                                 # uvicorn 2 worker; entrypoint chạy alembic upgrade head trước
+    build: {context: ., dockerfile: docker/api.Dockerfile}
+    image: vidub-api:local
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - ${DUB_DATA_HOST:-./data}:/data
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  worker-cpu:                          # -Q cpu, concurrency 2, prefetch 1: extract và mix (ADR 0861)
+    <<: *worker
+    environment: *app-env
+    command: ["python", "-m", "app.worker", "--queues", "cpu"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d cpu@$$HOSTNAME -t 10 >/dev/null"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      retries: 3
+
+  worker-gpu:                          # -Q gpu_interactive,gpu, concurrency 1, prefetch 1, acks_late (ADR 0646)
+    <<: *worker
+    environment: *app-env
+    command: ["python", "-m", "app.worker", "--queues", "gpu_interactive,gpu"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.worker.celery_app inspect ping -d gpu@$$HOSTNAME -t 10 >/dev/null"]
+      interval: 60s
+      timeout: 20s
+      start_period: 60s
+      retries: 3
+
+  nginx:                               # cổng vào duy nhất: web tĩnh, /api và /internal tới api
+    build: {context: ., dockerfile: docker/web.Dockerfile}
+    image: vidub-web:local
+    restart: unless-stopped
+    ports:
+      - "${DUB_HTTP_PORT:-18080}:80"
+    depends_on:
+      api: {condition: service_healthy}
+
+  pipeline:                            # docker compose run --rm pipeline <video> [--profile dev] [--tts ...]
+    image: vidub-api:local
+    profiles: ["tools"]
+    environment:
+      <<: *app-env
+      HF_HUB_OFFLINE: "1"
+    working_dir: /app
+    entrypoint: ["python", "scripts/run_full.py"]
+    volumes:
+      - ${DUB_DATA_HOST:-./data}:/data

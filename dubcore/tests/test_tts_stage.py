@@ -144,7 +144,7 @@ def make_job(
         "duration": total,
         "vocals": "stems/vocals.wav",
         "background": "stems/bgm.wav",
-        "options": {"tts": {"adapter": "indextts2_vi", "duration_mode": 2}},
+        "options": {"tts": {"adapter": "indextts25_vi", "duration_mode": 2}},
         "run_no": 1,
         "run": {"run_no": 1, "from_stage": None, "only_stale": False, "keep_manual_edits": True},
         "speakers": speakers,
@@ -539,7 +539,7 @@ def test_cli_tts_synthesize_preview(data_dir: Path, tone: Any, run_cli: Any) -> 
     _mk(task).write_text(
         json.dumps(
             {
-                "adapter": "indextts2_vi",
+                "adapter": "indextts25_vi",
                 "items": [
                     {
                         "task_id": "task_9w3c5h7e",

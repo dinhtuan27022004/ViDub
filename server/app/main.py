@@ -8,6 +8,7 @@ Lỗi luôn có dạng {"error": {"code", "message", "details"}}:
 - lỗi kiểm tra của Pydantic (FastAPI mặc định 422) -> 400 VALIDATION_ERROR,
   details.fields = [{field, issue}];
 - lỗi định tuyến (404, 405) -> NOT_FOUND, METHOD_NOT_ALLOWED; HTTPException khác -> mã tương ứng;
+- NotImplementedError (endpoint mới có hợp đồng, chưa có nghiệp vụ) -> 501 NOT_IMPLEMENTED;
 - lỗi không lường trước -> 500 INTERNAL_ERROR với details.request_id (ghi log kèm request_id).
 """
 
@@ -196,10 +197,26 @@ async def _http_exception_handler(request: Request, exc: Exception) -> Response:
     )
 
 
+# Endpoint đã có hợp đồng (route, schema) nhưng chưa có nghiệp vụ ném NotImplementedError -> 501. Mã kỹ thuật
+# tạm thời của giai đoạn hợp đồng, không thuộc bảng mã lỗi chốt (ADR 0600); hết endpoint chưa làm thì không
+# còn xuất hiện.
+NOT_IMPLEMENTED_CODE = "NOT_IMPLEMENTED"
+NOT_IMPLEMENTED_MESSAGE = "Chức năng này đang được hoàn thiện."
+
+
+async def _not_implemented_handler(request: Request, exc: Exception) -> Response:
+    assert isinstance(exc, NotImplementedError)
+    logger.info("Endpoint chưa có nghiệp vụ: %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=501, content=error_body(NOT_IMPLEMENTED_CODE, NOT_IMPLEMENTED_MESSAGE, {})
+    )
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, _api_error_handler)
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
+    app.add_exception_handler(NotImplementedError, _not_implemented_handler)
 
 
 class RequestContextMiddleware:

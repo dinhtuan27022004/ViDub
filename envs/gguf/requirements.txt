@@ -3,14 +3,26 @@
 --index-url https://pypi.org/simple
 --extra-index-url https://download.pytorch.org/whl/cu128
 
+anyio==4.15.1
+    # via httpx
 attrs==26.1.0
     # via
     #   jsonschema
     #   referencing
+certifi==2026.7.22
+    # via httpx
 cffi==2.1.1
     # via soundfile
 diskcache==5.6.3
     # via -r envs/gguf/requirements.in
+h11==0.16.0
+    # via httpcore
+httpcore==1.0.9
+    # via httpx
+httpx==0.28.1
+    # via -r envs/gguf/requirements.in
+idna==3.20
+    # via anyio
 jinja2==3.1.6
     # via -r envs/gguf/requirements.in
 jsonschema==4.26.0

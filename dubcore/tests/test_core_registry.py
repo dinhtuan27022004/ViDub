@@ -87,6 +87,7 @@ FAKES: list[tuple[str, str, str, Capabilities, tuple[str, ...]]] = [
     ("translate", "qwen25_hf", "llm", TR_CAPS, ()),
     ("translate", "qwen25_gguf", "gguf", TR_CAPS, ()),
     ("translate", "nllb200", "llm", TR_CAPS, ()),
+    ("translate", "llm_api", "core", TR_CAPS, ()),
     ("tts", "indextts2_vi", "indextts", TTS_CAPS, ()),
     ("tts", "indextts25_base", "indextts", TTS_CAPS, ()),
     ("tts", "indextts25_vi", "indextts", I25VI_CAPS, ()),
@@ -172,9 +173,10 @@ def test_diarize_disabled_runs_single_speaker_in_core_without_hf_token(
 
 
 def test_translate_oom_goes_to_gguf_and_tasks_to_llm(fakes: Any, pipeline_cfg: dict[str, Any]) -> None:
-    cmd = registry.stage_command(pipeline_cfg, "translate", JOB, "gpu12", oom_level=1)
+    qwen = {"translation": {"adapter": "qwen25_hf"}}
+    cmd = registry.stage_command(pipeline_cfg, "translate", JOB, "gpu12", oom_level=1, job_options=qwen)
     assert cmd[0] == "/opt/venvs/gguf/bin/python"
-    st = registry.resolve_stage(pipeline_cfg, "translate", "gpu12", oom_level=1)
+    st = registry.resolve_stage(pipeline_cfg, "translate", "gpu12", oom_level=1, job_options=qwen)
     assert st["adapter"] == "qwen25_gguf"
     assert "quant" not in st["params"] and st["params"]["n_ctx"] == 8192  # không lẫn params của qwen25_hf
     cmd = registry.stage_command(
@@ -186,8 +188,12 @@ def test_translate_oom_goes_to_gguf_and_tasks_to_llm(fakes: Any, pipeline_cfg: d
         job_options={"translation": {"adapter": "qwen25_hf"}},
     )
     assert cmd[0] == "/opt/venvs/llm/bin/python"
-    cmd = registry.stage_command(pipeline_cfg, "address_suggest", JOB, "gpu12")
+    cmd = registry.stage_command(pipeline_cfg, "address_suggest", JOB, "gpu12", job_options=qwen)
     assert cmd[0] == "/opt/venvs/llm/bin/python" and "--segments" not in cmd
+    # mặc định (ADR 0500): dịch và tác vụ lẻ gọi API từ venv core, không có oom_fallback
+    cmd = registry.stage_command(pipeline_cfg, "address_suggest", JOB, "gpu12")
+    assert cmd[0] == "/opt/venvs/core/bin/python"
+    assert registry.resolve_stage(pipeline_cfg, "translate", "gpu12", oom_level=1)["adapter"] == "llm_api"
 
 
 def test_cpu_debug_profile(fakes: Any, pipeline_cfg: dict[str, Any]) -> None:
@@ -212,9 +218,12 @@ def test_dev_profile_uses_mocks_in_core(fakes: Any, pipeline_cfg: dict[str, Any]
             "ffmpeg_extract",
             "ffmpeg_mix",
         )
-    # Job tạo với adapter mặc định (indextts2_vi) vẫn chạy mock ở profile dev
-    st = registry.resolve_stage(pipeline_cfg, "tts", "dev", job_options={"tts": {"adapter": "indextts2_vi"}})
+    # Job tạo với adapter mặc định (indextts25_vi) vẫn chạy mock ở profile dev
+    st = registry.resolve_stage(pipeline_cfg, "tts", "dev", job_options={"tts": {"adapter": "indextts25_vi"}})
     assert st["adapter"] == "mock"
+    # Chọn hẳn dinhthuan (preset indextts2_vi) thì đè cả profile dev (ADR 0992)
+    st = registry.resolve_stage(pipeline_cfg, "tts", "dev", job_options={"tts": {"adapter": "indextts2_vi"}})
+    assert st["adapter"] == "indextts2_vi"
 
 
 def test_gpu24_overrides_asr_batch(pipeline_cfg: dict[str, Any]) -> None:
@@ -380,7 +389,8 @@ def test_yaml_model_params_are_local_paths(pipeline_cfg: dict[str, Any]) -> None
             assert obj.startswith("/data/models/"), f"{where} = {obj}"
 
     for where, block in blocks:
-        walk(where, block)
+        if not ((block or {}).get("params") or {}).get("api_key_env"):   # adapter gọi API (ADR 0500)
+            walk(where, block)
 
 
 def test_every_yaml_block_creates_its_adapter_when_installed(pipeline_cfg: dict[str, Any]) -> None:
@@ -413,7 +423,8 @@ def test_every_yaml_block_creates_its_adapter_when_installed(pipeline_cfg: dict[
 
 def test_describe_stage_tts(fakes: Any, pipeline_cfg: dict[str, Any]) -> None:
     items = {i["name"]: i for i in registry.describe_stage(pipeline_cfg, "tts")}
-    assert list(items)[0] == "indextts2_vi"
+    assert list(items)[0] == "indextts25_vi"                              # khối gốc trước (ADR 0992)
+    assert "indextts2_vi" in items                                       # dinhthuan còn chọn được qua preset
     assert items["f5tts_vi"]["duration_factor_range"] == [0.77, 1.43]
     assert items["f5tts_vi"]["duration_modes"] == [1, 2]
     assert items["f5tts_vi"]["needs_ref_text"] is True and items["f5tts_vi"]["clone"] is True
@@ -431,13 +442,13 @@ def test_describe_stage_available_when_venv_exists(fakes: Any, pipeline_cfg: dic
     assert items["f5tts_vi"]["available"] is True
     assert items["vixtts"]["available"] is False
     tr = {i["name"]: i for i in registry.describe_stage(cfg, "translate")}
-    assert set(tr) == {"qwen25_hf", "nllb200"}
+    assert set(tr) == {"llm_api", "xah", "openrouter", "xai", "qwen25_hf", "nllb200"}
     assert "duration_modes" not in tr["qwen25_hf"]
 
 
 def test_describe_stage_reports_missing_adapters(registry_sandbox: Any, pipeline_cfg: dict[str, Any]) -> None:
     items = registry.describe_stage(pipeline_cfg, "tts")
-    assert items[0] == {"name": "indextts2_vi", "available": False, "reason": "ADAPTER_NOT_FOUND"}
+    assert items[0] == {"name": "indextts25_vi", "available": False, "reason": "ADAPTER_NOT_FOUND"}
 
 
 def test_describe_stage_includes_checkpoint_presets(fakes: Any, tmp_path: Path, repo_root: Path) -> None:
@@ -451,7 +462,10 @@ def test_describe_stage_includes_checkpoint_presets(fakes: Any, tmp_path: Path, 
     )
     cfg = load_config(tmp_path / "pipeline.yaml", env={})
     st = registry.resolve_stage(cfg, "tts", "gpu12", preset="indextts25_vi_s2000")
-    assert st["params"] == {"model_dir": "/data/models/indextts25_vi/ckpt_s2000"}
+    assert st["adapter"] == "indextts25_vi"
+    assert st["params"]["model_dir"] == "/data/models/indextts25_vi/ckpt_s2000"
+    # cùng adapter với khối gốc (ADR 0992): tham số preset không ghi thì thừa hưởng từ khối gốc
+    assert st["params"]["cfg_path"] == cfg["stages"]["tts"]["params"]["cfg_path"]
     names = [i["name"] for i in registry.describe_stage(cfg, "tts")]
     assert names[-1] == "indextts25_vi_s2000"
 

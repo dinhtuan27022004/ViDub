@@ -166,12 +166,12 @@ def test_tts_preset_resolution(fake: Fake, make_job_dir: Callable[..., Path]) ->
         "cuda",
     )
     assert cfg["stages"]["tts"]["params"]["nfe_step"] == 16
-    assert cfg["stages_default"]["tts"]["adapter"] == "indextts2_vi"
+    assert cfg["stages_default"]["tts"]["adapter"] == "indextts25_vi"
 
     assert run(["tts", "--job-dir", str(job_dir), "--profile", "gpu12", "--degrade", "1"])[0] == 0
     cfg = fake.calls[-1]["cfg"]
     assert (
-        cfg["preset"] == "indextts2_vi"
+        cfg["preset"] == "indextts25_vi"
         and cfg["stages"]["tts"]["params"]["max_text_tokens_per_segment"] == 60
     )
 
@@ -479,7 +479,7 @@ def test_preview(fake: Fake, tmp_path: Path) -> None:
     assert ch.events[-1]["summary"] == {"done": ["task_9w3c5h7e"], "failed": ["task_aaaaaaaa"]}
     rc, ch = run(["preview", "--task-file", str(task_file), "--profile", "dev"])
     assert rc == 0 and fake.calls[-1]["cfg"]["adapter"] == "f5tts_vi"  # preset rõ ràng thắng profile
-    task_file.write_text(json.dumps({"adapter": "indextts2_vi", "items": []}), encoding="utf-8")
+    task_file.write_text(json.dumps({"adapter": "indextts25_vi", "items": []}), encoding="utf-8")
     assert run(["preview", "--task-file", str(task_file), "--profile", "dev"])[0] == 0
     assert fake.calls[-1]["cfg"]["adapter"] == "mock"
 
@@ -750,9 +750,9 @@ def test_subprocess_selfcheck_strict_fails_on_broken_profile(
     run_cli: Callable[..., Any], tmp_path: Path
 ) -> None:
     cfg_text = (REPO / "configs" / "pipeline.yaml").read_text(encoding="utf-8")
-    cfg_text = cfg_text.replace(
-        "      tts: {adapter: mock, params: {}}", "      tts: {adapter: khong_co, params: {}}"
-    )
+    # Khối tts của profile dev có thể kèm duration...: chỉ đổi tên adapter, và chắc chắn đã đổi được.
+    assert cfg_text.count("      tts: {adapter: mock,") == 1
+    cfg_text = cfg_text.replace("      tts: {adapter: mock,", "      tts: {adapter: khong_co,")
     (tmp_path / "pipeline.yaml").write_text(cfg_text, encoding="utf-8")
     res = run_cli(
         ["selfcheck", "--profile", "dev", "--strict"], env={"DUB_CONFIG": str(tmp_path / "pipeline.yaml")}

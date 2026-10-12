@@ -12,7 +12,7 @@
     "build": "npm run typecheck && vite build && node scripts/check-bundle.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "lint": "eslint . --max-warnings=0",
+    "lint": "flock ../.cache/eslint.lock env NODE_OPTIONS=--max-old-space-size=3072 eslint . --max-warnings=0 --cache --cache-location ../.cache/eslintcache",
     "test": "vitest run",
     "gen:api": "node scripts/gen-api.mjs",
     "test:e2e": "playwright test"

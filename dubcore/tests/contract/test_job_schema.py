@@ -64,7 +64,7 @@ def test_fixtures_follow_job_json_mapping(load_fixture: Callable[[str], dict[str
     assert example["address_matrix"]["approved_version"] == example["address_matrix"]["version"] == 3
     assert len(example["address_matrix"]["cells"]) == 9
     completed = load_fixture("job_7k2m9qxa_completed")
-    assert completed["outputs"]["tts_adapter"] == "indextts2_vi"
+    assert completed["outputs"]["tts_adapter"] == "indextts25_vi"
     assert completed["outputs"]["video"] == jobfile.output_rel(1, jobfile.OUTPUT_VIDEO)
     assert {s["tts"]["audio"] for s in completed["segments"]} == {jobfile.tts_rel(12), jobfile.tts_rel(13)}
     after_translate = load_fixture("job_7k2m9qxa_after_translate")

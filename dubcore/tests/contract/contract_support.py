@@ -427,6 +427,14 @@ def model_paths(block: Mapping[str, Any], models_dir: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def missing_api_key(block: Mapping[str, Any]) -> str | None:
+    """Adapter gọi API (llm_api) cần khoá trong biến môi trường params.api_key_env; thiếu thì trả tên biến."""
+    name = (block.get("params") or {}).get("api_key_env")
+    if isinstance(name, str) and name and not os.environ.get(name):
+        return name
+    return None
+
+
 def missing_models(block: Mapping[str, Any], models_dir: str) -> list[str]:
     return [p for p in model_paths(block, models_dir) if not Path(p).exists()]
 
@@ -454,6 +462,8 @@ def runtime_skip_reason(env: ContractEnv, case: AdapterCase, explicit: bool) -> 
         return f"module {case.module} lỗi import (xem test tầng tĩnh): {case.import_error}"
     if case.res is None:
         return f"không có khối stages/presets/profiles nào chọn {case.key}"
+    if (key := missing_api_key(case.res.block)) is not None:
+        return f"thiếu khoá API {key} (đặt trong .env)"
     if not case.light:
         here = current_envs(env.cfg)
         if here and case.venv not in here:
@@ -483,6 +493,22 @@ def cli_python(env: ContractEnv, case: AdapterCase) -> str | None:
     return None
 
 
+def oom_retry_python(env: ContractEnv, case: AdapterCase, oom_level: int) -> tuple[str | None, str]:
+    """Python để chạy lại khâu ở oom_level (runner làm vậy sau mã thoát 10): oom_fallback có thể đổi sang
+    adapter khác venv (ví dụ translate qwen25_hf -> qwen25_gguf), nên chọn venv theo adapter của khối đã gộp.
+    Trả (python hoặc None, tên venv)."""
+    assert case.res is not None
+    st = registry.resolve_stage(env.cfg, case.cli_stage, case.res.profile, oom_level, case.res.preset,
+                                case.res.job_options)
+    spec = registry.get_spec(case.cli_stage, st["adapter"], st.get("module"))
+    python = ((env.cfg.get("envs") or {}).get(spec.venv) or {}).get("python")
+    if python and Path(str(python)).is_file():
+        return str(python), spec.venv
+    if spec.venv == "core" or spec.venv in current_envs(env.cfg):
+        return sys.executable, spec.venv
+    return None, spec.venv
+
+
 def cli_skip_reason(env: ContractEnv, case: AdapterCase, explicit: bool) -> str | None:
     """Lý do bỏ qua tầng tiến trình con, None nếu chạy được."""
     if case.module_missing:
@@ -495,6 +521,8 @@ def cli_skip_reason(env: ContractEnv, case: AdapterCase, explicit: bool) -> str 
     if python is None:
         want = ((env.cfg.get("envs") or {}).get(case.venv) or {}).get("python")
         return f"chưa dựng venv {case.venv} ({want}): scripts/build_envs.sh {case.venv}"
+    if (key := missing_api_key(case.res.block)) is not None:
+        return f"thiếu khoá API {key} (đặt trong .env)"
     if not case.light:
         if not explicit and case.venv not in current_envs(env.cfg):
             return f"adapter thật thuộc venv {case.venv}: chọn bằng --adapter {case.key}"
@@ -1077,7 +1105,8 @@ __all__ = [
     "band_level_db", "best_resolution", "block_device", "build_media", "clip_truth", "cli_python",
     "cli_skip_reason", "cuda_available", "current_envs", "discover", "dubcore_cmd", "even_words", "ffprobe",
     "ebur128_measure", "hints_for", "make_contract_env", "media_manifest", "missing_models", "model_paths",
-    "needs_cuda", "new_id", "part_files", "patched_environ", "run_cli", "run_inprocess", "runner_export",
+    "needs_cuda", "new_id", "oom_retry_python", "part_files", "patched_environ", "run_cli", "run_inprocess",
+    "runner_export",
     "runtime_skip_reason", "set_status", "snapshot_files", "split_keys", "truth_segments", "wav_props",
     "write_truth_asr", "write_truth_diarize",
 ]

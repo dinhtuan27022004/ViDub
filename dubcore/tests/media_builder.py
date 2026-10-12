@@ -243,8 +243,8 @@ def snr_db(reference: np.ndarray, estimate: np.ndarray) -> float:
 DEFAULT_OPTIONS: dict[str, Any] = {
     "source_lang": "auto",
     "diarize": {"enabled": True, "min_speakers": None, "max_speakers": None},
-    "translation": {"adapter": "qwen25_hf", "max_chars_per_second": 17, "glossary": []},
-    "tts": {"adapter": "indextts2_vi", "duration_mode": 2, "default_voice": "clone"},
+    "translation": {"adapter": "llm_api", "max_chars_per_second": 17, "glossary": []},
+    "tts": {"adapter": "indextts25_vi", "duration_mode": 2, "default_voice": "clone"},
     "mix": {"ducking_db": -12, "max_atempo": 1.3, "burn_subtitles": False},
 }
 

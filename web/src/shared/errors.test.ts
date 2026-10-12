@@ -32,6 +32,13 @@ describe('friendlyError', () => {
     );
   });
 
+  it('quá giới hạn tần suất: thời gian chờ ghi bằng giây hoặc phút', () => {
+    const limited = (retryAfter: number) =>
+      friendlyError(new ApiError({ status: 429, code: 'RATE_LIMITED', message: '', retryAfter })).text;
+    expect(limited(42.2)).toBe('Bạn thử lại sau 43 giây.');
+    expect(limited(3326)).toBe('Bạn thử lại sau 56 phút.');
+  });
+
   it('thiếu credit ghi cần bao nhiêu và đang có bao nhiêu', () => {
     const result = friendlyError(apiError(402, 'INSUFFICIENT_CREDITS', { required: 6, balance: 2, shortfall: 4 }));
     expect(result.title).toBe('Bạn chưa đủ credit');

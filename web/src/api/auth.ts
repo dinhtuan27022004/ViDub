@@ -32,3 +32,22 @@ export function register(body: RegisterBody): Promise<Omit<Me, 'email_verified'>
 export async function logout(): Promise<void> {
   await api.post<unknown>('/auth/logout', undefined, { skipAuthRedirect: true });
 }
+
+/** 202 với cùng một câu dù email có tài khoản hay không. */
+export interface PasswordResetRequestResponse {
+  message: string;
+}
+
+/** Gửi thư đặt lại mật khẩu (link mở /login?reset=<token>, dùng một lần trong 30 phút). */
+export function requestPasswordReset(email: string): Promise<PasswordResetRequestResponse> {
+  return api.post<PasswordResetRequestResponse>('/auth/password-reset/request', { email }, { skipAuthRedirect: true });
+}
+
+/** Đặt mật khẩu mới bằng token trong thư (204); không tự đăng nhập. 410 TOKEN_INVALID, 422 WEAK_PASSWORD. */
+export async function confirmPasswordReset(token: string, newPassword: string): Promise<void> {
+  await api.post<unknown>(
+    '/auth/password-reset/confirm',
+    { token, new_password: newPassword },
+    { skipAuthRedirect: true },
+  );
+}

@@ -14,6 +14,8 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
+  // e2e/live chạy với API thật qua cấu hình riêng (e2e/live/playwright.live.config.ts), không chạy ở đây.
+  testIgnore: ['live/**'],
   timeout: 30_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,

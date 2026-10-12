@@ -14,3 +14,7 @@ numpy==2.2.6
 pyyaml==6.0.3
 soundfile==0.14.0
 jsonschema==4.26.0
+
+# Adapter translate.llm_api (venv core) chạy được ở mọi venv có dubcore: address_suggest và shorten của job
+# dùng nllb200 lùi về adapter dịch mặc định của máy chủ (llm_api) trong chính venv này (ADR 0991).
+httpx==0.28.1

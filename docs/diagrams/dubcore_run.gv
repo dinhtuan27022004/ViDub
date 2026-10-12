@@ -1,0 +1,119 @@
+digraph G {
+concentrate=true;
+splines="ortho";
+rankdir="LR";
+subgraph legend{
+    rank = min;
+    label = "legend";
+    Legend [shape=none, margin=0, label = <
+        <table cellspacing="0" cellpadding="0" border="1"><tr><td>Code2flow Legend</td></tr><tr><td>
+        <table cellspacing="0">
+        <tr><td>Regular function</td><td width="50px" bgcolor='#cccccc'></td></tr>
+        <tr><td>Trunk function (nothing calls this)</td><td bgcolor='#966F33'></td></tr>
+        <tr><td>Leaf function (this calls nothing else)</td><td bgcolor='#6db33f'></td></tr>
+        <tr><td>Function call</td><td><font color='black'>&#8594;</font></td></tr>
+        </table></td></tr></table>
+        >];
+}node_00e08672 [label="147: _is_sub_stage()" name="registry::_is_sub_stage" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_2e5e4fa8 [label="112: create()" name="registry::create" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_79275965 [label="125: create_from_config()" name="registry::create_from_config" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_be1408b6 [label="290: describe_stage()" name="registry::describe_stage" shape="rect" style="rounded,filled" fillcolor="#966F33" ];
+node_e7b0c78a [label="95: get_spec()" name="registry::get_spec" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_cd192396 [label="166: load_config()" name="registry::load_config" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_016c23c8 [label="153: override_stage()" name="registry::override_stage" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_8a38dbec [label="250: preview_command()" name="registry::preview_command" shape="rect" style="rounded,filled" fillcolor="#966F33" ];
+node_c8bca22d [label="171: resolve_stage()" name="registry::resolve_stage" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_82306892 [label="220: stage_command()" name="registry::stage_command" shape="rect" style="rounded,filled" fillcolor="#966F33" ];
+node_65a2aa3f [label="205: validate_command()" name="registry::validate_command" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_0e4d9f95 [label="268: venv_available()" name="registry::venv_available" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_b78728a6 [label="89: error()" name="run::_Parser.error" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_2f530fa9 [label="159: _attach_job_log()" name="run::_attach_job_log" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_b86043a0 [label="238: _check_usage()" name="run::_check_usage" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_2e72a4a9 [label="188: _fake_oom_level()" name="run::_fake_oom_level" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_9f4f6c76 [label="177: _install_sigterm()" name="run::_install_sigterm" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_64cddff4 [label="262: _job_cfg()" name="run::_job_cfg" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_a7240943 [label="198: _maybe_fake_oom()" name="run::_maybe_fake_oom" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_4988b44f [label="131: _parse_segments()" name="run::_parse_segments" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_e951b2d4 [label="115: _prescan_progress_fd()" name="run::_prescan_progress_fd" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_fa6f7192 [label="204: _preset_label()" name="run::_preset_label" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_5762fa8d [label="306: _preview_cfg()" name="run::_preview_cfg" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_d5f79ed6 [label="357: _run_command()" name="run::_run_command" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_cad21bd8 [label="340: _run_selfcheck()" name="run::_run_selfcheck" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_9986e57d [label="151: _same_file()" name="run::_same_file" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_d5d8c222 [label="212: _summary()" name="run::_summary" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_46bd8d47 [label="93: build_parser()" name="run::build_parser" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_d59f3206 [label="420: execute()" name="run::execute" shape="rect" style="rounded,filled" fillcolor="#cccccc" ];
+node_6d351d03 [label="436: main()" name="run::main" shape="rect" style="rounded,filled" fillcolor="#966F33" ];
+node_bed49b2f [label="138: setup_logging()" name="run::setup_logging" shape="rect" style="rounded,filled" fillcolor="#6db33f" ];
+node_2e5e4fa8 -> node_e7b0c78a [color="#000000" penwidth="2"];
+node_79275965 -> node_2e5e4fa8 [color="#0072B2" penwidth="2"];
+node_be1408b6 -> node_79275965 [color="#D55E00" penwidth="2"];
+node_be1408b6 -> node_e7b0c78a [color="#D55E00" penwidth="2"];
+node_be1408b6 -> node_c8bca22d [color="#D55E00" penwidth="2"];
+node_be1408b6 -> node_0e4d9f95 [color="#D55E00" penwidth="2"];
+node_016c23c8 -> node_00e08672 [color="#000000" penwidth="2"];
+node_016c23c8 -> node_016c23c8 [color="#000000" penwidth="2"];
+node_8a38dbec -> node_e7b0c78a [color="#F0E442" penwidth="2"];
+node_8a38dbec -> node_c8bca22d [color="#F0E442" penwidth="2"];
+node_c8bca22d -> node_016c23c8 [color="#0072B2" penwidth="2"];
+node_c8bca22d -> node_016c23c8 [color="#0072B2" penwidth="2"];
+node_c8bca22d -> node_016c23c8 [color="#0072B2" penwidth="2"];
+node_c8bca22d -> node_016c23c8 [color="#0072B2" penwidth="2"];
+node_82306892 -> node_e7b0c78a [color="#56B4E9" penwidth="2"];
+node_82306892 -> node_e7b0c78a [color="#56B4E9" penwidth="2"];
+node_82306892 -> node_c8bca22d [color="#56B4E9" penwidth="2"];
+node_82306892 -> node_65a2aa3f [color="#56B4E9" penwidth="2"];
+node_2f530fa9 -> node_9986e57d [color="#E69F00" penwidth="2"];
+node_64cddff4 -> node_016c23c8 [color="#F0E442" penwidth="2"];
+node_64cddff4 -> node_c8bca22d [color="#F0E442" penwidth="2"];
+node_64cddff4 -> node_c8bca22d [color="#F0E442" penwidth="2"];
+node_64cddff4 -> node_65a2aa3f [color="#F0E442" penwidth="2"];
+node_64cddff4 -> node_fa6f7192 [color="#F0E442" penwidth="2"];
+node_a7240943 -> node_2e72a4a9 [color="#009E73" penwidth="2"];
+node_5762fa8d -> node_c8bca22d [color="#0072B2" penwidth="2"];
+node_5762fa8d -> node_c8bca22d [color="#0072B2" penwidth="2"];
+node_5762fa8d -> node_fa6f7192 [color="#0072B2" penwidth="2"];
+node_d5f79ed6 -> node_cd192396 [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_b78728a6 [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_b78728a6 [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_2f530fa9 [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_64cddff4 [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_a7240943 [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_4988b44f [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_5762fa8d [color="#D55E00" penwidth="2"];
+node_d5f79ed6 -> node_d5d8c222 [color="#D55E00" penwidth="2"];
+node_cad21bd8 -> node_cd192396 [color="#000000" penwidth="2"];
+node_cad21bd8 -> node_b78728a6 [color="#000000" penwidth="2"];
+node_d59f3206 -> node_b78728a6 [color="#D55E00" penwidth="2"];
+node_d59f3206 -> node_b78728a6 [color="#D55E00" penwidth="2"];
+node_d59f3206 -> node_b86043a0 [color="#D55E00" penwidth="2"];
+node_d59f3206 -> node_d5f79ed6 [color="#D55E00" penwidth="2"];
+node_d59f3206 -> node_cad21bd8 [color="#D55E00" penwidth="2"];
+node_d59f3206 -> node_46bd8d47 [color="#D55E00" penwidth="2"];
+node_d59f3206 -> node_46bd8d47 [color="#D55E00" penwidth="2"];
+node_6d351d03 -> node_9f4f6c76 [color="#009E73" penwidth="2"];
+node_6d351d03 -> node_e951b2d4 [color="#009E73" penwidth="2"];
+node_6d351d03 -> node_d59f3206 [color="#009E73" penwidth="2"];
+node_6d351d03 -> node_bed49b2f [color="#009E73" penwidth="2"];
+subgraph cluster_ab9ab621 {
+    node_e7b0c78a node_2e5e4fa8 node_79275965 node_00e08672 node_016c23c8 node_cd192396 node_c8bca22d node_65a2aa3f node_82306892 node_8a38dbec node_0e4d9f95 node_be1408b6;
+    label="File: registry";
+    name="registry";
+    style="filled";
+    graph[style=dotted];
+};
+subgraph cluster_da305b22 {
+    node_46bd8d47 node_e951b2d4 node_4988b44f node_bed49b2f node_9986e57d node_2f530fa9 node_9f4f6c76 node_2e72a4a9 node_a7240943 node_fa6f7192 node_d5d8c222 node_b86043a0 node_64cddff4 node_5762fa8d node_cad21bd8 node_d5f79ed6 node_d59f3206 node_6d351d03;
+    label="File: run";
+    name="run";
+    style="filled";
+    graph[style=dotted];
+    subgraph cluster_fbe7cf45 {
+        node_b78728a6;
+        label="Class: _Parser";
+        name="_Parser";
+        style="filled";
+        graph[style=dotted];
+    };
+};
+}

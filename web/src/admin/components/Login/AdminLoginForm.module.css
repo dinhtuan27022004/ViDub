@@ -1,0 +1,206 @@
+/* Form Đăng nhập quản trị theo prototype AdminLogin.dc.html. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vd-color-text);
+}
+
+.count {
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.helpLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: -6px -8px -6px 0;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--vd-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.helpLink:hover,
+.disclosure:hover {
+  color: var(--vd-color-primary-dark);
+}
+
+.eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  color: var(--vd-color-muted);
+}
+
+.errorStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.errorLink {
+  font-weight: 600;
+}
+
+.tip {
+  color: var(--vd-color-muted);
+}
+
+.caps {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vd-color-warning);
+}
+
+.caps svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.codeInput {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-filled] .codeInput,
+.codeInput:not(:placeholder-shown) {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.35em;
+}
+
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  margin-left: -4px;
+  padding: 0 4px;
+  border-radius: 8px;
+  color: var(--vd-color-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chevron {
+  transition: transform 0.15s ease;
+}
+
+.chevron[data-open] {
+  transform: rotate(90deg);
+}
+
+.help {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--vd-tone-info-border);
+  background: var(--vd-tone-info-bg);
+  color: var(--vd-color-text);
+  font-size: 14px;
+}
+
+.help svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--vd-color-primary-dark);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.submit[data-state='busy']:disabled {
+  background-color: var(--vd-color-primary-dark);
+  border-color: var(--vd-color-primary-dark);
+  color: var(--vd-color-surface);
+  cursor: progress;
+}
+
+.submit[data-state='locked']:disabled {
+  background-color: var(--vd-color-divider);
+  border-color: var(--vd-color-border);
+  color: var(--vd-color-subtle);
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+  text-align: center;
+}
+
+.note[data-warn] {
+  color: var(--vd-color-warning);
+  font-weight: 600;
+}
+
+.lockRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.lockTrack {
+  flex: 1 1 auto;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vd-color-warning-border);
+  overflow: hidden;
+}
+
+.lockFill {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vd-color-warning);
+  transition: width 1s linear;
+}
+
+.lockText {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vd-color-warning);
+}

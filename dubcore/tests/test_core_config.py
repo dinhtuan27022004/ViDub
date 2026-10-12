@@ -132,17 +132,19 @@ def test_repo_pipeline_yaml_follows_conventions(pipeline_cfg: dict[str, Any]) ->
         "voices_dir": "/data/voices",
         "models_dir": "/data/models",
     }
-    assert cfg["stages"]["tts"]["adapter"] == "indextts2_vi"
-    assert cfg["stages"]["translate"]["adapter"] == "qwen25_hf"
+    assert cfg["stages"]["tts"]["adapter"] == "indextts25_vi"         # ADR 0992: Run 3 là TTS mặc định
+    assert cfg["stages"]["translate"]["adapter"] == "llm_api"          # ADR 0500: LLM qua API
+    assert {"xah", "openrouter", "xai", "qwen25_hf"} <= set(cfg["presets"]["translate"])
     assert set(cfg["presets"]["tts"]) >= {
         "f5tts_vi",
         "vixtts",
         "indextts25_base",
-        "indextts25_vi",
+        "indextts2_vi",
         "mms_tts_vie",
     }
+    assert "indextts25_vi" not in cfg["presets"]["tts"]   # trùng khối gốc thì job mặc định thành model thật
     assert "nllb200" in cfg["presets"]["translate"]
-    assert cfg["bench"]["suites"]["tts"]["presets"][0] == "indextts2_vi"
+    assert cfg["bench"]["suites"]["tts"]["presets"][:2] == ["indextts25_vi", "indextts2_vi"]
     assert config.profile_device(cfg, "dev") == "cpu"
     assert config.profile_device(cfg, "gpu12") == "cuda"
 
@@ -163,8 +165,8 @@ def test_default_job_options_and_merge(pipeline_cfg: dict[str, Any]) -> None:
     assert opts == {
         "source_lang": "auto",
         "diarize": {"enabled": True, "min_speakers": None, "max_speakers": None},
-        "translation": {"adapter": "qwen25_hf", "max_chars_per_second": 17, "glossary": []},
-        "tts": {"adapter": "indextts2_vi", "duration_mode": 2, "default_voice": "clone"},
+        "translation": {"adapter": "llm_api", "max_chars_per_second": 17, "glossary": []},
+        "tts": {"adapter": "indextts25_vi", "duration_mode": 2, "default_voice": "clone"},
         "mix": {"ducking_db": -12, "max_atempo": 1.3, "burn_subtitles": False},
     }
     merged = config.with_default_options(pipeline_cfg, {"tts": {"adapter": "f5tts_vi"}, "extra": 1})

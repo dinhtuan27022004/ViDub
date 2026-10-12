@@ -16,6 +16,12 @@ type FriendlyResolver = FriendlyError | ((error: ApiError) => FriendlyError);
 
 const TRY_LATER = 'Bạn thử lại sau ít phút nhé.';
 
+/** Thời gian chờ bằng lời: dưới 1 phút ghi giây, từ 1 phút ghi số phút làm tròn lên (không ghi "3326 giây"). */
+function waitInWords(seconds: number): string {
+  const total = Math.ceil(seconds);
+  return total < 60 ? `${total} giây` : `${Math.ceil(total / 60)} phút`;
+}
+
 /** Tên ngôn ngữ cho LANGUAGE_NOT_SUPPORTED (details.detected_lang là mã whisper). */
 const LANGUAGE_NAMES: Record<string, string> = {
   ja: 'tiếng Nhật',
@@ -164,7 +170,7 @@ const MESSAGES: Record<string, FriendlyResolver> = {
     title: 'Bạn đợi một chút rồi thử lại nhé',
     text:
       error.retryAfter !== null && error.retryAfter > 0
-        ? `Bạn thử lại sau ${Math.ceil(error.retryAfter)} giây.`
+        ? `Bạn thử lại sau ${waitInWords(error.retryAfter)}.`
         : 'Bạn vừa thử nhiều lần liên tiếp.',
   }),
   INVALID_CREDENTIALS: { title: 'Email hoặc mật khẩu chưa đúng', text: 'Bạn kiểm tra lại rồi thử lần nữa nhé.' },

@@ -97,14 +97,42 @@ def _is_address_use(words: Sequence[str], start: int, end: int) -> bool:
     return True
 
 
-def find_terms(text: str, terms: Iterable[str]) -> set[str]:
-    """Các từ xưng hô (trong terms) thực sự được dùng trong câu tiếng Việt, khớp theo âm tiết."""
+# Từ đứng trước làm âm tiết viết hoa sau nó thành tên riêng: "bảng Anh", "tiếng Anh", "phố Bà Triệu".
+PROPER_NOUN_PREFIX: frozenset[str] = frozenset({
+    "bảng", "nước", "tiếng", "người", "quốc", "đồng", "phố", "đường", "quận", "tỉnh", "thành", "sông",
+    "núi", "đảo", "xứ", "vua", "nữ", "hoàng", "đế", "chùa", "đền", "hồ", "chợ", "phường", "xã", "làng",
+})
+
+
+def capitalized_mid_sentence(text: str) -> list[bool]:
+    """Âm tiết viết hoa không đứng đầu câu (không sau . ! ? : … hay đầu chuỗi)."""
+    t = unicodedata.normalize("NFC", text or "")
+    out: list[bool] = []
+    for m in _WORD.finditer(t):
+        before = t[:m.start()].rstrip(" \t\"'“”‘’«»([-–—")
+        sentence_start = not before or before[-1] in ".!?:…\n"
+        out.append(m.group()[0].isupper() and not sentence_start)
+    return out
+
+
+def find_terms(text: str, terms: Iterable[str], *, ignore_capitalized: bool = False) -> set[str]:
+    """Các từ xưng hô (trong terms) thực sự được dùng trong câu tiếng Việt, khớp theo âm tiết. Luôn bỏ qua tên
+    riêng có từ dẫn ("bảng Anh", "tiếng Anh"); ignore_capitalized=True bỏ qua mọi âm tiết viết hoa giữa câu
+    (dùng khi câu gốc không có ngôi thứ hai: "..., Anh bắt đầu phong toả" là nước Anh)."""
     words = tokens(text)
+    caps = capitalized_mid_sentence(text)
+    aligned = len(caps) == len(words)
+
+    def proper(i: int) -> bool:
+        if not aligned or not caps[i]:
+            return False
+        return ignore_capitalized or (i > 0 and words[i - 1] in PROPER_NOUN_PREFIX)
+
     cands = {norm(t): tokens(t) for t in terms if t and norm(t)}
     cands = {t: toks for t, toks in cands.items() if toks}
     hits: dict[str, list[tuple[int, int]]] = {}
     for term, toks in cands.items():
-        spans = [s for s in _spans(words, toks) if _is_address_use(words, *s)]
+        spans = [s for s in _spans(words, toks) if _is_address_use(words, *s) and not proper(s[0])]
         if spans:
             hits[term] = spans
     found: set[str] = set()
@@ -163,8 +191,10 @@ def check_address(src: str, vi: str, ctx: AddressCtx, other_terms: set[str], sou
     raw_term, raw_self = ctx.get("term"), ctx.get("self_term")
     term = norm(raw_term) if raw_term else None
     self_term = norm(raw_self) if raw_self else None
-    found = find_terms(vi or "", {norm(t) for t in other_terms} | {t for t in (term, self_term) if t})
-    if term and has_second_person(src, source_lang) and term not in found:
+    second = has_second_person(src, source_lang)
+    found = find_terms(vi or "", {norm(t) for t in other_terms} | {t for t in (term, self_term) if t},
+                       ignore_capitalized=not second)
+    if term and second and term not in found:
         return True                                    # thiếu từ gọi của ô
     wrong = found - {term, self_term}
     return bool(wrong)                                 # dùng từ của cặp khác

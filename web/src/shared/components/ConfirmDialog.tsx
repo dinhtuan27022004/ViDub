@@ -26,6 +26,8 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean;
   /** Đang gửi: nút xác nhận quay và bị khoá để không gửi trùng. */
   loading?: boolean;
+  /** Ẩn nút xác nhận (hộp chỉ báo tin, ví dụ thiếu credit hay hệ thống đang bận); chỉ còn nút đóng. */
+  hideConfirm?: boolean;
   /** Nội dung thêm giữa mô tả và nút: ghi chú chi phí, lựa chọn ngôn ngữ, cảnh báo thiếu credit. */
   children?: ReactNode;
   /** Nút phụ thứ ba đặt giữa (ví dụ liên kết "Chọn đoạn mẫu khác"). */
@@ -70,6 +72,7 @@ export function ConfirmDialog({
   onCancel,
   confirmDisabled = false,
   loading = false,
+  hideConfirm = false,
   children,
   extraAction,
   footnote,
@@ -127,14 +130,16 @@ export function ConfirmDialog({
           {cancelLabel}
         </Button>
         {extraAction}
-        <Button
-          color={tone === 'danger' ? 'red' : 'brand'}
-          onClick={onConfirm}
-          disabled={confirmDisabled}
-          loading={loading}
-        >
-          {confirmLabel}
-        </Button>
+        {hideConfirm ? null : (
+          <Button
+            color={tone === 'danger' ? 'red' : 'brand'}
+            onClick={onConfirm}
+            disabled={confirmDisabled}
+            loading={loading}
+          >
+            {confirmLabel}
+          </Button>
+        )}
       </div>
       {footnote ? <p className={classes.footnote}>{footnote}</p> : null}
     </div>

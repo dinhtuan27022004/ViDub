@@ -21,7 +21,7 @@
       "max_speakers": null
     },
     "translation": {
-      "adapter": "qwen25_hf",
+      "adapter": "llm_api",
       "max_chars_per_second": 17,
       "glossary": [
         {
@@ -31,7 +31,7 @@
       ]
     },
     "tts": {
-      "adapter": "indextts2_vi",
+      "adapter": "indextts25_vi",
       "duration_mode": 2,
       "default_voice": "clone"
     },
@@ -188,7 +188,7 @@
       "tts_stale": false,
       "tts": {
         "audio": "tts/12.wav",
-        "adapter": "indextts2_vi",
+        "adapter": "indextts25_vi",
         "duration": 2.61,
         "target_duration": 2.68,
         "duration_mode": 2,
@@ -253,7 +253,7 @@
       "tts_stale": false,
       "tts": {
         "audio": "tts/13.wav",
-        "adapter": "indextts2_vi",
+        "adapter": "indextts25_vi",
         "duration": 2.47,
         "target_duration": 2.55,
         "duration_mode": 2,
@@ -287,7 +287,7 @@
   "background": "stems/bgm.wav",
   "outputs": {
     "run_no": 1,
-    "tts_adapter": "indextts2_vi",
+    "tts_adapter": "indextts25_vi",
     "video": "output/r1/dubbed.mp4",
     "dubbed_audio": "output/r1/vi_audio.wav",
     "loudness_lufs": -16.0,

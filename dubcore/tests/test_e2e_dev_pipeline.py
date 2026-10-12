@@ -306,8 +306,8 @@ def test_api_creates_job_like_post_jobs(pipe: Pipeline) -> None:
     assert pipe.job_dir is not None
     assert job["status"] == "queued" and job["run_no"] == 1 and job["video"] == "input/source.mp4"
     assert job["speakers"] == {} and job["segments"] == [] and job["address_matrix"] is None
-    assert job["options"]["tts"]["adapter"] == "indextts2_vi"           # mặc định của configs/pipeline.yaml
-    assert job["options"]["translation"]["adapter"] == "qwen25_hf"
+    assert job["options"]["tts"]["adapter"] == "indextts25_vi"          # mặc định của configs/pipeline.yaml
+    assert job["options"]["translation"]["adapter"] == "llm_api"
     assert all((pipe.job_dir / d).is_dir() for d in cs.JOB_SUBDIRS)
     assert (pipe.job_dir / "input/source.mp4").is_file() and cs.part_files(pipe.job_dir) == []
     jobfile.load(pipe.job_dir, validate=True)

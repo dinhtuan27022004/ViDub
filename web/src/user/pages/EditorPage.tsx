@@ -1,26 +1,536 @@
-import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { Button } from '@mantine/core';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { jobQuery } from '@/api/queries';
+import { ApiError, hasErrorCode } from '@/api/client';
+import { latestOutput, outputsQuery, outputUrl } from '@/api/outputs';
+import { jobQuery, segmentsQuery, speakersQuery } from '@/api/queries';
+import { qk } from '@/api/queryKeys';
+import {
+  approveReview,
+  fetchSegment,
+  readShortenResult,
+  rerunChangedSegments,
+  rerunEstimateQuery,
+  retranslateSegment,
+  segmentAudioUrl,
+  shortenSegment,
+  shortenSegments,
+  storeSegment,
+  synthesizeSegment,
+} from '@/api/segments';
+import type { ErrorBody, Job, Segment, Task } from '@/api/types';
 import { ErrorState } from '@/shared/components/ErrorState';
+import { IconArrowRight, IconClose, IconRefresh } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
+import { Notice } from '@/shared/components/Notice';
+import { friendlyError, type FriendlyError } from '@/shared/errors';
+import { formatCredits } from '@/shared/format';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
+import { paths } from '@/shared/routes';
 
+import {
+  clock,
+  collectIssues,
+  editorPhase,
+  fitOf,
+  flagView,
+  isEditable,
+  jumpNote,
+  segmentAt,
+  segmentFlagKeys,
+  segmentLabel,
+  sourceLang as sourceLangOf,
+  sourceLangLabel,
+  speakerDirectory,
+  speakerOf,
+  timelineWindow,
+  UNKNOWN_SPEAKER,
+  viLength,
+  type EditorMode,
+  type EditorPhase,
+  type SegmentIssue,
+  type SpeakerInfo,
+} from '../components/Editor/editorModel';
+import classes from '../components/Editor/Editor.module.css';
+import {
+  AudioSwitch,
+  MediaFrame,
+  MuteButton,
+  PlayButton,
+  SpeakerTag,
+  SubtitlesButton,
+  TimeCode,
+  type AudioChoice,
+  type SubtitleView,
+} from '../components/Editor/MediaPanel';
+import { SegmentCard, type AutoPlay, type CardMessage, type PendingKind } from '../components/Editor/SegmentCard';
+import { SegmentList, type RowView } from '../components/Editor/SegmentList';
+import type { MixerConfig, MixerSegment } from '../components/Editor/trackMixer';
+import { BACKGROUND_TRACK, TrackTimeline } from '../components/Editor/TrackTimeline';
+import { usePlayback } from '../components/Editor/usePlayback';
+import { useSegmentDrafts } from '../components/Editor/useSegmentDrafts';
+import { useSegmentTasks, type PendingSegmentTask } from '../components/Editor/useSegmentTasks';
 import { JobHeader } from '../components/JobHeader';
 import { journeyProgress } from '../components/journey';
 import { JourneyBar } from '../components/JourneyBar';
 import { PageContainer } from '../components/PageContainer';
+import { ProcessingDialog } from '../components/ProcessingDialog';
+import { dubProcessing } from '../components/processing';
+
+/** Một lần Hoàn tác: các câu trả về lời cũ. */
+interface UndoEntry {
+  label: string;
+  segmentId: string;
+  changes: { segmentId: string; vi: string }[];
+  /** Hoàn tác "Rút gọn giúp tôi cả … câu" thì bỏ luôn lời báo "Đã rút gọn". */
+  tag?: 'shortenAll';
+}
+
+const UNDO_LIMIT = 20;
+/** Lô rút gọn tối đa của API. */
+const SHORTEN_BATCH_MAX = 200;
+
+type Banner =
+  | { kind: 'incomplete'; serverIds: readonly string[] }
+  | { kind: 'shortened'; fixed: number }
+  | { kind: 'sent'; warnAt: readonly string[] }
+  | { kind: 'rerunSent'; stale: number; credits: number; free: boolean };
+
+/** Lỗi trong body (job.error, task.error) thành ApiError để dùng friendlyError. */
+function errorOf(body: ErrorBody | null | undefined): ApiError | null {
+  return body ? new ApiError({ status: 0, code: body.code, message: body.message, details: body.details }) : null;
+}
+
+const CHECKED_KEY = (jobId: string) => `vidub:editor:checked:${jobId}`;
+
+function loadChecked(jobId: string): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(CHECKED_KEY(jobId));
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveChecked(jobId: string, ids: ReadonlySet<string>): void {
+  try {
+    window.localStorage.setItem(CHECKED_KEY(jobId), JSON.stringify([...ids]));
+  } catch {
+    // Trình duyệt chặn lưu trữ: nhãn chỉ ẩn trong lần xem này.
+  }
+}
 
 /**
- * /jobs/:jobId/editor — Duyệt phụ đề (F08, F09, F12, F13, F15, F21, F70, F76): video, dòng thời gian theo nhân vật, danh sách câu ảo; Tiếp tục gọi approve rồi mở hộp "Đang lồng tiếng" (prototype Editor.dc.html).
+ * /jobs/:jobId/editor — Duyệt phụ đề (F08, F09, F12, F13, F15, F21, F70, F76): video, dòng thời gian theo nhân vật,
+ * danh sách câu ảo; Tiếp tục gọi approve rồi mở hộp "Đang lồng tiếng" (prototype Editor.dc.html). Khi video đã xong,
+ * nút chính là "Tạo lại video với các thay đổi" (rerun từ tts, chỉ câu đã đổi).
  */
 export function EditorPage() {
   usePageTitle('Duyệt phụ đề');
   const { jobId = '' } = useParams();
+  const navigate = useNavigate();
+  const client = useQueryClient();
   const job = useQuery(jobQuery(jobId));
-  useJobEvents(jobId);
+  const ready = job.isSuccess;
+  const segmentsQ = useQuery({ ...segmentsQuery(jobId), enabled: ready });
+  const speakersQ = useQuery({ ...speakersQuery(jobId), enabled: ready });
+  const outputsQ = useQuery({ ...outputsQuery(jobId), enabled: ready });
+  const { connection } = useJobEvents(jobId);
 
+  const jobData = job.data;
+  const segments = useMemo<readonly Segment[]>(() => segmentsQ.data?.items ?? [], [segmentsQ.data]);
+
+  /* ---------------------------------------------------------------- trạng thái trang */
+  const [banner, setBanner] = useState<Banner | null>(null);
+  const [pageError, setPageError] = useState<FriendlyError | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [approving, setApproving] = useState(false);
+  const [rerunning, setRerunning] = useState(false);
+  /** run_no lúc bấm tạo lại video: tới khi job đổi lượt thì coi như đang tạo lại. */
+  const [rerunFromRun, setRerunFromRun] = useState<number | null>(null);
+
+  let phase: EditorPhase | null = jobData ? editorPhase(jobData) : null;
+  if (jobData && phase === 'review' && banner?.kind === 'sent') phase = 'dubbing';
+  if (jobData && phase === 'after' && rerunFromRun !== null && jobData.run_no === rerunFromRun) phase = 'rerendering';
+  const mode: EditorMode = phase === 'after' || phase === 'rerendering' ? 'after' : 'review';
+  const locked = phase === 'dubbing' || phase === 'rerendering';
+  const editable = phase !== null && isEditable(phase);
+
+  const estimate = useQuery({ ...rerunEstimateQuery(jobId), enabled: phase === 'after' && jobData?.outputs_stale === true });
+
+  /* ---------------------------------------------------------------- nhân vật */
+  const directory = useMemo(() => speakerDirectory(speakersQ.data?.items ?? []), [speakersQ.data]);
+  const trackSpeakers = useMemo<SpeakerInfo[]>(() => {
+    const list = [...directory.values()];
+    if (segments.some((s) => s.speaker === null || !directory.has(s.speaker))) list.push(UNKNOWN_SPEAKER);
+    return list;
+  }, [directory, segments]);
+
+  /* ---------------------------------------------------------------- lựa chọn, nghe, tắt track */
+  const [userSelected, setUserSelected] = useState<string | null | undefined>(undefined);
+  const [subsOn, setSubsOn] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [audio, setAudio] = useState<AudioChoice>('vi');
+  const [mutedTracks, setMutedTracks] = useState<ReadonlySet<string>>(() => new Set());
+  const [wide, setWide] = useState(false);
+  const [checked, setChecked] = useState<ReadonlySet<string>>(() => loadChecked(jobId));
+  const [freshVoices, setFreshVoices] = useState<ReadonlySet<string>>(() => new Set());
+  const [messages, setMessages] = useState<Readonly<Record<string, CardMessage>>>({});
+  const [history, setHistory] = useState<readonly UndoEntry[]>([]);
+  const lastBurstRef = useRef<string | null>(null);
+  const [autoPlay, setAutoPlay] = useState<AutoPlay | null>(null);
+
+  const drafts = useSegmentDrafts(jobId);
+  const { viOf, hasDraft } = drafts;
+
+  const selectedId = userSelected === undefined ? (segments[0]?.id ?? null) : userSelected;
+  const selected = selectedId ? (segments.find((s) => s.id === selectedId) ?? null) : null;
+
+  const setMessage = useCallback((segmentId: string, message: CardMessage | null) => {
+    setMessages((old) => {
+      if (message) return { ...old, [segmentId]: message };
+      return Object.fromEntries(Object.entries(old).filter(([id]) => id !== segmentId));
+    });
+  }, []);
+
+  const pushHistory = useCallback((entry: UndoEntry) => {
+    setHistory((old) => [...old, entry].slice(-UNDO_LIMIT));
+  }, []);
+
+  /* ---------------------------------------------------------------- trình phát */
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const latestVideo = latestOutput(outputsQ.data, 'video');
+  const background = latestOutput(outputsQ.data, 'background');
+  const useDubbed = mode === 'after' && audio === 'vi' && latestVideo !== null;
+  const videoSrc = !jobData
+    ? null
+    : useDubbed
+      ? latestVideo.url
+      : jobData.has_video || outputsQ.data
+        ? outputUrl(jobId, 'source')
+        : null;
+
+  const segmentsBySpeaker = useMemo(() => {
+    const map = new Map<string, MixerSegment[]>();
+    for (const segment of segments) {
+      const key = segment.speaker && directory.has(segment.speaker) ? segment.speaker : UNKNOWN_SPEAKER.id;
+      const list = map.get(key) ?? [];
+      list.push(segment);
+      map.set(key, list);
+    }
+    return map;
+  }, [segments, directory]);
+
+  const segmentById = useMemo(() => new Map(segments.map((s) => [s.id, s])), [segments]);
+  const mixerEnabled = mutedTracks.size > 0;
+  const mixerConfig = useMemo<MixerConfig>(() => {
+    const mutedSpeakers = new Set([...mutedTracks].filter((id) => id !== BACKGROUND_TRACK));
+    return {
+      enabled: mixerEnabled,
+      backgroundUrl: background?.url ?? null,
+      backgroundMuted: mutedTracks.has(BACKGROUND_TRACK),
+      mutedSpeakers,
+      segmentsBySpeaker,
+      clipFollowsTimeline: !useDubbed,
+      clipUrl: (item) => {
+        if (!useDubbed) return segmentAudioUrl(jobId, item.id, 'vocals');
+        const segment = segmentById.get(item.id);
+        return segment?.tts?.status === 'done' ? segmentAudioUrl(jobId, item.id, 'tts', segment.version) : null;
+      },
+      muted,
+    };
+  }, [mixerEnabled, mutedTracks, background, segmentsBySpeaker, useDubbed, jobId, segmentById, muted]);
+
+  const playback = usePlayback(videoRef, 0, mixerConfig);
+  const { t, playing } = playback;
+  const playingSegment = playing ? segmentAt(segments, t) : null;
+
+  const pick = useCallback(
+    (segment: Segment) => {
+      setUserSelected(segment.id);
+      lastBurstRef.current = null;
+      playback.seek(segment.start);
+    },
+    [playback],
+  );
+
+  /* ---------------------------------------------------------------- task lẻ */
+  const finishTask = useCallback(
+    (entry: PendingSegmentTask, task: Task) => {
+      const ids = entry.segmentIds;
+      // Đọc lại câu phòng khi luồng SSE bị gián đoạn (segment.updated chưa tới).
+      if (entry.kind === 'shorten_batch' && connection !== 'open') {
+        void client.invalidateQueries({ queryKey: qk.jobs.segmentLists(jobId) });
+      } else if (entry.kind !== 'shorten_batch') {
+        for (const id of ids) {
+          fetchSegment(jobId, id)
+            .then((segment) => storeSegment(client, jobId, segment))
+            .catch(() => undefined);
+        }
+      }
+      const segment = ids[0] ? segmentById.get(ids[0]) : undefined;
+      const label = segment ? segmentLabel(segment) : 'câu này';
+      const failure = friendlyError(errorOf(task.error));
+
+      if (entry.kind === 'retranslate' && segment) {
+        if (task.status === 'failed') {
+          setMessage(segment.id, { tone: 'danger', text: `Chưa dịch được câu này. ${failure.text}` });
+          return;
+        }
+        const vi = typeof task.result?.vi === 'string' ? task.result.vi : '';
+        pushHistory({ label: `dịch ${label}`, segmentId: segment.id, changes: [{ segmentId: segment.id, vi: entry.previous[segment.id] ?? '' }] });
+        const fit = fitOf(viLength(vi), segment.vi_max_chars);
+        setMessage(
+          segment.id,
+          fit.over
+            ? { tone: 'warning', text: `Đã có bản dịch mới nhưng vẫn hơi dài (${fit.text}). Bạn bấm “Rút gọn giúp tôi” nhé.` }
+            : { tone: 'success', text: `Đã có bản dịch mới, vừa khít ${fit.text}. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.` },
+        );
+        return;
+      }
+
+      if (entry.kind === 'shorten' && segment) {
+        const item = readShortenResult(task.result).items.find((i) => i.segment_id === segment.id);
+        if (task.status === 'failed' || !item || item.vi === item.previous_vi) {
+          setMessage(segment.id, {
+            tone: 'warning',
+            text:
+              task.status === 'failed'
+                ? `Chưa rút gọn được câu này. ${failure.text}`
+                : 'Chưa tìm được cách nói ngắn hơn cho câu này. Bạn thử bỏ bớt vài chữ trong lời tiếng Việt.',
+          });
+          return;
+        }
+        pushHistory({
+          label: `rút gọn ${label}`,
+          segmentId: segment.id,
+          changes: [{ segmentId: segment.id, vi: item.previous_vi || (entry.previous[segment.id] ?? '') }],
+        });
+        const fit = fitOf(viLength(item.vi), segment.vi_max_chars);
+        setMessage(
+          segment.id,
+          item.still_too_long || fit.over
+            ? { tone: 'warning', text: `Đã rút gọn nhưng vẫn hơi dài (${fit.text}). Bạn bỏ bớt vài chữ nhé.` }
+            : { tone: 'success', text: `Đã rút gọn: ${fit.text}, vừa khít. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.` },
+        );
+        return;
+      }
+
+      if (entry.kind === 'shorten_batch') {
+        if (task.status === 'failed') {
+          setPageError({ title: 'Chưa rút gọn được các câu hơi dài', text: failure.text });
+          return;
+        }
+        const result = readShortenResult(task.result);
+        const changed = result.items.filter((i) => i.vi !== i.previous_vi);
+        if (changed.length > 0) {
+          const first = changed[0];
+          pushHistory({
+            label: `rút gọn ${changed.length} câu`,
+            segmentId: first?.segment_id ?? ids[0] ?? '',
+            changes: changed.map((i) => ({ segmentId: i.segment_id, vi: i.previous_vi || (entry.previous[i.segment_id] ?? '') })),
+            tag: 'shortenAll',
+          });
+        }
+        setBanner({ kind: 'shortened', fixed: changed.filter((i) => !i.still_too_long).length });
+        return;
+      }
+
+      if (entry.kind === 'synthesize' && segment) {
+        if (task.status === 'failed') {
+          setMessage(segment.id, { tone: 'danger', text: `Chưa tạo được giọng Việt cho câu này. ${failure.text}` });
+          return;
+        }
+        if (mode === 'after') setFreshVoices((old) => new Set(old).add(segment.id));
+        setAutoPlay({ segmentId: segment.id, token: Date.now() });
+        setMessage(segment.id, {
+          tone: 'success',
+          text:
+            mode === 'after'
+              ? 'Đã có giọng mới cho câu này. Video chỉ đổi sau khi bạn bấm “Tạo lại video với các thay đổi”.'
+              : 'Đã tạo giọng nghe thử cho câu này. Cả video được lồng giọng khi bạn bấm “Tiếp tục”.',
+        });
+      }
+    },
+    [client, connection, jobId, mode, pushHistory, segmentById, setMessage],
+  );
+
+  const tasks = useSegmentTasks(finishTask);
+
+  const runTask = useCallback(
+    async (segment: Segment, kind: PendingKind) => {
+      if (tasks.pendingFor(segment.id)) return;
+      lastBurstRef.current = null;
+      setMessage(segment.id, null);
+      if (hasDraft(segment.id) && !(await drafts.saveNow(segment.id))) return;
+      const previous = viOf(segment) ?? '';
+      try {
+        const accepted =
+          kind === 'retranslate'
+            ? await retranslateSegment(jobId, segment.id)
+            : kind === 'shorten'
+              ? await shortenSegment(jobId, segment.id)
+              : await synthesizeSegment(jobId, segment.id);
+        tasks.track({ taskId: accepted.task_id, kind, segmentIds: [segment.id], previous: { [segment.id]: previous } }, accepted);
+      } catch (error) {
+        setMessage(segment.id, { tone: 'danger', text: `${friendlyError(error).title}. ${friendlyError(error).text}` });
+      }
+    },
+    [drafts, hasDraft, jobId, setMessage, tasks, viOf],
+  );
+
+  /* ---------------------------------------------------------------- vấn đề của cả video */
+  const issues = useMemo(() => collectIssues(segments, viOf), [segments, viOf]);
+  const batchPending = tasks.pending.find((p) => p.kind === 'shorten_batch');
+
+  const shortenAll = useCallback(async () => {
+    const targets = issues.tooLong.slice(0, SHORTEN_BATCH_MAX).map((i) => i.segment);
+    if (targets.length === 0 || batchPending) return;
+    lastBurstRef.current = null;
+    if (!(await drafts.flushAll())) {
+      setPageError({ title: 'Chưa lưu được một số câu', text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.' });
+      return;
+    }
+    try {
+      const accepted = await shortenSegments(
+        jobId,
+        targets.map((s) => s.id),
+      );
+      tasks.track(
+        {
+          taskId: accepted.task_id,
+          kind: 'shorten_batch',
+          segmentIds: accepted.segment_ids,
+          previous: Object.fromEntries(targets.map((s) => [s.id, viOf(s) ?? ''])),
+        },
+        { ...accepted, segment_id: null },
+      );
+    } catch (error) {
+      setPageError(friendlyError(error));
+    }
+  }, [batchPending, drafts, issues.tooLong, jobId, tasks, viOf]);
+
+  /* ---------------------------------------------------------------- sửa lời, hoàn tác */
+  const changeVi = useCallback(
+    (segment: Segment, text: string) => {
+      if (lastBurstRef.current !== segment.id) {
+        lastBurstRef.current = segment.id;
+        pushHistory({
+          label: `sửa lời ${segmentLabel(segment)}`,
+          segmentId: segment.id,
+          changes: [{ segmentId: segment.id, vi: viOf(segment) ?? '' }],
+        });
+      }
+      setMessage(segment.id, null);
+      drafts.setVi(segment.id, text);
+    },
+    [drafts, pushHistory, setMessage, viOf],
+  );
+
+  const undo = useCallback(() => {
+    const entry = history[history.length - 1];
+    if (!entry) return;
+    lastBurstRef.current = null;
+    setHistory((old) => old.slice(0, -1));
+    for (const change of entry.changes) void drafts.saveNow(change.segmentId, change.vi);
+    if (entry.tag === 'shortenAll' && banner?.kind === 'shortened') setBanner(null);
+    const target = segmentById.get(entry.segmentId);
+    if (target) {
+      setUserSelected(target.id);
+      playback.seek(target.start);
+    }
+    setMessage(entry.segmentId, { tone: 'info', text: `Đã hoàn tác: ${entry.label}.` });
+  }, [banner, drafts, history, playback, segmentById, setMessage]);
+
+  const markChecked = useCallback(
+    (segment: Segment) => {
+      setChecked((old) => {
+        const next = new Set(old).add(segment.id);
+        saveChecked(jobId, next);
+        return next;
+      });
+      setMessage(segment.id, { tone: 'success', text: 'Đã ghi nhận: bạn đã kiểm tra câu này.' });
+    },
+    [jobId, setMessage],
+  );
+
+  /* ---------------------------------------------------------------- Tiếp tục, Tạo lại video */
+  const approve = useCallback(async () => {
+    if (phase !== 'review' || approving) return;
+    setPageError(null);
+    if (issues.missing.length > 0) {
+      setBanner({ kind: 'incomplete', serverIds: [] });
+      return;
+    }
+    setApproving(true);
+    try {
+      if (!(await drafts.flushAll())) {
+        setPageError({ title: 'Chưa lưu được một số câu', text: 'Bạn kiểm tra kết nối mạng rồi bấm Tiếp tục lần nữa nhé.' });
+        return;
+      }
+      const res = await approveReview(jobId);
+      const warnAt = res.warnings
+        .filter((w) => w.code === 'VI_TOO_LONG' && typeof w.segment_id === 'string')
+        .map((w) => segmentById.get(w.segment_id ?? ''))
+        .filter((s): s is Segment => s !== undefined)
+        .map((s) => clock(s.start));
+      setBanner({ kind: 'sent', warnAt });
+      client.setQueryData<Job>(qk.jobs.detail(jobId), (old) =>
+        old ? { ...old, status: 'queued', current_stage: null } : old,
+      );
+      void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+      setDialogOpen(true);
+    } catch (error) {
+      if (hasErrorCode(error, 'REVIEW_INCOMPLETE')) {
+        const ids = error.details.segments_missing_vi;
+        const serverIds = Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : [];
+        if (serverIds.length > 0) {
+          setBanner({ kind: 'incomplete', serverIds });
+          return;
+        }
+      }
+      setPageError(friendlyError(error));
+    } finally {
+      setApproving(false);
+    }
+  }, [approving, client, drafts, issues.missing.length, jobId, phase, segmentById]);
+
+  const staleCount = useMemo(() => segments.filter((s) => s.tts?.stale === true).length, [segments]);
+  const canRerun = phase === 'after' && (jobData?.outputs_stale === true || staleCount > 0 || drafts.pendingCount > 0);
+
+  const rerun = useCallback(async () => {
+    if (!jobData || phase !== 'after' || rerunning) return;
+    setPageError(null);
+    // Câu không có lời sẽ im tiếng trong video mới: dừng lại và chỉ ra câu đó.
+    if (issues.missing.length > 0) {
+      setBanner({ kind: 'incomplete', serverIds: [] });
+      return;
+    }
+    setRerunning(true);
+    try {
+      if (!(await drafts.flushAll())) {
+        setPageError({ title: 'Chưa lưu được một số câu', text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.' });
+        return;
+      }
+      const expected = estimate.data?.credits ?? null;
+      const res = await rerunChangedSegments(jobId, expected);
+      const credits = res.billing?.credits ?? expected ?? 0;
+      setRerunFromRun(jobData.run_no);
+      setBanner({ kind: 'rerunSent', stale: res.stale_segments, credits, free: credits === 0 });
+      void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+      void client.invalidateQueries({ queryKey: qk.credits.balance() });
+    } catch (error) {
+      setPageError(friendlyError(error));
+    } finally {
+      setRerunning(false);
+    }
+  }, [client, drafts, estimate.data, issues.missing.length, jobData, jobId, phase, rerunning]);
+
+  /* ---------------------------------------------------------------- hiển thị */
   if (job.isError) {
     return (
       <PageContainer>
@@ -28,13 +538,461 @@ export function EditorPage() {
       </PageContainer>
     );
   }
+
+  const progress = journeyProgress(jobData);
+  const action = jobData && phase ? headerAction(phase, jobData, {
+    approving,
+    rerunning,
+    canRerun,
+    cost: estimate.data ? (estimate.data.free || estimate.data.credits === 0 ? 'Miễn phí' : formatCredits(estimate.data.credits)) : null,
+    onApprove: () => void approve(),
+    onRerun: () => void rerun(),
+  }) : null;
+
+  const header = (
+    <JobHeader
+      title={jobData?.title ?? ''}
+      journey={<JourneyBar jobId={jobId} current="editor" progress={progress} action={action} />}
+    />
+  );
+
+  if (!jobData || !phase) {
+    return (
+      <>
+        {header}
+        <PageContainer>
+          <LoadingState />
+        </PageContainer>
+      </>
+    );
+  }
+
+  const lang = sourceLangOf(jobData);
+  const langLabel = sourceLangLabel(lang);
+  const duration = jobData.input.duration ?? segments[segments.length - 1]?.end ?? 0;
+  const view = timelineWindow(t, duration);
+
+  const missingNow: SegmentIssue[] = issues.missing;
+  const jumpTo = (segment: Segment) => pick(segment);
+
+  // Phụ đề trên khung: khi phát theo đầu đọc, khi dừng theo câu đang mở nếu câu đó phủ thời điểm hiện tại.
+  const selCovers = selected !== null && selected.start <= t + 1e-6 && t < selected.end - 1e-6;
+  const subRow = playing ? playingSegment : selCovers ? selected : segmentAt(segments, t);
+  const viFirst = mode === 'review' || audio === 'vi';
+  const subtitle: SubtitleView | null = subRow
+    ? {
+        who: speakerOf(directory, subRow.speaker).name,
+        palette: speakerOf(directory, subRow.speaker).palette,
+        start: subRow.start,
+        orig: subRow.text,
+        origLang: lang,
+        vi: (viOf(subRow) ?? '').trim() === '' ? '[Chưa có lời tiếng Việt]' : (viOf(subRow) ?? ''),
+        viFirst,
+      }
+    : null;
+
+  const flagContext = (segment: Segment) => ({
+    vi: viOf(segment),
+    mode,
+    checked: checked.has(segment.id),
+    freshVoice: freshVoices.has(segment.id),
+    dirty: hasDraft(segment.id),
+  });
+
+  const rowView = (segment: Segment): RowView => {
+    const ctx = flagContext(segment);
+    return {
+      who: speakerOf(directory, segment.speaker),
+      vi: ctx.vi,
+      chips: segmentFlagKeys(segment, ctx).map((key) => flagView(key, segment, ctx)),
+    };
+  };
+
+  const lockText =
+    phase === 'rerendering'
+      ? 'Video đang được tạo lại nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa tiếp được.'
+      : 'Video đang được lồng tiếng nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa được và tạo lại video miễn phí.';
+
+  const renderOpen = (segment: Segment) => {
+    const ctx = flagContext(segment);
+    const who = speakerOf(directory, segment.speaker);
+    const pending = tasks.pendingFor(segment.id);
+    const pendingKind: PendingKind | null = pending
+      ? pending.kind === 'shorten_batch'
+        ? 'shorten'
+        : pending.kind
+      : null;
+    const lastUndo = history[history.length - 1];
+    return (
+      <SegmentCard
+        jobId={jobId}
+        segment={segment}
+        who={who}
+        vi={ctx.vi ?? ''}
+        sourceLang={lang}
+        sourceLabel={langLabel}
+        locked={locked || !editable}
+        lockText={locked ? lockText : 'Phụ đề chưa sửa được lúc này.'}
+        saveState={drafts.saveState(segment.id)}
+        flags={segmentFlagKeys(segment, ctx).map((key) => flagView(key, segment, ctx))}
+        pending={pendingKind}
+        message={messages[segment.id] ?? null}
+        undoLabel={lastUndo ? lastUndo.label : null}
+        autoPlay={autoPlay}
+        onChangeVi={(text) => changeVi(segment, text)}
+        onCollapse={() => setUserSelected(null)}
+        onUndo={undo}
+        onRetranslate={() => void runTask(segment, 'retranslate')}
+        onShorten={() => void runTask(segment, 'shorten')}
+        onSynthesize={() => void runTask(segment, 'synthesize')}
+        onMarkChecked={() => markChecked(segment)}
+        onRetrySave={() => void drafts.saveNow(segment.id)}
+        onKeepMine={() => void drafts.saveNow(segment.id)}
+        onUseServer={() => drafts.discard(segment.id)}
+      />
+    );
+  };
+
+  const jumps = (list: readonly SegmentIssue[], prefix = '') => (
+    <div className={classes.jumps}>
+      {list.slice(0, 12).map((issue) => (
+        <button key={issue.segment.id} type="button" className={classes.jump} onClick={() => jumpTo(issue.segment)}>
+          {prefix}
+          {clock(issue.segment.start)} · {speakerOf(directory, issue.segment.speaker).name}
+          <span className={classes.jumpNote}>{jumpNote(issue)}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  const closeButton = (onClick: () => void) => (
+    <button type="button" aria-label="Đóng thông báo" className={classes.collapseBtn} onClick={onClick}>
+      <IconClose size={18} />
+    </button>
+  );
+
+  const notices: ReactNode[] = [];
+  if (pageError) {
+    notices.push(
+      <Notice key="error" tone="danger" role="alert" title={pageError.title} actions={closeButton(() => setPageError(null))}>
+        {pageError.text}
+        {pageError.title === 'Bạn chưa đủ credit' ? (
+          <>
+            {' '}
+            <Link to={paths.credits}>Nạp thêm credit</Link>
+          </>
+        ) : null}
+      </Notice>,
+    );
+  }
+  if (banner?.kind === 'incomplete' && missingNow.length > 0 && !locked) {
+    notices.push(
+      <Notice
+        key="incomplete"
+        tone="danger"
+        role="alert"
+        title={`Còn ${missingNow.length} câu chưa có lời tiếng Việt`}
+        actions={closeButton(() => setBanner(null))}
+      >
+        Hệ thống cần lời tiếng Việt cho mọi câu thì mới lồng giọng được. Bạn gõ lời, hoặc mở câu đó rồi bấm “Dịch giúp
+        tôi”.
+        {jumps(missingNow, 'Mở ')}
+      </Notice>,
+    );
+  }
+  if (banner?.kind === 'shortened' && mode === 'review') {
+    const allFit = issues.tooLong.length === 0;
+    notices.push(
+      <Notice
+        key="shortened"
+        tone={allFit ? 'success' : 'warning'}
+        title={banner.fixed > 0 ? `Đã rút gọn ${banner.fixed} câu` : 'Chưa rút gọn được câu nào'}
+        actions={closeButton(() => setBanner(null))}
+      >
+        {allFit
+          ? 'Giờ câu nào cũng vừa khít. Bạn nghe thử vài câu, rồi bấm “Tiếp tục” khi sẵn sàng. Lỡ tay thì bấm “Hoàn tác” ở câu đó.'
+          : `Còn ${issues.tooLong.length} câu vẫn hơi dài. Bạn bỏ bớt vài chữ nhé.`}
+        {allFit ? null : jumps(issues.tooLong)}
+      </Notice>,
+    );
+  }
+  if (phase === 'dubbing') {
+    const warnAt = banner?.kind === 'sent' ? banner.warnAt : [];
+    const held = jobData.billing?.status === 'held' ? jobData.billing.credits : null;
+    notices.push(
+      <Notice key="sent" tone="success" title="Đã bắt đầu lồng tiếng">
+        Hệ thống đang đọc lời tiếng Việt cho {segments.length} câu. Bạn có thể đóng trang, hệ thống vẫn chạy và báo khi
+        xong.
+        {warnAt.length > 0 ? (
+          <span className={classes.noticeLine}>
+            {warnAt.length} câu hơi dài (lúc {warnAt.join(', ')}) sẽ được đọc nhanh hơn một chút.
+          </span>
+        ) : null}
+        {held !== null && held > 0 ? (
+          <span className={classes.noticeMuted}>
+            Không tốn thêm credit: {formatCredits(held)} đã giữ tạm từ lúc bắt đầu, chỉ bị trừ khi video lồng xong.
+          </span>
+        ) : null}
+        <span className={classes.noticeLink}>
+          <Link to={paths.job(jobId)}>Xem tiến độ</Link>
+        </span>
+      </Notice>,
+    );
+  }
+  if (phase === 'rerendering') {
+    const sent = banner?.kind === 'rerunSent' ? banner : null;
+    const billing = jobData.billing;
+    const free = sent ? sent.free : !billing || billing.status === 'free' || billing.credits === 0;
+    const credits = sent ? sent.credits : (billing?.credits ?? 0);
+    notices.push(
+      <Notice key="rerun" tone="success" title="Đang tạo lại video với các thay đổi">
+        {sent && sent.stale > 0
+          ? `Hệ thống chỉ đọc lại giọng cho ${sent.stale} câu đã sửa, giữ nguyên các câu khác, rồi ghép thành video mới.`
+          : sent
+            ? 'Giọng mới đã sẵn sàng nên hệ thống chỉ cần ghép lại video.'
+            : 'Hệ thống đọc lại giọng cho các câu đã sửa, giữ nguyên các câu khác, rồi ghép thành video mới.'}
+        <span className={classes.noticeMuted}>
+          {free
+            ? 'Miễn phí, không trừ credit. '
+            : `${formatCredits(credits)} đang giữ tạm, chỉ bị trừ khi video mới tạo xong. `}
+          Bản hiện tại vẫn được giữ ở trang <Link to={paths.jobResult(jobId)}>Hoàn thành</Link>.
+        </span>
+        <span className={classes.noticeLink}>
+          <Link to={paths.job(jobId)}>Xem tiến độ</Link>
+        </span>
+      </Notice>,
+    );
+  }
+  if (phase === 'stopped') {
+    notices.push(
+      <Notice
+        key="stopped"
+        tone="warning"
+        title={jobData.status === 'cancelled' ? 'Bạn đã huỷ lồng tiếng video này' : 'Video gặp sự cố khi lồng tiếng'}
+      >
+        {jobData.status === 'cancelled'
+          ? 'Phụ đề vẫn được giữ và sửa được. Bạn lồng lại ở trang tiến độ khi sẵn sàng.'
+          : 'Phụ đề của bạn vẫn được giữ và sửa được. Bạn xem cách lồng lại ở trang tiến độ nhé.'}
+      </Notice>,
+    );
+  }
+
+  const listHeader =
+    editable && !locked && issues.tooLong.length > 0 ? (
+      <div className={classes.listHeader}>
+        <span className={classes.listHeaderTitle}>Còn {issues.tooLong.length} câu hơi dài</span>
+        <Button size="sm" variant="default" loading={Boolean(batchPending)} onClick={() => void shortenAll()}>
+          {issues.tooLong.length <= SHORTEN_BATCH_MAX
+            ? `Rút gọn giúp tôi cả ${issues.tooLong.length} câu`
+            : `Rút gọn giúp tôi ${SHORTEN_BATCH_MAX} câu`}
+        </Button>
+      </div>
+    ) : null;
+
+  const timeline = (
+    <TrackTimeline
+      view={view}
+      t={t}
+      speakers={trackSpeakers}
+      segments={segments}
+      selectedId={selectedId}
+      mutedTracks={mutedTracks}
+      onToggleTrack={(track) =>
+        setMutedTracks((old) => {
+          const next = new Set(old);
+          if (next.has(track)) next.delete(track);
+          else next.add(track);
+          return next;
+        })
+      }
+      onPick={pick}
+      wide={wide}
+      onToggleWide={() => setWide((w) => !w)}
+      hasBackground={background !== null}
+    />
+  );
+
+  const subWho = subRow ? speakerOf(directory, subRow.speaker) : null;
+
   return (
     <>
-      <JobHeader
-        title={job.data?.title ?? ''}
-        journey={<JourneyBar jobId={jobId} current="editor" progress={journeyProgress(job.data)} />}
+      {header}
+      <PageContainer className={classes.page}>
+        {phase === 'preparing' ? (
+          <Notice tone="info" title={preparingTitle(jobData)}>
+            {preparingText(jobData)}
+          </Notice>
+        ) : (
+          <>
+            {notices.length > 0 ? <div className={classes.notices}>{notices}</div> : null}
+            {segmentsQ.isError ? (
+              <ErrorState error={segmentsQ.error} onRetry={() => void segmentsQ.refetch()} />
+            ) : segmentsQ.isPending ? (
+              <LoadingState />
+            ) : (
+              <>
+                <div className={classes.split}>
+                  <div className={classes.leftCol}>
+                    <section aria-label={mode === 'after' ? 'Video đã lồng tiếng' : 'Video gốc'} className={classes.player}>
+                      <MediaFrame
+                        videoRef={videoRef}
+                        src={videoSrc}
+                        unavailableText="Chưa phát được video này."
+                        tag={
+                          subWho && subRow ? <SpeakerTag who={subWho.name} palette={subWho.palette} start={subRow.start} /> : null
+                        }
+                        subtitle={subtitle}
+                        subtitlesOn={subsOn}
+                        muted={muted || mixerEnabled}
+                        onPlayingChange={playback.setPlaying}
+                        onTime={playback.onTime}
+                        onLoaded={playback.onLoaded}
+                      />
+                      <div
+                        role="progressbar"
+                        aria-label="Vị trí trong video"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={duration > 0 ? Math.round((t / duration) * 100) : 0}
+                        className={classes.scrub}
+                      >
+                        <div style={{ width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%` }} />
+                      </div>
+                      <div className={classes.transport}>
+                        <PlayButton playing={playing} onToggle={playback.toggle} disabled={!videoSrc} />
+                        <TimeCode t={t} duration={duration} />
+                        <span className={classes.grow} />
+                        {mode === 'after' ? <AudioSwitch value={audio} onChange={setAudio} /> : null}
+                        <SubtitlesButton on={subsOn} onToggle={() => setSubsOn((v) => !v)} />
+                        <MuteButton muted={muted} onToggle={() => setMuted((m) => !m)} />
+                      </div>
+                    </section>
+                    {!wide ? timeline : null}
+                  </div>
+                  <SegmentList
+                    segments={segments}
+                    selectedId={selectedId}
+                    playingId={playingSegment?.id ?? null}
+                    sourceLang={lang}
+                    rowView={rowView}
+                    onPick={pick}
+                    renderOpen={renderOpen}
+                    header={listHeader}
+                    tall={!wide}
+                  />
+                </div>
+                {wide ? <div className={classes.wideTimeline}>{timeline}</div> : null}
+              </>
+            )}
+          </>
+        )}
+      </PageContainer>
+      <ProcessingDialog
+        opened={dialogOpen}
+        kind="dub"
+        {...dubDialogState(jobData)}
+        onContinue={() => {
+          void client.invalidateQueries({ queryKey: qk.jobs.outputs(jobId), exact: true });
+          navigate(paths.jobResult(jobId));
+        }}
+        onClose={() => setDialogOpen(false)}
+        errorActions={
+          <Button component={Link} to={paths.job(jobId)}>
+            Xem tiến độ
+          </Button>
+        }
       />
-      <PageContainer>{job.isPending ? <LoadingState /> : null}</PageContainer>
     </>
   );
+}
+
+function dubDialogState(job: Job) {
+  const state = dubProcessing(job);
+  const error = state.failed ? friendlyError(errorOf(job.error)) : null;
+  return {
+    percent: state.percent,
+    activeStep: state.activeStep,
+    done: state.done,
+    error: state.failed
+      ? {
+          title: job.status === 'cancelled' ? 'Đã huỷ lồng tiếng' : 'Chưa lồng tiếng xong',
+          text: job.status === 'cancelled' ? 'Video này đã dừng lồng tiếng.' : (error?.text ?? ''),
+        }
+      : null,
+  };
+}
+
+function preparingTitle(job: Job): string {
+  if (job.status === 'awaiting_speakers') return 'Phụ đề chưa sẵn sàng';
+  if (job.status === 'failed' || job.status === 'cancelled') return 'Video chưa có phụ đề';
+  return 'Đang dịch phụ đề';
+}
+
+function preparingText(job: Job): ReactNode {
+  if (job.status === 'awaiting_speakers') {
+    return (
+      <>
+        Bạn xác nhận nhân vật và cách xưng hô trước, rồi hệ thống mới dịch phụ đề.{' '}
+        <Link to={job.address_matrix ? paths.jobAddress(job.id) : paths.jobSpeakers(job.id)}>
+          {job.address_matrix ? 'Mở Ma trận xưng hô' : 'Mở Thông tin nhân vật'}
+        </Link>
+      </>
+    );
+  }
+  if (job.status === 'failed' || job.status === 'cancelled') {
+    return (
+      <>
+        Video dừng trước khi dịch xong phụ đề. <Link to={paths.job(job.id)}>Xem tiến độ</Link>
+      </>
+    );
+  }
+  return 'Khi dịch xong, các câu hiện ở đây để bạn duyệt. Bạn có thể đóng trang, hệ thống vẫn chạy.';
+}
+
+interface HeaderActionOptions {
+  approving: boolean;
+  rerunning: boolean;
+  canRerun: boolean;
+  /** "Miễn phí" hoặc "6 credit" của lần tạo lại video. */
+  cost: string | null;
+  onApprove: () => void;
+  onRerun: () => void;
+}
+
+/** Nút chính cuối thanh hành trình: Tiếp tục, Tạo lại video với các thay đổi, hoặc Xem tiến độ. */
+function headerAction(phase: EditorPhase, job: Job, o: HeaderActionOptions): ReactNode {
+  switch (phase) {
+    case 'review':
+      return (
+        <Button rightSection={<IconArrowRight size={18} />} loading={o.approving} onClick={o.onApprove}>
+          Tiếp tục
+        </Button>
+      );
+    case 'after':
+      return (
+        <Button
+          leftSection={<IconRefresh size={18} />}
+          disabled={!o.canRerun}
+          loading={o.rerunning}
+          onClick={o.onRerun}
+          title={o.cost ? `Chi phí: ${o.cost}` : undefined}
+        >
+          Tạo lại video với các thay đổi{o.canRerun && o.cost ? ` · ${o.cost}` : ''}
+        </Button>
+      );
+    case 'dubbing':
+    case 'rerendering':
+    case 'stopped':
+      return (
+        <Button component={Link} to={paths.job(job.id)} rightSection={<IconArrowRight size={18} />}>
+          Xem tiến độ
+        </Button>
+      );
+    case 'preparing':
+      return job.status === 'awaiting_speakers' ? null : (
+        <Button component={Link} to={paths.job(job.id)} rightSection={<IconArrowRight size={18} />}>
+          Xem tiến độ
+        </Button>
+      );
+  }
 }
