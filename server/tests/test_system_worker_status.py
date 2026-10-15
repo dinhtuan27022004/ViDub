@@ -164,8 +164,8 @@ def test_capabilities_without_worker_marks_unavailable(
         "credit_expiry": body["billing"]["credit_expiry"],
     }
     assert body["limits"] == {
-        "max_upload_mb": 500,
-        "max_media_duration": 600.0,
+        "max_upload_mb": 2048,
+        "max_media_duration": 1800.0,
         "max_active_jobs": 5,
         "max_active_jobs_per_user": 2,
         "voice_sample_seconds": [5.0, 15.0],

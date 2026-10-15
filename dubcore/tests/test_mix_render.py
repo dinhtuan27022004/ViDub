@@ -1,5 +1,6 @@
 """mix_and_render và adapter ffmpeg_mix trên media tổng hợp: atempo trong ngân sách, đệm lặng, trộn chồng,
-hạ nhạc nền, -16 LUFS, copy luồng hình, đốt phụ đề, video không đưa thẳng vào MP4 được, job chỉ có tiếng."""
+hạ nhạc nền, -16 LUFS, copy luồng hình, đốt phụ đề, video không đưa thẳng vào MP4 được, job chỉ có tiếng,
+bản xem trước 480p cho trình phát web."""
 
 from __future__ import annotations
 
@@ -61,7 +62,7 @@ def main_job(work: Path) -> dict[str, Any]:
 def test_result_fields(main_job: dict[str, Any]) -> None:
     res = main_job["result"]
     assert res["run_no"] == 1 and res["video"] == "output/r1/dubbed.mp4"
-    assert res["dubbed_audio"] == "output/r1/vi_audio.wav"
+    assert res["dubbed_audio"] == "output/r1/vi_audio.wav" and res["preview"] == "output/r1/preview.mp4"
     speed = res["applied_speed"]
     assert set(speed) == {"1", "2", "3", "4", "5"}             # câu 6 chưa có giọng
     assert speed["1"] == 1.0 and speed["4"] == 1.0              # ngắn hơn khe: không làm chậm
@@ -190,6 +191,8 @@ def test_burn_subtitles_reencodes_video(work: Path) -> None:
 
     assert text_pixels(1.2) > 50 and text_pixels(3.5) > 50   # có chữ phụ đề trên hình khi có câu
     assert text_pixels(2.5) == 0                             # giữa hai câu: không có chữ
+    assert res["preview"] == "output/r2/preview.mp4"         # bản xem trước lấy hình đã đốt phụ đề
+    mb.assert_preview(job_dir / res["preview"], out, height=240)
 
 
 def test_vp8_webm_falls_back_to_reencode(work: Path) -> None:
@@ -207,6 +210,7 @@ def test_audio_only_job(work: Path) -> None:
     assert res["video"] is None and not (job_dir / "output/r1/dubbed.mp4").exists()
     info = sf.info(str(job_dir / res["dubbed_audio"]))
     assert abs(info.duration - SMALL) <= 0.01
+    assert res["preview"] is None and not (job_dir / "output/r1/preview.mp4").exists()
 
 
 def test_job_without_voice_is_background_only(work: Path) -> None:
@@ -265,6 +269,52 @@ def test_plain_mix_input_uses_private_temp_dir(work: Path) -> None:
     assert ei.value.code == "MODEL_NOT_LOADED"
 
 
+# ---- bản xem trước cho trình phát web ----
+
+
+def test_preview_is_480p_faststart_same_duration(work: Path) -> None:
+    job_dir = _small_job(work, "preview_hd", size="1280x720")
+    ch = MemoryChannel("mix")
+    res = mix_and_render(FfmpegMix(), jobfile.load(job_dir), job_dir, 1, progress=ch)
+    assert res["preview"] == "output/r1/preview.mp4" and res["video"] == "output/r1/dubbed.mp4"
+    preview, dubbed = job_dir / res["preview"], job_dir / res["video"]
+    info = mb.assert_preview(preview, dubbed)
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
+    assert (int(video["width"]), int(video["height"])) == (854, 480)
+    # file tải về giữ nguyên chất lượng: luồng hình 720p copy từ video gốc
+    assert mb.video_md5(dubbed) == mb.video_md5(job_dir / "input/source.mp4")
+    assert preview.stat().st_size < dubbed.stat().st_size
+    # tiếng của bản xem trước là tiếng Việt đã trộn (cùng độ to với dubbed.mp4)
+    assert measure_loudness(preview).integrated == pytest.approx(measure_loudness(dubbed).integrated, abs=1.0)
+    assert not list((job_dir / "output/r1").glob("*.part"))
+    events = [e["progress"] for e in ch.of("progress")]
+    assert events == sorted(events) and events[-1] == 1.0
+    assert any((e.get("message") or "").startswith("Đang tạo bản xem trước") for e in ch.of("progress"))
+
+
+def test_preview_disabled_removes_old_preview(work: Path) -> None:
+    job_dir = _small_job(work, "preview_off")
+    old = job_dir / "output/r1/preview.mp4"
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.write_bytes(b"cu")    # của lần trộn trước cùng lượt
+    mixer = registry.create("mix", "ffmpeg_mix", {"preview": False})
+    res = mix_and_render(mixer, jobfile.load(job_dir), job_dir, 1)  # type: ignore[arg-type]
+    assert res["preview"] is None and not old.exists() and (job_dir / res["video"]).is_file()
+
+
+def test_preview_failure_keeps_dubbed_video(work: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import dubcore.adapters.mix.ffmpeg_mix as fm
+
+    def boom(*args: Any, **kwargs: Any) -> Path:
+        raise AdapterError("FFMPEG_FAILED", "libx264 hỏng", stderr_tail="")
+
+    monkeypatch.setattr(fm, "render_preview", boom)
+    job_dir = _small_job(work, "preview_fail")
+    res = mix_and_render(FfmpegMix(), jobfile.load(job_dir), job_dir, 1)
+    assert res["preview"] is None and (job_dir / res["video"]).is_file()
+    assert not list((job_dir / "output/r1").glob("preview.mp4*"))
+
+
 def test_ffmpeg_mix_params() -> None:
     spec = registry.get_spec("mix", "ffmpeg_mix")
     assert spec.venv == "core" and spec.cls is FfmpegMix
@@ -272,7 +322,11 @@ def test_ffmpeg_mix_params() -> None:
                    "audio_codec": "aac", "audio_bitrate": "192k", "video_codec": "copy",
                    "stretch_engine": "atempo"}
     assert registry.create("mix", "ffmpeg_mix", yaml_params).capabilities.sample_rate == 44_100
-    for bad in ({"ducking": "volume"}, {"stretch_engine": "sox"}, {"loudnorm_i": 3}, {"khong_co": 1}):
+    mixer = registry.create("mix", "ffmpeg_mix", {**yaml_params, "preview": True})
+    assert mixer.preview is True and mixer.preview_settings.height == 480   # type: ignore[attr-defined]
+    assert mixer.preview_settings.crf == 28 and mixer.preview_settings.maxrate == "900k"  # type: ignore[attr-defined]
+    for bad in ({"ducking": "volume"}, {"stretch_engine": "sox"}, {"loudnorm_i": 3}, {"khong_co": 1},
+                {"preview_crf": 70}, {"preview_height": 4000}):
         with pytest.raises(AdapterError) as ei:
             registry.create("mix", "ffmpeg_mix", bad)
         assert ei.value.code == "INVALID_ADAPTER_PARAMS"

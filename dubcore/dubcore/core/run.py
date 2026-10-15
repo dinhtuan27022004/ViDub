@@ -295,6 +295,10 @@ def _job_cfg(args: argparse.Namespace, run: _Run, cfg: Mapping[str, Any], config
         "models_dir": cfg.get("models_dir"),
         "config_path": str(config_path),
     }
+    if stage is Stage.TRANSLATE:   # ngân sách âm tiết theo tốc độ nói của giọng TTS job sẽ dùng (ADR 0993)
+        from dubcore.translate.budget import resolve_sec_per_syllable
+
+        run_cfg["tts_sec_per_syllable"] = resolve_sec_per_syllable(cfg, run.profile or "", job_options)
     if is_task:
         run_cfg["task_params"] = dict(job.get("task_params") or {})
         run_cfg["segments"] = list(segments)

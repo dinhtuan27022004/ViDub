@@ -75,6 +75,14 @@ class DiarizeOptions(ApiModel):
 class TranslationOptions(ApiModel):
     adapter: str = Field(examples=["qwen25_hf"])
     max_chars_per_second: float = Field(gt=0, examples=[17])
+    min_fill: float = Field(
+        default=0.7,
+        gt=0,
+        le=1,
+        description="vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng "
+        "thời gian câu gốc (ADR 0993)",
+        examples=[0.7],
+    )
     glossary: list[GlossaryEntry]
 
 
@@ -123,6 +131,7 @@ class DiarizeOptionsInput(RequestModel):
 class TranslationOptionsInput(RequestModel):
     adapter: AdapterName | None = Field(default=None, examples=["qwen25_hf"])
     max_chars_per_second: float | None = Field(default=None, gt=0, le=50)
+    min_fill: float | None = Field(default=None, gt=0, le=1)
     glossary: list[GlossaryEntry] | None = Field(default=None, max_length=500)
 
 
@@ -402,6 +411,8 @@ class JobFileSegment(JobFileModel):
     vi: str | None
     vi_edited: bool
     vi_max_chars: int | None
+    vi_max_syllables: int | None = Field(default=None, description="Số âm tiết tối đa (ADR 0993)")
+    vi_min_syllables: int | None = Field(default=None, description="Số âm tiết nên có tối thiểu")
     address_mismatch: bool
     translation: JobFileTranslation
     tts_stale: bool
@@ -524,7 +535,7 @@ JOB_CREATE_MULTIPART: dict[str, Any] = {
                     "file": {
                         "type": "string",
                         "format": "binary",
-                        "description": "Video mp4, mkv, mov hoặc webm, tối đa 500 MB và 600 giây",
+                        "description": "Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây",
                     },
                     "expected_credits": {
                         "type": "integer",
@@ -553,7 +564,7 @@ JOB_IMPORT_MULTIPART: dict[str, Any] = {
                     "file": {
                         "type": "string",
                         "format": "binary",
-                        "description": "Video mp4, mkv, mov hoặc webm, tối đa 500 MB và 600 giây",
+                        "description": "Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây",
                     },
                     "job_json": {
                         "type": "string",

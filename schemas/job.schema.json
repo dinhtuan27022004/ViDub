@@ -24,7 +24,11 @@
       "properties": {
         "source_16k": {"$ref": "#/$defs/relPath"},
         "source_44k": {"$ref": "#/$defs/relPath"},
-        "thumbnail": {"$ref": "#/$defs/relPathOrNull"}
+        "thumbnail": {"$ref": "#/$defs/relPathOrNull"},
+        "source_preview": {
+          "$ref": "#/$defs/relPathOrNull",
+          "description": "input/source_preview.mp4: bản xem trước 480p của video gốc cho trình phát web."
+        }
       }
     },
     "vocals": {"$ref": "#/$defs/relPath", "description": "stems/vocals.wav (khâu separate)."},
@@ -91,6 +95,10 @@
           "properties": {
             "adapter": {"$ref": "#/$defs/adapterName"},
             "max_chars_per_second": {"type": "number", "exclusiveMinimum": 0},
+            "min_fill": {
+              "type": "number", "exclusiveMinimum": 0, "maximum": 1,
+              "description": "vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)); mặc định 0,7 (ADR 0993)."
+            },
             "glossary": {
               "type": "array",
               "items": {
@@ -141,7 +149,8 @@
         "target_duration": {"type": "number", "exclusiveMinimum": 0},
         "duration_factor": {"type": "number", "minimum": 0.5, "maximum": 2.0},
         "hint": {"type": ["string", "null"]},
-        "max_chars": {"type": ["integer", "null"], "minimum": 1}
+        "max_chars": {"type": ["integer", "null"], "minimum": 1},
+        "max_syllables": {"type": ["integer", "null"], "minimum": 1}
       }
     },
     "span": {
@@ -220,6 +229,7 @@
       "type": "object",
       "properties": {
         "too_long": {"type": "boolean"},
+        "too_short": {"type": "boolean", "description": "Lời Việt ít âm tiết hơn vi_min_syllables (ADR 0993)."},
         "overlap": {"type": "boolean"},
         "low_confidence": {"type": "boolean"},
         "address_mismatch": {"type": "boolean"}
@@ -229,7 +239,11 @@
       "type": "object",
       "properties": {
         "stale": {"type": "boolean"},
-        "matrix_version": {"type": ["integer", "null"], "minimum": 1}
+        "matrix_version": {"type": ["integer", "null"], "minimum": 1},
+        "reason": {
+          "enum": ["nonverbal", null],
+          "description": "nonverbal: câu không lời (tiếng hét, tiếng cười, cảm thán) nên không dịch, giữ tiếng gốc (ADR 0997)."
+        }
       }
     },
     "ttsRef": {
@@ -284,11 +298,27 @@
         "vi": {"type": ["string", "null"]},
         "vi_edited": {"type": "boolean"},
         "vi_max_chars": {"type": ["integer", "null"], "minimum": 0},
+        "vi_max_syllables": {
+          "type": ["integer", "null"], "minimum": 1,
+          "description": "floor(độ dài khe / stages.tts.duration.sec_per_syllable của giọng TTS) (ADR 0993)."
+        },
+        "vi_min_syllables": {
+          "type": ["integer", "null"], "minimum": 1,
+          "description": "max(1, ceil(options.translation.min_fill × vi_max_syllables))."
+        },
         "address_mismatch": {"type": "boolean", "description": "Dạng của export; khâu ghi flags.address_mismatch."},
         "translation": {"oneOf": [{"$ref": "#/$defs/translation"}, {"type": "null"}]},
         "flags": {"$ref": "#/$defs/flags"},
         "tts_stale": {"type": "boolean"},
-        "tts": {"oneOf": [{"$ref": "#/$defs/segmentTts"}, {"type": "null"}]}
+        "tts": {"oneOf": [{"$ref": "#/$defs/segmentTts"}, {"type": "null"}]},
+        "keep_original": {
+          "type": "boolean",
+          "description": "true: câu không lời, không dịch, không lồng tiếng; khâu mix phát lại giọng gốc (stems/vocals.wav) ở khoảng này; vi là null (ADR 0997)."
+        },
+        "keep_original_by": {
+          "enum": ["rule", "llm", "user", null],
+          "description": "Ai quyết định keep_original: luật nhận câu không lời, LLM trả <GIỮ>, hay người dùng (khâu dịch không đổi quyết định của người dùng)."
+        }
       }
     },
     "outputs": {
@@ -299,6 +329,10 @@
         "run_no": {"type": "integer", "minimum": 1},
         "tts_adapter": {"$ref": "#/$defs/adapterName"},
         "video": {"$ref": "#/$defs/relPathOrNull"},
+        "preview": {
+          "$ref": "#/$defs/relPathOrNull",
+          "description": "output/r{n}/preview.mp4: bản xem trước 480p của video lồng tiếng cho trình phát web."
+        },
         "dubbed_audio": {"$ref": "#/$defs/relPath"},
         "loudness_lufs": {"type": "number"},
         "applied_speed": {"type": "object", "additionalProperties": {"type": "number", "exclusiveMinimum": 0}},

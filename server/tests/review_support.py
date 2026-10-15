@@ -43,6 +43,9 @@ TEXTS = {
     5: "大家都坐吧。",
     6: "谢谢您。",
 }
+# Thời gian nói thật của câu gốc (mốc từ của asr, khoảng 4,5 âm tiết/giây): ngân sách âm tiết tính trên thời
+# gian này và nhịp nói của hai ngôn ngữ (ADR 0998), không phải cả khe.
+SPEECH = {1: 1.6, 2: 1.8, 3: 0.6, 4: 1.1, 5: 1.1, 6: 0.7}
 VI = {
     1: "Sao giờ anh mới tới?",
     2: "Đường kẹt xe quá, xin lỗi nhé.",
@@ -178,7 +181,7 @@ def seed_review_job(
                 speaker_label=speaker,
                 addressee=addressee if matrix == "ready" else None,
                 text=TEXTS[idx],
-                words=[{"w": TEXTS[idx][:2], "start": start, "end": start + 0.5, "score": 0.9}],
+                words=[{"w": TEXTS[idx][:2], "start": start, "end": start + SPEECH[idx], "score": 0.9}],
                 asr_confidence=0.5 if idx == 4 else 0.9,
                 vi=VI[idx] if translated else None,
                 vi_max_chars=None,

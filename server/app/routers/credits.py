@@ -124,7 +124,7 @@ def estimate(
     ] = None,
 ) -> CreditEstimateResponse:
     """Không ghi gì. Đúng một trong hai: duration hoặc job_id (thiếu cả hai hoặc có cả hai: 400
-    VALIDATION_ERROR). job_id kiểm chủ bằng load_owned_job (404 JOB_NOT_FOUND). duration lớn hơn 600 giây:
+    VALIDATION_ERROR). job_id kiểm chủ bằng load_owned_job (404 JOB_NOT_FOUND). duration lớn hơn 1800 giây:
     422 MEDIA_TOO_LONG. tts_adapter không có trong capabilities hoặc duration_mode adapter không hỗ trợ: 422
     INVALID_OPTIONS. Dùng chung credits.service.quote(job, from_stage, voice_key) với POST /jobs và rerun;
     suggested_pack_id = billing.service.suggest_pack(shortfall)."""

@@ -13,7 +13,7 @@
 - Chọn adapter cho extract, separate, asr, diarize và mix trên web; các khâu này chọn adapter bằng cấu hình máy chủ.
 - Các endpoint /system/queue, /outputs/{output_id}/download, /voices/{id}/preview, /retry, /resume.
 - Tham số ?api_key, basic auth ở Nginx, AUTH_ENABLED.
-- Đầu vào audio thuần (wav, mp3), video dài hơn 10 phút hoặc lớn hơn 500 MB, ngôn ngữ nguồn ngoài Anh và Trung.
+- Đầu vào audio thuần (wav, mp3), video dài hơn 30 phút hoặc lớn hơn 2048 MB, ngôn ngữ nguồn ngoài Anh và Trung.
 - Chạy nhiều job song song trên GPU, nhiều GPU, Kubernetes, MinIO hoặc S3.
 - Tạo bộ MOS trên web; bộ MOS chỉ tạo bằng script. Lượt trả lời xoá theo mã người nghe đưa.
 - Snapshot job.json sau từng khâu, Flower, ELK, Grafana.

@@ -36,7 +36,7 @@ from typing import Any
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.core import events, storage
+from app.core import events, review, storage
 from app.core import jobfile_sync as sync
 from app.core import tasks as task_service
 from app.core.enums import (
@@ -44,6 +44,7 @@ from app.core.enums import (
     STAGE_QUEUE,
     BillingKind,
     JobStatus,
+    KeepOriginalBy,
     MatrixStatus,
     StageName,
     StageQueue,
@@ -836,7 +837,7 @@ def _restore_matrix_after_failed_suggest(db: Session, job: Job, task: Task) -> N
 
 
 _TASK_FIELDS: dict[TaskAction, list[str]] = {
-    TaskAction.RETRANSLATE: ["vi", "vi_edited", "translation", "flags", "tts"],
+    TaskAction.RETRANSLATE: ["vi", "vi_edited", "translation", "flags", "tts", "keep_original"],
     TaskAction.SHORTEN: ["vi", "vi_edited", "translation", "flags", "tts"],
     TaskAction.SYNTHESIZE: ["tts"],
 }
@@ -1018,9 +1019,14 @@ def _stale_tts_segments(
 
 
 def _clear_translations(db: Session, job: Job, *, keep_manual_edits: bool) -> None:
-    """Rerun từ translate trở về trước: xoá vi của câu không giữ để khâu translate dịch lại."""
+    """Rerun từ translate trở về trước: xoá vi của câu không giữ để khâu translate dịch lại. Câu máy đánh dấu
+    giữ tiếng gốc (keep_original_by rule, llm) được xét lại; quyết định của người dùng được giữ (ADR 0997)."""
     rows = db.scalars(select(Segment).where(Segment.job_id == job.id)).all()
     for seg in rows:
+        if seg.keep_original and seg.keep_original_by != KeepOriginalBy.USER:
+            seg.keep_original = False
+            seg.keep_original_by = None
+            seg.version = (seg.version or 1) + 1
         if seg.vi is None:
             continue
         if seg.vi_edited and keep_manual_edits:
@@ -1200,7 +1206,7 @@ def _review_blockers(db: Session, job: Job) -> dict[str, list[str]]:
     bad_time: list[str] = []
     limit = (job.duration + _TIME_TOLERANCE) if job.duration else None
     for seg in segments:
-        if seg.vi is None or not seg.vi.strip():
+        if (seg.vi is None or not seg.vi.strip()) and not seg.keep_original:  # giữ tiếng gốc: không cần vi
             missing_vi.append(segment_id(seg.idx))
         if seg.start_sec < 0 or seg.start_sec >= seg.end_sec or (limit is not None and seg.end_sec > limit):
             bad_time.append(segment_id(seg.idx))
@@ -1228,8 +1234,9 @@ def approve_review(db: Session, job: Job, *, actor: User, note: str | None) -> A
     options.tts.adapter available=false (422 INVALID_OPTIONS, details.field "tts.adapter"); lỗi chặn (422
     REVIEW_INCOMPLETE details {segments_missing_vi, segments_bad_time, speakers_without_voice}: câu thiếu vi,
     câu start >= end hoặc ngoài độ dài video, nhân vật clone/clone_per_line chưa có refs/SPK_n.wav, nhân vật
-    voice mà voice_id null; adapter không clone thì bỏ qua kiểm giọng); hàng đợi (429 QUEUE_FULL). Câu len(vi)
-    > vi_max_chars chỉ sinh cảnh báo VI_TOO_LONG ("Bản dịch 52 ký tự, vượt vi_max_chars 46");
+    voice mà voice_id null; adapter không clone thì bỏ qua kiểm giọng); hàng đợi (429 QUEUE_FULL). Câu nhiều
+    âm tiết hơn vi_max_syllables chỉ sinh cảnh báo VI_TOO_LONG ("Bản dịch 14 âm tiết, vượt tối đa 11 âm tiết",
+    ADR 0993);
     flags.address_mismatch không chặn. Không giữ thêm credit. note lưu vào job_events qua
     job.status(note=...). Sau commit: job.status, advance_job.
     """
@@ -1252,14 +1259,21 @@ def approve_review(db: Session, job: Job, *, actor: User, note: str | None) -> A
     check_queue_capacity(db, owner)
     segments = db.scalars(select(Segment).where(Segment.job_id == job.id).order_by(Segment.idx)).all()
     speakers = db.scalars(select(Speaker).where(Speaker.job_id == job.id)).all()
+    from dubcore.translate.budget import count_syllables
+
     warnings: list[ApiWarning] = []
+    length = review.length_budget(job)
     for seg in segments:
-        if seg.vi is not None and seg.vi_max_chars is not None and len(seg.vi) > seg.vi_max_chars:
+        if seg.vi is None or not seg.vi.strip() or seg.keep_original:
+            continue
+        _low, high = review.syllable_budget_of(seg, length)
+        count = count_syllables(seg.vi)
+        if count > high:
             warnings.append(
                 ApiWarning(
                     code="VI_TOO_LONG",
                     segment_id=segment_id(seg.idx),
-                    message=f"Bản dịch {len(seg.vi)} ký tự, vượt vi_max_chars {seg.vi_max_chars}",
+                    message=f"Bản dịch {count} âm tiết, vượt tối đa {high} âm tiết",
                 )
             )
     stages = _stage_rows(db, job.id)

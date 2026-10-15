@@ -74,6 +74,9 @@ class TranslateContext:
     window: int = 8                    # address_suggest: số câu mỗi cửa sổ khi suy người nghe
     notes: list[str] = field(default_factory=list)            # yêu cầu thêm bằng lời, ví dụ "dịch ngắn hơn"
     glossary: list[tuple[str, str]] = field(default_factory=list)  # cho shorten; translate nhận riêng
+    # Cho phép LLM trả "<GIỮ>" (câu chỉ là âm thanh, giữ tiếng gốc; docs/adr/0997). Khâu translate bật; tác vụ
+    # retranslate tắt vì người dùng đã yêu cầu dịch câu đó.
+    allow_keep: bool = True
 
     def name_of(self, label: str | None) -> str:
         if label is None:
@@ -219,10 +222,13 @@ def speaker_infos(job: Mapping[str, Any]) -> dict[str, SpeakerInfo]:
 
 
 def make_item(seg: Mapping[str, Any], max_chars: int, ctx: AddressCtx | None, with_address: bool,
-              text: str | None = None) -> TranslateItem:
-    """TranslateItem của code khung cho một câu; with_address=False (nllb200) thì bỏ trường xưng hô."""
+              text: str | None = None, *, syllables: tuple[int, int] | None = None) -> TranslateItem:
+    """TranslateItem của code khung cho một câu; with_address=False (nllb200) thì bỏ trường xưng hô.
+    syllables là (vi_min_syllables, vi_max_syllables) khi dịch theo ngân sách âm tiết (docs/adr/0993)."""
     item = TranslateItem(id=int(seg["id"]), text=str(seg.get("text") if text is None else text),
                          max_chars=int(max_chars), speaker=seg.get("speaker"))
+    if syllables is not None:
+        item.min_syllables, item.max_syllables = int(syllables[0]), int(syllables[1])
     if with_address and ctx is not None:
         item.addressee = ctx["addressee"]
         item.address_term = ctx["term"]

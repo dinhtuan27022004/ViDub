@@ -294,9 +294,9 @@ async def create_job(request: Request, user: CurrentUser, response: Response) ->
 
     Trước khi đọc body: kiểm hàng đợi (429 QUEUE_FULL, details.scope system hoặc user, details.limit) và chỗ
     trống ổ /data (507 DISK_FULL). Rồi ghi file vào /data/jobs/{job_id}/input/source.{ext}.part, đổi tên khi
-    nhận xong (quá 500 MB: 413 FILE_TOO_LARGE; đuôi ngoài mp4, mkv, mov, webm: 415 UNSUPPORTED_MEDIA_TYPE;
+    nhận xong (quá 2048 MB: 413 FILE_TOO_LARGE; đuôi ngoài mp4, mkv, mov, webm: 415 UNSUPPORTED_MEDIA_TYPE;
     thiếu file hoặc options không phải JSON: 400 VALIDATION_ERROR; options sai: 422 INVALID_OPTIONS), chạy
-    ffprobe (422 MEDIA_TOO_LONG quá 600 giây, 422 MEDIA_PROBE_FAILED với details.reason no_audio_stream hoặc
+    ffprobe (422 MEDIA_TOO_LONG quá 1800 giây, 422 MEDIA_PROBE_FAILED với details.reason no_audio_stream hoặc
     unreadable). Trong một transaction: kiểm lại hàng đợi, quote giá (lớn hơn expected_credits: 409
     PRICE_CHANGED details {expected, actual}), khoá users và giữ tạm credit (thiếu: 402 INSUFFICIENT_CREDITS
     details {required, balance, shortfall, suggested_pack_id}), tạo job queued cùng 7 khâu pending, ghi

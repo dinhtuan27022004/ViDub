@@ -1,6 +1,8 @@
 # 0733. IndexTTS: số đo thật, chế độ nén ở mức 2, trần sinh của NONE/SPEED và tốc độ nói của preset
 
-- Trạng thái: chấp nhận (12/10/2026)
+- Trạng thái: chấp nhận (12/10/2026); mục 2 không còn áp cho khâu tts: DurationController dùng chế độ
+  "vừa khe" của docs/adr/0996 (gửi khe + ước lượng, không ép dừng sớm, trần 2,2 × ước lượng + 1 s, nén S2M
+  tính vào ngân sách). Chế độ "đúng T" ở đây vẫn dùng khi gọi adapter trực tiếp (contract, bench).
 - Phạm vi: dubcore/dubcore/adapters/tts/indextts.py (`_forced_stop_processor`, `_install_hooks`, `length_guard`,
   `DEFAULT_VRAM_GB`), configs/pipeline.yaml (stages.tts.params, presets.tts.indextts25_base,
   presets.tts.indextts25_vi), bổ sung docs/adr/0730

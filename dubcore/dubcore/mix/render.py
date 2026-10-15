@@ -8,8 +8,17 @@ pre_speedup là phần đã tăng tốc ở khâu tts (tts.total_speedup, thiế
 tts.pre_speed). Ngân sách đưa cho adapter là min(max_total_speedup, max_atempo), nên atempo của câu bằng
 min(max_atempo, max_total_speedup / pre_speedup, max(1, duration / target_duration)). Kế hoạch từng câu
 (dubcore.mix.plan) tính một lần ở đây và đưa kèm RenderInput để adapter dùng đúng cùng số. Kết quả ghi vào
-output/r{run_no}/dubbed.mp4 (khi có hình) và output/r{run_no}/vi_audio.wav; file tạm ở mix/. Hàm không ghi
-job.json: khâu mix (dubcore.mix.stage) ghi outputs và cập nhật tts của từng câu.
+output/r{run_no}/dubbed.mp4 (khi có hình) và output/r{run_no}/vi_audio.wav; file tạm ở mix/. Khi có hình,
+RenderInput.out_preview là output/r{run_no}/preview.mp4: adapter bật preview (ffmpeg_mix, mặc định) ghi bản
+xem trước 480p cho trình phát web vào đó; bản cũ cùng lượt bị xoá trước khi trộn nên preview chỉ có khi lần
+trộn này tạo ra. Hàm không ghi job.json: khâu mix (dubcore.mix.stage) ghi outputs và cập nhật tts từng câu.
+
+Câu keep_original (câu không lời: tiếng hét, tiếng cười, cảm thán; docs/adr/0997) không có clip giọng Việt
+(kể cả khi còn khối tts cũ). keep_spans(job) cho các khoảng phát lại giọng gốc: [start - 0,1 giây, end +
+0,1 giây], gộp khoảng chồng nhau, không lấn vào khoảng [start, end] của câu lồng tiếng nào (mọi câu không
+giữ tiếng gốc; cắt tại đầu câu lồng tiếng kế tiếp, bắt đầu sau cuối câu lồng tiếng trước).
+RenderInput.keep_spans và vocals (stems/vocals.wav) đưa cho adapter; adapter đặt đoạn stem giọng gốc đó
+(fade 30 ms) cùng track giọng, nên có trong cả vi_audio.wav, dubbed.mp4 và preview.
 """
 
 from __future__ import annotations
@@ -31,18 +40,24 @@ from dubcore.mix.subtitles import render_subtitles
 log = logging.getLogger(__name__)
 
 SUBTITLES_NAME = "subtitles.srt"
+KEEP_PAD_S = 0.1          # đệm hai đầu khoảng giữ tiếng gốc
+KEEP_MIN_S = 0.05         # khoảng ngắn hơn (sau khi cắt tránh câu lồng tiếng) thì bỏ
 
 
 @dataclass
 class RenderInput(MixInput):
-    """MixInput kèm phần riêng của một job: thư mục file tạm (mix/), độ dài timeline và kế hoạch từng câu.
+    """MixInput kèm phần riêng của một job: thư mục file tạm (mix/), độ dài timeline, kế hoạch từng câu và chỗ
+    ghi bản xem trước 480p (out_preview, chỉ khi có hình).
 
-    Adapter đọc các trường này bằng getattr nên vẫn nhận MixInput thường (khi đó tự tính kế hoạch và dùng
-    thư mục tạm cạnh out_audio)."""
+    Adapter đọc các trường này bằng getattr nên vẫn nhận MixInput thường (khi đó tự tính kế hoạch, dùng
+    thư mục tạm cạnh out_audio và không ghi bản xem trước)."""
 
     work_dir: Path | None = None
     duration: float | None = None
     plan: list[ClipPlan] | None = None
+    out_preview: Path | None = None
+    keep_spans: list[tuple[float, float]] | None = None   # giây trên timeline: phát lại giọng gốc (ADR 0997)
+    vocals: Path | None = None                            # stems/vocals.wav
 
 
 def _num(value: Any) -> float | None:
@@ -70,7 +85,7 @@ def job_clips(job: Mapping[str, Any], job_dir: Path) -> tuple[list[MixClip], lis
     segments = [s for s in job.get("segments") or [] if isinstance(s, Mapping)]
     for seg in sorted(segments, key=lambda s: (float(s["start"]), int(s["id"]))):
         tts = seg.get("tts")
-        if not isinstance(tts, Mapping) or not tts.get("audio"):
+        if seg.get("keep_original") or not isinstance(tts, Mapping) or not tts.get("audio"):
             continue
         path = jobfile.abs_path(job_dir, str(tts["audio"]))
         sid = int(seg["id"])
@@ -83,6 +98,44 @@ def job_clips(job: Mapping[str, Any], job_dir: Path) -> tuple[list[MixClip], lis
                              pre_speedup=pre_speedup_of(tts)))
         ids.append(sid)
     return clips, ids
+
+
+def keep_spans(job: Mapping[str, Any], pad: float = KEEP_PAD_S, min_len: float = KEEP_MIN_S,
+               duration: float | None = None) -> list[tuple[float, float]]:
+    """Khoảng (giây) phát lại giọng gốc cho các câu keep_original, theo thời gian (xem đầu module)."""
+    segments = [s for s in job.get("segments") or [] if isinstance(s, Mapping)]
+    dubbed = [(float(s["start"]), float(s["end"])) for s in segments if not s.get("keep_original")]
+    raw: list[tuple[float, float]] = []
+    for seg in segments:
+        if not seg.get("keep_original"):
+            continue
+        s, e = float(seg["start"]), float(seg["end"])
+        raw.append((max(0.0, s - pad), e + pad if duration is None else min(float(duration), e + pad)))
+    raw.sort()
+    merged: list[list[float]] = []
+    for a, b in raw:
+        if merged and a <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    out: list[tuple[float, float]] = []
+    for a, b in merged:
+        # Cắt quanh các câu lồng tiếng: chỉ giữ phần không chồng [start, end] của câu nào (giọng gốc của
+        # câu đã lồng tiếng không được lọt ra). Một khoảng có thể bị chia làm nhiều đoạn.
+        pieces = [(a, b)]
+        for ds, de in dubbed:
+            nxt: list[tuple[float, float]] = []
+            for pa, pb in pieces:
+                if de <= pa or ds >= pb:
+                    nxt.append((pa, pb))
+                    continue
+                if ds > pa:
+                    nxt.append((pa, ds))
+                if de < pb:
+                    nxt.append((de, pb))
+            pieces = nxt
+        out += [(round(pa, 3), round(pb, 3)) for pa, pb in pieces if pb - pa >= min_len]
+    return out
 
 
 def _video_of(job: Mapping[str, Any], job_dir: Path) -> Path | None:
@@ -103,8 +156,9 @@ def _video_of(job: Mapping[str, Any], job_dir: Path) -> Path | None:
 def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int, ducking_db: float = -12.0,
                    max_atempo: float = 1.3, max_total_speedup: float = 1.3, loudness_lufs: float = -16.0,
                    burn_subtitles: bool = False, progress: ProgressFn | None = None) -> dict[str, Any]:
-    """Trộn giọng Việt của job với nhạc nền, ghép vào video; trả {run_no, video, dubbed_audio, loudness_lufs,
-    applied_speed, overflow} (đường dẫn tương đối với thư mục job)."""
+    """Trộn giọng Việt của job với nhạc nền, ghép vào video; trả {run_no, video, preview, dubbed_audio,
+    loudness_lufs, applied_speed, overflow} (đường dẫn tương đối với thư mục job; preview None khi không có
+    bản xem trước)."""
     prog = progress or null_progress
     job_dir = Path(job_dir)
     if int(run_no) < 1:
@@ -117,13 +171,22 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
                          {"missing": bg_rel})
     video = _video_of(job, job_dir)
     clips, ids = job_clips(job, job_dir)
-    if not clips:
+    spans = keep_spans(job)
+    vocals_rel = str(job.get("vocals") or jobfile.VOCALS)
+    vocals = jobfile.abs_path(job_dir, vocals_rel)
+    if spans and not vocals.is_file():
+        log.warning("thiếu %s: %d câu giữ tiếng gốc sẽ chỉ có nhạc nền", vocals_rel, len(spans))
+        spans = []
+    if not clips and not spans:
         log.warning("job chưa có câu nào có giọng Việt: bản trộn chỉ có nhạc nền")
     budget = max(1.0, min(float(max_total_speedup), float(max_atempo)))
     top_db = float(getattr(mixer, "top_db", 40.0))
     plan = plan_clips(clips, budget, None, top_db)
     audio_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_AUDIO)
     video_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_VIDEO) if video is not None else None
+    preview_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_PREVIEW)
+    preview_path = jobfile.abs_path(job_dir, preview_rel)
+    preview_path.unlink(missing_ok=True)     # của lần trộn trước cùng lượt: không trả nhầm bản cũ
     work = job_dir / jobfile.MIX_DIR
     work.mkdir(parents=True, exist_ok=True)
     subtitles: Path | None = None
@@ -136,7 +199,9 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
     inp = RenderInput(background=background, clips=clips, out_audio=jobfile.abs_path(job_dir, audio_rel),
                       video=video, out_video=jobfile.abs_path(job_dir, video_rel) if video_rel else None,
                       ducking_db=float(ducking_db), max_total_speedup=budget, loudnorm_i=float(loudness_lufs),
-                      subtitles=subtitles, work_dir=work, plan=plan)
+                      subtitles=subtitles, work_dir=work, plan=plan,
+                      out_preview=preview_path if video_rel else None,
+                      keep_spans=spans or None, vocals=vocals if spans else None)
     mixer.load()
     try:
         mixer.mix(inp, scaled(prog, 0.0, 0.96))
@@ -150,11 +215,14 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
     return {
         "run_no": int(run_no),
         "video": video_rel,
+        "preview": preview_rel if video_rel and preview_path.is_file() else None,
         "dubbed_audio": audio_rel,
         "loudness_lufs": round(loud.integrated, 1) if math.isfinite(loud.integrated) else None,
         "applied_speed": applied,
         "overflow": overflow,
+        "keep_spans": [list(span) for span in spans],
     }
 
 
-__all__ = ["RenderInput", "job_clips", "mix_and_render", "pre_speedup_of"]
+__all__ = ["KEEP_MIN_S", "KEEP_PAD_S", "RenderInput", "job_clips", "keep_spans", "mix_and_render",
+           "pre_speedup_of"]

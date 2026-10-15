@@ -4,8 +4,9 @@ Cài đủ Translator và AddressSuggester của code khung (kể cả tham số
 dubcore.translate.api), tất định, không cần model:
 - translate: câu tiếng Việt giữ chỗ ghép từ một vị ngữ chọn theo băm câu gốc, có đúng từ gọi người nghe
   khi câu gốc có ngôi thứ hai (你, you), từ tự xưng khi có ngôi thứ nhất (我, I), thuật ngữ trong glossary;
-  dấu câu theo câu gốc; vừa vi_max_chars nếu bỏ bớt chữ được;
-- shorten: bỏ chữ từ cuối câu, giữ từ gọi và từ tự xưng, tới khi vừa max_chars;
+  dấu câu theo câu gốc; nằm trong [min_syllables, max_syllables] âm tiết (ghép thêm vị ngữ khi ngắn, bỏ bớt
+  chữ khi dài; docs/adr/0993), item không có ngân sách âm tiết thì vừa max_chars nếu bỏ bớt chữ được;
+- shorten: bỏ chữ từ cuối câu, giữ từ gọi và từ tự xưng, tới khi vừa max_syllables (hoặc max_chars);
 - suggest_address: người nghe theo luật lùi (người nói ngay trước hoặc ngay sau lượt nói, câu gọi cả nhóm là
   "all"), quan hệ chỉ có giới tính đoán theo cao độ, từ gọi theo default_term, tự xưng "tôi".
 """
@@ -15,7 +16,7 @@ from __future__ import annotations
 import re
 import zlib
 from collections import Counter
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from dubcore.core.interfaces import (
     AdapterBase,
@@ -36,6 +37,7 @@ from dubcore.translate.address import (
     norm,
 )
 from dubcore.translate.api import TranslateContext
+from dubcore.translate.budget import count_syllables
 
 # Vị ngữ giữ chỗ: không chứa âm tiết nào trùng từ xưng hô (anh, em, mình, ta...) để hậu kiểm không bắt nhầm.
 PREDICATES: tuple[str, ...] = (
@@ -111,6 +113,13 @@ class MockTranslator(AdapterBase):
         self_term = it.self_term if it.self_term and _has_first_person(text, src_lang) else None
         names = [vi for src, vi in glossary if src and vi and src in text]
         end = "?" if _QUESTION.search(text) else "!" if _EXCLAIM.search(text) else "."
+        if it.max_syllables:
+            k = 1 + (h // len(PREDICATES)) % (len(PREDICATES) - 1)
+            while it.min_syllables and len(words) < 40 and \
+                    count_syllables(self._compose(names, self_term, term, words, end)) < it.min_syllables:
+                words += PREDICATES[(h + k) % len(PREDICATES)].split()   # câu ngắn: ghép thêm vị ngữ
+                k += 1
+            return self._fit(names, self_term, term, words, end, it.max_syllables, count_syllables)
         return self._fit(names, self_term, term, words, end, it.max_chars)
 
     @staticmethod
@@ -128,19 +137,20 @@ class MockTranslator(AdapterBase):
         return _cap(f"{prefix}, {body}" if prefix else body) + end
 
     def _fit(self, names: list[str], self_term: str | None, term: str | None, words: list[str], end: str,
-             max_chars: int | None) -> str:
-        """Bỏ dần chữ của vị ngữ, rồi thuật ngữ, cho tới khi vừa max_chars (giữ từ gọi và tự xưng)."""
+             limit: int | None, size: Callable[[str], int] = len) -> str:
+        """Bỏ dần chữ của vị ngữ, rồi thuật ngữ, cho tới khi size(câu) <= limit (giữ từ gọi và tự xưng).
+        size là len (ký tự) hoặc count_syllables (âm tiết)."""
         words = list(words)
         text = self._compose(names, self_term, term, words, end)
-        if not max_chars:
+        if not limit:
             return text
-        while len(text) > max_chars and len(words) > 1:
+        while size(text) > limit and len(words) > 1:
             words.pop()
             text = self._compose(names, self_term, term, words, end)
-        if len(text) > max_chars and names:
+        if size(text) > limit and names:
             names = []
             text = self._compose(names, self_term, term, words, end)
-        if len(text) > max_chars and self_term and term:
+        if size(text) > limit and self_term and term:
             text = self._compose([], None, term, words, end)
         return text
 
@@ -156,14 +166,16 @@ class MockTranslator(AdapterBase):
 
     @staticmethod
     def _shorten_one(it: TranslateItem, vi: str) -> str:
-        if not it.max_chars or len(vi) <= it.max_chars:
+        size: Callable[[str], int] = count_syllables if it.max_syllables else len
+        limit = it.max_syllables or it.max_chars
+        if not limit or size(vi) <= limit:
             return vi
         m = re.match(r"^(.*?)([.?!…]*)$", vi.strip())
         body, end = (m.group(1), m.group(2)) if m else (vi, "")
         words = body.split()
         keep = {norm(t) for t in (it.address_term, it.self_term) if t}
         keep_tokens = {w for t in keep for w in t.split()}
-        while len(" ".join(words) + end) > it.max_chars:
+        while size(" ".join(words) + end) > limit:
             for k in range(len(words) - 1, -1, -1):
                 if norm(words[k]).strip(",") not in keep_tokens:
                     del words[k]
@@ -174,7 +186,7 @@ class MockTranslator(AdapterBase):
                 break
         new = (" ".join(words).rstrip(",") + end).strip()
         new = _cap(new)
-        return new if new and len(new) < len(vi) else vi
+        return new if new and size(new) < size(vi) else vi
 
     def suggest_address(self, items: Sequence[TranslateItem], speakers: Sequence[str], src_lang: str,
                         progress: ProgressFn = _null, *,

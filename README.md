@@ -77,6 +77,10 @@ source scripts/dev-env.sh                                    # mỗi terminal
 (cd web && npm run dev)                                      # web: http://127.0.0.1:15173
 ```
 
+Chạy nền bằng PM2 (tự khởi lại, log ở `.local/logs/pm2/`): `make pm2-start`, `make pm2-logs SERVICE=api`,
+`make pm2-stop`. Cấu hình ở `ecosystem.config.cjs`, các tiến trình `vidub-api`, `vidub-worker-cpu`, `vidub-worker-gpu`,
+`vidub-web` trong namespace `vidub`; API chạy không `--reload`, sửa code server thì `pm2 restart vidub`.
+
 `DUB_PROFILE` (trong `.env`) chọn adapter: `dev` là mock, chạy vài giây trên CPU; `cpu_debug` là model nhỏ trên CPU;
 `gpu12` / `gpu24` là model thật trên GPU. Tài khoản quản trị:
 `(cd server && python -m app.users.create --email quantri@example.com --role admin --password-stdin)`.

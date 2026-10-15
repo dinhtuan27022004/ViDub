@@ -99,7 +99,8 @@ def _segments(job_id: str) -> None:
                 speaker_label="SPK_0",
                 addressee="all",
                 text="你怎么现在才来？",
-                words=[{"w": "你", "start": 83.42, "end": 83.66}],
+                # nói 1,6 giây (ngân sách âm tiết theo thời gian nói thật, ADR 0998)
+                words=[{"w": "你怎么现在才来", "start": 83.42, "end": 85.02}],
                 vi="Sao giờ anh mới tới?",
                 vi_max_chars=46,
                 version=3,
@@ -486,6 +487,96 @@ def test_outputs_before_processing(
     other = make_job(make_user(), status="completed")
     assert client.get(f"/api/v1/jobs/{other}/outputs").json()["error"]["code"] == "JOB_NOT_FOUND"
     assert client.get(f"/api/v1/jobs/{other}/outputs/video").json()["error"]["code"] == "JOB_NOT_FOUND"
+
+
+def _add_preview(job_id: str, run_no: int, data: bytes, adapter: str = "f5tts_vi") -> None:
+    storage.atomic_write_bytes(storage.output_preview_path(job_id, run_no), data)
+    with session_scope() as session:
+        session.add(
+            Output(
+                job_id=job_id,
+                run_no=run_no,
+                kind="preview",
+                path=storage.output_preview_rel(run_no),
+                tts_adapter=adapter,
+                mime="video/mp4",
+                size_bytes=len(data),
+            )
+        )
+
+
+def test_outputs_preview_kinds_for_web_player(
+    client: TestClient, user: Account, make_job: Callable[..., str], make_user: Callable[..., Account]
+) -> None:
+    """preview (video lồng tiếng 480p) và source_preview (video gốc 480p) cho trình phát web: có trong danh
+    sách khi file đã có, phát theo Range; lượt chưa có bản xem trước thì trả file đầy đủ; tải về vẫn là video
+    đầy đủ."""
+    job_id = make_job(user, status="completed", title="phim_mau_01", run_no=2)
+    _segments(job_id)
+    _make_outputs(job_id)
+    _add_preview(job_id, 2, b"P2" * 300)
+    storage.atomic_write_bytes(storage.source_preview_path(job_id), b"S" * 700)
+    body = client.get(f"/api/v1/jobs/{job_id}/outputs").json()
+    summary = [(i["kind"], i["run_no"], i["tts_adapter"], i["filename"], i["size"]) for i in body["items"]]
+    assert summary[:5] == [
+        ("video", 2, "f5tts_vi", "phim_mau_01_vi.mp4", 1024),
+        ("video", 1, "indextts2_vi", "phim_mau_01_vi_r1.mp4", 1024),
+        ("dubbed_audio", 2, "f5tts_vi", "phim_mau_01_vi.wav", 104),
+        ("dubbed_audio", 1, "indextts2_vi", "phim_mau_01_vi_r1.wav", 104),
+        ("preview", 2, "f5tts_vi", "phim_mau_01_vi_480p.mp4", 600),
+    ]
+    kinds = [i["kind"] for i in body["items"]]
+    assert kinds[kinds.index("source") + 1] == "source_preview"
+    by_kind = {i["kind"]: i for i in body["items"]}
+    assert by_kind["preview"]["url"] == f"/api/v1/jobs/{job_id}/outputs/preview?run_no=2"
+    assert by_kind["preview"]["content_type"] == "video/mp4"
+    source_preview = by_kind["source_preview"]
+    assert source_preview["url"] == f"/api/v1/jobs/{job_id}/outputs/source_preview"
+    assert (source_preview["filename"], source_preview["size"], source_preview["run_no"]) == (
+        "phim_mau_01_480p.mp4",
+        700,
+        None,
+    )
+
+    preview = client.get(f"/api/v1/jobs/{job_id}/outputs/preview")
+    assert preview.status_code == 200 and preview.content == b"P2" * 300
+    assert preview.headers["content-type"] == "video/mp4" and preview.headers["accept-ranges"] == "bytes"
+    assert preview.headers["content-disposition"] == 'inline; filename="phim_mau_01_vi_480p.mp4"'
+    partial = client.get(f"/api/v1/jobs/{job_id}/outputs/preview?run_no=2", headers={"Range": "bytes=2-5"})
+    assert partial.status_code == 206 and partial.content == b"P2P2"
+    assert partial.headers["content-range"] == "bytes 2-5/600"
+    # Lượt 1 chưa có bản xem trước: trả video đầy đủ của lượt 1.
+    fallback = client.get(f"/api/v1/jobs/{job_id}/outputs/preview?run_no=1", headers={"Range": "bytes=0-3"})
+    assert fallback.status_code == 206 and fallback.content == bytes(range(4))
+    assert "phim_mau_01_vi_r1.mp4" in fallback.headers["content-disposition"]
+    assert (
+        client.get(f"/api/v1/jobs/{job_id}/outputs/preview?run_no=7").json()["error"]["code"]
+        == "OUTPUT_NOT_FOUND"
+    )
+    src = client.get(f"/api/v1/jobs/{job_id}/outputs/source_preview", headers={"Range": "bytes=0-9"})
+    assert src.status_code == 206 and src.content == b"S" * 10
+    assert src.headers["content-type"] == "video/mp4" and src.headers["content-range"] == "bytes 0-9/700"
+    # Nút tải về vẫn là video đầy đủ của bản mới nhất.
+    assert client.get(f"/api/v1/jobs/{job_id}/outputs/video").content == bytes(range(256)) * 4
+
+    # Job cũ chưa có bản xem trước: không có mục trong danh sách, GET trả file đầy đủ.
+    old = make_job(user, status="completed", title="phim_cu", run_no=1)
+    _make_outputs(old)
+    items = client.get(f"/api/v1/jobs/{old}/outputs").json()["items"]
+    assert not {"preview", "source_preview"} & {i["kind"] for i in items}
+    assert client.get(f"/api/v1/jobs/{old}/outputs/preview").content == bytes(range(256)) * 4
+    whole = client.get(f"/api/v1/jobs/{old}/outputs/source_preview")
+    assert (
+        whole.status_code == 200
+        and whole.content == b"\x00" * 16
+        and "phim_cu.mp4" in whole.headers["content-disposition"]
+    )
+    # Chưa lồng tiếng: preview chưa có; job của người khác: như mọi kind.
+    fresh = make_job(user, status="queued")
+    assert client.get(f"/api/v1/jobs/{fresh}/outputs/preview").json()["error"]["code"] == "OUTPUT_NOT_FOUND"
+    other = make_job(make_user(), status="completed")
+    for kind in ("preview", "source_preview"):
+        assert client.get(f"/api/v1/jobs/{other}/outputs/{kind}").json()["error"]["code"] == "JOB_NOT_FOUND"
 
 
 # ---- Metrics ----

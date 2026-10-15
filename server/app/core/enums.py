@@ -140,6 +140,14 @@ class TtsStatus(StrEnum):
     FAILED = "failed"
 
 
+class KeepOriginalBy(StrEnum):
+    """Ai quyết định giữ tiếng gốc cho câu không lời (ADR 0997): luật, LLM ("<GIỮ>") hay người dùng."""
+
+    RULE = "rule"
+    LLM = "llm"
+    USER = "user"
+
+
 class MatrixStatus(StrEnum):
     SUGGESTING = "suggesting"
     READY = "ready"
@@ -151,10 +159,11 @@ class VoiceSourceType(StrEnum):
 
 
 class OutputKind(StrEnum):
-    """Cột outputs.kind: chỉ file do mix tạo."""
+    """Cột outputs.kind: chỉ file do mix tạo (preview là bản xem trước 480p của video cho trình phát web)."""
 
     VIDEO = "video"
     DUBBED_AUDIO = "dubbed_audio"
+    PREVIEW = "preview"
 
 
 class ApiOutputKind(StrEnum):
@@ -162,10 +171,12 @@ class ApiOutputKind(StrEnum):
 
     VIDEO = "video"
     DUBBED_AUDIO = "dubbed_audio"
+    PREVIEW = "preview"
     VTT = "vtt"
     VOCALS = "vocals"
     BACKGROUND = "background"
     SOURCE = "source"
+    SOURCE_PREVIEW = "source_preview"
     THUMBNAIL = "thumbnail"
     JOB_JSON = "job_json"
 

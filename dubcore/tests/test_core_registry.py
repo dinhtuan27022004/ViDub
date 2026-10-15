@@ -325,12 +325,20 @@ def test_job_options_choose_preset(pipeline_cfg: dict[str, Any]) -> None:
     assert st["adapter"] == "mms_tts_vie"
 
 
-def test_oom_fallback_same_adapter_merges(pipeline_cfg: dict[str, Any]) -> None:
+def test_oom_fallback_switches_separate_to_demucs(pipeline_cfg: dict[str, Any]) -> None:
+    """separate mặc định roformer; hết VRAM thì đổi hẳn sang demucs htdemucs, không mang theo tham số
+    của roformer (docs/adr/0708)."""
+    assert registry.resolve_stage(pipeline_cfg, "separate", "gpu12")["adapter"] == "roformer"
     st = registry.resolve_stage(pipeline_cfg, "separate", "gpu12", oom_level=1)
+    assert st["adapter"] == "demucs"
     assert (
         st["params"]["model"] == "htdemucs" and st["params"]["segment"] == 5 and st["params"]["shifts"] == 0
     )
-    assert st["params"]["two_stems"] == "vocals"
+    assert st["params"]["two_stems"] == "vocals" and st["params"]["other_method"] == "minus"
+    assert not {"num_overlap", "batch_size", "fp16"} & set(st["params"])
+
+
+def test_oom_fallback_same_adapter_merges(pipeline_cfg: dict[str, Any]) -> None:
     st = registry.resolve_stage(pipeline_cfg, "asr", "gpu12", oom_level=1)
     assert st["params"]["batch_size"] == 4 and st["align"]["params"]["device"] == "cpu"
     assert st["align"]["params"]["model_cache_only"] is True

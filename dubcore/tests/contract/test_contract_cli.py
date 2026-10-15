@@ -26,6 +26,7 @@ from dubcore.core.config import deep_merge
 from dubcore.core.interfaces import AdapterError, Stage
 from dubcore.translate.address import check_address, other_terms_for
 from dubcore.translate.api import build_address_ctx, capabilities_of, is_suggester
+from dubcore.translate.budget import count_syllables
 from dubcore.translate.core import vi_max_chars
 from dubcore.translate.prompts import has_han
 
@@ -191,7 +192,11 @@ def _check_translate(case: cs.AdapterCase, job_dir: Path, env: cs.ContractEnv) -
         assert s["vi_max_chars"] == vi_max_chars(s["start"], s["end"], max_cps)
         assert s["translation"] == {"stale": False, "matrix_version": matrix["version"]}
         assert s["vi_edited"] is False
-        assert s["flags"]["too_long"] == (len(s["vi"]) > s["vi_max_chars"])
+        # ngân sách âm tiết (ADR 0993): cờ độ dài theo số âm tiết đọc ra so với [min, max] âm tiết của câu
+        low, high = s["vi_min_syllables"], s["vi_max_syllables"]
+        assert 1 <= low <= high
+        n = count_syllables(s["vi"])
+        assert s["flags"]["too_long"] == (n > high) and s["flags"]["too_short"] == (n < low), s
         ctx = address.get(s["id"])
         want = ctx is not None and check_address(s["text"], s["vi"], ctx, other, job["source_lang"])
         assert s["flags"]["address_mismatch"] == want, s
@@ -533,16 +538,17 @@ def test_cli_translate_tasks(cli_translate_case: cs.AdapterCase, contract_env: c
         return      # không adapter nào rút gọn được (adapter mặc định của máy chủ cũng là nó)
     target = before["segments"][2]
     sid = jobfile.seg_id(target["id"])
-    budget = max(4, len(target["vi"]) // 2)
+    budget = max(2, count_syllables(target["vi"]) // 2)
     with jobfile.edit(job_dir) as job:
-        job["task_params"] = {sid: {"task_id": cs.new_id("task"), "max_chars": budget}}
+        job["task_params"] = {sid: {"task_id": cs.new_id("task"), "max_syllables": budget}}
     snapshot = jobfile.load(job_dir)
     run = _run(contract_env, case, job_dir, command="shorten",
                args=[*_args(case, job_dir), "--segments", sid])
     _clean_run(run, case, job_dir, command="shorten")
     [ev] = run.of("segment_done")
     assert ev["segment_id"] == sid and ev["previous_vi"] == target["vi"]
-    assert len(ev["vi"]) <= len(target["vi"]) and ev["still_too_long"] == (len(ev["vi"]) > budget)
+    n = count_syllables(ev["vi"])
+    assert n <= count_syllables(target["vi"]) and ev["still_too_long"] == (n > budget)
     final = jobfile.load(job_dir)
     for old, new in zip(snapshot["segments"], final["segments"]):
         if new["id"] != target["id"]:

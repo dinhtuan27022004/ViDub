@@ -218,9 +218,9 @@ def test_estimate_unknown_from_stage(
 
 def test_estimate_too_long(client: TestClient, make_user: Factory, login_user: Factory) -> None:
     login_user(client, make_user())
-    response = client.get(ESTIMATE, params={"duration": 600.5})
+    response = client.get(ESTIMATE, params={"duration": 1800.5})
     assert response.status_code == 422 and _error(response) == "MEDIA_TOO_LONG"
-    assert client.get(ESTIMATE, params={"duration": 600}).status_code == 200
+    assert client.get(ESTIMATE, params={"duration": 1800}).status_code == 200
 
 
 def test_estimate_other_users_job(

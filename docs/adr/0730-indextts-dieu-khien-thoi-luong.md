@@ -1,6 +1,7 @@
 # 0730. IndexTTS: ba mức điều khiển thời lượng không sửa third_party
 
-- Trạng thái: chấp nhận (11/10/2026)
+- Trạng thái: chấp nhận (11/10/2026); khâu tts dùng chế độ "vừa khe" của docs/adr/0996 thay cho T = ước
+  lượng (núm TOKENS nhận khe và ước lượng qua extra natural_estimate)
 - Phạm vi: dubcore/dubcore/adapters/tts/indextts.py (tts.indextts2_vi, tts.indextts25_base, tts.indextts25_vi),
   configs/pipeline.yaml (stages.tts, presets.tts.indextts25_*)
 

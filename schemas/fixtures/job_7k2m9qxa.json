@@ -15,6 +15,7 @@
     "translation": {
       "adapter": "llm_api",
       "max_chars_per_second": 17,
+      "min_fill": 0.7,
       "glossary": [
         {
           "src": "老张",
@@ -166,6 +167,7 @@
         }
       ],
       "vi": "Sao giờ anh mới tới?",
+      "keep_original": false,
       "translation": {
         "stale": false,
         "matrix_version": 3

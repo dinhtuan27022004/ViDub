@@ -34,13 +34,22 @@ API đã đọc tại d9e41aa (bản cài trong .venvs/indextts):
 - Mức 1 SPEED: 2.5 truyền duration_factor = 1 / speed (0,5–2,0). 2.0 chỉ khi patch_duration_factor=true: bọc
   length_regulator của S2M để nhân ylens của phần câu sinh với duration_factor, giống dòng 829 của 2.5.
 - Mức 2 TOKENS (forced_stop=true): bọc inference_model.generate của GPT (không sửa third_party) để thêm một
-  LogitsProcessor chặn stop_mel_token trước T token, T = giây × tốc độ mã âm của phiên bản. overflow=truncate
-  ép dừng đúng tại T (câu tự nhiên dài hơn T mất chữ cuối); overflow=compress (mặc định ở cả hai bản,
-  docs/adr/0733) cho model nói hết, tối đa T × max_compress token, rồi nhân ylens của length_regulator với
-  T / số mã để S2M nén câu về đúng T. Ở chế độ nén, model đã muốn dừng (stop là argmax của một beam) ở bước
-  nào đó thì ép dừng ngay khi qua T: câu tự nhiên ngắn hơn T dài đúng T và không bị nén. Câu nhiều đoạn
-  (max_text_tokens_per_segment) chia T theo số token văn bản của từng đoạn, trừ khoảng lặng interval_silence
-  giữa các đoạn.
+  LogitsProcessor chặn và ép stop_mel_token. Hai chế độ:
+  * "vừa khe" (DurationController luôn dùng, docs/adr/0996): TTSRequest.target_duration là KHE, extra
+    ``natural_estimate`` là ước lượng độ dài tự nhiên E. Chặn dừng trước 0,6 × E (mins); qua đó beam search
+    của upstream tự dừng như sinh tự do (không ép dừng khi một beam muốn dừng: beam được chọn có thể đang giữa
+    chữ), giữ độ dài tự nhiên, không kéo cho đầy khe; trần sinh (caps) = 2,2 × E + 1 s chỉ để chặn model nói
+    lan man (không phụ thuộc khe: câu dài hơn khe × max_compress vẫn được nói hết rồi lấn sang sau ở khâu mix,
+    cắt câu tệ hơn tràn khe); chỉ phần mã vượt khe mới bị S2M nén (hệ số khe / số mã, sàn 1 / max_compress;
+    phần khe chưa dùng của đoạn trước cộng cho đoạn sau). Không bao giờ cắt câu vì ước lượng thấp. Chạm trần
+    thì meta.capped = true (DurationController sinh lại một lần với seed khác).
+  * "đúng T" (gọi adapter trực tiếp, không có natural_estimate; bộ contract, bench): chặn stop trước T token,
+    T = giây × tốc độ mã âm. overflow=truncate ép dừng đúng tại T; overflow=compress (mặc định, docs/adr/0733)
+    cho model nói hết, tối đa T × max_compress token, rồi nhân ylens của length_regulator với T / số mã để S2M
+    nén câu về đúng T; model đã muốn dừng trước T thì ép dừng ngay khi qua T.
+  Câu nhiều đoạn (max_text_tokens_per_segment) chia khe, E và trần theo số token văn bản của từng đoạn, trừ
+  khoảng lặng interval_silence giữa các đoạn. meta.s2m_speedup là mức nén S2M thật (DurationController tính
+  vào ngân sách max_total_speedup).
 - Mức 3 embedding thời lượng: chỉ IndexTTS 2.5 và chỉ khi thư mục checkpoint có duration_emb.pt (tensor
   [N, model_dim], hàng t là embedding của T = t token, do bước xuất checkpoint GĐ2 ghi). Khi đó vector đó được
   đặt vào ô thời lượng cuối của conds_latent (bọc prepare_gpt_inputs) và vẫn ép dừng tại T. Checkpoint chính
@@ -103,6 +112,11 @@ _WORD_RUN = re.compile(r"\w+", re.UNICODE)
 _VOWELS = re.compile(r"[aeiouy]+")
 GUARD_SEC_PER_SYLLABLE = 0.5         # trần sinh ở NONE/SPEED: khoảng 2 lần tốc độ nói đo được (0,24–0,27 s)
 GUARD_BASE_S = 0.4                   # cộng thêm cho mỗi câu; "Ừ." có trần 0,9 s (hợp đồng: dưới 1,0 s)
+# TTSRequest.extra: ước lượng độ dài tự nhiên (giây); có khoá này thì TOKENS chạy chế độ "vừa khe"
+NATURAL_ESTIMATE_KEY = "natural_estimate"
+MIN_STOP_RATIO = 0.6                 # chế độ vừa khe: chặn dừng trước 0,6 × ước lượng (docs/adr/0996)
+FIT_GUARD_RATIO = 2.2                # trần sinh của chế độ vừa khe: 2,2 × ước lượng + 1 s
+FIT_GUARD_S = 1.0
 
 
 # ---- văn bản ----
@@ -201,6 +215,10 @@ class _Plan:
 
     tokens: deque[int] = field(default_factory=deque)
     caps: deque[int] = field(default_factory=deque)  # trần từng đoạn; rỗng thì trần = ceil(T × compress)
+    mins: deque[int] = field(default_factory=deque)  # chặn dừng trước số token này; rỗng thì = T
+    slots: deque[int] = field(default_factory=deque)  # chế độ vừa khe: số token của khe từng đoạn
+    fit: bool = False                             # chế độ vừa khe (docs/adr/0996)
+    carry: float = 0.0                            # vừa khe: phần khe chưa dùng của các đoạn trước (token)
     guard: bool = False                           # kế hoạch chỉ để chặn trần, không có T
     use_embedding: bool = False                   # mức 3: đặt embedding của T vào ô thời lượng
     compress: float = 1.0                         # > 1: cho sinh tới T × compress rồi S2M nén về T
@@ -208,6 +226,7 @@ class _Plan:
     natural: list[int | None] = field(default_factory=list)  # bước đầu tiên model muốn dừng
     generated: list[int] = field(default_factory=list)      # số token sinh ra của từng đoạn (kể cả stop)
     scales: list[float] = field(default_factory=list)       # hệ số S2M đã áp (T / số mã) của từng đoạn
+    min_scale: float = 1.0                        # hệ số nhỏ nhất chưa làm tròn (s2m_speedup không vượt 1,3)
     capped: list[bool] = field(default_factory=list)        # đoạn bị ép dừng ở trần (model chưa tự dừng)
     mismatch: bool = False                        # số đoạn infer chia khác số đoạn adapter dự tính
 
@@ -227,11 +246,11 @@ def _forced_stop_processor(stop_token: int, prompt_len: int, n_tokens: int, cap:
                            early_stop: bool = False) -> Any:
     """LogitsProcessor ép dừng của mức 2.
 
-    - Bước < T (n_tokens): chặn stop_mel_token.
-    - Bước >= cap (mặc định = T): chỉ cho phép stop_mel_token.
-    - Giữa T và cap (chế độ nén) model tự dừng. Với early_stop, model đã muốn dừng ở một bước trước đó (kể cả
-      trước T) thì ép dừng ngay: câu tự nhiên ngắn hơn T dừng đúng T, không bị đẩy qua chỗ kết thúc rồi sinh
-      tiếp âm vô nghĩa tới cap để S2M nén cả câu (docs/adr/0733).
+    - Bước < n_tokens (T ở chế độ đúng T, mức chặn 0,6 × ước lượng ở chế độ vừa khe): chặn stop_mel_token.
+    - Bước >= cap (mặc định = n_tokens): ép stop_mel_token.
+    - Giữa hai mức, model tự dừng (beam search của upstream). Với early_stop (chế độ đúng T, nén), model đã
+      muốn dừng ở một bước trước đó (kể cả trước n_tokens) thì ép dừng ngay khi hết chặn: không bị đẩy qua chỗ
+      kết thúc rồi sinh tiếp âm vô nghĩa tới cap (docs/adr/0733).
     Khi ép dừng, stop được đẩy lên trên token tốt nhất của từng beam, các token khác giữ điểm hữu hạn (xem
     chú thích trong __call__). "Muốn dừng" là stop là argmax của một beam; bước đầu tiên đó (natural) được
     ghi lại để đo độ lệch so với độ dài tự nhiên."""
@@ -297,15 +316,18 @@ def _install_hooks(tts: Any, rt: _Runtime, *, patch_speed: bool, duration_emb: A
             rt.segment_scales.append(1.0)
             return orig_generate(inputs, *args, **kwargs)
         n_tokens = plan.tokens.popleft()
+        min_tokens = int(plan.mins.popleft()) if plan.mins else n_tokens
+        slot = int(plan.slots.popleft()) if plan.slots else n_tokens
         if plan.caps:
-            cap = max(n_tokens, int(plan.caps.popleft()))
+            cap = max(min_tokens, int(plan.caps.popleft()))
         else:
-            cap = max(n_tokens, int(math.floor(n_tokens * plan.compress + 1e-9)))
+            cap = max(min_tokens, int(math.floor(n_tokens * plan.compress + 1e-9)))
         prompt_len = int(inputs.shape[1])
-        plan.used.append(n_tokens)
-        # Ép dừng sớm chỉ ở mức 2 chế độ nén; chặn trần của NONE/SPEED giữ cách model tự dừng.
-        proc = _forced_stop_processor(rt.stop_token, prompt_len, n_tokens, cap,
-                                      early_stop=not plan.guard and cap > n_tokens)
+        plan.used.append(min_tokens)
+        # Ép dừng sớm chỉ ở chế độ đúng T khi nén (trần > T); truncate (trần = T), chế độ vừa khe và chặn trần
+        # của NONE/SPEED giữ cách model tự dừng (docs/adr/0996).
+        proc = _forced_stop_processor(rt.stop_token, prompt_len, min_tokens, cap,
+                                      early_stop=not plan.guard and not plan.fit and cap > min_tokens)
         procs = kwargs.get("logits_processor")
         if procs is None:
             from transformers import LogitsProcessorList
@@ -321,9 +343,16 @@ def _install_hooks(tts: Any, rt: _Runtime, *, patch_speed: bool, duration_emb: A
         codes = _code_length(seq, prompt_len, rt.stop_token)
         plan.capped.append(codes >= cap)
         scale = 1.0
-        if not plan.guard and cap > n_tokens:
+        if plan.fit:
+            # chỉ nén phần vượt khe (khe đoạn này + phần khe chưa dùng của các đoạn trước), sàn 1 / compress
+            allowed = max(1.0, slot + plan.carry)
+            if plan.compress > 1.0 and codes > allowed:
+                scale = max(allowed / codes, 1.0 / plan.compress)
+            plan.carry = allowed - codes * scale
+        elif not plan.guard and cap > n_tokens:
             scale = n_tokens / max(n_tokens, codes)
         plan.scales.append(round(scale, 4))
+        plan.min_scale = min(plan.min_scale, scale)
         rt.segment_scales.append(scale)
         return out
 
@@ -390,7 +419,8 @@ class _IndexTTSBase(AdapterBase):
                  length_penalty: float = 0.0, use_cuda_kernel: bool = False, use_qwen_emo: bool = False,
                  overflow: str | None = None, max_compress: float = 1.3, length_guard: bool = True,
                  guard_sec_per_syllable: float = GUARD_SEC_PER_SYLLABLE, guard_base_s: float = GUARD_BASE_S,
-                 vram_gb: float | None = None) -> None:
+                 min_stop_ratio: float = MIN_STOP_RATIO, fit_guard_ratio: float = FIT_GUARD_RATIO,
+                 fit_guard_s: float = FIT_GUARD_S, vram_gb: float | None = None) -> None:
         self.model_dir = Path(model_dir)
         self.cfg_path = Path(cfg_path) if cfg_path else self.model_dir / "config.yaml"
         self.device = device
@@ -431,6 +461,16 @@ class _IndexTTSBase(AdapterBase):
             raise AdapterError("INVALID_ADAPTER_PARAMS",
                                f"guard_sec_per_syllable {guard_sec_per_syllable} (0,3–2), "
                                f"guard_base_s {guard_base_s} (0–5)")
+        # Chế độ vừa khe (docs/adr/0996): chặn dừng trước min_stop_ratio × ước lượng, trần fit_guard_ratio ×
+        # ước lượng + fit_guard_s.
+        self.min_stop_ratio = float(min_stop_ratio)
+        self.fit_guard_ratio = float(fit_guard_ratio)
+        self.fit_guard_s = float(fit_guard_s)
+        if not (0.0 <= self.min_stop_ratio <= 1.0 and 1.3 <= self.fit_guard_ratio <= 5.0
+                and 0.0 <= self.fit_guard_s <= 5.0):
+            raise AdapterError("INVALID_ADAPTER_PARAMS",
+                               f"min_stop_ratio {min_stop_ratio} (0–1), "
+                               f"fit_guard_ratio {fit_guard_ratio} (1,3–5), fit_guard_s {fit_guard_s} (0–5)")
         self.vram_gb = float(vram_gb) if vram_gb is not None else self.DEFAULT_VRAM_GB
         self._tts: Any = None
         self._rt = _Runtime()
@@ -549,11 +589,19 @@ class _IndexTTSBase(AdapterBase):
         if req.control is DC.TOKENS:
             if req.target_duration is None or req.target_duration <= 0:
                 raise AdapterError("INVALID_TARGET_DURATION", str(req.target_duration))
-            tokens = allocate_tokens(float(req.target_duration), rate, weights, self.interval_silence / 1000)
             compress = self.max_compress if self.overflow == "compress" else 1.0
-            # trần làm tròn xuống: S2M không bao giờ nén quá max_compress (ngân sách tăng tốc 1,3)
-            caps = [max(t, int(math.floor(t * compress + 1e-9))) for t in tokens]
-            plan = _Plan(tokens=deque(tokens), caps=deque(caps), compress=compress)
+            estimate = req.extra.get(NATURAL_ESTIMATE_KEY) if req.extra else None
+            if isinstance(estimate, (int, float)) and not isinstance(estimate, bool) and estimate > 0:
+                plan = self._fit_plan(float(req.target_duration), float(estimate), rate, weights, compress)
+                meta.update(fit="slot", tokens_estimate=sum(plan.tokens), tokens_min=sum(plan.mins),
+                            tokens_cap=sum(plan.caps))
+                tokens = list(plan.slots)
+            else:
+                tokens = allocate_tokens(float(req.target_duration), rate, weights,
+                                         self.interval_silence / 1000)
+                # trần làm tròn xuống: S2M không bao giờ nén quá max_compress (ngân sách tăng tốc 1,3)
+                caps = [max(t, int(math.floor(t * compress + 1e-9))) for t in tokens]
+                plan = _Plan(tokens=deque(tokens), caps=deque(caps), compress=compress)
             use_emb = bool(req.use_duration_embedding)
             plan.use_embedding = use_emb and self._duration_emb is not None
             meta.update(token_rate=round(rate, 3), tokens_target=sum(tokens), overflow=self.overflow,
@@ -594,8 +642,11 @@ class _IndexTTSBase(AdapterBase):
             # lại trong seg.tts.meta để soát ngân sách tăng tốc; danh sách s2m_scales thì không.
             meta.update(tokens_used=sum(plan.used), tokens_generated=sum(plan.generated),
                         natural_tokens=list(plan.natural), segments_mismatch=plan.mismatch,
-                        s2m_scales=list(plan.scales),
-                        s2m_speedup=round(1.0 / min(plan.scales), 4) if plan.scales else 1.0)
+                        s2m_scales=list(plan.scales), capped=any(plan.capped),
+                        s2m_speedup=round(1.0 / plan.min_scale, 4) if plan.scales else 1.0)
+            if any(plan.capped):
+                log.warning("%s: model không tự dừng, ép dừng ở trần %s token cho %r", self.name,
+                            meta.get("tokens_cap", sum(plan.used)), text[:60])
 
         if wav is None or wav.size == 0 or not np.any(wav):
             raise AdapterError("EMPTY_AUDIO", req.text[:60])
@@ -630,6 +681,21 @@ class _IndexTTSBase(AdapterBase):
             for attr in ("cache_spk_audio_prompt", "cache_emo_audio_prompt"):
                 if getattr(self._tts, attr, None) == ref:
                     setattr(self._tts, attr, None)
+
+    def _fit_plan(self, slot_s: float, estimate_s: float, rate: float, weights: list[int],
+                  compress: float) -> _Plan:
+        """Kế hoạch chế độ vừa khe (docs/adr/0996), mỗi đoạn văn bản: khe S, ước lượng E, mức chặn
+        min_stop_ratio × E, trần fit_guard_ratio × E + fit_guard_s (chỉ chặn nói lan man, không phụ thuộc khe;
+        truncate: min(S, trần đó)), trần ít nhất mức chặn + 1, không quá max_mel_tokens."""
+        interval = self.interval_silence / 1000
+        slots = allocate_tokens(slot_s, rate, weights, interval)
+        est = allocate_tokens(estimate_s, rate, weights, interval)
+        guard = allocate_tokens(self.fit_guard_ratio * estimate_s + self.fit_guard_s, rate, weights, 0.0)
+        mins = [max(1, int(round(self.min_stop_ratio * e))) for e in est]
+        caps = [max(m + 1, min(g if compress > 1.0 else min(s, g), self.max_mel_tokens))
+                for s, g, m in zip(slots, guard, mins)]
+        return _Plan(tokens=deque(min(s, e) for s, e in zip(slots, est)), caps=deque(caps), mins=deque(mins),
+                     slots=deque(slots), fit=True, compress=compress)
 
     def _guard_tokens(self, text: str, weights: list[int], rate: float) -> list[int]:
         """Trần token của từng đoạn ở NONE/SPEED: (base + giây/âm tiết × số âm tiết) × tốc độ mã âm, chia

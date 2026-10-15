@@ -37,6 +37,38 @@ models:
   - {path: f7e0c4bc-ba3fe64a.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th', size: 84141271, sha256: ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066}
   - {path: htdemucs.yaml, url: 'https://huggingface.co/adefossez/HTDemucs/resolve/cbc8a9b1a87023b7fd74e7b3412e6321c0eab003/htdemucs.yaml', size: 21, sha256: 239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c}
   - {path: htdemucs_ft.yaml, url: 'https://huggingface.co/adefossez/HTDemucs-ft/resolve/d74ac89c3a1e874fc78f152555cf4d8533f06cd4/htdemucs_ft.yaml', size: 149, sha256: 69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346}
+- name: roformer-mel-kim
+  description: Mel-Band RoFormer tách giọng (KimberleyJensen) cho separate.roformer, kèm YAML cấu hình của MSST (docs/adr/0708)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [separate.roformer]
+  env: demucs
+  source: {type: url}
+  target: roformer
+  layout: files
+  license: MIT (trọng số, theo thẻ của repo HF KimberleyJSN/melbandroformer); YAML của MSST MIT
+  gated: false
+  notes: File .ckpt là state_dict thuần (torch.load weights_only). YAML lấy ở configs/KimberleyJensen của ZFTurbo/Music-Source-Separation-Training commit 84b1eac, đổi tên theo tên model của adapter.
+  size_bytes: 913108621
+  files:
+  - {path: mel_band_roformer_kim.ckpt, url: 'https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt', size: 913106900, sha256: 87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e}
+  - {path: mel_band_roformer_kim.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/KimberleyJensen/config_vocals_mel_band_roformer_kj.yaml', size: 1721, sha256: f63f38eb1e6e40a7db0dade714a5ae257555dd8748f4e774eae8679275a81926}
+- name: roformer-bs-viperx
+  description: BS-RoFormer tách giọng (viperx, ep 317, SDR 12,9755) cho separate.roformer model bs_roformer_viperx_1297, tuỳ chọn (docs/adr/0708)
+  priority: optional
+  profiles: [gpu12, gpu24]
+  used_by: [separate.roformer]
+  env: demucs
+  source: {type: url}
+  target: roformer
+  layout: files
+  license: không ghi giấy phép (bản phát hành công khai của UVR, TRvlvr/model_repo); chưa dùng cho bản phát hành
+  gated: false
+  notes: YAML lấy ở configs/viperx của ZFTurbo/Music-Source-Separation-Training commit 84b1eac.
+  size_bytes: 639333094
+  files:
+  - {path: bs_roformer_viperx_1297.ckpt, url: 'https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/model_bs_roformer_ep_317_sdr_12.9755.ckpt', size: 639331213, sha256: 5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa}
+  - {path: bs_roformer_viperx_1297.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/viperx/model_bs_roformer_ep_317_sdr_12.9755.yaml', size: 1881, sha256: 42e5635ceab7287b83d9591c9880966f0b61cff26a0a40a29d236bacb32e5f2c}
 - name: faster-whisper-large-v3
   description: Whisper large-v3 bản CTranslate2 cho khâu asr (profile gpu12, gpu24)
   priority: now

@@ -23,6 +23,7 @@
     "translation": {
       "adapter": "llm_api",
       "max_chars_per_second": 17,
+      "min_fill": 0.7,
       "glossary": [
         {
           "src": "老张",
@@ -183,8 +184,11 @@
       ],
       "asr_confidence": 0.87,
       "vi": "Sao giờ anh mới tới?",
+      "keep_original": false,
       "vi_edited": false,
       "vi_max_chars": 46,
+      "vi_max_syllables": 11,
+      "vi_min_syllables": 8,
       "tts_stale": false,
       "tts": null,
       "translation": {
@@ -193,6 +197,7 @@
       },
       "flags": {
         "too_long": false,
+        "too_short": true,
         "overlap": false,
         "low_confidence": false,
         "address_mismatch": false
@@ -229,8 +234,11 @@
       ],
       "asr_confidence": 0.91,
       "vi": "Đường kẹt xe quá, xin lỗi nhé.",
+      "keep_original": false,
       "vi_edited": false,
       "vi_max_chars": 43,
+      "vi_max_syllables": 10,
+      "vi_min_syllables": 7,
       "tts_stale": false,
       "tts": null,
       "translation": {
@@ -239,6 +247,7 @@
       },
       "flags": {
         "too_long": false,
+        "too_short": false,
         "overlap": false,
         "low_confidence": false,
         "address_mismatch": false

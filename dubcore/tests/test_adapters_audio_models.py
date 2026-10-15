@@ -4,7 +4,7 @@ tự bỏ qua. Ví dụ:
 
     source scripts/dev-env.sh
     .venvs/speech/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k "not demucs"
-    .venvs/demucs/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k demucs
+    .venvs/demucs/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k "demucs or roformer"
 """
 
 from __future__ import annotations
@@ -111,6 +111,38 @@ def test_demucs_stems_rebuild_mix_and_isolate_speech(demucs_cpu: Any, clips: dic
     assert seen and seen == sorted(seen) and seen[-1] == 1.0
     # tiến độ theo từng đoạn 7 s trong khối (30 s, overlap 0,25: 6 đoạn), không chỉ đầu và cuối khối
     assert len(set(seen)) >= 6, seen
+    assert not list(tmp_path.glob("*.part"))
+
+
+# ---- separate.roformer ----
+
+@pytest.fixture(scope="module")
+def roformer_cpu() -> Iterator[Any]:
+    _need("msst_roformer", "roformer/mel_band_roformer_kim.ckpt")
+    adapter = registry.create("separate", "roformer", {"model": "mel_band_roformer_kim",
+                                                       "repo": str(MODELS / "roformer"), "device": "cpu",
+                                                       "batch_size": 1, "cpu_threads": 4})
+    adapter.load()
+    yield adapter
+    adapter.unload()
+
+
+def test_roformer_stems_rebuild_mix_and_isolate_speech(roformer_cpu: Any, clips: dict[str, Path],
+                                                       tmp_path: Path) -> None:
+    """Như Demucs: hai stem dài đúng bằng gốc, cộng lại ra gốc, ngoài lời thì vocals nhỏ hơn nhạc nền rõ
+    rệt; tiến độ báo theo từng đoạn 8 s (30 s, num_overlap 2: 8 đoạn), không để lại file tạm."""
+    src = clips["en44"]
+    seen: list[float] = []
+    res = roformer_cpu.separate(src, tmp_path, lambda f, _m: seen.append(f))
+    ref, sr = sf.read(str(src), always_2d=True)
+    voc, sr_v = sf.read(str(res.vocals), always_2d=True)
+    bgm, _ = sf.read(str(res.background), always_2d=True)
+    assert sr == sr_v == 44_100 and voc.shape == bgm.shape == ref.shape
+    err = ref - (voc + bgm)
+    assert 10 * math.log10(float(np.sum(ref ** 2)) / float(np.sum(err ** 2))) > 40.0
+    gap = slice(int(0.1 * sr), int(0.9 * sr))      # 0,1-0,9 s: chỉ có nhạc (lời bắt đầu ở 1,0 s)
+    assert np.sqrt(np.mean(voc[gap] ** 2)) < 0.25 * np.sqrt(np.mean(bgm[gap] ** 2))
+    assert seen and seen == sorted(seen) and seen[-1] == 1.0 and len(set(seen)) >= 6, seen
     assert not list(tmp_path.glob("*.part"))
 
 

@@ -4,7 +4,8 @@
   (GET /jobs).
 - `billing_for_jobs`, `credits_spent_for_jobs`: billing của lượt hiện tại và tổng credit đã trừ, đọc
   theo lô.
-- `segment_out`, `segments_out`: Segment (cờ tính khi đọc: too_long, overlap, low_confidence).
+- `segment_out`, `segments_out`: Segment (cờ tính khi đọc: too_long, too_short theo âm tiết, overlap,
+  low_confidence).
 - `address_matrix_out`: AddressMatrix đầy đủ như GET /address-matrix (dùng cho VERSION_CONFLICT
   details.current và sự kiện address_matrix.updated).
 
@@ -266,8 +267,8 @@ def vi_max_chars_for(seg: Segment, max_chars_per_second: float) -> int:
     return max(0, round((seg.end_sec - seg.start_sec) * max_chars_per_second))
 
 
-def _too_long(seg: Segment, budget: int) -> bool:
-    if seg.vi is not None and len(seg.vi) > budget:
+def _too_long(seg: Segment, text_too_long: bool) -> bool:
+    if text_too_long:
         return True
     if seg.tts_overflow_sec is not None and seg.tts_overflow_sec > 0:
         target = seg.tts_target_duration or (seg.end_sec - seg.start_sec)
@@ -281,11 +282,20 @@ def segment_out(
     *,
     previous: Segment | None = None,
     following: Segment | None = None,
+    length: tuple[float, float] | None = None,
 ) -> SegmentOut:
-    """Segment của API; previous/following là câu kề theo start để tính cờ overlap."""
+    """Segment của API; previous/following là câu kề theo start để tính cờ overlap; length là
+    (sec_per_syllable, min_fill) của job (app.core.review.length_budget) để khỏi đọc cấu hình mỗi câu."""
+    from dubcore.translate.budget import length_flags
+
+    from app.core.review import length_budget, syllable_budget_of
+
     options = job.options or {}
     max_cps = float(((options.get("translation") or {}).get("max_chars_per_second")) or 17.0)
     budget = vi_max_chars_for(seg, max_cps)
+    low, high = syllable_budget_of(seg, length or length_budget(job))
+    text_long, too_short = length_flags(seg.vi, low, high)
+    kept = bool(seg.keep_original)  # câu giữ tiếng gốc: không có lời Việt để đo (ADR 0997)
     overlap = bool(
         (previous is not None and previous.end_sec > seg.start_sec)
         or (following is not None and following.start_sec < seg.end_sec)
@@ -328,18 +338,23 @@ def segment_out(
         words=words,
         vi=seg.vi,
         vi_max_chars=budget,
+        vi_max_syllables=high,
+        vi_min_syllables=low,
         asr_confidence=seg.asr_confidence,
         flags=SegmentFlags(
-            too_long=_too_long(seg, budget),
+            too_long=not kept and _too_long(seg, text_long),
+            too_short=too_short and not kept,
             overlap=overlap,
             low_confidence=seg.asr_confidence is not None and seg.asr_confidence < LOW_CONFIDENCE_THRESHOLD,
-            address_mismatch=bool(seg.address_mismatch),
+            address_mismatch=bool(seg.address_mismatch) and not kept,
         ),
         vi_edited=bool(seg.vi_edited),
         timing_edited=False,
         translation=SegmentTranslation(stale=bool(seg.vi_stale)),
         version=seg.version,
         tts=tts,
+        keep_original=kept,
+        keep_original_by=seg.keep_original_by,  # type: ignore[arg-type]
     )
 
 
@@ -354,8 +369,11 @@ def ordered_segments(db: Session, job_id: str) -> list[Segment]:
 
 def segments_out(db: Session, job: Job, idxs: Iterable[int] | None = None) -> dict[int, SegmentOut]:
     """Segment của API cho các câu idxs (None: mọi câu), có câu kề để tính overlap."""
+    from app.core.review import length_budget
+
     ordered = ordered_segments(db, job.id)
     wanted = set(idxs) if idxs is not None else None
+    length = length_budget(job)
     out: dict[int, SegmentOut] = {}
     for position, seg in enumerate(ordered):
         if wanted is not None and seg.idx not in wanted:
@@ -365,6 +383,7 @@ def segments_out(db: Session, job: Job, idxs: Iterable[int] | None = None) -> di
             seg,
             previous=ordered[position - 1] if position > 0 else None,
             following=ordered[position + 1] if position + 1 < len(ordered) else None,
+            length=length,
         )
     return out
 

@@ -2,9 +2,10 @@
 
 Cấu trúc theo Thiết kế hệ thống (Thư mục dữ liệu và repo):
 
-    {data}/jobs/{job_id}/job.json, input/source.{ext}, audio/{source_16k,source_44k}.wav,
-        audio/thumbnail.jpg, stems/{vocals,bgm}.wav, refs/SPK_n.wav, refs/lines/{idx}.wav,
-        tts/{idx}.wav, tts/tmp/, mix/, output/r{run_no}/{dubbed.mp4,vi_audio.wav}, logs/{stage}.log
+    {data}/jobs/{job_id}/job.json, input/source.{ext}, input/source_preview.mp4,
+        audio/{source_16k,source_44k}.wav, audio/thumbnail.jpg, stems/{vocals,bgm}.wav, refs/SPK_n.wav,
+        refs/lines/{idx}.wav, tts/{idx}.wav, tts/tmp/, mix/, output/r{run_no}/{dubbed.mp4,preview.mp4,
+        vi_audio.wav}, logs/{stage}.log
     {data}/voices/{voice_id}.wav, voices/tmp/{task_id}.{wav,json}
     {data}/models/, eval/mos/{set_id}/{item_id}[_ref].wav|.mp4, eval/bench/{suite}/, eval/runs/{run_id}/
     {data}/samples/{sample_id}/, traces/jobs/{job_id}/{stage}.json, traces/api/{name}.json
@@ -118,6 +119,15 @@ def input_source_path(job_id: str, ext: str) -> Path:
     return job_dir(job_id) / input_source_rel(ext)
 
 
+def source_preview_rel() -> str:
+    """input/source_preview.mp4: bản xem trước 480p của video gốc (khâu extract) cho trình phát web."""
+    return "input/source_preview.mp4"
+
+
+def source_preview_path(job_id: str) -> Path:
+    return job_dir(job_id) / source_preview_rel()
+
+
 def audio_source_16k_path(job_id: str) -> Path:
     return job_dir(job_id) / "audio" / "source_16k.wav"
 
@@ -196,6 +206,15 @@ def output_video_rel(run_no: int) -> str:
 def output_dubbed_audio_rel(run_no: int) -> str:
     """output/r{run_no}/vi_audio.wav (outputs.path của kind dubbed_audio)."""
     return f"output/r{_positive_int(run_no, 'run_no')}/vi_audio.wav"
+
+
+def output_preview_rel(run_no: int) -> str:
+    """output/r{run_no}/preview.mp4 (outputs.path của kind preview: bản xem trước 480p của video lồng)."""
+    return f"output/r{_positive_int(run_no, 'run_no')}/preview.mp4"
+
+
+def output_preview_path(job_id: str, run_no: int) -> Path:
+    return job_dir(job_id) / output_preview_rel(run_no)
 
 
 def output_video_path(job_id: str, run_no: int) -> Path:

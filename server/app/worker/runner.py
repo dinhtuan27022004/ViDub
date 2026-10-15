@@ -110,6 +110,8 @@ WORKER_BOOT_ENV = "VIDUB_WORKER_BOOT"
 # Gọi lại orchestrator khi CSDL lỗi tạm thời (deadlock, chờ khoá quá lâu, mất kết nối): số lần và chờ giữa.
 DB_RETRY_ATTEMPTS = 4
 DB_RETRY_BACKOFF_SEC = (0.5, 1.0, 2.0)
+# Tham số task lưu theo câu ({"seg_00031": 46}); job.json chỉ nhận số của từng câu (schemas taskParams).
+_PER_SEGMENT_PARAMS = ("max_chars", "max_syllables")
 
 StageOutcomeStatus = Literal["done", "failed", "cancelled", "skipped"]
 
@@ -1370,7 +1372,14 @@ class SingleTaskRunner:
             row = self._rows[task_id]
             base = {k: v for k, v in row.params.items() if k not in ("segments", "adapter")}
             for idx in row.segment_idxs:
-                task_params[segment_id(idx)] = {"task_id": task_id, **base}
+                sid = segment_id(idx)
+                own = dict(base)
+                # shorten lưu ngân sách theo câu ({"max_chars": {"seg_00031": 46}}); job.json cần số của
+                # đúng câu đó.
+                for key in _PER_SEGMENT_PARAMS:
+                    if isinstance(own.get(key), Mapping):
+                        own[key] = own[key].get(sid)
+                task_params[sid] = {"task_id": task_id, **own}
         from app.core import jobfile_sync
 
         storage.ensure_job_dirs(self.job_id)
@@ -1636,14 +1645,14 @@ class SingleTaskRunner:
             for idx in idxs_done:
                 seg = segs.get(idx, {})
                 vi = seg.get("vi") or ""
-                max_chars = seg.get("vi_max_chars")
-                limit = row.params.get("max_chars") or max_chars
+                flags = seg.get("flags") if isinstance(seg.get("flags"), Mapping) else {}
                 items.append(
                     {
                         "segment_id": segment_id(idx),
                         "vi": vi,
                         "previous_vi": before.get(idx, {}).get("vi") or "",
-                        "still_too_long": bool(isinstance(limit, int) and len(vi) > limit),
+                        # khâu shorten ghi flags.too_long theo số âm tiết so với vi_max_syllables (ADR 0993)
+                        "still_too_long": bool(flags.get("too_long")),
                     }
                 )
             return {"items": items}

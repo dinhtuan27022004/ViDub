@@ -1,0 +1,482 @@
+<title>Hướng nâng cấp lồng tiếng ViDub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Bố cục: báo cáo kỹ thuật một cột chữ ~68ch, mục lục dính bên trái trên màn rộng; đỏ nhung của ViDub chỉ dùng cho điểm nhấn */
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --sunk: #f1f1f3;
+  --fg: #18181b;
+  --muted: #5d5d66;
+  --line: #e2e2e6;
+  --accent: #d7263d;
+  --accent-soft: #fbe9eb;
+  --ok: #0f7a4a;   --ok-soft: #e3f4ea;
+  --warn: #9a5b00; --warn-soft: #fbf0dc;
+  --info: #1f5fa8; --info-soft: #e5eef9;
+  --no: #6b6b74;   --no-soft: #ececef;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111113; --surface: #19191c; --sunk: #202024; --fg: #ececef; --muted: #a1a1aa; --line: #2e2e33;
+    --accent: #ff5468; --accent-soft: #3a1419;
+    --ok: #5fd39a; --ok-soft: #12301f; --warn: #f0b75a; --warn-soft: #33260e;
+    --info: #7fb2f0; --info-soft: #132a45; --no: #a1a1aa; --no-soft: #26262b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111113; --surface: #19191c; --sunk: #202024; --fg: #ececef; --muted: #a1a1aa; --line: #2e2e33;
+  --accent: #ff5468; --accent-soft: #3a1419;
+  --ok: #5fd39a; --ok-soft: #12301f; --warn: #f0b75a; --warn-soft: #33260e;
+  --info: #7fb2f0; --info-soft: #132a45; --no: #a1a1aa; --no-soft: #26262b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--body); font-size: 16.5px; line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.shell { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding-block: 48px 96px; }
+@media (max-width: 900px) { .shell { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-block: 28px 64px; } }
+
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 14px; }
+nav.toc .k { font-family: var(--display); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: t; }
+nav.toc li { counter-increment: t; }
+nav.toc a { display: grid; grid-template-columns: 22px 1fr; padding: 5px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; line-height: 1.35; }
+nav.toc a::before { content: counter(t); font-family: var(--mono); font-size: 12px; color: var(--muted); padding-top: 1px; }
+nav.toc a:hover { background: var(--sunk); }
+nav.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 900px) {
+  nav.toc { position: static; border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--surface); }
+  nav.toc ol { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+
+main { min-width: 0; }
+.eyebrow { font-family: var(--mono); font-size: 12.5px; color: var(--accent); letter-spacing: .02em; }
+h1 { font-family: var(--display); font-stretch: 82%; font-weight: 800; font-size: clamp(34px, 5.4vw, 54px); line-height: 1.04; letter-spacing: -.01em; margin: 10px 0 14px; text-wrap: balance; }
+.lede { font-size: 18.5px; color: var(--muted); max-width: 64ch; margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; font-size: 13.5px; color: var(--muted); }
+.meta b { color: var(--fg); font-weight: 600; }
+.meta code { font-family: var(--mono); font-size: 12.5px; }
+
+section { padding-top: 56px; scroll-margin-top: 16px; }
+h2 { font-family: var(--display); font-stretch: 88%; font-weight: 750; font-size: 28px; line-height: 1.15; margin: 0 0 6px; display: flex; gap: 14px; align-items: baseline; text-wrap: balance; }
+h2 .n { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--accent); }
+h3 { font-family: var(--display); font-weight: 700; font-size: 19px; margin: 32px 0 6px; text-wrap: balance; }
+p, ul, ol { max-width: 68ch; }
+p { margin: 10px 0; }
+ul, ol { padding-left: 22px; margin: 10px 0; }
+li { margin: 5px 0; }
+li::marker { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: 2px; }
+code { font-family: var(--mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+strong { font-weight: 600; }
+.sub { color: var(--muted); margin-top: 0; }
+
+.tldr { margin-top: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; }
+.tldr h2 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.tldr ol { max-width: none; margin: 8px 0 0; display: grid; gap: 6px; }
+.tldr li { margin: 0; }
+
+.tbl { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--display); font-weight: 650; font-size: 12.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--sunk); white-space: nowrap; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13.5px; white-space: nowrap; }
+td .better { color: var(--ok); font-weight: 500; }
+td .worse { color: var(--accent); font-weight: 500; }
+.cap { font-size: 13px; color: var(--muted); margin-top: -6px; }
+
+.pill { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+.p-go { color: var(--ok); background: var(--ok-soft); }
+.p-try { color: var(--info); background: var(--info-soft); }
+.p-watch { color: var(--warn); background: var(--warn-soft); }
+.p-no { color: var(--no); background: var(--no-soft); }
+
+.callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0; max-width: 72ch; }
+.callout.info { border-left-color: var(--info); background: var(--info-soft); }
+.callout p { margin: 4px 0; }
+
+pre { font-family: var(--mono); font-size: 13px; line-height: 1.55; background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 14px 0; }
+pre .c { color: var(--muted); }
+
+.steps { list-style: none; padding: 0; margin: 20px 0 0; max-width: none; display: grid; gap: 14px; counter-reset: s; }
+.step { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 0; }
+.step::before { content: counter(s); grid-row: 1 / span 3; font-family: var(--display); font-stretch: 80%; font-weight: 800; font-size: 34px; line-height: 1; color: var(--accent); }
+.step h4 { font-family: var(--display); font-weight: 700; font-size: 17.5px; margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.step p, .step ul { margin: 6px 0 0; max-width: 66ch; }
+.step .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.step .facts b { color: var(--fg); font-weight: 600; }
+
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 18px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.phase .when { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+.phase h4 { font-family: var(--display); font-weight: 700; font-size: 17px; margin: 4px 0 8px; }
+.phase ul { padding-left: 18px; margin: 0; font-size: 14.5px; }
+.phase .gate { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13.5px; color: var(--muted); }
+.phase .gate b { color: var(--fg); }
+
+.src { columns: 2 300px; column-gap: 32px; font-size: 14px; padding-left: 0; list-style: none; max-width: none; }
+.src li { break-inside: avoid; margin: 0 0 8px; }
+.src .g { font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 14px; }
+.src .g:first-child { margin-top: 0; }
+footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<div class="shell">
+  <nav class="toc" aria-label="Mục lục">
+    <div class="k">Mục lục</div>
+    <ol>
+      <li><a href="#hien-trang">Hiện trạng và điểm nghẽn</a></li>
+      <li><a href="#he-thong">Hướng hệ thống hiện đại hơn</a></li>
+      <li><a href="#du-lieu">Dữ liệu để fine-tune</a></li>
+      <li><a href="#huan-luyen">Huấn luyện thông minh hơn</a></li>
+      <li><a href="#lo-trinh">Lộ trình đề xuất</a></li>
+      <li><a href="#rui-ro">Rủi ro cần lưu ý</a></li>
+      <li><a href="#nguon">Nguồn tham khảo</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header>
+      <div class="eyebrow">ViDub · nghiên cứu khâu TTS · 14/10/2026</div>
+      <h1>Hướng nâng cấp lồng tiếng ViDub</h1>
+      <p class="lede">Có cách lồng tiếng phim nào hiện đại hơn cách ViDub đang làm không, cần dữ liệu gì để fine-tune tiếp IndexTTS-2.5, và cách huấn luyện nào cho kết quả tốt hơn với chi phí hợp lý.</p>
+      <div class="meta">
+        <span><b>Dựa trên:</b> <code>docs/adr/0407</code>, <code>cai-thien-nguoi-noi-va-giong.md</code>, <code>data_stats.md</code>, <code>training/indextts25/config_vi.yaml</code></span>
+        <span><b>Trạng thái:</b> đề xuất, chưa đo lại bằng <code>dubcore.bench</code></span>
+      </div>
+    </header>
+
+    <div class="tldr">
+      <h2>Tóm tắt</h2>
+      <ol>
+        <li><strong>Chưa có hệ thống end-to-end nào thay được kiến trúc theo khâu của ViDub cho tiếng Việt.</strong> Các model lồng tiếng có dùng video mới chỉ là nghiên cứu cho tiếng Anh/Trung. Nên giữ IndexTTS-2.5 và cải tiến quanh nó.</li>
+        <li><strong>Điểm nghẽn là dữ liệu chứ không phải model.</strong> Model học trên giọng đọc sách nhưng phải nói câu thoại phim ngắn, có cảm xúc. CER 3–4% trên sách tăng lên 17–29% trên phim.</li>
+        <li><strong>Thêm giờ đọc sách gần như không giúp nữa.</strong> Cần 50–200 giờ hội thoại có cảm xúc, nhiều người nói, giọng mẫu được làm nhiễu giống điều kiện phim.</li>
+        <li><strong>Cách train hiệu quả nhất:</strong> lập tập đánh giá câu phim, trộn trọng số r2/r3, rồi tối ưu theo sở thích (DPO/GRPO) với điểm thưởng gồm CER, độ giống giọng, chất lượng và ngữ điệu.</li>
+      </ol>
+    </div>
+
+    <section id="hien-trang">
+      <h2><span class="n">01</span>Hiện trạng và điểm nghẽn</h2>
+      <p class="sub">IndexTTS-2.5 được fine-tune bằng LoRA trên GPT (rank 64, cả 24 lớp), cùng embedding văn bản, hai head và hàng ngôn ngữ <code>vi</code>. S2M, BigVGAN, nhánh giọng và nhánh cảm xúc giữ nguyên bản gốc. Checkpoint đang dùng là <code>r3_040000</code>.</p>
+
+      <h3>Số đo của nhóm: r2 và r3</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Bộ đo</th><th>Chỉ số</th><th class="num">r2_028000</th><th class="num">r3_040000</th></tr></thead>
+          <tbody>
+            <tr><td>Test zero-shot, 180 câu đọc, 25 người chưa nghe</td><td>CER</td><td class="num"><span class="better">0,031</span></td><td class="num">0,043</td></tr>
+            <tr><td></td><td>SS ECAPA</td><td class="num">0,726</td><td class="num"><span class="better">0,762</span></td></tr>
+            <tr><td>ESD, 86 câu mẫu tiếng Anh</td><td>Khớp cảm xúc</td><td class="num">51%</td><td class="num"><span class="better">72%</span></td></tr>
+            <tr><td>A/B 72 câu phim, giọng mẫu ghép</td><td>SS câu gốc ↔ câu lồng</td><td class="num">0,218</td><td class="num"><span class="better">0,282</span></td></tr>
+            <tr><td></td><td>CER</td><td class="num"><span class="better">0,168</span></td><td class="num"><span class="worse">0,291</span></td></tr>
+            <tr><td></td><td>UTMOS</td><td class="num">1,97</td><td class="num">1,85</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap">Nguồn: ADR 0407 và mục 3 của <code>cai-thien-nguoi-noi-va-giong.md</code>. Theo cặp, r2 → r3 trên câu phim: ΔCER +0,097 [0,031; 0,167].</p>
+
+      <h3>Dữ liệu đã dùng</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Bộ dữ liệu</th><th class="num">Giờ</th><th class="num">Câu</th><th class="num">Người nói</th><th>Kiểu giọng</th></tr></thead>
+          <tbody>
+            <tr><td>vivoice</td><td class="num">212,5</td><td class="num">173.656</td><td class="num">178</td><td>Kênh YouTube, chủ yếu đọc kể chuyện</td></tr>
+            <tr><td>phoaudiobook</td><td class="num">146,6</td><td class="num">122.295</td><td class="num">466</td><td>Sách nói</td></tr>
+            <tr><td>vimd</td><td class="num">12,1</td><td class="num">2.514</td><td class="num">1.142</td><td>Đọc, nhiều phương ngữ</td></tr>
+            <tr><td><strong>Tổng</strong></td><td class="num"><strong>371,2</strong></td><td class="num"><strong>298.465</strong></td><td class="num"><strong>1.786</strong></td><td>Trung vị 4,0 âm tiết/giây</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Ba điểm nghẽn</h3>
+      <ul>
+        <li><strong>Dữ liệu train khác dữ liệu dùng thật.</strong> Câu phim ngắn (41% dưới 1 giây), có cảm xúc, nhiều câu cảm thán. Giọng mẫu là tiếng Anh/Trung đã qua Demucs, còn sót nhạc và tiếng vang. Dữ liệu train gần như không có kiểu câu nào như vậy.</li>
+        <li><strong>Chọn checkpoint theo tập không đại diện.</strong> r2 và r3 đều được chọn theo dev đọc sách. Trên sách, CER của hai bản chỉ cách nhau 1 điểm. Trên phim, chúng cách nhau 10 điểm.</li>
+        <li><strong>Ít người nói thật sự.</strong> 1.142 trong 1.786 người nói nằm trong vimd và chỉ chiếm 12 giờ. Phần lớn số giờ đến từ khoảng 650 người, ít so với nhu cầu nhân giọng zero-shot cho mọi diễn viên.</li>
+      </ul>
+    </section>
+
+    <section id="he-thong">
+      <h2><span class="n">02</span>Hướng hệ thống hiện đại hơn</h2>
+      <p class="sub">Đánh giá từng hướng theo việc có dùng được cho phim Anh/Trung sang tiếng Việt trong năm nay hay không.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Hướng</th><th>Ví dụ</th><th>Đánh giá cho ViDub</th><th>Kết luận</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Model lồng tiếng end-to-end có dùng video</td>
+              <td>EmoDubber, FlowDubber, SyncVoice, DubWise, MM-MovieDubber</td>
+              <td>Học khẩu hình và cảm xúc từ hình ảnh. Chỉ có tiếng Anh/Trung, chủ yếu là mã nghiên cứu.</td>
+              <td><span class="pill p-watch">Theo dõi</span></td>
+            </tr>
+            <tr>
+              <td>Dịch thẳng giọng sang giọng có cảm xúc</td>
+              <td>Unit-based expressive S2ST, Hibiki</td>
+              <td>Không có tiếng Việt. Chất lượng dịch và giọng thua cách xử lý theo khâu.</td>
+              <td><span class="pill p-no">Không nên</span></td>
+            </tr>
+            <tr>
+              <td>Đổi model TTS</td>
+              <td>VieNeu-TTS, ZeroTTS, Valtec-TTS, Qwen3-TTS</td>
+              <td>TTS tiếng Việt nhẹ, chạy được trên CPU, nhưng không điều khiển cảm xúc và thời lượng như IndexTTS. Qwen3-TTS chưa có tiếng Việt.</td>
+              <td><span class="pill p-no">Giữ IndexTTS</span></td>
+            </tr>
+            <tr>
+              <td>Dịch theo thời lượng và khẩu hình</td>
+              <td>PS-TTS, length-aware speech translation</td>
+              <td>AI viết lại câu cho vừa thời lượng, chọn từ có nguyên âm gần câu gốc. ViDub đã có ngân sách âm tiết (ADR 0993, 0998) và tác vụ rút gọn. Còn thiếu vòng lặp tự động: sinh, đo, rút gọn nếu quá dài.</td>
+              <td><span class="pill p-go">Làm ngay</span></td>
+            </tr>
+            <tr>
+              <td>Gắn nhãn cảm xúc bằng model đa phương thức</td>
+              <td>Gemini nghe audio gốc và đọc ngữ cảnh</td>
+              <td>Rẻ vì khâu dịch đã gọi Gemini. Nhãn dùng để chọn câu mẫu cảm xúc, chỉnh <code>emo_alpha</code> và làm điều kiện khi train.</td>
+              <td><span class="pill p-go">Làm ngay</span></td>
+            </tr>
+            <tr>
+              <td>TTS phát âm chuẩn rồi chuyển giọng</td>
+              <td>r2 + Seed-VC (chuyển giọng zero-shot)</td>
+              <td>Có thể có cả CER thấp của r2 và độ giống giọng cao mà không cần train thêm. Đổi lại thêm một model và thêm thời gian chạy. Là giả thuyết, cần A/B trên 72 câu phim.</td>
+              <td><span class="pill p-try">Thử nghiệm</span></td>
+            </tr>
+            <tr>
+              <td>Sửa khẩu hình trên video</td>
+              <td>LatentSync, MuseTalk</td>
+              <td>Bước tuỳ chọn ở cuối cho cảnh cận mặt. Tốn GPU, ngoài phạm vi phiên bản 1.</td>
+              <td><span class="pill p-watch">Theo dõi</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <p>Các pipeline mã nguồn mở năm 2026 cũng theo hướng của ViDub: Whisper, pyannote, LLM dịch có ngữ cảnh, IndexTTS-2.5 nhân giọng theo từng người nói. Bài tổng quan ngành cho rằng phần khó nhất là khớp thời lượng chứ không phải chất lượng giọng.</p>
+      </div>
+    </section>
+
+    <section id="du-lieu">
+      <h2><span class="n">03</span>Dữ liệu để fine-tune IndexTTS-2.5</h2>
+
+      <h3>Định dạng mỗi mẫu</h3>
+      <p>Giữ manifest JSONL hiện tại của nhóm, thêm vài trường để lọc và tạo cặp theo phong cách nói:</p>
+<pre>{"id": "talk_000123", "audio": ".../wavs/talk_000123.wav",
+ "text": "Anh đi đâu vậy?", "text_norm": "anh đi đâu vậy?",
+ "speaker": "podcast:kenh_x#spk2", "dataset": "podcast", "duration": 1.42,
+ "asr": "anh đi đâu vậy", "cer": 0.0, "utmos": 3.1,
+ <span class="c">// trường đề xuất thêm</span>
+ "style": "hoi_thoai", "emotion": "ngac_nhien", "snr_db": 28.4, "overlap": false}</pre>
+      <ul>
+        <li>Audio mono, từ 16 kHz trở lên (24 kHz càng tốt), dài 1–15 giây, tối đa khoảng 20–25 giây.</li>
+        <li><code>text_norm</code> phải đi qua đúng <code>tts_frontend</code> dùng lúc suy luận (chuẩn hoá, viết thường, <code>text_normalization=False</code>).</li>
+        <li>Mỗi mẫu train là một cặp: giọng mẫu và câu đích là <strong>hai câu khác nhau của cùng một người</strong>. Ưu tiên cặp có cảm xúc khác nhau để model tách giọng khỏi cảm xúc.</li>
+        <li>Bỏ hẳn câu quá dài thay vì cắt đuôi. Bản fine-tune tiếng Thổ Nhĩ Kỳ cho biết cắt đuôi làm model học cách bỏ chữ.</li>
+      </ul>
+
+      <h3>Quy trình lọc</h3>
+      <p>Theo cách nhóm IndexTTS-2.5 xử lý 100 nghìn giờ dữ liệu của họ:</p>
+      <ol>
+        <li>VAD có phân loại sự kiện để ước lượng tỉ lệ lời nói, hát, nhạc và nhiễu.</li>
+        <li>ASR kèm diarization và dấu câu. Đánh dấu đoạn nhiều người nói, đoạn hát, đoạn có nhạc.</li>
+        <li>Demucs chỉ chạy trên đoạn có nhạc nền.</li>
+        <li>Ghép đoạn ngắn theo cùng người nói, liền mạch và khoảng lặng, tối đa 25 giây.</li>
+        <li>Lọc chất lượng: ngưỡng DNSMOS/UTMOS. Chép lại bằng hai ASR (PhoWhisper và Gemini, hoặc Parakeet), chỉ giữ câu hai bản lệch nhau dưới khoảng 5%. Lọc tốc độ nói ngoài khoảng p1–p99.</li>
+      </ol>
+
+      <h3>Cần bao nhiêu</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Mục tiêu</th><th>Lượng dữ liệu</th><th>ViDub</th></tr></thead>
+          <tbody>
+            <tr><td>Dạy model nói tiếng Việt</td><td>Tối thiểu khoảng 20 giờ, 50 người nói</td><td>Đã có 371 giờ. Thêm giờ đọc sách không còn mấy tác dụng.</td></tr>
+            <tr><td>Nói giống câu thoại phim</td><td>50–200 giờ hội thoại có cảm xúc, từ 300 người trở lên, trộn 20–40% mỗi batch</td><td><strong>Đang thiếu. Đây là phần nên đầu tư.</strong></td></tr>
+            <tr><td>Giữ khả năng nhận giọng mẫu tiếng Anh/Trung</td><td>Vài giờ tiếng Anh/Trung phát lại xen kẽ</td><td>Chưa có. Nên thêm khi train tiếp.</td></tr>
+            <tr><td>Giọng riêng cho một nhân vật hoặc người dẫn chuyện</td><td>10–30 phút giọng sạch, LoRA riêng</td><td>Tuỳ chọn, không cần cho phiên bản 1.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Nguồn dữ liệu hội thoại</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Nguồn</th><th>Quy mô</th><th>Mức phù hợp</th><th>Lưu ý</th></tr></thead>
+          <tbody>
+            <tr><td>Tự thu với diễn viên lồng tiếng</td><td>5–20 giờ</td><td>Cao nhất: đúng phong cách, đủ cảm xúc, sạch</td><td>Cần kịch bản thoại ngắn theo nhãn cảm xúc và hợp đồng sử dụng giọng.</td></tr>
+            <tr><td>GigaSpeech 2, phần tiếng Việt</td><td>Khoảng 6.000 giờ bản đã lọc</td><td>Nhiều lĩnh vực, nhiều người nói, có hội thoại</td><td>Dữ liệu cho ASR, phải lọc lại cho TTS. Kiểm tra giấy phép trước khi dùng.</td></tr>
+            <tr><td>Podcast, talkshow, vlog</td><td>Tuỳ khả năng thu thập</td><td>Giọng tự nhiên, nhiều câu ngắn</td><td>Bản quyền theo từng kênh. Nhiều đoạn chồng tiếng.</td></tr>
+            <tr><td>Phim, truyền hình lồng tiếng Việt</td><td>Lớn</td><td>Rất sát nhu cầu</td><td>Vướng bản quyền. Chỉ dùng khi có thoả thuận.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <p><strong>Về cảm xúc:</strong> báo cáo IndexTTS-2.5 cho biết model chuyển cảm xúc sang ngôn ngữ đích mà không cần dữ liệu cảm xúc của ngôn ngữ đó. Bản thân họ chỉ dùng 135 giờ dữ liệu cảm xúc, gồm ESD và dữ liệu mua bản quyền. Vì vậy không bắt buộc có bộ cảm xúc tiếng Việt, nhưng câu đích tiếng Việt phải có ngữ điệu đa dạng để GPT học cách thể hiện.</p>
+      </div>
+    </section>
+
+    <section id="huan-luyen">
+      <h2><span class="n">04</span>Huấn luyện thông minh hơn</h2>
+      <p class="sub">Xếp theo chi phí từ thấp đến cao. Mỗi bước được chấm trên tập câu phim của bước 1.</p>
+
+      <ol class="steps">
+        <li class="step">
+          <h4>Lập tập đánh giá câu phim <span class="pill p-go">Bắt buộc</span></h4>
+          <p>200–300 câu thoại ngắn lấy từ phim, giọng mẫu tiếng Anh/Trung đã qua Demucs, có câu dưới 1 giây và câu cảm thán. Thêm vào <code>dubcore.bench --suite gate</code>. Từ nay mọi checkpoint chọn theo tập này, không theo dev đọc sách.</p>
+          <div class="facts"><span><b>Chi phí:</b> thấp, chủ yếu công gán nhãn</span><span><b>Đo:</b> CER, SS ECAPA, UTMOS, tỉ lệ câu vừa khe</span></div>
+        </li>
+        <li class="step">
+          <h4>Trộn trọng số r2 và r3 <span class="pill p-try">Thử ngay</span></h4>
+          <p>Hai checkpoint cùng gốc IndexTTS-2.5, nên có thể nội suy tuyến tính <code>gpt.pth</code> theo α = 0,3; 0,5; 0,7 rồi chấm. Cách trộn trọng số này thường cho điểm cân bằng giữa phát âm và độ giống giọng mà không phải train. Là giả thuyết, cần đo.</p>
+          <div class="facts"><span><b>Chi phí:</b> gần như bằng 0</span><span><b>Mục tiêu:</b> CER gần r2, SS gần r3</span></div>
+        </li>
+        <li class="step">
+          <h4>Làm giọng mẫu lúc train giống điều kiện phim <span class="pill p-try">Thử nghiệm</span></h4>
+          <p>Với giọng mẫu (không phải câu đích): thêm tiếng vang, nhiễu, nhạc nền rồi chạy lại Demucs, cắt còn 1–3 giây. Vì <code>prepare_features</code> trích trước vector giọng (CAMPPlus) và vector cảm xúc, mỗi giọng mẫu phải trích thêm 2–3 bản đã làm nhiễu, lúc train chọn ngẫu nhiên.</p>
+          <div class="facts"><span><b>Chi phí:</b> thấp, thêm thời gian trích đặc trưng</span><span><b>Mục tiêu:</b> SS và CER bớt sụt khi giọng mẫu bẩn</span></div>
+        </li>
+        <li class="step">
+          <h4>Train tiếp từ r3 với dữ liệu hội thoại <span class="pill p-go">Chính</span></h4>
+          <ul>
+            <li>Giữ cách train hiện tại: LoRA rank 64, embedding văn bản, hai head, hàng <code>vi</code>.</li>
+            <li>Learning rate thấp hơn Run 3, khoảng 1e-5 đến 2e-5, chạy 1–2 epoch.</li>
+            <li>Mỗi batch: 20–40% hội thoại, phần còn lại là dữ liệu cũ, thêm một ít tiếng Anh/Trung để không quên.</li>
+            <li>Tăng tỉ lệ câu 0,5–2 giây cho gần phân bố câu phim.</li>
+          </ul>
+          <div class="facts"><span><b>Chi phí:</b> vừa, tuỳ số giờ thu thập</span><span><b>Mục tiêu:</b> CER câu phim giảm, UTMOS tăng</span></div>
+        </li>
+        <li class="step">
+          <h4>Tối ưu theo sở thích (DPO) hoặc học tăng cường (GRPO) <span class="pill p-go">Hiệu quả cao</span></h4>
+          <p>IndexTTS-2.5 đã dùng GRPO sau khi train để cải thiện phát âm và độ tự nhiên. Cách làm: mỗi câu thoại phim sinh 4–8 bản, chấm điểm, rồi đẩy model về phía bản tốt hơn. Không cần dữ liệu ghi âm mới.</p>
+<pre>điểm = −w₁·CER(PhoWhisper) + w₂·SS(ECAPA, giọng mẫu)
+       + w₃·chất_lượng(UTMOS/DNSMOS) + w₄·độ_biến_thiên_F0
+       − w₅·|ln(thời_lượng_sinh / thời_lượng_khe)|</pre>
+          <ul>
+            <li><strong>Phải có thành phần ngữ điệu.</strong> Có bài báo cho thấy GRPO chỉ theo CER làm giọng đều đều, và thêm SS đơn thuần có thể làm train mất ổn định.</li>
+            <li>Màn khảo sát MOS trong ViDub có thể cung cấp cặp so sánh do người chấm. Vài trăm cặp mỗi vòng là đủ cho DPO lặp, và bài báo trên cho thấy cách này được người nghe ưa thích hơn GRPO.</li>
+            <li>Align2Speak cho thấy GRPO dùng ASR làm thưởng giúp rõ cho ngôn ngữ ít dữ liệu, tốt hơn DPO về độ rõ lời và độ giống giọng.</li>
+          </ul>
+          <div class="facts"><span><b>Chi phí:</b> vừa, nhiều lần sinh và chấm</span><span><b>Mục tiêu:</b> kéo CER câu phim xuống, giữ SS của r3</span></div>
+        </li>
+        <li class="step">
+          <h4>Fine-tune S2M trên tiếng Việt sạch <span class="pill p-watch">Sau cùng</span></h4>
+          <p>Nhóm mới train GPT. S2M (Zipformer flow matching) học trên tiếng Trung, Anh, Nhật, Tây Ban Nha, Ả Rập. Đây có thể là một nguyên nhân UTMOS thấp, vì thanh điệu tiếng Việt đi qua S2M để thành mel. Là giả thuyết: thử trên khoảng 100 giờ chất lượng cao nhất, so A/B trước khi dùng.</p>
+          <div class="facts"><span><b>Chi phí:</b> vừa đến cao, cần viết thêm mã train S2M</span><span><b>Mục tiêu:</b> UTMOS tăng, thanh điệu rõ hơn</span></div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="lo-trinh">
+      <h2><span class="n">05</span>Lộ trình đề xuất</h2>
+      <p class="sub">Mỗi giai đoạn chỉ chuyển tiếp khi qua cổng đo trên tập câu phim. Mục tiêu chung là cùng lúc đạt CER của r2 (0,168) và SS của r3 (0,282) trên A/B 72 câu.</p>
+      <div class="phases">
+        <div class="phase">
+          <div class="when">Giai đoạn A</div>
+          <h4>Đo và thử không train</h4>
+          <ul>
+            <li>Tập câu phim (bước 1)</li>
+            <li>Trộn r2/r3 (bước 2)</li>
+            <li>A/B r2 + chuyển giọng</li>
+            <li>Vòng lặp rút gọn câu quá dài</li>
+          </ul>
+          <div class="gate"><b>Cổng:</b> chọn được mốc tốt nhất hiện có làm checkpoint chính mới</div>
+        </div>
+        <div class="phase">
+          <div class="when">Giai đoạn B</div>
+          <h4>Dữ liệu hội thoại</h4>
+          <ul>
+            <li>Thu thập và lọc 50–200 giờ</li>
+            <li>Thu 5–20 giờ diễn viên lồng tiếng</li>
+            <li>Gắn nhãn cảm xúc bằng Gemini</li>
+            <li>Trích đặc trưng có làm nhiễu giọng mẫu</li>
+          </ul>
+          <div class="gate"><b>Cổng:</b> thống kê độ dài câu gần phân bố câu phim, CER lọc dưới 5%</div>
+        </div>
+        <div class="phase">
+          <div class="when">Giai đoạn C</div>
+          <h4>Train tiếp</h4>
+          <ul>
+            <li>Run 4 từ r3 (bước 3, 4)</li>
+            <li>Chọn checkpoint theo tập câu phim</li>
+          </ul>
+          <div class="gate"><b>Cổng:</b> CER câu phim giảm có ý nghĩa thống kê so với r3, SS không giảm</div>
+        </div>
+        <div class="phase">
+          <div class="when">Giai đoạn D</div>
+          <h4>Tối ưu sau train</h4>
+          <ul>
+            <li>DPO/GRPO (bước 5)</li>
+            <li>Thử S2M (bước 6)</li>
+          </ul>
+          <div class="gate"><b>Cổng:</b> qua <code>--suite gate</code> và nghe kiểm tra trước khi đổi mặc định</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rui-ro">
+      <h2><span class="n">06</span>Rủi ro cần lưu ý</h2>
+      <ul>
+        <li><strong>Bản quyền dữ liệu.</strong> Phim lồng tiếng, podcast và kênh YouTube đều có chủ sở hữu. GigaSpeech 2 cần kiểm tra giấy phép trước khi dùng cho model thương mại. Giọng diễn viên tự thu cần hợp đồng ghi rõ quyền dùng để train.</li>
+        <li><strong>Chỉ số có giới hạn.</strong> UTMOS được huấn luyện cho tiếng Anh. CER trên câu dưới 1 giây nhiễu cao. Mọi quyết định đổi checkpoint cần có nghe kiểm tra.</li>
+        <li><strong>Mẫu nhỏ.</strong> Bộ A/B 72 câu chỉ đủ phát hiện chênh lệch lớn. Tập câu phim nên đạt 200–300 câu và luôn báo khoảng tin cậy bootstrap.</li>
+        <li><strong>Quên khả năng cũ.</strong> Train tiếp có thể làm giảm khả năng nhận giọng mẫu tiếng Anh/Trung và khớp cảm xúc. Theo dõi bộ ESD 86 câu ở mỗi checkpoint.</li>
+        <li><strong>Học tăng cường dễ lệch.</strong> Model có thể tìm cách ăn điểm mà giọng kém đi (đều đều, nói chậm). Luôn kiểm tra trên tập giữ riêng và nghe mẫu.</li>
+      </ul>
+    </section>
+
+    <section id="nguon">
+      <h2><span class="n">07</span>Nguồn tham khảo</h2>
+      <ul class="src">
+        <li class="g">IndexTTS và fine-tune</li>
+        <li><a href="https://arxiv.org/html/2601.03888" target="_blank" rel="noopener">IndexTTS 2.5 Technical Report</a></li>
+        <li><a href="https://arxiv.org/html/2506.21619v1" target="_blank" rel="noopener">IndexTTS2</a></li>
+        <li><a href="https://github.com/index-tts/index-tts" target="_blank" rel="noopener">index-tts/index-tts</a></li>
+        <li><a href="https://github.com/oberkayb/index-tts-2.5-ft" target="_blank" rel="noopener">index-tts-2.5-ft (thêm tiếng Thổ Nhĩ Kỳ)</a></li>
+        <li><a href="https://github.com/hxyinan/index-tts25-lora-finetune" target="_blank" rel="noopener">index-tts25-lora-finetune (LoRA cho một giọng)</a></li>
+        <li class="g">Tối ưu theo sở thích và học tăng cường</li>
+        <li><a href="https://icml.cc/virtual/2025/52884" target="_blank" rel="noopener">Koel-TTS (DPO, ICML 2025)</a></li>
+        <li><a href="https://arxiv.org/html/2509.21718v1" target="_blank" rel="noopener">Align2Speak (GRPO cho ngôn ngữ ít dữ liệu)</a></li>
+        <li><a href="https://arxiv.org/pdf/2509.18531v1" target="_blank" rel="noopener">Nhược điểm của GRPO và DPO lặp với người chấm</a></li>
+        <li><a href="https://arxiv.org/html/2509.18928v1" target="_blank" rel="noopener">DPO cho model tự hồi quy kiểu diffusion</a></li>
+        <li><a href="https://arxiv.org/pdf/2606.05367" target="_blank" rel="noopener">Task-vector điều khiển cảm xúc trong TTS</a></li>
+        <li class="g">Lồng tiếng phim</li>
+        <li><a href="https://arxiv.org/abs/2604.09111v1" target="_blank" rel="noopener">PS-TTS: đồng bộ âm vị khi lồng tiếng</a></li>
+        <li><a href="https://arxiv.org/pdf/2506.00740" target="_blank" rel="noopener">Length-aware speech translation</a></li>
+        <li><a href="https://arxiv.org/pdf/2406.08802" target="_blank" rel="noopener">DubWise</a></li>
+        <li><a href="https://arxiv.org/abs/2412.08988" target="_blank" rel="noopener">EmoDubber</a></li>
+        <li><a href="https://arxiv.org/pdf/2505.01263" target="_blank" rel="noopener">FlowDubber</a></li>
+        <li><a href="https://arxiv.org/abs/2512.05126" target="_blank" rel="noopener">SyncVoice</a></li>
+        <li><a href="https://arxiv.org/abs/2511.14249" target="_blank" rel="noopener">Director-Actor dubbing (AAAI 2026)</a></li>
+        <li><a href="https://pith.science/paper/2505.16279" target="_blank" rel="noopener">MM-MovieDubber</a></li>
+        <li><a href="https://arxiv.org/pdf/2502.00374" target="_blank" rel="noopener">Expressive S2ST dựa trên unit</a></li>
+        <li><a href="https://ar5iv.labs.arxiv.org/html/2206.04523" target="_blank" rel="noopener">Face-Dubbing++</a></li>
+        <li class="g">Pipeline và tổng quan</li>
+        <li><a href="https://github.com/Root1V/ai-video-dubbing-pipeline" target="_blank" rel="noopener">Pipeline mở dùng IndexTTS-2.5</a></li>
+        <li><a href="https://www.spheron.network/blog/self-host-ai-dubbing-gpu-cloud-localization-pipeline-2026/" target="_blank" rel="noopener">Spheron: tự triển khai lồng tiếng 2026</a></li>
+        <li><a href="https://www.forasoft.com/blog/article/ai-video-dubbing-lip-sync" target="_blank" rel="noopener">Forasoft: lồng tiếng và khẩu hình</a></li>
+        <li class="g">Dữ liệu và TTS tiếng Việt</li>
+        <li><a href="https://arxiv.org/html/2406.11546v2" target="_blank" rel="noopener">GigaSpeech 2</a></li>
+        <li><a href="https://github.com/pnnbao97/VieNeu-TTS" target="_blank" rel="noopener">VieNeu-TTS</a></li>
+        <li><a href="https://github.com/zeroweight-ai/ZeroTTS" target="_blank" rel="noopener">ZeroTTS</a></li>
+        <li><a href="https://github.com/tronghieuit/valtec-tts" target="_blank" rel="noopener">Valtec-TTS</a></li>
+        <li><a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a></li>
+      </ul>
+    </section>
+
+    <footer>Lưu tại <code>docs/research/huong-nang-cap-long-tieng.html</code>. Số liệu nội bộ lấy từ dự án fine-tune của nhóm, chưa đo lại bằng <code>dubcore.bench</code>. Các mục ghi "giả thuyết" cần thí nghiệm trước khi đưa vào ADR.</footer>
+  </main>
+</div>

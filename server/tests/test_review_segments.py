@@ -47,7 +47,12 @@ def test_list_segments_full_shape(client: TestClient, owner: Any, make_job: Call
     assert first["addressee"] == "spk_1"
     assert first["duration"] == 3.0
     assert first["vi_max_chars"] == 51  # round(3.00 × 17)
-    assert first["words"] == [{"w": "你怎", "start": 1.0, "end": 1.5}]
+    # ngân sách âm tiết (ADR 0993, 0998): profile dev đọc bằng mock 0,22 s/âm tiết; câu gốc 7 âm tiết nói
+    # 1,6 giây (4,4/giây, chậm hơn giọng 4,5/giây) trong khe 3 giây: tối đa floor(1,6 / 0,22) = 7, tối thiểu
+    # ceil(0,7 × 7) = 5.
+    assert (first["vi_min_syllables"], first["vi_max_syllables"]) == (5, 7)
+    assert first["flags"]["too_short"] is False and first["flags"]["too_long"] is False
+    assert first["words"] == [{"w": "你怎", "start": 1.0, "end": 2.6}]
     assert first["tts"]["audio_url"] == f"/api/v1/jobs/{job_id}/segments/seg_00001/audio?kind=tts"
     assert first["tts"]["status"] == "done" and first["tts"]["stale"] is False
     assert first["translation"] == {"stale": False}
@@ -90,7 +95,10 @@ def test_list_segments_filters(client: TestClient, owner: Any, make_job: Callabl
         seg3 = db.get(Segment, (job_id, 3))
         assert seg3 is not None
         seg3.vi_stale = True
-        seg3.vi = "x" * 80  # dài hơn vi_max_chars (68)
+        seg3.vi = "Vào nhà đi " * 7  # 21 âm tiết, dài hơn vi_max_syllables (18)
+        seg1 = db.get(Segment, (job_id, 1))
+        assert seg1 is not None
+        seg1.words = [{"w": "你怎么现在才来", "start": 1.0, "end": 4.0}]  # nói cả khe: tối thiểu 10 âm tiết
     ids = lambda res: [item["id"] for item in res.json()["items"]]  # noqa: E731
     assert ids(client.get(_url(job_id), params={"speaker": "spk_1"})) == [
         "seg_00002",
@@ -101,6 +109,8 @@ def test_list_segments_filters(client: TestClient, owner: Any, make_job: Callabl
     assert ids(client.get(_url(job_id), params={"speaker": "bogus"})) == []
     assert ids(client.get(_url(job_id), params={"flag": "too_long"})) == ["seg_00003"]
     assert ids(client.get(_url(job_id), params={"flag": "low_confidence"})) == ["seg_00004"]
+    # too_short: câu 1 nói cả khe 3 giây (10–13 âm tiết) mà lời chỉ 5 âm tiết
+    assert ids(client.get(_url(job_id), params={"flag": "too_short"})) == ["seg_00001"]
     assert ids(client.get(_url(job_id), params={"stale": "true"})) == ["seg_00002", "seg_00003"]
     assert len(ids(client.get(_url(job_id), params={"stale": "false"}))) == 4
     page = client.get(_url(job_id), params={"page": 2, "page_size": 4}).json()
@@ -181,6 +191,58 @@ def test_patch_segment_saves_and_marks_stale(
     assert events[0]["segment_id"] == "seg_00001"
     assert events[0]["segment"]["version"] == 2
     assert set(events[0]["fields"]) >= {"vi", "vi_edited", "tts"}
+
+
+def test_patch_segment_flags_follow_syllable_count(
+    client: TestClient, owner: Any, make_job: Callable[..., str], redis_client: Any
+) -> None:
+    """PATCH vi: too_long/too_short tính theo số âm tiết của lời vừa sửa (số đọc thành chữ, dấu câu không
+    tính) so với ngân sách 10–13 âm tiết của câu 3,00 giây nói kín khe (ADR 0993)."""
+    job_id = seed_review_job(make_job, owner)
+    with session_scope() as db:
+        seg = db.get(Segment, (job_id, 1))
+        assert seg is not None
+        seg.words = [{"w": "你怎么现在才来", "start": 1.0, "end": 4.0}]
+    cases = [
+        ("Sao giờ anh mới tới?", False, True),  # 5 âm tiết
+        ("Sao giờ này anh mới chịu tới đây vậy hả?", False, False),  # 10
+        ("Anh đến lúc 19 giờ 45, trễ cả tiếng!", False, False),  # 19 = 2, 45 = 3: 12
+        ("Có 2024 người đang chờ anh.", False, False),  # 2024 = 7 âm tiết: 12
+        ("Có 2024 người đang chờ anh ở ngoài.", True, False),  # 14 > 13
+    ]
+    for version, (vi, too_long, too_short) in enumerate(cases, start=1):
+        res = client.patch(_url(job_id, "/seg_00001"), json={"vi": vi, "version": version})
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert (body["vi_min_syllables"], body["vi_max_syllables"]) == (10, 13)
+        assert (body["flags"]["too_long"], body["flags"]["too_short"]) == (too_long, too_short), vi
+    events = stream_events(redis_client, job_id, "segment.updated")
+    assert events[-1]["segment"]["flags"]["too_long"] is True
+    assert events[-1]["segment"]["vi_max_syllables"] == 13
+
+
+def test_segment_budget_uses_stored_columns_and_job_tts_pace(
+    client: TestClient, owner: Any, make_job: Callable[..., str]
+) -> None:
+    job_id = seed_review_job(make_job, owner)
+    with session_scope() as db:
+        seg = db.get(Segment, (job_id, 1))
+        assert seg is not None
+        seg.vi_max_syllables, seg.vi_min_syllables = 6, 4  # khâu translate đã ghi
+        job = db.get(Job, job_id)
+        assert job is not None
+        job.options = {
+            **job.options,
+            "tts": {**job.options["tts"], "adapter": "indextts2_vi"},
+            "translation": {**job.options["translation"], "min_fill": 0.5},
+        }
+    items = {item["id"]: item for item in client.get(_url(job_id)).json()["items"]}
+    assert (items["seg_00001"]["vi_min_syllables"], items["seg_00001"]["vi_max_syllables"]) == (4, 6)
+    assert items["seg_00001"]["flags"]["too_short"] is False  # 5 âm tiết trong 4–6
+    # câu 2 chưa có cột: giọng indextts2_vi (0,27 s/âm tiết = 3,7/giây), câu gốc 8 âm tiết nói 1,8 giây
+    # (4,4/giây, nhanh hơn giọng 1,2 lần): tối đa floor(1,8 / 0,27 × 1,2) = 8; tối thiểu
+    # ceil(0,5 × floor(1,8 / 0,27)) = 3
+    assert (items["seg_00002"]["vi_min_syllables"], items["seg_00002"]["vi_max_syllables"]) == (3, 8)
 
 
 def test_patch_segment_without_tts_keeps_tts_null(
@@ -355,7 +417,10 @@ def test_shorten_single(
     assert body["action"] == "shorten" and body["segment_id"] == "seg_00001"
     with session_scope() as db:
         task = db.get(Task, body["task_id"])
-        assert task is not None and task.params == {"max_chars": {"seg_00001": 51}}
+        assert task is not None
+        # ngân sách theo câu: ký tự (tương thích) và âm tiết (ADR 0993, 0998): profile dev 0,22 s/âm tiết,
+        # câu gốc nói 1,6 giây nên tối đa 7
+        assert task.params == {"max_chars": {"seg_00001": 51}, "max_syllables": {"seg_00001": 7}}
     assert len(enqueued) == 1
 
 

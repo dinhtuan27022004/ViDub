@@ -8,7 +8,8 @@ speaker "spk_0") hoặc từ job.json (id 12, speaker "SPK_0"); cả hai dạng 
 
 - Đánh số 1..N theo start tăng dần (không theo idx); mốc dạng 00:01:23,420 (SRT) hoặc 00:01:23.420 (VTT).
 - field: "vi" (lời Việt), "text" (câu gốc), "both" (hai dòng: tiếng Việt rồi câu gốc). Câu không có chữ ở
-  trường cần lấy thì bỏ qua (không có khối rỗng).
+  trường cần lấy thì bỏ qua (không có khối rỗng). Câu keep_original (giữ tiếng gốc, docs/adr/0997) không có
+  lời Việt: "vi" bỏ qua câu đó, "both" chỉ còn câu gốc.
 - speaker_names (khi speaker_labels=true), ví dụ {"SPK_0": "Lão Trương"}: dòng đầu có tiền tố
   "[Lão Trương] ". Khoá là nhãn hay id đều được (SPK_0/spk_0); nhân vật thiếu tên thì dùng tên mặc định
   "Nhân vật n+1" như API.
@@ -76,12 +77,13 @@ def _order_key(seg: Mapping[str, Any]) -> tuple[float, float, int]:
 
 
 def _lines(seg: Mapping[str, Any], field: str) -> list[str]:
+    vi = None if seg.get("keep_original") else seg.get("vi")   # câu giữ tiếng gốc: không có lời Việt
     if field == "vi":
-        candidates = [seg.get("vi")]
+        candidates = [vi]
     elif field == "text":
         candidates = [seg.get("text")]
     else:
-        candidates = [seg.get("vi"), seg.get("text")]
+        candidates = [vi, seg.get("text")]
     return [t for t in (_clean(c) for c in candidates) if t]
 
 

@@ -7,7 +7,17 @@ dấu phẩy thừa, nhận khoá "12", "seg_00012", "[12]", và lùi về dạn
 
 Theo mục Giao diện nội bộ, mỗi câu trong prompt dịch ghi "Người nói: Lão Trương (tự xưng: tôi). Người nghe:
 Nhân vật 2 (gọi là: anh)"; người nghe là cả nhóm thì "Người nghe: cả nhóm (gọi là: mọi người)"; kèm
-glossary, tên nhân vật và vi_max_chars. Câu ngữ cảnh (trước, sau) chỉ để hiểu mạch, không dịch.
+glossary, tên nhân vật và ngân sách độ dài "Khoảng 8–11 âm tiết (tối đa 11)" (docs/adr/0993: tính bằng âm
+tiết theo tốc độ nói của giọng TTS; item không có ngân sách âm tiết thì lùi về "Tối đa 46 ký tự"). Câu ngữ
+cảnh (trước, sau) chỉ để hiểu mạch, không dịch. Prompt yêu cầu dịch theo ý như lời thoại tự nhiên, không
+dịch từng chữ, nói đủ để lấp thời gian câu gốc và không bao giờ vượt số âm tiết tối đa.
+
+Văn nói đời thường (docs/adr/0997): SPOKEN_STYLE (câu ngắn, khẩu ngữ, tiểu từ cuối câu, tránh văn viết
+và Hán Việt nặng, không dịch kiểu máy, giữ độ mạnh cảm xúc) và STYLE_EXAMPLES (cặp "Tránh" -> "Nên",
+nguồn tiếng Anh và tiếng Trung) nằm trong prompt hệ thống của translate_messages (cũng dùng cho
+retranslate và dịch lại đầy đủ hơn); shorten_messages nhắc giữ văn nói. Khi ctx.allow_keep, LLM được trả
+đúng KEEP_MARKER "<GIỮ>" cho câu chỉ là âm thanh không lời (dubcore.translate.nonverbal); retranslate
+tắt quyền này.
 """
 
 from __future__ import annotations
@@ -19,6 +29,8 @@ from typing import Any, Callable, Mapping, Sequence
 
 from dubcore.core.interfaces import TranslateItem
 from dubcore.translate.api import ADDRESSEE_ALL, LANG_NAMES, ContextLine, TranslateContext
+from dubcore.translate.budget import count_syllables
+from dubcore.translate.nonverbal import KEEP_MARKER
 
 Message = dict[str, str]
 
@@ -60,6 +72,18 @@ def _speaker_line(item: TranslateItem, ctx: TranslateContext) -> str:
     return ". ".join(parts)
 
 
+def budget_text(item: TranslateItem) -> str:
+    """Ngân sách độ dài ghi trong prompt: "Khoảng 8–11 âm tiết (tối đa 11)." hoặc "Tối đa 46 ký tự."."""
+    if item.max_syllables:
+        low = item.min_syllables
+        if low and low < item.max_syllables:
+            return f"Khoảng {low}–{item.max_syllables} âm tiết (tối đa {item.max_syllables})."
+        return f"Khoảng {item.max_syllables} âm tiết (tối đa {item.max_syllables})."
+    if item.max_chars:
+        return f"Tối đa {item.max_chars} ký tự."
+    return ""
+
+
 def _context_block(title: str, lines: Sequence[ContextLine], ctx: TranslateContext) -> list[str]:
     if not lines:
         return []
@@ -96,19 +120,78 @@ def _json_keys(items: Sequence[TranslateItem]) -> str:
     return ", ".join(f'"{it.id}"' for it in items)
 
 
+# Văn nói đời thường (docs/adr/0997): lời lồng tiếng phải nghe như người Việt nói thật trong phim.
+SPOKEN_STYLE = (
+    "Phong cách: VĂN NÓI ĐỜI THƯỜNG như người Việt nói chuyện thật trong phim lồng tiếng.\n"
+    "- Câu ngắn, gọn, dễ nói thành tiếng; dùng từ khẩu ngữ quen thuộc.\n"
+    "- Dùng tiểu từ cuối câu khi hợp ngữ cảnh để câu có giọng nói (à, ư, nhé, nhỉ, đấy, chứ, mà, thôi, cơ, "
+    "hả, vậy), không lạm dụng.\n"
+    "- Tránh văn viết, văn chương, từ Hán Việt nặng nề, trừ khi nhân vật hay hoàn cảnh thật sự trang trọng "
+    "(vua chúa, phiên toà, diễn văn): \"phẩm hạnh\" → \"đức tính\", \"không tưởng\" → \"không ai ngờ tới\", "
+    "\"hiểm họa\" → \"mối nguy\".\n"
+    "- Không dịch kiểu máy, không bê cấu trúc câu gốc: chọn động từ và đại từ hợp ngữ cảnh (\"have\" "
+    "không mặc định là \"có\"; người thứ ba thân quen là \"cậu ấy\", \"cô ấy\" chứ không phải \"anh ta\", "
+    "\"cô ta\" khi không có ý coi thường): \"I have his memories\" → \"Tôi mang ký ức của cậu ấy\" (không "
+    "nói \"Tôi có ký ức của anh ta\"); không dùng \"một cách\"; không xâu chuỗi nhiều chữ \"của\"; tránh bị "
+    "động \"bị/được\" và đại từ thừa khi tiếng Việt không cần.\n"
+    "- Giữ nguyên độ mạnh của cảm xúc và câu chửi, không làm nhẹ đi hay nặng thêm.\n"
+    "- Dịch theo ý: được đổi trật tự, tách hay gộp ý cho thuận miệng, miễn đúng nghĩa và đúng ngữ cảnh."
+)
+# Cặp ví dụ cứng -> tự nhiên (chỉ bản "Nên" là câu trả lời); không lấy từ phim thật để khỏi lệch đánh giá.
+STYLE_EXAMPLES: tuple[tuple[str, str, str], ...] = (
+    ("I don't think that's a good idea.", "Tôi không nghĩ đó là một ý tưởng tốt.", "Tôi thấy không ổn đâu."),
+    ("You have to do it carefully.", "Anh phải làm điều đó một cách cẩn thận.", "Anh phải làm cẩn thận đấy."),
+    ("What the hell are you doing here?", "Anh đang làm cái quái gì ở đây vậy?",
+     "Anh mò đến đây làm cái quái gì thế?"),
+    ("The safety of our people is the king's duty.",
+     "Sự an toàn của người dân của chúng ta là trách nhiệm của nhà vua.",
+     "Lo cho dân được yên là việc của nhà vua."),
+    ("我已经尽力了，你还想怎么样？", "Tôi đã cố gắng hết sức rồi, anh còn muốn như thế nào nữa?",
+     "Tôi cố hết sức rồi, anh còn muốn gì nữa hả?"),
+    ("这件事你别管了。", "Việc này anh đừng quản nữa.", "Chuyện này anh kệ đi."),
+)
+
+
+def style_examples_text() -> str:
+    """Khối ví dụ văn nói: "- Gốc: ... | Tránh: ... | Nên: ..."."""
+    lines = ["Ví dụ văn nói (chỉ bản \"Nên\" là cách dịch đúng):"]
+    lines += [f"- Gốc: {src} | Tránh: {stiff} | Nên: {good}" for src, stiff, good in STYLE_EXAMPLES]
+    return "\n".join(lines)
+
+
 # Ví dụ một lượt hỏi đáp trong prompt hệ thống: model nhỏ hay chép lại phần mô tả nếu không có ví dụ.
 TRANSLATE_EXAMPLE = (
     "Ví dụ:\n"
     "Câu cần dịch:\n"
-    "[7] Người nói: Mai (tự xưng: em). Người nghe: Hùng (gọi là: anh). Tối đa 30 ký tự.\n"
+    "[7] Người nói: Mai (tự xưng: em). Người nghe: Hùng (gọi là: anh). Khoảng 6–8 âm tiết (tối đa 8).\n"
     "Lời gốc: Where have you been all night?\n"
-    "[8] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Tối đa 20 ký tự.\n"
+    "[8] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Khoảng 4–5 âm tiết (tối đa 5).\n"
     "Lời gốc: I was at work.\n"
-    "Trả lời: {\"7\": \"Anh đi đâu cả đêm vậy?\", \"8\": \"Anh ở chỗ làm.\"}"
+    "[9] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Khoảng 1–2 âm tiết (tối đa 2).\n"
+    "Lời gốc: Aaargh!\n"
+    "Trả lời: {\"7\": \"Cả đêm qua anh đi đâu vậy?\", \"8\": \"Anh đi làm mà.\", \"9\": \"<GIỮ>\"}"
 )
+TRANSLATE_EXAMPLE_NO_KEEP = (
+    "Ví dụ:\n"
+    "Câu cần dịch:\n"
+    "[7] Người nói: Mai (tự xưng: em). Người nghe: Hùng (gọi là: anh). Khoảng 6–8 âm tiết (tối đa 8).\n"
+    "Lời gốc: Where have you been all night?\n"
+    "[8] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Khoảng 4–5 âm tiết (tối đa 5).\n"
+    "Lời gốc: I was at work.\n"
+    "Trả lời: {\"7\": \"Cả đêm qua anh đi đâu vậy?\", \"8\": \"Anh đi làm mà.\"}"
+)
+KEEP_RULE = (
+    f"7. Câu chỉ là âm thanh không lời (tiếng hét, tiếng cười, tiếng thở, rên, ậm ừ, cảm thán như \"Aaah!\", "
+    f"\"Hngh!\", \"啊——\") thì trả đúng \"{KEEP_MARKER}\" để giữ tiếng gốc của diễn viên. Câu có chữ mang "
+    "nghĩa (\"No!\", \"Help!\", \"Wait!\", \"不！\", \"救命！\") thì phải dịch. Câu vừa cảm thán vừa "
+    "có lời thì dịch phần có lời; tiếng cảm thán giữ hay bỏ tuỳ cho tự nhiên.\n"
+)
+NO_KEEP_RULE = f"7. Mọi câu đều phải dịch thành lời tiếng Việt; không trả \"{KEEP_MARKER}\".\n"
+MUST_TRANSLATE_NOTE = ("Câu này có lời nói thật: phải dịch thành lời tiếng Việt, không trả "
+                       f"\"{KEEP_MARKER}\", không để trống.")
 # Dấu hiệu model chép lại phần mô tả của prompt thay cho câu dịch.
-_ECHO = re.compile(r"\((?:tự xưng|gọi là)\s*:|tối đa \d+ ký tự|người nói\s*:|người nghe\s*:|lời gốc\s*:"
-                   r"|câu cần dịch|lời việt hiện tại", re.IGNORECASE)
+_ECHO = re.compile(r"\((?:tự xưng|gọi là)\s*:|tối đa \d+ (?:ký tự|âm tiết)|khoảng \d+\s*[–-]\s*\d+ âm tiết"
+                   r"|người nói\s*:|người nghe\s*:|lời gốc\s*:|câu cần dịch|lời việt hiện tại", re.IGNORECASE)
 
 
 def looks_like_echo(text: str) -> bool:
@@ -118,22 +201,31 @@ def looks_like_echo(text: str) -> bool:
 
 def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: Sequence[tuple[str, str]],
                        ctx: TranslateContext | None = None) -> list[Message]:
-    """Prompt dịch một lô câu (có ngữ cảnh trước/sau, xưng hô, giới hạn ký tự, thuật ngữ)."""
+    """Prompt dịch một lô câu (có ngữ cảnh trước/sau, xưng hô, ngân sách âm tiết, thuật ngữ)."""
     ctx = ctx or TranslateContext()
     system = (
-        f"Bạn là biên dịch viên phụ đề lồng tiếng phim. Dịch lời thoại {lang_name(src_lang)} sang tiếng Việt "
-        "như lời nói tự nhiên, đúng nghĩa và cảm xúc, ngắn gọn để đọc vừa thời gian của câu gốc.\n"
+        f"Bạn là biên dịch viên lồng tiếng phim. Dịch lời thoại {lang_name(src_lang)} sang tiếng Việt theo Ý "
+        "NGHĨA, như lời thoại tự nhiên người Việt nói trong phim, KHÔNG dịch từng chữ; giữ đúng nghĩa, cảm "
+        "xúc và giọng điệu của câu gốc. Lời dịch sẽ được đọc lồng tiếng vào đúng khoảng thời gian câu gốc "
+        "nói.\n"
+        + SPOKEN_STYLE + "\n"
         "Quy tắc:\n"
         "1. Chỉ dịch các câu ở mục \"Câu cần dịch\"; câu ngữ cảnh chỉ để hiểu mạch truyện.\n"
         "2. Mỗi câu ghi người nói, người nghe và cách xưng hô: gọi người nghe ĐÚNG bằng từ sau "
         "\"gọi là\", tự xưng ĐÚNG bằng từ sau \"tự xưng\"; không thay bằng đại từ khác (bạn, cậu, mày, "
         "tôi...). Câu không nhắc tới người nghe hay bản thân thì không cần thêm từ xưng hô.\n"
-        "3. Không vượt quá số ký tự tối đa của từng câu (tính cả dấu cách và dấu câu).\n"
+        "3. Độ dài tính bằng ÂM TIẾT: mỗi tiếng tiếng Việt là một âm tiết, số đọc thành chữ (\"19\" là "
+        "\"mười chín\", 2 âm tiết), dấu câu không tính. Mỗi câu ghi khoảng số âm tiết vừa thời gian câu gốc: "
+        "nói đủ ý để lấp gần hết khoảng thời gian đó, không ngắn hơn nhiều; TUYỆT ĐỐI không vượt quá số âm "
+        "tiết tối đa. Muốn dài hơn thì chọn cách nói đầy đủ, tự nhiên hơn, không thêm thông tin mới, không "
+        "thêm từ đệm vô nghĩa.\n"
         "4. Giữ đúng thuật ngữ và tên nhân vật đã cho.\n"
         "5. Không để lại chữ Hán, không phiên âm, không giải thích, không ghi chú.\n"
         "6. Chỉ trả về một đối tượng JSON, khoá là mã câu, giá trị là câu thoại tiếng Việt đã dịch. Không "
-        "chép lại phần mô tả (Người nói, Người nghe, tự xưng, gọi là, Tối đa ... ký tự).\n"
-        + TRANSLATE_EXAMPLE
+        "chép lại phần mô tả (Người nói, Người nghe, tự xưng, gọi là, Khoảng ... âm tiết).\n"
+        + (KEEP_RULE if ctx.allow_keep else NO_KEEP_RULE)
+        + style_examples_text() + "\n"
+        + (TRANSLATE_EXAMPLE if ctx.allow_keep else TRANSLATE_EXAMPLE_NO_KEEP)
     )
     if ctx.strict_address:
         system += ("\nLần dịch trước dùng sai cách xưng hô. Lần này bắt buộc dùng đúng từ gọi và từ tự xưng "
@@ -146,8 +238,9 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
     user.append("Câu cần dịch:")
     for it in items:
         head = f"[{it.id}] {_speaker_line(it, ctx)}."
-        if it.max_chars:
-            head += f" Tối đa {it.max_chars} ký tự."
+        budget = budget_text(it)
+        if budget:
+            head += f" {budget}"
         user.append(head)
         if ctx.strict_address and (it.address_term or it.self_term):
             must = []
@@ -169,16 +262,21 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
 def shorten_messages(items: Sequence[TranslateItem], current_vi: Sequence[str],
                      glossary: Sequence[tuple[str, str]] = (),
                      ctx: TranslateContext | None = None) -> list[Message]:
-    """Prompt "Rút gọn giúp tôi": viết lại lời Việt ngắn hơn, giữ nghĩa, giữ đúng từ gọi và từ tự xưng."""
+    """Prompt "Rút gọn giúp tôi": viết lại lời Việt ít âm tiết hơn, giữ nghĩa, giữ đúng từ gọi và từ tự
+    xưng."""
     ctx = ctx or TranslateContext()
     system = (
-        "Bạn là biên tập viên phụ đề lồng tiếng phim. Viết lại mỗi lời Việt cho ngắn hơn, giữ nghĩa và "
-        "cảm xúc, vẫn là lời nói tự nhiên.\n"
+        "Bạn là biên tập viên lồng tiếng phim. Viết lại mỗi lời Việt cho ngắn hơn, giữ nghĩa và cảm xúc, "
+        "vẫn là lời thoại tự nhiên theo văn nói đời thường (không cắt cụt thành văn tắt, không chuyển "
+        "sang văn viết hay từ Hán Việt nặng nề; được dùng khẩu ngữ và tiểu từ cuối câu như à, nhé, đấy, "
+        "mà, thôi).\n"
         "Quy tắc:\n"
-        "1. Không vượt quá số ký tự tối đa của câu (tính cả dấu cách và dấu câu); phải ngắn hơn lời "
-        "hiện tại.\n"
+        "1. Độ dài tính bằng âm tiết (mỗi tiếng là một âm tiết, số đọc thành chữ, dấu câu không tính). Không "
+        "vượt quá số âm tiết tối đa của câu và phải ít âm tiết hơn lời hiện tại; nếu được thì vẫn giữ trong "
+        "khoảng số âm tiết đã ghi để vừa thời gian câu gốc.\n"
         "2. Giữ ĐÚNG từ gọi người nghe và từ tự xưng đã ghi; giữ thuật ngữ và tên nhân vật.\n"
-        "3. Không thêm ý mới, không giải thích, không chép lại phần mô tả của câu.\n"
+        "3. Không thêm ý mới, không giải thích, không chép lại phần mô tả của câu, không trả "
+        f"\"{KEEP_MARKER}\".\n"
         "4. Chỉ trả về một đối tượng JSON, khoá là mã câu, giá trị là lời Việt mới, ví dụ "
         "{\"31\": \"Sao giờ mới tới?\"}."
     )
@@ -189,9 +287,11 @@ def shorten_messages(items: Sequence[TranslateItem], current_vi: Sequence[str],
     user.append("Câu cần rút gọn:")
     for it, vi in zip(items, current_vi):
         head = f"[{it.id}] {_speaker_line(it, ctx)}."
-        if it.max_chars:
-            head += f" Tối đa {it.max_chars} ký tự."
-        user += [head, f"Lời gốc: {it.text}", f"Lời Việt hiện tại ({len(vi)} ký tự): {vi}"]
+        budget = budget_text(it)
+        if budget:
+            head += f" {budget}"
+        size = f"{count_syllables(vi)} âm tiết" if it.max_syllables else f"{len(vi)} ký tự"
+        user += [head, f"Lời gốc: {it.text}", f"Lời Việt hiện tại ({size}): {vi}"]
     user.append("")
     user += _context_block("Ngữ cảnh sau:", ctx.after, ctx)
     user += _notes_block(ctx)
@@ -510,7 +610,10 @@ def parse_terms(text: str, pairs: Sequence[tuple[str, str]]) -> dict[tuple[str, 
 
 
 __all__ = [
-    "HAN_RE", "TRANSLATE_EXAMPLE", "Message", "addressee_messages", "clean_text", "extract_json", "has_han",
+    "HAN_RE", "KEEP_MARKER", "KEEP_RULE", "MUST_TRANSLATE_NOTE", "NO_KEEP_RULE", "SPOKEN_STYLE",
+    "STYLE_EXAMPLES", "TRANSLATE_EXAMPLE", "TRANSLATE_EXAMPLE_NO_KEEP", "Message", "style_examples_text",
+    "addressee_messages", "budget_text", "clean_text",
+    "extract_json", "has_han",
     "looks_like_echo", "pair_key",
     "parse_id_map", "parse_label_map", "parse_relations", "parse_terms", "relation_messages",
     "retry_json_message", "shorten_messages", "single_line_messages", "term_messages", "translate_messages",

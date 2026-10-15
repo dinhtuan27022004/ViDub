@@ -5,8 +5,10 @@
 Đọc "video" của job.json (input/source.mp4, API ghi khi tạo job), gọi adapter ffmpeg_extract (venv core,
 chỉ dùng ffmpeg và ffprobe; tạo qua registry như mọi khâu vì code khung có Stage.EXTRACT, Protocol
 Extractor và stages.extract) để ghi audio/source_16k.wav (16 kHz mono), audio/source_44k.wav (44,1 kHz
-stereo) và audio/thumbnail.jpg khi có hình. job.json thêm duration, has_video và khối audio; file chỉ có
-tiếng thì has_video=false và audio.thumbnail=null. ffmpeg lỗi thì FFMPEG_FAILED (mã thoát 14).
+stereo), audio/thumbnail.jpg khi có hình và input/source_preview.mp4 (bản xem trước 480p cho trình phát web,
+stages.extract.params.preview, mặc định bật). job.json thêm duration, has_video và khối audio; file chỉ có
+tiếng thì has_video=false, audio.thumbnail=null và audio.source_preview=null (cũng null khi tắt preview hay
+ffmpeg không tạo được bản xem trước). ffmpeg lỗi khi lấy âm thanh, ảnh thì FFMPEG_FAILED (mã thoát 14).
 """
 
 from __future__ import annotations
@@ -64,10 +66,15 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
     thumbnail = _place(Path(res.thumbnail), job_dir, jobfile.THUMBNAIL) if res.thumbnail else None
     if thumbnail is None:   # lần chạy trước có hình, file mới chỉ có tiếng: bỏ ảnh cũ
         jobfile.abs_path(job_dir, jobfile.THUMBNAIL).unlink(missing_ok=True)
+    preview_src = getattr(res, "preview", None)
+    preview = _place(Path(preview_src), job_dir, jobfile.SOURCE_PREVIEW) if preview_src else None
+    if preview is None:     # không có hình hoặc tắt preview: bỏ bản xem trước của lần chạy trước
+        jobfile.abs_path(job_dir, jobfile.SOURCE_PREVIEW).unlink(missing_ok=True)
     with jobfile.edit(job_dir) as job:
         job["duration"] = round(float(res.duration), 2)
         job["has_video"] = bool(res.has_video)
-        job["audio"] = {"source_16k": audio_16k, "source_44k": audio_44k, "thumbnail": thumbnail}
+        job["audio"] = {"source_16k": audio_16k, "source_44k": audio_44k, "thumbnail": thumbnail,
+                        "source_preview": preview}
     log.info("extract: %.2f giây, có hình: %s", res.duration, res.has_video)
     progress(1.0, "Đã lấy âm thanh khỏi video")
 

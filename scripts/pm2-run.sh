@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Điểm vào cho các tiến trình PM2 (ecosystem.config.cjs): nạp scripts/dev-env.sh rồi exec đúng lệnh như
+# `make dev-host`, để PM2 gửi tín hiệu thẳng tới uvicorn, celery hay vite (không qua shell trung gian).
+# Dùng: scripts/pm2-run.sh api|worker-cpu|worker-gpu|web|tunnel
+set -eo pipefail
+# DUB_PROFILE do ecosystem.config.cjs truyền vào thắng giá trị trong .env (.env của máy dev để dev cho pytest, CLI).
+_PM2_PROFILE="${DUB_PROFILE:-}"
+# shellcheck source=dev-env.sh
+. "$(dirname "${BASH_SOURCE[0]}")/dev-env.sh"
+if [ -n "$_PM2_PROFILE" ]; then export DUB_PROFILE="$_PM2_PROFILE"; fi
+set -u
+
+# Stack PM2 không chạy adapter mock: profile dev chỉ dành cho test và CI. Model thật không chạy được thì khâu báo lỗi
+# trên job, không lặng lẽ sinh dữ liệu giả.
+case "${1:-}" in
+  api|worker-cpu|worker-gpu)
+    if [ "$DUB_PROFILE" = "dev" ]; then
+      echo "pm2-run.sh: DUB_PROFILE=dev dùng adapter mock, không được chạy trong stack PM2. Đặt DUB_PROFILE=gpu12" \
+        "(hoặc gpu24, cpu_debug) rồi khởi động lại." >&2
+      exit 1
+    fi
+    ;;
+esac
+
+case "${1:-}" in
+  api)
+    cd "$DUB_ROOT/server"
+    exec uvicorn app.main:app --host 127.0.0.1 --port "$DUB_API_PORT"
+    ;;
+  worker-cpu)
+    cd "$DUB_ROOT/server"
+    exec python -m app.worker --queues cpu
+    ;;
+  worker-gpu)
+    cd "$DUB_ROOT/server"
+    exec python -m app.worker --queues gpu_interactive,gpu
+    ;;
+  web)
+    cd "$DUB_ROOT/web"
+    # Cho Vite nhận Host của quick tunnel Cloudflare (vidub-tunnel); Host giữ nguyên tới API nên kiểm Origin vẫn khớp.
+    export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="${__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS:-.trycloudflare.com}"
+    exec node_modules/.bin/vite --port "$DUB_WEB_PORT"
+    ;;
+  tunnel)
+    # Quick tunnel Cloudflare tới Vite, không cần tài khoản; URL https://*.trycloudflare.com đổi mỗi lần khởi động,
+    # xem bằng `pm2 logs vidub-tunnel`.
+    exec cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$DUB_WEB_PORT"
+    ;;
+  *)
+    echo "Dùng: $0 api|worker-cpu|worker-gpu|web|tunnel" >&2
+    exit 2
+    ;;
+esac

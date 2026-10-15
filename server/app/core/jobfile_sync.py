@@ -5,13 +5,16 @@ PostgreSQL là nguồn đúng cho API. Các khâu (tiến trình con dubcore) ch
 ra file trước khâu (khi jobs.data_version > jobs.json_version) và nhập kết quả sau khâu.
 
 Ánh xạ (CSDL/API -> job.json):
-- Segment seg_00012 <-> "id": 12; start_sec/end_sec -> start/end; text, words, vi, vi_edited, vi_max_chars giữ
+- Segment seg_00012 <-> "id": 12; start_sec/end_sec -> start/end; text, words, vi, vi_edited, vi_max_chars,
+  vi_max_syllables, vi_min_syllables (ngân sách âm tiết, ADR 0993) giữ
   tên; speaker_label "SPK_0" -> speaker; addressee (SPK_n hoặc "all"); address_mismatch ->
   flags.address_mismatch (đọc được cả address_mismatch cấp segment); vi_stale và vi_matrix_version ->
   translation {stale, matrix_version}; tts_stale -> tts_stale; khối tts: tts_audio -> tts.audio
   ("tts/12.wav"), tts_duration, tts_target_duration, tts_duration_mode, tts_speed, tts_seed -> seed, tts_hash
   -> hash, tts_adapter -> adapter, tts_pre_speed -> pre_speed, tts_overflow_sec -> overflow_sec, phần còn lại
   của khối tts nằm trong tts_meta. version, timing_edited, tts_status là trường riêng của API, không xuất.
+  keep_original, keep_original_by giữ tên (câu không lời giữ tiếng gốc, ADR 0997); câu keep_original xuất thêm
+  translation.reason "nonverbal".
 - Speaker: label là khoá trong speakers; name, relation, gender, voice_mode, voice_id; ref_audio
   ("refs/SPK_0.wav"), ref_spans, ref_duration, ref_text, ref_lang, ref_source.
 - address_matrix {version, approved_version, self_terms, cells} theo nhãn SPK_n. Cột job_address_matrix lưu
@@ -43,6 +46,7 @@ from sqlalchemy.orm import Session
 from app.core import storage
 from app.core.enums import (
     STAGE_ORDER,
+    KeepOriginalBy,
     MatrixStatus,
     OutputKind,
     SourceLang,
@@ -61,6 +65,10 @@ from app.ids import segment_id
 
 logger = logging.getLogger(__name__)
 
+# Câu không lời giữ tiếng gốc (ADR 0997): translation.reason trong job.json và giá trị của keep_original_by.
+NONVERBAL_REASON = "nonverbal"
+KEEP_ORIGINAL_BY = frozenset(item.value for item in KeepOriginalBy)
+
 __all__ = [
     "JOB_JSON_SCHEMA_VERSION",
     "ImportSummary",
@@ -72,6 +80,7 @@ __all__ = [
     "import_task_results",
     "parse_import_document",
     "seed_job_from_document",
+    "sync_previews",
 ]
 
 JOB_JSON_SCHEMA_VERSION = "1.0"
@@ -218,6 +227,8 @@ def _segment_doc(seg: Segment, *, for_export: bool) -> dict[str, Any]:
         "vi": seg.vi,
         "vi_edited": bool(seg.vi_edited),
         "vi_max_chars": seg.vi_max_chars,
+        "vi_max_syllables": seg.vi_max_syllables,
+        "vi_min_syllables": seg.vi_min_syllables,
     }
     if for_export:
         doc["address_mismatch"] = bool(seg.address_mismatch)
@@ -226,6 +237,10 @@ def _segment_doc(seg: Segment, *, for_export: bool) -> dict[str, Any]:
         doc["asr_confidence"] = seg.asr_confidence
         doc["translation"] = {"stale": bool(seg.vi_stale), "matrix_version": seg.vi_matrix_version}
         doc["flags"] = {"address_mismatch": bool(seg.address_mismatch)}
+    doc["keep_original"] = bool(seg.keep_original)
+    doc["keep_original_by"] = seg.keep_original_by
+    if seg.keep_original:
+        doc["translation"]["reason"] = NONVERBAL_REASON
     doc["tts_stale"] = bool(seg.tts_stale)
     doc["tts"] = _tts_doc(seg, for_export=for_export)
     return doc
@@ -493,6 +508,38 @@ def _import_asr(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
     return changed
 
 
+def _syllable_budget(raw: Mapping[str, Any]) -> tuple[int | None, int | None]:
+    """(vi_max_syllables, vi_min_syllables) của câu trong job.json; thiếu hay sai thì None (API tính khi
+    đọc)."""
+
+    def positive(value: Any) -> int | None:
+        return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+    high, low = positive(raw.get("vi_max_syllables")), positive(raw.get("vi_min_syllables"))
+    if high is None:
+        return None, None
+    return high, low if low is not None and low <= high else None
+
+
+def _apply_keep_original(seg: Segment, raw: Mapping[str, Any]) -> None:
+    """keep_original, keep_original_by của câu trong job.json (khâu dịch, retranslate); file không có thì giữ
+    giá trị cũ."""
+    if isinstance(raw.get("keep_original"), bool):
+        seg.keep_original = raw["keep_original"]
+    if "keep_original_by" in raw:
+        by = raw.get("keep_original_by")
+        seg.keep_original_by = by if by in KEEP_ORIGINAL_BY else None
+    if seg.keep_original:
+        seg.address_mismatch = False
+
+
+def _apply_syllable_budget(seg: Segment, raw: Mapping[str, Any]) -> None:
+    """Ghi ngân sách âm tiết khâu dịch hoặc tác vụ lẻ trả về; file không có thì giữ giá trị cũ."""
+    high, low = _syllable_budget(raw)
+    if high is not None:
+        seg.vi_max_syllables, seg.vi_min_syllables = high, low
+
+
 def _doc_geometry(raw: Mapping[str, Any]) -> tuple[float, float, str, list[dict[str, Any]]]:
     words = [dict(word) for word in raw.get("words") or [] if isinstance(word, Mapping)]
     return (float(raw["start"]), float(raw["end"]), str(raw.get("text") or ""), words)
@@ -515,10 +562,13 @@ def _reset_after_split(seg: Segment, raw: Mapping[str, Any]) -> None:
     seg.asr_confidence = float(confidence) if isinstance(confidence, int | float) else None
     seg.vi = raw.get("vi") if isinstance(raw.get("vi"), str) else None
     seg.vi_max_chars = raw.get("vi_max_chars") if isinstance(raw.get("vi_max_chars"), int) else None
+    seg.vi_max_syllables, seg.vi_min_syllables = _syllable_budget(raw)
     seg.vi_edited = False
     seg.vi_stale = False
     seg.vi_matrix_version = None
     seg.address_mismatch = False
+    seg.keep_original = False
+    seg.keep_original_by = None
     seg.timing_edited = False
     for column in _TTS_COLUMNS.values():
         setattr(seg, column, None)
@@ -609,10 +659,14 @@ def _import_translate(db: Session, job: Job, doc: Mapping[str, Any]) -> tuple[li
         vi = raw.get("vi") if isinstance(raw.get("vi"), str) else None
         mismatch_flag = _flag(raw, "address_mismatch")
         before = (seg.vi, seg.vi_max_chars, seg.address_mismatch, seg.vi_stale, seg.vi_edited)
+        before_syllables = (seg.vi_max_syllables, seg.vi_min_syllables)
+        before_keep = (seg.keep_original, seg.keep_original_by)
         vi_changed = vi != seg.vi
+        _apply_keep_original(seg, raw)
         seg.vi = vi
         if isinstance(raw.get("vi_max_chars"), int):
             seg.vi_max_chars = raw["vi_max_chars"]
+        _apply_syllable_budget(seg, raw)
         seg.vi_edited = bool(raw.get("vi_edited", seg.vi_edited))
         seg.address_mismatch = mismatch_flag
         seg.vi_stale = bool(translation.get("stale", False))
@@ -620,9 +674,16 @@ def _import_translate(db: Session, job: Job, doc: Mapping[str, Any]) -> tuple[li
         seg.vi_matrix_version = matrix_version if isinstance(matrix_version, int) else seg.vi_matrix_version
         if seg.tts_audio and (vi_changed or raw.get("tts_stale") is True):
             seg.tts_stale = True
-        if mismatch_flag:
+        if seg.keep_original:  # giữ tiếng gốc: không sinh giọng Việt cho câu này
+            seg.tts_stale = False
+            seg.address_mismatch = False
+        if seg.address_mismatch:
             mismatch += 1
-        if before != (seg.vi, seg.vi_max_chars, seg.address_mismatch, seg.vi_stale, seg.vi_edited):
+        if (
+            before != (seg.vi, seg.vi_max_chars, seg.address_mismatch, seg.vi_stale, seg.vi_edited)
+            or before_syllables != (seg.vi_max_syllables, seg.vi_min_syllables)
+            or before_keep != (seg.keep_original, seg.keep_original_by)
+        ):
             _bump(seg)
             changed.append(seg.idx)
     db.flush()
@@ -768,18 +829,12 @@ def _import_mix(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
         if not path.is_file():
             issues.append({"field": f"outputs.{kind.value}", "issue": f"không có file {rel}"})
             continue
-        row = db.get(Output, (job.id, run_no, kind.value))
-        if row is None:
-            row = Output(job_id=job.id, run_no=run_no, kind=kind.value)
-            db.add(row)
-        row.path = rel
-        row.tts_adapter = tts_adapter
-        row.mime = mime
-        row.size_bytes = path.stat().st_size
-        row.duration = job.duration
-        row.created_at = utcnow()
+        _put_output(db, job, run_no, kind, rel, mime, tts_adapter, path)
     if issues or not produced:
         raise JobImportError("Khâu mix không tạo đủ file", issues or [{"field": "outputs", "issue": "rỗng"}])
+    # Bản xem trước 480p cho trình phát web: tiện ích; thiếu hay hỏng thì bỏ dòng preview (web dùng video đủ).
+    preview = outputs.get("preview") if isinstance(outputs.get("video"), str) else None
+    _sync_preview_row(db, job, run_no, str(preview) if isinstance(preview, str) else None, tts_adapter)
     rows = {seg.idx: seg for seg in _segments(db, job.id)}
     changed: list[int] = []
     for raw in doc.get("segments") or []:
@@ -811,23 +866,95 @@ def _import_mix(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
     return changed
 
 
+def _put_output(
+    db: Session,
+    job: Job,
+    run_no: int,
+    kind: OutputKind,
+    rel: str,
+    mime: str,
+    tts_adapter: str,
+    path: Path,
+) -> Output:
+    row = db.get(Output, (job.id, run_no, kind.value))
+    if row is None:
+        row = Output(job_id=job.id, run_no=run_no, kind=kind.value)
+        db.add(row)
+    row.path = rel
+    row.tts_adapter = tts_adapter
+    row.mime = mime
+    row.size_bytes = path.stat().st_size
+    row.duration = job.duration
+    row.created_at = utcnow()
+    return row
+
+
+def _sync_preview_row(db: Session, job: Job, run_no: int, rel: str | None, tts_adapter: str) -> bool:
+    """Dòng outputs kind preview của lượt run_no theo file thật: có file thì thêm hoặc cập nhật, không thì xoá
+    dòng cũ (lần trộn lại cùng lượt đã tắt preview). Trả True khi lượt có bản xem trước."""
+    path: Path | None = None
+    if rel is not None:
+        try:
+            path = storage.resolve_in_job(job.id, rel)
+        except ValueError:
+            logger.warning("%s: outputs.preview %s nằm ngoài thư mục job, bỏ qua", job.id, rel)
+        if path is not None and not path.is_file():
+            logger.warning("%s: không có file bản xem trước %s, bỏ qua", job.id, rel)
+            path = None
+    if path is None or rel is None:
+        row = db.get(Output, (job.id, run_no, OutputKind.PREVIEW.value))
+        if row is not None:
+            db.delete(row)
+        return False
+    _put_output(db, job, run_no, OutputKind.PREVIEW, rel, MIME_MP4, tts_adapter, path)
+    return True
+
+
+def sync_previews(db: Session, job: Job) -> dict[str, Any]:
+    """Nhập bản xem trước đã có trên đĩa vào CSDL (job cũ được tạo bản xem trước sau, xem app.core.previews):
+
+    - mỗi lượt có dòng outputs video: dòng preview theo output/r{n}/preview.mp4 (thêm, cập nhật, hoặc xoá khi
+      không còn file), tts_adapter lấy theo dòng video;
+    - media_info.audio.source_preview theo input/source_preview.mp4 (null khi không có).
+
+    Trả {"preview_runs": [n...], "source_preview": bool}. Không commit."""
+    videos = db.scalars(
+        select(Output).where(Output.job_id == job.id, Output.kind == OutputKind.VIDEO.value)
+    ).all()
+    runs: list[int] = []
+    for video in sorted(videos, key=lambda row: row.run_no):
+        rel = storage.output_preview_rel(video.run_no)
+        if _sync_preview_row(db, job, video.run_no, rel, video.tts_adapter):
+            runs.append(video.run_no)
+    has_source_preview = bool(job.has_video) and storage.source_preview_path(job.id).is_file()
+    media = dict(job.media_info or {})
+    audio = dict(media.get("audio") or {}) if isinstance(media.get("audio"), Mapping) else {}
+    if audio or has_source_preview:
+        audio["source_preview"] = storage.source_preview_rel() if has_source_preview else None
+        media["audio"] = audio
+        job.media_info = media
+    db.flush()
+    return {"preview_runs": runs, "source_preview": has_source_preview}
+
+
 def import_job_json(db: Session, job_id: str, stage: StageName) -> ImportSummary:
     """Runner gọi sau khi khâu thoát mã 0: đọc job.json, kiểm schema (lỗi thì ném ValueError có danh sách
     {field, issue}; runner coi là STAGE_FAILED), rồi chỉ nhập phần khâu đó ghi:
 
-    - extract: jobs.duration, has_video, media_info (audio.source_16k, source_44k, thumbnail).
+    - extract: jobs.duration, has_video, media_info (audio.source_16k, source_44k, thumbnail, source_preview).
     - separate: không có trường CSDL (stems/vocals.wav, stems/bgm.wav kiểm tồn tại).
     - asr: dựng lại segments (idx từ 1, start, end, text, words, asr_confidence), xoá speaker, vi, tts cũ;
       jobs.detected_lang, detected_lang_prob khi source_lang auto.
     - diarize: speakers (label, name mặc định “Nhân vật n+1”, voice_mode/voice_id theo default_voice, ref_*,
       gender gợi ý, segment_count, total_speech) và segments.speaker_label; xoá job_address_matrix cũ khi dựng
       lại nhân vật; câu diarize tách ra (id mới) được thêm, câu bị tách đổi mốc và bỏ bản dịch, giọng cũ.
-    - translate: vi (trừ câu giữ), vi_max_chars, address_mismatch, vi_stale=false, vi_matrix_version;
-      tts_stale cho câu đã có giọng mà vi đổi.
+    - translate: vi (trừ câu giữ), vi_max_chars, vi_max_syllables, vi_min_syllables, address_mismatch,
+      vi_stale=false, vi_matrix_version; tts_stale cho câu đã có giọng mà vi đổi.
     - tts: khối tts (tts_status done, tts_audio, duration, target_duration, duration_mode, seed, hash,
       adapter, pre_speed, overflow_sec, tts_meta), tts_stale=false.
-    - mix: tts_speed theo atempo thực dùng, overflow; dòng outputs (video, dubbed_audio) của run_no kèm
-      tts_adapter, outputs_stale=false; job_metrics phần thời gian và sai lệch thời lượng.
+    - mix: tts_speed theo atempo thực dùng, overflow; dòng outputs (video, dubbed_audio, và preview khi có bản
+      xem trước 480p) của run_no kèm tts_adapter, outputs_stale=false; job_metrics phần thời gian và sai lệch
+      thời lượng.
     Mọi câu đổi được tăng version; jobs.data_version và json_version đặt bằng nhau sau khi nhập. Không commit.
     """
     job = db.get(Job, job_id)
@@ -965,6 +1092,7 @@ def import_task_results(
                 continue
             translation = raw.get("translation") if isinstance(raw.get("translation"), Mapping) else {}
             vi_changed = raw["vi"] != seg.vi
+            _apply_keep_original(seg, raw)
             seg.vi = raw["vi"]
             seg.vi_edited = False
             seg.vi_stale = bool(translation.get("stale", False))
@@ -973,6 +1101,7 @@ def import_task_results(
                 seg.vi_matrix_version = matrix_version
             if isinstance(raw.get("vi_max_chars"), int):
                 seg.vi_max_chars = raw["vi_max_chars"]
+            _apply_syllable_budget(seg, raw)
             seg.address_mismatch = _flag(raw, "address_mismatch")
             if seg.tts_audio and (vi_changed or bool(raw.get("tts_stale"))):
                 seg.tts_stale = True
@@ -1130,10 +1259,16 @@ def seed_job_from_document(db: Session, job: Job, document: Mapping[str, Any]) -
                 asr_confidence=raw.get("asr_confidence"),
                 vi=vi,
                 vi_max_chars=vi_max if isinstance(vi_max, int) else round((end - start) * max_cps),
+                vi_max_syllables=_syllable_budget(raw)[0],
+                vi_min_syllables=_syllable_budget(raw)[1],
                 vi_edited=bool(raw.get("vi_edited", False)) and vi is not None,
                 vi_stale=bool(translation.get("stale", False)),
                 vi_matrix_version=matrix_version if isinstance(matrix_version, int) else None,
-                address_mismatch=_flag(raw, "address_mismatch"),
+                address_mismatch=_flag(raw, "address_mismatch") and not raw.get("keep_original"),
+                keep_original=raw.get("keep_original") is True,
+                keep_original_by=raw.get("keep_original_by")
+                if raw.get("keep_original_by") in KEEP_ORIGINAL_BY
+                else None,
                 version=1,
             )
         )

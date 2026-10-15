@@ -214,6 +214,46 @@ def video_md5(path: str | Path) -> str:
     return out.strip()
 
 
+def mp4_boxes(path: str | Path) -> list[str]:
+    """Tên các hộp mức ngoài cùng của file MP4 theo thứ tự (ftyp, moov, mdat...).
+
+    +faststart thì moov đứng trước mdat."""
+    names: list[str] = []
+    with open(path, "rb") as f:
+        while True:
+            head = f.read(8)
+            if len(head) < 8:
+                break
+            size, name = int.from_bytes(head[:4], "big"), head[4:].decode("latin-1")
+            names.append(name)
+            if size == 1:
+                size = int.from_bytes(f.read(8), "big")
+                f.seek(size - 16, 1)
+            elif size == 0:
+                break
+            else:
+                f.seek(size - 8, 1)
+    return names
+
+
+def assert_preview(path: str | Path, source: str | Path, height: int = 480) -> dict[str, Any]:
+    """Bản xem trước: H.264 cao `height` (rộng chẵn, giữ tỉ lệ), AAC stereo, moov trước mdat, dài bằng source
+    (lệch dưới 0,1 giây). Trả kết quả ffprobe của bản xem trước."""
+    info = ffprobe(path)
+    video = [s for s in info["streams"] if s["codec_type"] == "video"]
+    audio = [s for s in info["streams"] if s["codec_type"] == "audio"]
+    assert len(video) == 1 and video[0]["codec_name"] == "h264" and video[0]["pix_fmt"] == "yuv420p"
+    assert int(video[0]["height"]) == height and int(video[0]["width"]) % 2 == 0
+    src = ffprobe(source)
+    src_v = next(s for s in src["streams"] if s["codec_type"] == "video")
+    assert abs(int(video[0]["width"]) - int(src_v["width"]) * height / int(src_v["height"])) <= 2
+    assert len(audio) == 1 and audio[0]["codec_name"] == "aac" and int(audio[0]["channels"]) == 2
+    boxes = mp4_boxes(path)
+    assert "moov" in boxes and "mdat" in boxes and boxes.index("moov") < boxes.index("mdat"), boxes
+    assert abs(float(info["format"]["duration"]) - float(src["format"]["duration"])) < 0.1
+    return info
+
+
 # ---- đo ----
 
 def rms_db(x: np.ndarray) -> float:
@@ -294,7 +334,7 @@ def tts_segment(sid: int, start: float, end: float, audio: str | None, pre: floa
 
 def mix_job(root: Path, name: str, *, ext: str = "mp4", duration: float = 12.0, video: bool = True,
             segments: list[dict[str, Any]] | None = None, clips: dict[str, Path] | None = None,
-            music_amp: float = 0.1) -> Path:
+            music_amp: float = 0.1, size: str = "320x240") -> Path:
     """Thư mục job sẵn sàng cho khâu mix: input/source.<ext>, stems/bgm.wav, tts/*.wav, job.json."""
     from dubcore.core import jobfile
 
@@ -302,7 +342,7 @@ def mix_job(root: Path, name: str, *, ext: str = "mp4", duration: float = 12.0, 
     (job_dir / "input").mkdir(parents=True, exist_ok=True)
     src_audio = write_wav(root / f"{name}_src.wav", dialogue([Line(1.0, 2.0)], duration))
     if video:
-        make_video(job_dir / f"input/source.{ext}", duration, src_audio)
+        make_video(job_dir / f"input/source.{ext}", duration, src_audio, size=size)
     else:
         make_audio_only(job_dir / f"input/source.{ext}", src_audio)
     write_wav(job_dir / jobfile.BACKGROUND, music_bed(duration, amp=music_amp))
@@ -341,8 +381,8 @@ def build_stage_cfg(cfg: Mapping[str, Any], stage: str, job_dir: str | Path, pro
 
 
 __all__ = [
-    "CONFIG_PATH", "DEFAULT_OPTIONS", "HAVE_FFMPEG", "SR", "TTS_SR", "Line", "band_db", "build_stage_cfg",
-    "decoded_duration", "fast_tmpdir", "mix_job", "tts_segment",
+    "CONFIG_PATH", "DEFAULT_OPTIONS", "HAVE_FFMPEG", "SR", "TTS_SR", "Line", "assert_preview", "band_db",
+    "build_stage_cfg", "decoded_duration", "fast_tmpdir", "mix_job", "mp4_boxes", "tts_segment",
     "dialogue", "ffprobe", "make_audio_only", "make_video", "music_bed", "new_job", "rms_db", "snr_db",
     "speech_like", "stream_duration", "tts_clip", "video_md5", "write_wav",
 ]

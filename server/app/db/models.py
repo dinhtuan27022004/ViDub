@@ -45,6 +45,7 @@ from app.core.enums import (
     HoldStatus,
     InputExt,
     JobStatus,
+    KeepOriginalBy,
     LedgerType,
     LoginScope,
     MatrixStatus,
@@ -322,6 +323,9 @@ class Segment(Base):
     asr_confidence: Mapped[float | None]
     vi: Mapped[str | None]
     vi_max_chars: Mapped[int | None]
+    # Ngân sách âm tiết do khâu translate ghi (docs/adr/0993); NULL thì API tính từ mốc thời gian khi đọc.
+    vi_max_syllables: Mapped[int | None]
+    vi_min_syllables: Mapped[int | None]
     vi_edited: Mapped[bool] = mapped_column(server_default=false())
     vi_stale: Mapped[bool] = mapped_column(server_default=false())
     # translation.matrix_version của job.json: version ma trận xưng hô dùng khi dịch câu này.
@@ -343,6 +347,10 @@ class Segment(Base):
     tts_pre_speed: Mapped[float | None]
     tts_overflow_sec: Mapped[float | None]
     tts_meta: Mapped[dict[str, Any] | None]
+    # Câu không lời (tiếng hét, tiếng cười, cảm thán): không dịch, không lồng tiếng, mix phát lại giọng gốc
+    # (ADR 0997). keep_original_by: rule | llm | user, NULL khi chưa ai quyết định.
+    keep_original: Mapped[bool] = mapped_column(server_default=false())
+    keep_original_by: Mapped[str | None]
     updated_at: Mapped[datetime] = _updated_at()
 
     __table_args__ = (
@@ -350,6 +358,7 @@ class Segment(Base):
         CheckConstraint("start_sec < end_sec", name="start_before_end"),
         CheckConstraint("idx >= 1", name="idx_positive"),
         check_in("tts_status", TtsStatus, "tts_status"),
+        check_in("keep_original_by", KeepOriginalBy, "keep_original_by"),
         check_in("tts_duration_mode", (1, 2, 3), "tts_duration_mode"),
         Index("ix_segments_job_id_start_sec", "job_id", "start_sec"),
     )

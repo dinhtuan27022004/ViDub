@@ -23,6 +23,7 @@
     "translation": {
       "adapter": "llm_api",
       "max_chars_per_second": 17,
+      "min_fill": 0.7,
       "glossary": [
         {
           "src": "老张",

@@ -5,8 +5,10 @@
 Đầu vào (mục Giao diện nội bộ): job.json (video, background, segments[].tts, speakers), cfg["options"]["mix"]
 {ducking_db, max_atempo, burn_subtitles}, cfg["stages"]["mix"] (ffmpeg_mix, params loudnorm_i -16),
 cfg["run"]["run_no"]. Tạo adapter bằng registry rồi gọi mix_and_render. Ghi vào job.json:
-- outputs {run_no, tts_adapter, video, dubbed_audio, loudness_lufs, applied_speed, overflow}; tts_adapter là
-  adapter ghi ở segments[].tts.adapter (mọi câu của một lần mix cùng một adapter vì adapter nằm trong hash).
+- outputs {run_no, tts_adapter, video, preview, dubbed_audio, loudness_lufs, applied_speed, overflow}; preview
+  là bản xem trước 480p cho trình phát web (output/r{n}/preview.mp4, stages.mix.params.preview), chỉ ghi khi
+  có; tts_adapter là adapter ghi ở segments[].tts.adapter (mọi câu của một lần mix cùng một adapter vì adapter
+  nằm trong hash).
 - mỗi câu đã trộn: tts.speed = tts.mix_atempo = tts.meta.atempo = atempo thực dùng (ba chỗ mà API, code khung
   và bộ metric lần lượt đọc), tts.overflow_sec = phần còn dài hơn khe; còn dài hơn khe quá dung sai của lớp
   thời lượng (tolerance × khe, mặc định 5 %) thì flags.too_long để khâu dịch rút gọn.
@@ -122,6 +124,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
             "applied_speed": applied,
             "overflow": result["overflow"],
         }
+        if result.get("preview"):
+            outputs["preview"] = result["preview"]
         if result.get("loudness_lufs") is not None:
             outputs["loudness_lufs"] = result["loudness_lufs"]
         job["outputs"] = outputs

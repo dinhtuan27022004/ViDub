@@ -5,8 +5,9 @@ run_task(task, job_dir, cfg, segment_ids, progress) cho tác vụ lẻ retransla
 
 Hàm chung theo mục "Giao diện nội bộ" (docs/dev/conventions.md mục 2): Translator, AddressCtx,
 build_address_ctx, suggest_address, check_address, translate_segments, translate_one, shorten_one,
-vi_max_chars. Module con: api (giao diện, ngữ cảnh), address (xưng hô), core (hàm dịch), prompts (prompt và
-cách đọc câu trả lời của LLM), llm (ChatTranslator cho adapter qwen), stage (khâu và tác vụ lẻ).
+vi_max_chars, count_syllables, compute_syllable_budget. Module con: api (giao diện, ngữ cảnh), address
+(xưng hô), core (hàm dịch), budget (ngân sách âm tiết, docs/adr/0993), prompts (prompt và cách đọc câu trả lời
+của LLM), llm (ChatTranslator cho adapter qwen), stage (khâu và tác vụ lẻ).
 
 Tên được nạp lười (PEP 562) để ``import dubcore.translate`` không kéo theo registry hay jobfile.
 """
@@ -35,6 +36,8 @@ _EXPORTS: dict[str, str] = {
     "translate_one": "dubcore.translate.core",
     "shorten_one": "dubcore.translate.core",
     "vi_max_chars": "dubcore.translate.core",
+    "count_syllables": "dubcore.translate.budget",
+    "compute_syllable_budget": "dubcore.translate.budget",
     "ChatTranslator": "dubcore.translate.llm",
     "chat_capabilities": "dubcore.translate.llm",
 }
@@ -56,6 +59,7 @@ if TYPE_CHECKING:
         Translator,
         build_address_ctx,
     )
+    from dubcore.translate.budget import compute_syllable_budget, count_syllables
     from dubcore.translate.core import shorten_one, translate_one, translate_segments, vi_max_chars
     from dubcore.translate.llm import ChatTranslator, chat_capabilities
     from dubcore.translate.stage import run, run_task
@@ -86,6 +90,8 @@ __all__ = [
     "build_matrix",
     "chat_capabilities",
     "check_address",
+    "compute_syllable_budget",
+    "count_syllables",
     "default_term",
     "other_terms_for",
     "run",

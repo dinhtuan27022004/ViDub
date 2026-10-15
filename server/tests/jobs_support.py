@@ -234,10 +234,12 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
             "source_16k": "audio/source_16k.wav",
             "source_44k": "audio/source_44k.wav",
             "thumbnail": "audio/thumbnail.jpg",
+            "source_preview": "input/source_preview.mp4",
         }
         for rel in ("audio/source_16k.wav", "audio/source_44k.wav"):
             _touch(job_dir / rel)
         _touch(job_dir / "audio/thumbnail.jpg", b"\xff\xd8\xff\xe0JPEG")
+        _touch(job_dir / "input/source_preview.mp4", b"\x00\x00\x00\x18ftypisom" + b"\x00" * 100)
     elif stage == StageName.SEPARATE:
         doc["vocals"] = "stems/vocals.wav"
         doc["background"] = "stems/bgm.wav"
@@ -285,6 +287,7 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
                 continue
             seg["vi"] = f"Câu tiếng Việt {seg['id']}"
             seg["vi_max_chars"] = 17
+            seg["vi_max_syllables"], seg["vi_min_syllables"] = 4, 3  # ngân sách âm tiết (ADR 0993)
             seg["vi_edited"] = False
             seg["translation"] = {"stale": False, "matrix_version": version}
             seg["flags"] = {"address_mismatch": seg["id"] == 2}
@@ -312,6 +315,7 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
         adapter = doc["options"]["tts"]["adapter"]
         _touch(job_dir / f"output/r{run_no}/dubbed.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 500)
         _touch(job_dir / f"output/r{run_no}/vi_audio.wav", b"RIFF" + b"\x00" * 300)
+        _touch(job_dir / f"output/r{run_no}/preview.mp4", b"\x00\x00\x00\x18ftypisom" + b"\x00" * 200)
         for seg in doc["segments"]:
             if isinstance(seg.get("tts"), dict):
                 seg["tts"]["speed"] = 1.1 if seg["id"] == 2 else 1.0
@@ -320,6 +324,7 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
             "run_no": run_no,
             "tts_adapter": adapter,
             "video": f"output/r{run_no}/dubbed.mp4",
+            "preview": f"output/r{run_no}/preview.mp4",
             "dubbed_audio": f"output/r{run_no}/vi_audio.wav",
             "loudness_lufs": -16.2,
             "applied_speed": {"1": 1.0, "2": 1.1},

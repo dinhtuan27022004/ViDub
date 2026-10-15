@@ -42,6 +42,7 @@ _IMPORT_ERRORS: dict[str, str] = {}    # module -> lỗi import gần nhất (ch
 MANIFEST: dict[str, str] = {
     "extract.ffmpeg_extract": "dubcore.adapters.extract.ffmpeg_extract",
     "separate.demucs": "dubcore.adapters.separate.demucs",
+    "separate.roformer": "dubcore.adapters.separate.roformer",
     "asr.faster_whisper": "dubcore.adapters.asr.faster_whisper",
     "align.whisperx_align": "dubcore.adapters.asr.whisperx_align",
     "diarize.pyannote": "dubcore.adapters.diarize.pyannote",

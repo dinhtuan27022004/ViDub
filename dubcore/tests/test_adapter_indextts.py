@@ -217,6 +217,8 @@ def _fake_adapter(cls: type, monkeypatch: pytest.MonkeyPatch, seconds: float = 1
         fake.calls.append({"ref": ref, "text": text, "speed": speed, "gen": dict(gen),
                            "plan": list(plan.tokens) if plan and not plan.guard else None,
                            "caps": list(plan.caps) if plan else None, "guard": bool(plan and plan.guard),
+                           "mins": list(plan.mins) if plan else None,
+                           "slots": list(plan.slots) if plan else None, "fit": bool(plan and plan.fit),
                            "factor": adapter._rt.duration_factor})
         voiced = 0.3 * np.sin(2 * np.pi * 200 * np.arange(int(seconds * sr / speed)) / sr)
         return np.concatenate([np.zeros(sr // 2), voiced, np.zeros(sr // 2)]).astype(np.float32)
@@ -318,6 +320,67 @@ def test_tokens_builds_forced_stop_plan(monkeypatch: pytest.MonkeyPatch, tmp_pat
         adapter.synthesize(TTSRequest(text="a", out_path=tmp_path / "u.wav", ref=VoiceRef(ref_wav),
                                       control=DC.TOKENS, target_duration=None))
     assert ei.value.code == "INVALID_TARGET_DURATION"
+
+
+def test_tokens_with_estimate_builds_fit_plan(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                              ref_wav: Path) -> None:
+    """Chế độ vừa khe (docs/adr/0996): target_duration là khe, extra natural_estimate là ước lượng E. Chặn
+    dừng trước 0,6 × E, trần 2,2 × E + 1 s (không phụ thuộc khe), số token của khe để nén phần vượt."""
+    adapter = _fake_adapter(it.IndexTTS25Vi, monkeypatch)
+    res = adapter.synthesize(TTSRequest(text="sao giờ anh mới tới", out_path=tmp_path / "f.wav",
+                                        ref=VoiceRef(ref_wav), control=DC.TOKENS, target_duration=3.0,
+                                        extra={"natural_estimate": 2.0}))
+    call = adapter._tts.calls[0]
+    # khe 3,0 s = 75 token, E 2,0 s = 50, chặn round(0,6 × 50) = 30, trần (2,2 × 2 + 1) × 25,04 = 135
+    assert call["fit"] is True and call["slots"] == [75] and call["mins"] == [30] and call["caps"] == [135]
+    assert call["plan"] == [50] and call["gen"]["max_mel_tokens"] == 137
+    assert res.meta["fit"] == "slot" and res.meta["tokens_target"] == 75 and res.meta["tokens_estimate"] == 50
+    assert res.meta["tokens_min"] == 30 and res.meta["tokens_cap"] == 135 and res.meta["capped"] is False
+    # khe rất dài so với câu ("Tôi có những ký ức này." trong khe 15 s): trần theo E, không nói lan man hết
+    # khe
+    adapter.synthesize(TTSRequest(text="tôi có những ký ức này", out_path=tmp_path / "g.wav",
+                                  ref=VoiceRef(ref_wav), control=DC.TOKENS, target_duration=15.0,
+                                  extra={"natural_estimate": 1.44}))
+    assert adapter._tts.calls[-1]["slots"] == [376] and adapter._tts.calls[-1]["caps"] == [104]
+    # khe ngắn hơn ước lượng: trần vẫn theo E (câu dài được nói hết, không bị cắt ở khe × 1,3)
+    adapter.synthesize(TTSRequest(text="và họ đã chết", out_path=tmp_path / "h.wav", ref=VoiceRef(ref_wav),
+                                  control=DC.TOKENS, target_duration=1.2, extra={"natural_estimate": 0.96}))
+    last = adapter._tts.calls[-1]
+    assert last["slots"] == [30] and last["mins"] == [14] and last["caps"] == [78]
+    assert last["caps"][0] > 30 * 1.3
+    trunc = _fake_adapter(it.IndexTTS25Vi, monkeypatch, overflow="truncate")
+    trunc.synthesize(TTSRequest(text="sao giờ anh mới tới", out_path=tmp_path / "t.wav",
+                                ref=VoiceRef(ref_wav), control=DC.TOKENS, target_duration=3.0,
+                                extra={"natural_estimate": 2.0}))
+    assert trunc._tts.calls[0]["caps"] == [75]                               # truncate: trần = khe
+    short = _fake_adapter(it.IndexTTS25Vi, monkeypatch, max_mel_tokens=100)
+    short.synthesize(TTSRequest(text="sao giờ anh mới tới", out_path=tmp_path / "m.wav",
+                                ref=VoiceRef(ref_wav), control=DC.TOKENS, target_duration=3.0,
+                                extra={"natural_estimate": 2.0}))
+    assert short._tts.calls[0]["caps"] == [100]                              # không quá max_mel_tokens
+    v2 = _fake_adapter(it.IndexTTS2Vi, monkeypatch)                          # 2.0: 50,08 token/giây
+    v2.synthesize(TTSRequest(text="sao giờ anh mới tới", out_path=tmp_path / "v2.wav", ref=VoiceRef(ref_wav),
+                             control=DC.TOKENS, target_duration=3.0, extra={"natural_estimate": 2.0}))
+    assert v2._tts.calls[0]["slots"] == [150] and v2._tts.calls[0]["mins"] == [60]
+    assert v2._tts.calls[0]["caps"] == [270]
+    for bad in ({"min_stop_ratio": 1.5}, {"fit_guard_ratio": 1.0}, {"fit_guard_s": -1.0}):
+        with pytest.raises(AdapterError) as ei:
+            it.IndexTTS25Vi("/x", **bad)
+        assert ei.value.code == "INVALID_ADAPTER_PARAMS"
+
+
+def test_fit_plan_splits_slot_estimate_and_guard_per_segment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                                             ref_wav: Path) -> None:
+    adapter = _fake_adapter(it.IndexTTS25Vi, monkeypatch)
+    monkeypatch.setattr(adapter, "_segment_weights", lambda text: [30, 10])
+    adapter.synthesize(TTSRequest(text="câu dài hai đoạn", out_path=tmp_path / "s.wav", ref=VoiceRef(ref_wav),
+                                  control=DC.TOKENS, target_duration=4.2, extra={"natural_estimate": 3.0}))
+    call = adapter._tts.calls[0]
+    # khe: (4,2 - 0,2 lặng giữa đoạn) × 25,04 = 100 -> 75 + 25; E: (3,0 - 0,2) × 25,04 = 70 -> 52,5 + 17,5 ->
+    # 53 + 17 (phần dư bằng nhau: đoạn đầu); mức chặn round(0,6 × E); trần (2,2 × 3 + 1) × 25,04 = 190 -> 143
+    # + 47
+    assert call["slots"] == [75, 25] and call["plan"] == [53, 17] and call["mins"] == [32, 10]
+    assert call["caps"] == [143, 47] and sum(call["caps"]) == 190
 
 
 def test_level3_without_embedding_falls_back(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
@@ -539,7 +602,8 @@ def test_compress_stops_at_t_when_model_ended_before_t(marker: str) -> None:
 
 
 def test_early_stop_only_for_compress_plans(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ép dừng sớm chỉ ở mức 2 chế độ nén; truncate (cap = T) và chặn trần của NONE/SPEED giữ nguyên."""
+    """Ép dừng sớm chỉ ở mức 2 chế độ đúng T khi nén; truncate (cap = T), chế độ vừa khe và chặn trần của
+    NONE/SPEED giữ nguyên."""
     torch = pytest.importorskip("torch")
     pytest.importorskip("transformers")
     seen: list[Any] = []
@@ -552,10 +616,66 @@ def test_early_stop_only_for_compress_plans(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(it, "_forced_stop_processor", spy)
     tts, rt, _ = _hooked(torch, natural=4)
     for plan in (it._Plan(tokens=deque([10]), compress=1.3), it._Plan(tokens=deque([10]), compress=1.0),
-                 it._Plan(tokens=deque([0]), caps=deque([12]), guard=True)):
+                 it._Plan(tokens=deque([0]), caps=deque([12]), guard=True),
+                 _fit(slots=[10], mins=[6], caps=[30])):
         rt.plan = plan
         tts.gpt.inference_model.generate(torch.ones(1, 3, dtype=torch.long), max_length=100)
-    assert seen == [True, False, False]
+    assert seen == [True, False, False, False]          # chế độ vừa khe: beam search của upstream tự dừng
+
+
+def _fit(slots: list[int], mins: list[int], caps: list[int], compress: float = 1.3) -> Any:
+    return it._Plan(tokens=deque(slots), mins=deque(mins), caps=deque(caps), slots=deque(slots), fit=True,
+                    compress=compress)
+
+
+@pytest.mark.parametrize("marker", ["semantic_codec", "gpt_layer"])     # 2.5, 2.0
+@pytest.mark.parametrize("natural,window,codes,scale,capped", [
+    (40, None, 40, 1.0, False),            # tự dừng sau mức chặn, ngắn hơn khe: độ dài tự nhiên, không nén
+    (20, None, 30, 1.0, False),            # muốn dừng trước mức chặn 30: dừng ngay khi hết chặn
+    (90, None, 90, 75 / 90, False),        # dài hơn khe 75: chỉ nén phần vượt, về đúng khe
+    (120, None, 120, 1 / 1.3, False),      # cần nén 1,6 lần: sàn 1 / max_compress (câu dài hơn khe, too_long)
+    (300, None, 135, 1 / 1.3, True),       # không tự dừng: ép ở trần 135, meta capped
+    (20, 2, 135, 1 / 1.3, True),           # muốn dừng thoáng qua trước mức chặn rồi thôi: không ép dừng sớm
+])
+def test_fit_mode_stops_naturally_and_compresses_only_overflow(
+        natural: int, window: int | None, codes: int, scale: float, capped: bool, marker: str) -> None:
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    tts, rt, calls = _hooked(torch, natural, regulate=True, marker=marker, window=window)
+    rt.plan = _fit(slots=[75], mins=[30], caps=[135])
+    out = tts.gpt.inference_model.generate(torch.ones(3, 7, dtype=torch.long), max_length=5000)
+    seq = out[:, 7:]
+    assert seq.shape[1] == codes + 1 and bool((seq[:, -1] == 15).all())
+    assert not bool((seq[:, :30] == 15).any())                              # không dừng trước mức chặn
+    assert rt.plan.capped == [capped] and rt.plan.scales == [round(scale, 4)] and rt.plan.used == [30]
+    assert rt.plan.min_scale == pytest.approx(scale) and round(1 / rt.plan.min_scale, 4) <= 1.3
+    assert rt.plan.natural == [natural if natural < 135 else None]
+    if marker == "gpt_layer":
+        tts.s2mel.models["gpt_layer"](torch.zeros(1))
+    else:
+        tts.semantic_codec.decode(seq)
+    tts.s2mel.models["length_regulator"](torch.zeros(1), ylens=torch.tensor([codes * 172]))
+    assert calls["regulator"] == [round(codes * 172 * scale)] and not rt.segment_scales
+
+
+def test_fit_mode_carries_unused_slot_to_next_segment() -> None:
+    """Câu hai đoạn: đoạn đầu ngắn hơn phần khe của nó thì phần dư cộng cho đoạn sau (không nén đoạn sau khi
+    tổng vẫn vừa khe); đoạn đầu đã phải nén thì đoạn sau chỉ còn phần khe của nó."""
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("transformers")
+    tts, rt, _ = _hooked(torch, natural=30, regulate=True)
+    gen = tts.gpt.inference_model
+    rt.plan = _fit(slots=[40, 40], mins=[10, 10], caps=[100, 100])
+    gen.generate(torch.ones(1, 3, dtype=torch.long), max_length=500)       # 30 < 40: dư 10
+    gen.natural = 48
+    gen.generate(torch.ones(1, 3, dtype=torch.long), max_length=500)       # 48 <= 40 + 10: không nén
+    assert rt.plan.scales == [1.0, 1.0] and rt.plan.carry == pytest.approx(2.0)
+    rt.plan = _fit(slots=[40, 40], mins=[10, 10], caps=[100, 100])
+    gen.natural = 50
+    gen.generate(torch.ones(1, 3, dtype=torch.long), max_length=500)       # 50 > 40: nén 0,8, hết dư
+    gen.natural = 44
+    gen.generate(torch.ones(1, 3, dtype=torch.long), max_length=500)
+    assert rt.plan.scales == [0.8, round(40 / 44, 4)]
 
 
 def test_forced_stop_scores_stay_finite() -> None:

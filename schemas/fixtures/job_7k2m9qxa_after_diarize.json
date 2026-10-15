@@ -23,6 +23,7 @@
     "translation": {
       "adapter": "llm_api",
       "max_chars_per_second": 17,
+      "min_fill": 0.7,
       "glossary": [
         {
           "src": "老张",
@@ -132,6 +133,8 @@
       "vi": null,
       "vi_edited": false,
       "vi_max_chars": null,
+      "vi_max_syllables": null,
+      "vi_min_syllables": null,
       "tts_stale": false,
       "tts": null
     },
@@ -168,6 +171,8 @@
       "vi": null,
       "vi_edited": false,
       "vi_max_chars": null,
+      "vi_max_syllables": null,
+      "vi_min_syllables": null,
       "tts_stale": false,
       "tts": null
     }

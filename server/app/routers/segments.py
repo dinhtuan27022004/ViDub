@@ -25,7 +25,7 @@ from sqlalchemy import select
 from app.auth.deps import CurrentUser, OwnedJob
 from app.core import events
 from app.core.audio_ops import AudioToolError, cut_segment_wav
-from app.core.enums import TaskAction
+from app.core.enums import KeepOriginalBy, TaskAction
 from app.core.heartbeat import read_gpu_capabilities
 from app.core.pagination import PageParams, page_params
 from app.core.review import (
@@ -33,12 +33,14 @@ from app.core.review import (
     bytes_audio_response,
     compute_vi_max_chars,
     ensure_segments_editable,
+    length_budget,
     mark_outputs_stale,
     max_chars_per_second,
     segment_event_payload,
     segment_has_tts,
     segments_out,
     speaker_has_voice,
+    syllable_budget_of,
 )
 from app.core.storage import audio_source_16k_path, resolve_in_job, stems_vocals_path
 from app.core.tasks import create_task
@@ -50,7 +52,7 @@ from app.schemas.common import error_responses
 from app.schemas.segments import (
     BatchTaskAccepted,
     SegmentAudioKind,
-    SegmentFlagName,
+    SegmentFilterName,
     SegmentList,
     SegmentPatch,
     SegmentTaskAccepted,
@@ -128,11 +130,14 @@ def _accepted(job: Job, action: TaskAction, idx: int, queued: Any) -> SegmentTas
 
 
 def _shorten_params(job: Job, segments: Sequence[Segment]) -> dict[str, Any]:
+    """Ngân sách của từng câu cho task shorten: max_chars (tương thích) và max_syllables (ADR 0993)."""
     cps = max_chars_per_second(job)
+    budget = length_budget(job)
     return {
         "max_chars": {
             segment_id(seg.idx): compute_vi_max_chars(seg.start_sec, seg.end_sec, cps) for seg in segments
-        }
+        },
+        "max_syllables": {segment_id(seg.idx): syllable_budget_of(seg, budget)[1] for seg in segments},
     }
 
 
@@ -166,7 +171,10 @@ def list_segments(
     db: DbSession,
     paging: Annotated[PageParams, Depends(segments_page)],
     speaker: Annotated[str | None, Query(description="Chỉ câu của nhân vật này, ví dụ spk_0")] = None,
-    flag: Annotated[SegmentFlagName | None, Query(description="Chỉ câu có cờ này bật")] = None,
+    flag: Annotated[
+        SegmentFilterName | None,
+        Query(description="Chỉ câu có cờ này bật; keep_original: câu không lời giữ tiếng gốc"),
+    ] = None,
     stale: Annotated[
         bool | None,
         Query(
@@ -185,7 +193,9 @@ def list_segments(
         stmt = stmt.where(Segment.speaker_label == label)
     rows = list(db.scalars(stmt.order_by(Segment.start_sec, Segment.idx)).all())
     items = segments_out(db, job, rows)
-    if flag is not None:
+    if flag == "keep_original":
+        items = [item for item in items if item.keep_original]
+    elif flag is not None:
         items = [item for item in items if getattr(item.flags, flag)]
     if stale is not None:
         items = [
@@ -256,26 +266,57 @@ def get_segment(job: OwnedJob, db: DbSession, seg_id: SegId) -> SegmentOut:
 @router.patch(
     "/jobs/{job_id}/segments/{seg_id}",
     response_model=SegmentOut,
-    summary="Sửa lời tiếng Việt (vi) của một câu",
+    summary="Sửa lời tiếng Việt (vi) của một câu, hoặc giữ tiếng gốc cho câu không lời (keep_original)",
     responses=error_responses(400, 401, 404, 409),
 )
 def patch_segment(job: OwnedJob, db: DbSession, seg_id: SegId, body: SegmentPatch) -> SegmentOut:
-    """Chỉ nhận vi và version. Lệch version: 409 VERSION_CONFLICT, details.current là Segment hiện tại. Lưu
-    thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng và lời đổi, version tăng,
-    job completed thì outputs_stale=true; tăng jobs.data_version và phát segment.updated sau commit."""
+    """Nhận vi và/hoặc keep_original cùng version. Lệch version: 409 VERSION_CONFLICT, details.current là
+    Segment hiện tại. Sửa vi thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng
+    và lời đổi. keep_original=true (ADR 0997): vi=null, vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu
+    không lồng tiếng, video phát giọng gốc); keep_original=false: câu dịch bình thường lại, vi là lời gửi
+    kèm hoặc null (câu cần dịch lại: trang gọi retranslate), tts.stale=true nếu câu đã có giọng; gửi vi
+    khác rỗng cho câu đang giữ tiếng gốc cũng là keep_original=false. Cả hai ghi keep_original_by="user".
+    Version tăng, job completed thì outputs_stale=true khi có đổi; tăng jobs.data_version và phát
+    segment.updated sau commit."""
     job = _locked_job(db, job)
     seg = _segment(db, job.id, seg_id, for_update=True)
     ensure_segments_editable(job)
     if body.version != seg.version:
         raise ApiError("VERSION_CONFLICT", details={"current": segment_event_payload(_one_out(db, job, seg))})
-    fields = ["vi", "vi_edited", "translation.stale"]
-    changed = body.vi != seg.vi
-    seg.vi = body.vi
-    seg.vi_edited = True
-    seg.vi_stale = False
-    if changed and segment_has_tts(seg) and not seg.tts_stale:
-        seg.tts_stale = True
-        fields.append("tts")
+    fields: list[str] = []
+    changed = False
+    want_keep = body.keep_original
+    if want_keep is None and seg.keep_original and body.vi is not None and body.vi.strip():
+        want_keep = False  # gõ lời Việt cho câu đang giữ tiếng gốc: câu được lồng tiếng lại
+    if want_keep is not None and want_keep != bool(seg.keep_original):
+        changed = True
+        fields += ["keep_original", "vi", "flags"]
+        seg.keep_original = want_keep
+        seg.keep_original_by = KeepOriginalBy.USER.value
+        seg.vi_edited = False
+        seg.vi_stale = False
+        if want_keep:
+            seg.vi = None
+            seg.address_mismatch = False
+            seg.tts_stale = False  # không sinh lại giọng Việt cho câu giữ tiếng gốc
+        else:
+            seg.vi = body.vi
+            seg.vi_edited = body.vi is not None
+            if segment_has_tts(seg):
+                seg.tts_stale = True
+                fields.append("tts")
+    elif want_keep is not None:
+        seg.keep_original_by = KeepOriginalBy.USER.value
+    if body.vi is not None and not seg.keep_original and "vi" not in fields:
+        fields += ["vi", "vi_edited", "translation.stale"]
+        vi_changed = body.vi != seg.vi
+        changed = changed or vi_changed
+        seg.vi = body.vi
+        seg.vi_edited = True
+        seg.vi_stale = False
+        if vi_changed and segment_has_tts(seg) and not seg.tts_stale:
+            seg.tts_stale = True
+            fields.append("tts")
     seg.version = int(seg.version) + 1
     if changed:
         mark_outputs_stale(job)
@@ -293,7 +334,7 @@ def patch_segment(job: OwnedJob, db: DbSession, seg_id: SegId, body: SegmentPatc
     "/jobs/{job_id}/segments/{seg_id}/retranslate",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=SegmentTaskAccepted,
-    summary="Dịch lại một câu bằng adapter dịch của job, vừa với vi_max_chars",
+    summary="Dịch lại một câu bằng adapter dịch của job, vừa với ngân sách âm tiết của câu",
     responses=error_responses(401, 404, 409, 503),
 )
 def retranslate_segment(

@@ -125,7 +125,8 @@ def test_stage_success_builds_cfg(
     assert cfg["stage"] == "extract" and cfg["command"] == "extract" and cfg["interface_version"] == "1.0"
     assert cfg["profile"] == "dev" and cfg["device"] == "cpu" and cfg["degrade"] == 0 == cfg["oom_level"]
     assert list(cfg["stages"]) == ["extract"]
-    assert cfg["stages"]["extract"]["params"] == {"asr_sr": 16000, "sep_sr": 44100, "thumbnail_at": 0.1}
+    assert cfg["stages"]["extract"]["params"] == {"asr_sr": 16000, "sep_sr": 44100, "thumbnail_at": 0.1,
+                                                  "preview": True}
     assert cfg["run"] == {"run_no": 1, "from_stage": None, "only_stale": False, "keep_manual_edits": True}
     assert cfg["options"]["translation"]["glossary"] == [{"src": "老张", "vi": "Lão Trương"}]
     assert cfg["options"]["tts"]["duration_mode"] == 2
@@ -194,6 +195,9 @@ def test_job_options_select_adapter(fake: Fake, make_job_dir: Callable[..., Path
     assert cfg["run"] == {"run_no": 3, "from_stage": "tts", "only_stale": True, "keep_manual_edits": True}
     assert run(["diarize", "--job-dir", str(job_dir), "--profile", "gpu12"])[0] == 0
     assert fake.calls[-1]["cfg"]["adapter"] == "single_speaker"
+    assert "tts_sec_per_syllable" not in fake.calls[-1]["cfg"]
+    assert run(["translate", "--job-dir", str(job_dir), "--profile", "gpu12"])[0] == 0
+    assert fake.calls[-1]["cfg"]["tts_sec_per_syllable"] == 0.22  # preset vixtts ghim 0,22
 
 
 # ---- Ánh xạ lỗi và mã thoát ----
@@ -412,6 +416,8 @@ def test_translate_tasks(fake: Fake, make_job_dir: Callable[..., Path]) -> None:
     rc, ch = run(["address_suggest", "--job-dir", str(job_dir), "--profile", "dev"])
     assert rc == 0 and fake.calls[-1]["task"] == "address_suggest" and fake.calls[-1]["segments"] == []
     assert fake.calls[-1]["cfg"]["stage"] == "translate"
+    # ngân sách âm tiết: tốc độ nói của giọng TTS job sẽ dùng (profile dev: mock 0,22 s/âm tiết; ADR 0993)
+    assert fake.calls[-1]["cfg"]["tts_sec_per_syllable"] == 0.22
     fake.fail_segments = {"seg_00012": KeyError("x")}
     rc, ch = run(["shorten", "--job-dir", str(job_dir), "--profile", "dev", "--segments", "seg_00012"])
     assert rc == 0 and ch.of("segment_failed")[0]["error"]["code"] == "STAGE_FAILED"

@@ -150,7 +150,7 @@ button,input,select,textarea{font:inherit}
 
     <!-- CARD VIEW (default) -->
     <sc-if value="{{ showCards }}" hint-placeholder-val="{{ true }}">
-      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; align-items: stretch;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); grid-auto-rows: 1fr; gap: 16px; align-items: stretch;">
         <sc-for list="{{ rows }}" as="v" hint-placeholder-count="4">
           <article class="job-card" aria-labelledby="c-title-{{ v.key }}" style="position: relative; display: flex; flex-direction: column; min-width: 0; background: #FFFFFF; border: 1px solid {{ v.border }}; border-radius: 12px; box-shadow: {{ v.shadow }}; transition: border-color .3s, box-shadow .3s;">
             <div style="position: relative; border-radius: 11px 11px 0 0; overflow: hidden; background: #111317;">

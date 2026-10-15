@@ -68,7 +68,7 @@ def test_extract_mp4_writes_audio_thumbnail_and_job_fields(work: Path, media: di
     assert job["has_video"] is True
     assert job["duration"] == round(float(mb.ffprobe(media["mp4"])["format"]["duration"]), 2)
     assert job["audio"] == {"source_16k": "audio/source_16k.wav", "source_44k": "audio/source_44k.wav",
-                            "thumbnail": "audio/thumbnail.jpg"}
+                            "thumbnail": "audio/thumbnail.jpg", "source_preview": "input/source_preview.mp4"}
     a16 = sf.info(str(job_dir / "audio/source_16k.wav"))
     a44 = sf.info(str(job_dir / "audio/source_44k.wav"))
     assert (a16.samplerate, a16.channels, a16.subtype) == (16_000, 1, "PCM_16")
@@ -81,6 +81,51 @@ def test_extract_mp4_writes_audio_thumbnail_and_job_fields(work: Path, media: di
     progress = [e["progress"] for e in ch.of("progress")]
     assert progress[0] == 0.0 and progress[-1] == 1.0 and progress == sorted(progress)
     assert not list((job_dir / "audio").glob("*.part"))
+    assert not list((job_dir / "input").glob("*.part"))
+    # video 320x240 thấp hơn 480: bản xem trước giữ chiều cao, không phóng to
+    mb.assert_preview(job_dir / jobfile.SOURCE_PREVIEW, media["mp4"], height=240)
+
+
+def test_extract_source_preview_is_480p_faststart_same_duration(work: Path, media: dict[str, Path],
+                                                                pipeline_cfg: dict[str, Any]) -> None:
+    job_dir = _job(work, "preview_hd", media["hd_mov"], "mov")
+    _run(job_dir, pipeline_cfg)
+    job = jobfile.load(job_dir, validate=True)
+    assert job["audio"]["source_preview"] == jobfile.SOURCE_PREVIEW == "input/source_preview.mp4"
+    info = mb.assert_preview(job_dir / jobfile.SOURCE_PREVIEW, media["hd_mov"])
+    video = next(s for s in info["streams"] if s["codec_type"] == "video")
+    assert (int(video["width"]), int(video["height"])) == (854, 480)
+    # tiếng gốc được giữ: bản xem trước có tiếng (không lặng)
+    assert mb.decoded_duration(job_dir / jobfile.SOURCE_PREVIEW) == pytest.approx(DUR, abs=0.1)
+    assert (job_dir / "input/source.mov").read_bytes() == media["hd_mov"].read_bytes()   # file gốc không đổi
+
+
+def test_extract_preview_can_be_disabled_and_clears_old_one(work: Path, media: dict[str, Path],
+                                                            pipeline_cfg: dict[str, Any]) -> None:
+    job_dir = _job(work, "no_preview", media["mp4"], "mp4")
+    (job_dir / jobfile.SOURCE_PREVIEW).write_bytes(b"old")   # của lần chạy trước
+    cfg = mb.build_stage_cfg(pipeline_cfg, "extract", job_dir)
+    cfg["stages"]["extract"]["params"] = {**cfg["stages"]["extract"]["params"], "preview": False}
+    extract.run(job_dir, cfg, MemoryChannel("extract"))
+    job = jobfile.load(job_dir, validate=True)
+    assert job["audio"]["source_preview"] is None and job["audio"]["thumbnail"] == jobfile.THUMBNAIL
+    assert not (job_dir / jobfile.SOURCE_PREVIEW).exists()
+
+
+def test_extract_preview_failure_does_not_fail_stage(work: Path, media: dict[str, Path],
+                                                     pipeline_cfg: dict[str, Any],
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    import dubcore.adapters.extract.ffmpeg_extract as fe
+
+    def boom(*args: Any, **kwargs: Any) -> Path:
+        raise AdapterError("FFMPEG_FAILED", "libx264 hỏng", stderr_tail="")
+
+    monkeypatch.setattr(fe, "render_preview", boom)
+    job_dir = _job(work, "preview_fail", media["mp4"], "mp4")
+    _run(job_dir, pipeline_cfg)
+    job = jobfile.load(job_dir, validate=True)
+    assert job["audio"]["source_preview"] is None and job["audio"]["thumbnail"] == jobfile.THUMBNAIL
+    assert not (job_dir / jobfile.SOURCE_PREVIEW).exists()
 
 
 def test_extract_thumbnail_is_scaled_to_max_width(work: Path, media: dict[str, Path],
@@ -112,6 +157,7 @@ def test_extract_audio_only_has_no_thumbnail_and_clears_old_one(work: Path, medi
     _run(job_dir, pipeline_cfg)
     job = jobfile.load(job_dir, validate=True)
     assert job["has_video"] is False and job["audio"]["thumbnail"] is None
+    assert job["audio"]["source_preview"] is None and not (job_dir / jobfile.SOURCE_PREVIEW).exists()
     assert not (job_dir / "audio/thumbnail.jpg").exists()
     assert abs(sf.info(str(job_dir / "audio/source_16k.wav")).duration - DUR) <= 0.010
 
@@ -195,7 +241,13 @@ def test_ffmpeg_extract_registration_and_params() -> None:
                               {"asr_sr": 16000, "sep_sr": 44100, "thumbnail_at": 0.1})
     assert isinstance(adapter, Extractor)
     assert adapter.capabilities.sample_rate == 44_100 and not adapter.capabilities.needs_gpu
-    for bad in ({"thumbnail_at": 1.5}, {"asr_sr": 0}):
+    assert adapter.preview is True and adapter.preview_settings.height == 480
+    custom = registry.create("extract", "ffmpeg_extract", {"preview": False, "preview_height": 360,
+                                                           "preview_crf": 30, "preview_maxrate": "600k"})
+    assert custom.preview is False
+    assert (custom.preview_settings.height, custom.preview_settings.crf, custom.preview_settings.maxrate) == \
+        (360, 30, "600k")
+    for bad in ({"thumbnail_at": 1.5}, {"asr_sr": 0}, {"preview_height": 100}, {"preview_preset": "placebo"}):
         with pytest.raises(AdapterError) as ei:
             registry.create("extract", "ffmpeg_extract", bad)
         assert ei.value.code == "INVALID_ADAPTER_PARAMS"

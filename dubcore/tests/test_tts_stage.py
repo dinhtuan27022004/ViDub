@@ -326,6 +326,57 @@ def test_clone_per_line_and_voice_modes(data_dir: Path, pipeline_cfg: dict[str, 
     assert [e["message"] for e in ch.of("progress")][-1] == "Đã sinh 2/2 câu"
 
 
+def test_refs_are_conditioned_before_synthesis(
+    data_dir: Path, pipeline_cfg: dict[str, Any], tone: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """docs/adr/0996: mẫu nhân vật thưa lời được thay bằng câu liền mạch của chính nhân vật
+    (refs/SPK_0.cond.wav, refs/SPK_0.wav giữ nguyên cho trang Nhân vật), mẫu theo câu chỉ rút lặng, câu dùng
+    mẫu theo câu có mẫu dự phòng (mẫu nhân vật đã làm sạch) để sinh lại khi chạm trần; seg.tts.meta ghi file
+    mẫu; tắt điều kiện hoá thì hash đổi và dùng lại mẫu gốc."""
+    jd = make_job(data_dir, 6, tone=tone, modes={"SPK_0": "clone", "SPK_1": "clone_per_line"})
+    sr = 24_000
+    parts: list[np.ndarray] = []
+    for _ in range(4):  # mẫu thì thầm ngắt quãng: 4 cụm 0,4 s cách nhau 1,2 s lặng
+        parts += [speech_like(0.4, sr), np.zeros(int(1.2 * sr), np.float32)]
+    sf.write(str(jd / "refs" / "SPK_0.wav"), np.concatenate(parts), sr, subtype="PCM_16")
+    before = (jd / "refs" / "SPK_0.wav").read_bytes()
+    seen: list[TTSRequest] = []
+    real = tts_stage.DurationController.synthesize
+
+    def spy(self: Any, req: TTSRequest, *args: Any, **kwargs: Any) -> TTSResult:
+        seen.append(req)
+        return real(self, req, *args, **kwargs)
+
+    monkeypatch.setattr(tts_stage.DurationController, "synthesize", spy)
+    run_stage(pipeline_cfg, jd)
+    segs = tts_of(jd)
+    assert (jd / "refs" / "SPK_0.wav").read_bytes() == before
+    assert (jd / "refs" / "SPK_0.cond.wav").is_file() and (jd / "refs" / "SPK_0.cond.json").is_file()
+    meta = segs[1]["tts"]["meta"]
+    assert meta["ref_file"] == "refs/SPK_0.cond.wav" and meta["ref_activity"] < 0.5
+    assert meta["ref_augmented"] >= 2 and meta["ref_source_kept"] is False and meta["ref_speech_s"] >= 3.0
+    by_out = {r.out_path.name: r for r in seen}
+    assert by_out["1.wav"].ref is not None and by_out["1.wav"].ref.wav_path == jd / "refs" / "SPK_0.cond.wav"
+    line = by_out["2.wav"]
+    assert line.ref is not None and line.ref.wav_path == jd / "refs" / "lines" / "2.cond.wav"
+    assert line.extra["retry_ref"].wav_path == jd / "refs" / "SPK_1.cond.wav"
+    assert segs[2]["tts"]["meta"]["ref_file"] == "refs/lines/2.cond.wav"
+    assert segs[2]["tts"]["ref"] == {"source": "line", "audio": "refs/lines/2.wav"}
+    jobfile.load(jd, validate=True)
+    old = {i: s["tts"]["hash"] for i, s in segs.items()}
+    with jobfile.edit(jd) as job:
+        job["run"] = {"run_no": 2, "from_stage": "tts", "only_stale": True, "keep_manual_edits": True}
+    ch = run_stage(pipeline_cfg, jd)  # cùng mẫu, cùng tham số: dùng cache, không sinh lại câu nào
+    assert [e["message"] for e in ch.of("progress")] == ["Không có câu nào cần sinh lại"]
+    st = resolve_stage(pipeline_cfg, Stage.TTS, "dev", 0, None, jobfile.load(jd).get("options"))
+    st = {**st, "ref_conditioning": {"enabled": False}}
+    ch = run_stage(pipeline_cfg, jd, stage_over=st)
+    assert [e["message"] for e in ch.of("progress")][-1] == "Đã sinh 6/6 câu"
+    segs = tts_of(jd)
+    assert all(segs[i]["tts"]["hash"] != old[i] for i in old)
+    assert segs[1]["tts"]["meta"]["ref_file"] == "refs/SPK_0.wav"
+
+
 def test_voice_without_id_fails_with_segment(data_dir: Path, pipeline_cfg: dict[str, Any], tone: Any) -> None:
     jd = make_job(data_dir, 2, tone=tone, modes={"SPK_0": "clone", "SPK_1": "voice"})
     with pytest.raises(StageError) as ei:

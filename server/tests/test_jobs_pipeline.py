@@ -135,7 +135,9 @@ def test_full_pipeline(
     assert {(o.kind, o.run_no, o.tts_adapter) for o in outputs} == {
         ("video", 1, "indextts25_vi"),
         ("dubbed_audio", 1, "indextts25_vi"),
+        ("preview", 1, "indextts25_vi"),
     }
+    assert (_job(db, job_id).media_info or {})["audio"]["source_preview"] == "input/source_preview.mp4"
     metrics = db.get(JobMetrics, (job_id, 1))
     assert metrics is not None and metrics.data["system"] == "indextts25_vi_m2"
     assert metrics.data["speed"]["max"] == 1.1 and metrics.data["duration"]["atempo_applied"] == 1
@@ -541,6 +543,15 @@ def test_approve_validation(client: TestClient, user: Account, job_id: str, db: 
     _approve_matrix(db, job_id, user.id)
     assert run_until_pause(job_id) == "awaiting_review"
     with session_scope() as session:
+        # ngân sách âm tiết khâu translate ghi vào job.json được nhập vào cột (ADR 0993) và xuất lại
+        imported = session.get(Segment, (job_id, 1))
+        assert imported is not None
+        assert (imported.vi_max_syllables, imported.vi_min_syllables) == (4, 3)
+        job_row = session.get(Job, job_id)
+        assert job_row is not None
+        doc = sync.build_job_document(session, job_row, for_export=False)
+        assert (doc["segments"][0]["vi_max_syllables"], doc["segments"][0]["vi_min_syllables"]) == (4, 3)
+    with session_scope() as session:
         seg = session.get(Segment, (job_id, 2))
         assert seg is not None
         seg.vi = None
@@ -577,7 +588,7 @@ def test_approve_validation(client: TestClient, user: Account, job_id: str, db: 
         {
             "code": "VI_TOO_LONG",
             "segment_id": "seg_00001",
-            "message": "Bản dịch 41 ký tự, vượt vi_max_chars 17",
+            "message": "Bản dịch 9 âm tiết, vượt tối đa 4 âm tiết",
         }
     ]
 

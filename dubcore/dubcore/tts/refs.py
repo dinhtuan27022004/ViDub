@@ -49,6 +49,9 @@ class RefChoice:
     digest: str = ""                           # băm nội dung file mẫu (thay mtime, docs/adr/0175)
     info: dict[str, Any] | None = None         # seg.tts.ref của clone_per_line
     extra: dict[str, Any] = field(default_factory=dict)
+    speaker_ref: VoiceRef | None = None   # mẫu nhân vật khi câu dùng mẫu theo câu (sinh lại câu chạm trần)
+    label: str | None = None                   # nhân vật của câu (điều kiện hoá mẫu, docs/adr/0996)
+    voice_id: str | None = None                # voice_mode voice
 
 
 def guess_lang(text: str | None) -> str | None:
@@ -119,7 +122,7 @@ def segment_overlaps(seg: Mapping[str, Any], overlap_ids: set[int] | None = None
     return overlap_ids is not None and int(seg["id"]) in overlap_ids
 
 
-def _speaker_ref(job_dir: Path, speaker: Mapping[str, Any], label: str, source_lang: str) -> VoiceRef:
+def speaker_ref(job_dir: Path, speaker: Mapping[str, Any], label: str, source_lang: str) -> VoiceRef:
     rel = speaker.get("ref_audio") or jobfile.ref_rel(label)
     try:
         path = jobfile.abs_path(job_dir, str(rel))
@@ -151,7 +154,7 @@ def line_ref(job_dir: Path, seg: Mapping[str, Any], speaker: Mapping[str, Any], 
     đã cắt và SNR đo được)."""
     job_dir = Path(job_dir)
     label = label or str(seg.get("speaker") or "")
-    fallback = _speaker_ref(job_dir, speaker, label, source_lang)
+    fallback = speaker_ref(job_dir, speaker, label, source_lang)
     start, end = float(seg["start"]), float(seg["end"])
     if end - start < min_sec:
         return fallback, "too_short"
@@ -260,7 +263,7 @@ def choose_ref(job_dir: Path, seg: Mapping[str, Any], speakers: Mapping[str, Map
         lang = speaker.get("voice_ref_lang") or guess_lang(text) or "vi"
         ref = VoiceRef(wav_path=path, text=text or "", lang=str(lang))
         return RefChoice(ref=ref, voice_mode=mode, hash_path=f"voices/{voice_id}.wav",
-                         digest=file_digest(path))
+                         digest=file_digest(path), label=label, voice_id=voice_id)
     if mode == "clone_per_line":
         require_voice_support(caps, speakers, [label], adapter_name)
         pol = policy or LineRefPolicy()
@@ -270,14 +273,16 @@ def choose_ref(job_dir: Path, seg: Mapping[str, Any], speakers: Mapping[str, Map
         rel = _rel_for_hash(job_dir, ref.wav_path, voices_dir)
         info: dict[str, Any] = {"source": "line", "audio": rel} if reason is None \
             else {"source": "speaker", "fallback": reason}
-        return RefChoice(ref=ref, voice_mode=mode, hash_path=rel, digest=file_digest(ref.wav_path), info=info)
-    ref = _speaker_ref(job_dir, speaker, label, source_lang)
+        spk = speaker_ref(job_dir, speaker, label, source_lang) if reason is None else None
+        return RefChoice(ref=ref, voice_mode=mode, hash_path=rel, digest=file_digest(ref.wav_path), info=info,
+                         speaker_ref=spk, label=label)
+    ref = speaker_ref(job_dir, speaker, label, source_lang)
     return RefChoice(ref=ref, voice_mode=mode, hash_path=_rel_for_hash(job_dir, ref.wav_path, voices_dir),
-                     digest=file_digest(ref.wav_path))
+                     digest=file_digest(ref.wav_path), label=label)
 
 
 __all__ = [
     "LINE_REF_SR", "MAX_SEC", "MIN_SEC", "MIN_SNR_DB", "VOICE_MODES", "LineRefPolicy", "RefChoice",
     "choose_ref", "estimate_snr_db", "file_digest", "guess_lang", "line_ref", "overlapping_ids",
-    "require_voice_support", "segment_overlaps",
+    "require_voice_support", "segment_overlaps", "speaker_ref",
 ]

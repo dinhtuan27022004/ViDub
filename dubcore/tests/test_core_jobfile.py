@@ -179,6 +179,7 @@ def test_update_segments_merges_flags_and_replaces_blocks(make_job_dir: Callable
     assert s12["vi"] == "Sao giờ này anh mới tới?" and s12["tts_stale"] is True
     assert s12["flags"] == {
         "too_long": False,
+        "too_short": True,  # cờ có sẵn trong fixture được giữ (chỉ gộp address_mismatch)
         "overlap": False,
         "low_confidence": False,
         "address_mismatch": True,

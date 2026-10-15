@@ -5,7 +5,10 @@ Module dùng chung cho router segments, speakers, address và cho phần nhập 
 jobfile_sync) để mọi nơi trả cùng một dạng:
 
 - `segments_out` / `segment_out`: dòng `segments` -> `Segment` của API (flags tính khi đọc: too_long,
-  overlap, low_confidence; address_mismatch là cột). `segment_event_payload` cho segment.updated.
+  too_short theo số âm tiết của vi so với vi_max_syllables/vi_min_syllables, overlap, low_confidence;
+  address_mismatch là cột). `segment_event_payload` cho segment.updated. Ngân sách âm tiết (ADR 0993):
+  `length_budget`, `syllable_budget_of`; số âm tiết đếm bằng dubcore.translate.budget.count_syllables (cùng
+  luật với khâu dịch và trang Duyệt phụ đề).
 - `speaker_out`: dòng `speakers` -> `Speaker` (tên mặc định “Nhân vật n+1”).
 - `matrix_out`: dòng `job_address_matrix` -> `AddressMatrix` (cells đủ mọi cặp, line_count đếm trực tiếp từ
   segments nên luôn đúng sau khi gộp nhân vật).
@@ -48,6 +51,8 @@ __all__ = [
     "bump_data_version",
     "bytes_audio_response",
     "compute_vi_max_chars",
+    "length_budget",
+    "syllable_budget_of",
     "default_speaker_name",
     "ensure_segments_editable",
     "ensure_speakers_editable",
@@ -172,6 +177,43 @@ def compute_vi_max_chars(start: float, end: float, max_cps: float) -> int:
     return max(1, int(round(duration * float(max_cps))))
 
 
+def length_budget(job: Job) -> tuple[float, float]:
+    """(sec_per_syllable, min_fill) của job: tốc độ nói của giọng TTS job dùng (stages.tts.duration của
+    configs/pipeline.yaml sau profile DUB_PROFILE và preset options.tts.adapter) và
+    options.translation.min_fill. Cấu hình không đọc được thì 0,24 giây mỗi âm tiết (ADR 0993)."""
+    from dubcore.translate.budget import DEFAULT_SEC_PER_SYLLABLE, min_fill_of, resolve_sec_per_syllable
+
+    from app.core.job_options import pipeline_config
+    from app.settings import get_settings
+
+    options = job.options or {}
+    try:
+        sps = resolve_sec_per_syllable(pipeline_config(), get_settings().DUB_PROFILE, options)
+    except Exception:  # cấu hình hỏng không làm hỏng trang duyệt
+        sps = DEFAULT_SEC_PER_SYLLABLE
+    return sps, min_fill_of(options)
+
+
+def syllable_budget_of(seg: Segment, budget: tuple[float, float]) -> tuple[int, int]:
+    """(vi_min_syllables, vi_max_syllables): giá trị khâu translate đã lưu, NULL thì tính như khâu translate
+    (dubcore.translate.budget.compute_syllable_budget: tối đa theo thời gian nói thật của câu gốc trong words
+    và nhịp nói của hai ngôn ngữ, không vượt khe; tối thiểu theo thời gian nói và độ dài câu gốc)."""
+    from dubcore.translate.budget import compute_syllable_budget, vi_min_syllables
+
+    high, low = seg.vi_max_syllables, seg.vi_min_syllables
+    if isinstance(high, int) and high > 0:
+        if not (isinstance(low, int) and 0 < low <= high):
+            low = vi_min_syllables(high, budget[1])
+        return low, high
+    doc = {
+        "start": float(seg.start_sec),
+        "end": float(seg.end_sec),
+        "words": seg.words or [],
+        "text": seg.text,
+    }
+    return compute_syllable_budget(doc, budget[0], budget[1])
+
+
 def segment_has_tts(seg: Segment) -> bool:
     """Câu đã từng sinh giọng (tts khác null ở API)."""
     return seg.tts_status is not None or seg.tts_audio is not None
@@ -253,12 +295,26 @@ def _tts_block(job_id: str, seg: Segment) -> SegmentTts | None:
     )
 
 
-def segment_out(job: Job, seg: Segment, *, overlap: bool, max_cps: float | None = None) -> SegmentOut:
-    """Một dòng segments -> Segment của API; overlap do người gọi tính (cần câu kề)."""
+def segment_out(
+    job: Job,
+    seg: Segment,
+    *,
+    overlap: bool,
+    max_cps: float | None = None,
+    budget: tuple[float, float] | None = None,
+) -> SegmentOut:
+    """Một dòng segments -> Segment của API; overlap do người gọi tính (cần câu kề). too_long và too_short
+    theo số âm tiết của vi (cũng là lời vừa PATCH) so với ngân sách âm tiết của câu; too_long cả khi giọng đã
+    sinh vẫn dài hơn khe."""
+    from dubcore.translate.budget import length_flags
+
     cps = max_cps if max_cps is not None else max_chars_per_second(job)
     start, end = float(seg.start_sec), float(seg.end_sec)
     limit = compute_vi_max_chars(start, end, cps)
-    too_long = (seg.vi is not None and len(seg.vi) > limit) or _voice_too_long(seg)
+    low, high = syllable_budget_of(seg, budget or length_budget(job))
+    text_long, too_short = length_flags(seg.vi, low, high)
+    too_long = text_long or _voice_too_long(seg)
+    kept = bool(seg.keep_original)  # câu giữ tiếng gốc: không có lời Việt để đo (ADR 0997)
     confidence = seg.asr_confidence
     return SegmentOut(
         id=segment_id(seg.idx),
@@ -272,18 +328,23 @@ def segment_out(job: Job, seg: Segment, *, overlap: bool, max_cps: float | None 
         words=_words(seg.words),
         vi=seg.vi,
         vi_max_chars=limit,
+        vi_max_syllables=high,
+        vi_min_syllables=low,
         asr_confidence=confidence,
         flags=SegmentFlags(
-            too_long=too_long,
+            too_long=too_long and not kept,
+            too_short=too_short and not kept,
             overlap=overlap,
             low_confidence=confidence is not None and confidence < LOW_CONFIDENCE_THRESHOLD,
-            address_mismatch=bool(seg.address_mismatch),
+            address_mismatch=bool(seg.address_mismatch) and not kept,
         ),
         vi_edited=bool(seg.vi_edited),
         timing_edited=bool(seg.timing_edited),
         translation=SegmentTranslation(stale=bool(seg.vi_stale)),
         version=int(seg.version or 1),
         tts=_tts_block(job.id, seg),
+        keep_original=kept,
+        keep_original_by=seg.keep_original_by,  # type: ignore[arg-type]
     )
 
 
@@ -291,7 +352,11 @@ def segments_out(db: Session, job: Job, segments: Iterable[Segment]) -> list[Seg
     """Nhiều câu cùng job; overlap tính trên mọi câu của job (một truy vấn mốc thời gian)."""
     overlaps = _overlap_map(_timing_rows(db, job.id))
     cps = max_chars_per_second(job)
-    return [segment_out(job, seg, overlap=overlaps.get(seg.idx, False), max_cps=cps) for seg in segments]
+    budget = length_budget(job)
+    return [
+        segment_out(job, seg, overlap=overlaps.get(seg.idx, False), max_cps=cps, budget=budget)
+        for seg in segments
+    ]
 
 
 def segment_event_payload(segment: SegmentOut) -> dict[str, Any]:

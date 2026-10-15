@@ -183,6 +183,8 @@ install_env_specific() {
   local env="$1"
   case "$env" in
     gguf) install_llama_cpp "$env" ;;
+    # Mã model RoFormer (MSST) cho adapter separate.roformer (docs/adr/0708).
+    demucs) install_vendored "$env" msst-roformer msst_roformer "$ROOT/third_party/msst-roformer" ;;
     indextts) install_vendored "$env" indextts indextts "$ROOT/third_party/index-tts" ;;
     # Cython monotonic_align dựng với numpy của venv (không isolation) để khớp ABI lúc chạy.
     xtts) install_vendored "$env" TTS TTS "$ROOT/third_party/vixtts-TTS" --no-build-isolation ;;
@@ -215,8 +217,9 @@ env = sys.argv[1]
 # Mỗi env: các module phải import được (kể cả đường nạp model của adapter) và gói cần in phiên bản.
 CHECKS: dict[str, tuple[list[str], list[str]]] = {
     "core": (["dubcore"], []),
-    "demucs": (["torch", "torchaudio", "demucs", "demucs.separate", "demucs.api", "demucs.pretrained"],
-               ["torch", "torchaudio", "demucs"]),
+    "demucs": (["torch", "torchaudio", "demucs", "demucs.separate", "demucs.api", "demucs.pretrained",
+                "msst_roformer"],
+               ["torch", "torchaudio", "demucs", "msst-roformer", "rotary-embedding-torch", "librosa"]),
     "speech": (["torch", "torchaudio", "torchcodec", "ctranslate2", "faster_whisper", "whisperx",
                 "whisperx.alignment", "pyannote.audio", "transformers"],
                ["torch", "torchaudio", "torchcodec", "ctranslate2", "faster-whisper", "whisperx",

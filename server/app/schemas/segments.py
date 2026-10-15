@@ -1,13 +1,22 @@
 """Schema của router segments (Hợp đồng API, mục Segments và Schema Segment) và response 202 của tác vụ lẻ.
 
 - `Segment`: id (seg_00012), idx, start, end, duration (= end - start), speaker, addressee, text, words, vi,
-  vi_max_chars, asr_confidence, flags, vi_edited, timing_edited, translation {stale}, version, tts.
-- flags không lưu thành cột (trừ address_mismatch) mà tính khi đọc: too_long (len(vi) > vi_max_chars, hoặc
-  giọng vẫn dài hơn khe sau khi dùng hết ngân sách tăng tốc), overlap (chồng thời gian với câu kề),
-  low_confidence (asr_confidence < 0.6).
-- vi_max_chars = round(duration × options.translation.max_chars_per_second), backend tính.
-- PATCH chỉ nhận vi và version (khoá lạc quan); lệch version thì 409 VERSION_CONFLICT với details.current là
-  Segment hiện tại.
+  vi_max_chars, vi_max_syllables, vi_min_syllables, asr_confidence, flags, vi_edited, timing_edited,
+  translation {stale}, version, tts.
+- flags không lưu thành cột (trừ address_mismatch) mà tính khi đọc: too_long (số âm tiết của vi lớn hơn
+  vi_max_syllables, hoặc giọng vẫn dài hơn khe sau khi dùng hết ngân sách tăng tốc), too_short (số âm tiết nhỏ
+  hơn vi_min_syllables), overlap (chồng thời gian với câu kề), low_confidence (asr_confidence < 0.6).
+- Ngân sách độ dài tính bằng âm tiết (ADR 0993, 0998): vi_max_syllables là số âm tiết giọng TTS đọc hết trong
+  thời gian nhân vật nói thật (mốc từng từ, bỏ khoảng lặng dài), theo nhịp nói của câu gốc khi diễn viên nói
+  nhanh hơn giọng (tới 1,3 lần), không vượt floor(duration / sec_per_syllable);
+  vi_min_syllables = max(1, ceil(options.translation.min_fill × số âm tiết đọc hết thời gian nói)); số âm tiết
+  đếm sau khi đọc số, đơn vị, viết tắt thành chữ (dubcore.translate.budget.count_syllables).
+  vi_max_chars = round(duration × options.translation.max_chars_per_second) giữ để tương thích.
+- PATCH nhận vi và/hoặc keep_original cùng version (khoá lạc quan); lệch version thì 409 VERSION_CONFLICT
+  với details.current là Segment hiện tại.
+- keep_original (ADR 0997): câu không lời (tiếng hét, tiếng cười, cảm thán) không dịch, không lồng tiếng,
+  video phát giọng gốc ở khoảng đó; vi là null, flags độ dài và xưng hô false; keep_original_by: rule | llm |
+  user. Lọc `?flag=keep_original` trả các câu này.
 - Tác vụ lẻ (retranslate, shorten, synthesize) trả 202 `SegmentTaskAccepted`; shorten theo lô trả
   `BatchTaskAccepted`. Khác `app.schemas.tasks.TaskAccepted` (202 của /tts/preview, chỉ task_id, status,
   queue_position) nên đặt tên riêng để OpenAPI không có hai model trùng tên (ADR 0660).
@@ -26,7 +35,12 @@ SegmentApiId = Annotated[
     str,
     Field(pattern=r"^seg_[0-9]{5}$", description="seg_ + idx đủ 5 chữ số", examples=["seg_00012"]),
 ]
-SegmentFlagName = Literal["too_long", "overlap", "low_confidence", "address_mismatch"]
+SegmentFlagName = Literal["too_long", "too_short", "overlap", "low_confidence", "address_mismatch"]
+# Bộ lọc ?flag= của danh sách câu: các cờ cộng keep_original (câu giữ tiếng gốc).
+SegmentFilterName = Literal[
+    "too_long", "too_short", "overlap", "low_confidence", "address_mismatch", "keep_original"
+]
+KeepOriginalBy = Literal["rule", "llm", "user"]
 SegmentAudioKind = Literal["tts", "source", "vocals"]
 
 # Giới hạn số câu của một lô shorten (Hợp đồng API: hơn 200 câu thì 400).
@@ -43,6 +57,9 @@ class Word(ApiModel):
 
 class SegmentFlags(ApiModel):
     too_long: bool
+    too_short: bool = Field(
+        default=False, description="Lời Việt ít âm tiết hơn vi_min_syllables: ngắn hơn nhiều so với câu gốc"
+    )
     overlap: bool
     low_confidence: bool
     address_mismatch: bool = Field(
@@ -87,6 +104,17 @@ class Segment(ApiModel):
         description="Lời tiếng Việt, null trước translate", examples=["Sao giờ anh mới tới?"]
     )
     vi_max_chars: int = Field(ge=0, description="round(duration × max_chars_per_second)", examples=[46])
+    vi_max_syllables: int = Field(
+        ge=1,
+        description="Số âm tiết tối đa: giọng TTS đọc hết trong thời gian nhân vật nói thật, theo nhịp câu "
+        "gốc (ADR 0998), không vượt floor(duration / sec_per_syllable)",
+        examples=[11],
+    )
+    vi_min_syllables: int = Field(
+        ge=1,
+        description="Số âm tiết nên có tối thiểu: ceil(min_fill × số âm tiết đọc hết thời gian nói thật)",
+        examples=[8],
+    )
     asr_confidence: float | None = Field(ge=0, le=1, examples=[0.87])
     flags: SegmentFlags
     vi_edited: bool = Field(description="true khi người dùng đã sửa vi")
@@ -94,6 +122,18 @@ class Segment(ApiModel):
     translation: SegmentTranslation
     version: int = Field(ge=1, description="Khoá lạc quan, tăng ở mọi lần ghi", examples=[3])
     tts: SegmentTts | None
+    keep_original: bool = Field(
+        default=False,
+        description=(
+            "Câu không lời (tiếng hét, tiếng cười, cảm thán): không dịch, không lồng tiếng, video giữ giọng "
+            "gốc ở khoảng này; vi là null (ADR 0997)"
+        ),
+    )
+    keep_original_by: KeepOriginalBy | None = Field(
+        default=None,
+        description="Ai quyết định giữ tiếng gốc: rule (luật), llm (mô hình dịch), user (người dùng); null "
+        "khi chưa",
+    )
 
 
 class SegmentList(ApiModel):
@@ -106,10 +146,25 @@ class SegmentList(ApiModel):
 
 
 class SegmentPatch(RequestModel):
-    """PATCH chỉ nhận vi và version; gửi trường khác (text, start, end, speaker, words) là 400."""
+    """PATCH nhận vi và/hoặc keep_original cùng version; gửi trường khác (text, start, end, speaker, words) là
+    400. keep_original=true xoá vi (câu không lời giữ tiếng gốc) nên không gửi kèm vi; keep_original=false đưa
+    câu về dịch bình thường (kèm vi nếu người dùng đã gõ, không thì vi null và câu cần dịch lại)."""
 
-    vi: Annotated[str, StringConstraints(max_length=1000)] = Field(examples=["Sao giờ này anh mới tới?"])
+    vi: Annotated[str, StringConstraints(max_length=1000)] | None = Field(
+        default=None, examples=["Sao giờ này anh mới tới?"]
+    )
+    keep_original: bool | None = Field(
+        default=None, description="true: giữ tiếng gốc, không dịch, không lồng tiếng câu này (ADR 0997)"
+    )
     version: int = Field(ge=1, description="Version đã đọc", examples=[3])
+
+    @model_validator(mode="after")
+    def _one_field(self) -> SegmentPatch:
+        if self.vi is None and self.keep_original is None:
+            raise ValueError("cần vi hoặc keep_original")
+        if self.keep_original is True and self.vi is not None and self.vi.strip():
+            raise ValueError("câu giữ tiếng gốc không có lời tiếng Việt")
+        return self
 
 
 class ShortenBatchRequest(RequestModel):

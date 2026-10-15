@@ -127,7 +127,7 @@ ERROR_CODES: dict[str, ErrorSpec] = {
     "INVALID_OPTIONS": ErrorSpec(422, "Tuỳ chọn không hợp lệ."),
     "REVIEW_INCOMPLETE": ErrorSpec(422, "Chưa đủ điều kiện để lồng tiếng."),
     "SPEAKER_VOICE_MISSING": ErrorSpec(422, "Còn nhân vật chưa có giọng nên chưa lưu được."),
-    "MEDIA_TOO_LONG": ErrorSpec(422, "Video dài hơn 10 phút."),
+    "MEDIA_TOO_LONG": ErrorSpec(422, "Video dài hơn 30 phút."),
     "MEDIA_PROBE_FAILED": ErrorSpec(422, "Hệ thống không đọc được video này."),
     "CONSENT_REQUIRED": ErrorSpec(422, "Cần xác nhận quyền dùng giọng."),
     "MOS_SET_CLOSED": ErrorSpec(409, "Bộ khảo sát đã đóng, chưa nhận thêm người nghe."),

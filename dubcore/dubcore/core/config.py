@@ -23,6 +23,7 @@ DEFAULT_PROFILE = "gpu12"
 
 # Giá trị mặc định của options (06-hợp-đồng-api, Schema Job); adapter lấy từ khối stages của cấu hình.
 DEFAULT_MAX_CHARS_PER_SECOND = 17
+DEFAULT_MIN_FILL = 0.7   # vi_min_syllables = ceil(min_fill × vi_max_syllables) (docs/adr/0993)
 DEFAULT_DURATION_MODE = 2
 DEFAULT_RUN: dict[str, Any] = {"run_no": 1, "from_stage": None, "only_stale": False,
                                "keep_manual_edits": True}
@@ -203,7 +204,8 @@ def default_job_options(cfg: Mapping[str, Any]) -> dict[str, Any]:
         "source_lang": "auto",
         "diarize": {"enabled": True, "min_speakers": None, "max_speakers": None},
         "translation": {"adapter": (stages.get("translate") or {}).get("adapter"),
-                        "max_chars_per_second": DEFAULT_MAX_CHARS_PER_SECOND, "glossary": []},
+                        "max_chars_per_second": DEFAULT_MAX_CHARS_PER_SECOND, "min_fill": DEFAULT_MIN_FILL,
+                        "glossary": []},
         "tts": {"adapter": (stages.get("tts") or {}).get("adapter"), "duration_mode": DEFAULT_DURATION_MODE,
                 "default_voice": "clone"},
         "mix": {"ducking_db": -12, "max_atempo": 1.3, "burn_subtitles": False},
@@ -224,7 +226,7 @@ def with_default_run(run: Mapping[str, Any] | None, run_no: int | None = None) -
 
 
 __all__ = [
-    "DEFAULT_PROFILE", "DEFAULT_RUN", "ENV_DEFAULTS", "deep_merge", "default_config_path",
+    "DEFAULT_MIN_FILL", "DEFAULT_PROFILE", "DEFAULT_RUN", "ENV_DEFAULTS", "deep_merge", "default_config_path",
     "default_job_options", "default_paths", "default_profile", "expand_env", "load_config", "profile_device",
     "repo_root", "with_default_options", "with_default_run",
 ]

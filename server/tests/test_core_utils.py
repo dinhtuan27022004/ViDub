@@ -169,8 +169,8 @@ def test_settings_defaults_and_secret_rules(monkeypatch: pytest.MonkeyPatch) -> 
     assert settings.DUB_PROFILE == "gpu12"
     assert settings.GPU_MODE == "local"
     assert settings.PAYMENT_PROVIDER == "simulated"
-    assert settings.max_upload_bytes == 500 * 1024 * 1024
-    assert settings.MAX_MEDIA_DURATION_SEC == 600
+    assert settings.max_upload_bytes == 2048 * 1024 * 1024
+    assert settings.MAX_MEDIA_DURATION_SEC == 1800
     assert (settings.MAX_ACTIVE_JOBS, settings.MAX_ACTIVE_JOBS_PER_USER) == (5, 2)
     assert settings.voice_sample_max_bytes == 10 * 1024 * 1024
     assert settings.job_json_max_bytes == 5 * 1024 * 1024

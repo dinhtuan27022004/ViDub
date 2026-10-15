@@ -4,10 +4,12 @@
 
 Quy tắc (mục Giao diện nội bộ, extract_ref_samples):
 - spans=None: tự chọn đoạn. Đoạn chỉ nằm trong câu của chính nhân vật và bỏ phần chồng với câu của người
-  khác; mép đoạn bám ranh giới từ (words của ASR) để ref_text khớp đúng lời trong audio. Ưu tiên đoạn dài,
-  năng lượng ổn định, asr_confidence cao (câu dưới min_confidence chỉ dùng khi không còn câu khác); một
-  đoạn đủ min_len thì dùng một đoạn, chưa đủ thì ghép thêm đoạn kế tiếp cho tới khi đủ, tổng không quá
-  max_len (đoạn vượt được cắt ở ranh giới từ).
+  khác; mép đoạn bám ranh giới từ (words của ASR) để ref_text khớp đúng lời trong audio. Điểm của đoạn theo SỐ
+  GIÂY CÓ TIẾNG (độ dài × tỉ lệ khung có tiếng) và độ dày lời, năng lượng ổn định, asr_confidence cao: đoạn
+  nói ngắt quãng, thì thầm (tỉ lệ khung có tiếng dưới SPARSE_ACTIVITY) chỉ dùng khi không còn đoạn khác, vì
+  model clone giọng bắt chước cả khoảng lặng và hơi thở của mẫu (docs/adr/0996); câu dưới min_confidence cũng
+  chỉ dùng khi không còn câu khác. Một đoạn đủ min_len thì dùng một đoạn, chưa đủ thì ghép thêm đoạn kế tiếp
+  cho tới khi đủ, tổng không quá max_len (đoạn vượt được cắt ở ranh giới từ).
 - spans={"SPK_0": [{"start", "end"}]}: chỉ cắt và ghép đúng các đoạn đó (không chọn lại, không cắt bớt).
 - Ghép bằng ffmpeg, mỗi mép đoạn có fade 10 ms để không lách cách; file WAV mono 24 kHz PCM16, ghi file
   tạm .part rồi os.replace. duration là tổng độ dài các đoạn.
@@ -49,6 +51,7 @@ VOICED_CORR = 0.5             # đỉnh tự tương quan tối thiểu để co
 MIN_VOICED_FRAMES = 10        # ít hơn thì không đoán giới tính
 GENDER_SPLIT_HZ = 165.0       # nam thường 85-180 Hz, nữ 165-255 Hz
 GENDER_MARGIN_HZ = 5.0        # trong khoảng 160-170 Hz thì để null
+SPARSE_ACTIVITY = 0.45        # đoạn có tỉ lệ khung có tiếng thấp hơn thế là thưa lời (xếp sau đoạn khác)
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,7 @@ class _Candidate:
     end: float
     seg: Mapping[str, Any]
     conf_ok: bool = True
+    sparse: bool = False
     score: float = 0.0
 
     @property
@@ -159,17 +163,18 @@ def _truncate(cand: _Candidate, room: float) -> tuple[float, float] | None:
 
 # ---- chọn đoạn ----
 
-def _stability(db: np.ndarray, hop: float, a: float, b: float) -> float:
-    """Độ ổn định năng lượng 0..1 của đoạn: tỉ lệ khung có tiếng × (1 - độ lệch chuẩn dB / 20)."""
+def _density(db: np.ndarray, hop: float, a: float, b: float) -> tuple[float, float]:
+    """(tỉ lệ khung có tiếng 0..1, độ ổn định năng lượng 1 - độ lệch chuẩn dB / 20 của khung có tiếng)."""
     i0, i1 = int(a / hop), max(int(a / hop) + 1, int(math.ceil(b / hop)))
     x = db[i0:i1]
     if len(x) == 0:
-        return 0.0
+        return 0.0, 0.0
     voiced = x >= max(float(x.max()) - 30.0, -60.0)
     if not voiced.any():
-        return 0.0
+        return 0.0, 0.0
     std = float(np.std(x[voiced]))
-    return float(np.mean(voiced)) * min(1.0, max(0.05, 1.0 - std / 20.0))
+    return float(np.mean(voiced)), min(1.0, max(0.05, 1.0 - std / 20.0))
+
 
 
 def _candidates(label: str, segments: Sequence[Mapping[str, Any]], *, exclude_others: bool,
@@ -204,9 +209,13 @@ def select_spans(label: str, segments: Sequence[Mapping[str, Any]], db: np.ndarr
         conf_raw = c.seg.get("asr_confidence")
         conf = float(conf_raw) if isinstance(conf_raw, (int, float)) else DEFAULT_CONFIDENCE
         c.conf_ok = conf >= min_confidence
-        stab = _stability(db, hop, c.start, c.end)
-        c.score = min(c.duration, max_len) * (0.5 + 0.5 * stab) * (0.5 + 0.5 * conf)
-    ranked = sorted(cands, key=lambda c: (not c.conf_ok, -c.score, c.start))
+        activity, steady = _density(db, hop, c.start, c.end)
+        c.sparse = activity < SPARSE_ACTIVITY
+        # số giây có tiếng (không phải độ dài đoạn), nhân độ dày lời: đoạn dài mà nhiều khoảng lặng không
+        # thắng
+        c.score = min(c.duration * activity, max_len) * (0.25 + 0.75 * activity) * (0.5 + 0.5 * steady) \
+            * (0.5 + 0.5 * conf)
+    ranked = sorted(cands, key=lambda c: (not c.conf_ok, c.sparse, -c.score, c.start))
     chosen: list[Span] = []
     total = 0.0
     for c in ranked:

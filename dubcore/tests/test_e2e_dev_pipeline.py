@@ -41,6 +41,7 @@ from dubcore.core.ffmpeg import has_filter  # noqa: E402
 from dubcore.core.interfaces import AdapterError  # noqa: E402
 from dubcore.translate.address import check_address, has_second_person, other_terms_for  # noqa: E402
 from dubcore.translate.api import build_address_ctx  # noqa: E402
+from dubcore.translate.budget import compute_syllable_budget, count_syllables  # noqa: E402
 from dubcore.translate.core import vi_max_chars  # noqa: E402
 
 pytestmark = [pytest.mark.slow, pytest.mark.skipif(not mb.HAVE_FFMPEG, reason="cần ffmpeg và ffprobe")]
@@ -239,7 +240,7 @@ class Pipeline:
 
     def _shorten(self) -> dict[str, Any]:
         before = self.job
-        params = {"seg_00005": {"task_id": cs.new_id("task"), "max_chars": 12}}
+        params = {"seg_00005": {"task_id": cs.new_id("task"), "max_chars": 12, "max_syllables": 3}}
         return {"before": before, "params": params, "run": self._task("shorten", params)}
 
     def _synthesize(self) -> dict[str, Any]:
@@ -395,6 +396,9 @@ def test_matrix_approved_then_translate_awaiting_review(pipe: Pipeline) -> None:
     for seg in job["segments"]:
         assert seg["vi"].strip() and seg["vi_edited"] is False
         assert seg["vi_max_chars"] == vi_max_chars(seg["start"], seg["end"], 17)
+        # ngân sách âm tiết theo giọng TTS của profile dev (mock 0,22 s/âm tiết), tối thiểu theo thời gian nói
+        budget = compute_syllable_budget(seg, 0.22)
+        assert (seg["vi_min_syllables"], seg["vi_max_syllables"]) == budget
         assert seg["translation"] == {"stale": False, "matrix_version": 2}
         ctx = address[seg["id"]]
         mismatch = check_address(seg["text"], seg["vi"], ctx, other, "en")
@@ -457,8 +461,9 @@ def test_task_shorten(pipe: Pipeline) -> None:
     before = res["before"]["segments"][4]
     assert done["segment_id"] == "seg_00005" and done["previous_vi"] == before["vi"]
     seg = pipe.job["segments"][4]
-    assert seg["vi"] == done["vi"] and len(seg["vi"]) <= len(before["vi"])
-    assert seg["flags"]["too_long"] == (len(seg["vi"]) > 12) == done["still_too_long"]
+    n = count_syllables(seg["vi"])
+    assert seg["vi"] == done["vi"] and n <= count_syllables(before["vi"])
+    assert seg["flags"]["too_long"] == (n > 3) == done["still_too_long"] and seg["vi_max_syllables"] == 3
     if seg["vi"] != before["vi"]:
         assert seg["tts_stale"] is True
 

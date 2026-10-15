@@ -42,8 +42,11 @@ def _file_seconds(path: Path) -> float:
 
 
 class FakeTTS:
-    """Adapter giả: câu tự nhiên dài `natural` giây; SPEED chia theo tốc độ; TOTAL_DURATION/TOKENS ra
-    đúng target_duration × (1 + native_error)."""
+    """Adapter giả: câu tự nhiên dài `natural` giây; SPEED chia theo tốc độ; TOTAL_DURATION (và TOKENS không
+    có natural_estimate) ra đúng target_duration × (1 + native_error). TOKENS có extra natural_estimate (chế
+    độ vừa khe, docs/adr/0996) như IndexTTS: câu ngắn hơn khe giữ độ dài tự nhiên, dài hơn thì nén phần vượt
+    (tối đa max_compress) và báo meta.s2m_speedup; `capped` là danh sách cờ chạm trần cho từng lần gọi
+    TOKENS."""
 
     name = "fake_tts"
     stage = Stage.TTS
@@ -56,6 +59,8 @@ class FakeTTS:
         duration_embedding: bool = False,
         native_error: float = 0.0,
         sr: int = SR,
+        capped: list[bool] | None = None,
+        max_compress: float = 1.3,
     ) -> None:
         self.capabilities = TTSCapabilities(
             languages=frozenset({"vi"}),
@@ -68,6 +73,8 @@ class FakeTTS:
         self.natural = natural
         self.native_error = native_error
         self.sr = sr
+        self.capped = list(capped or [])
+        self.max_compress = max_compress
         self.requests: list[TTSRequest] = []
 
     def load(self) -> None:
@@ -78,8 +85,15 @@ class FakeTTS:
 
     def synthesize(self, req: TTSRequest) -> TTSResult:
         self.requests.append(req)
+        meta: dict[str, Any] = {}
         if req.control is DC.SPEED:
             dur = self.natural / req.speed
+        elif req.control is DC.TOKENS and "natural_estimate" in req.extra:
+            assert req.target_duration is not None
+            fit = min(self.natural, max(req.target_duration, self.natural / self.max_compress))
+            dur = fit * (1.0 + self.native_error)
+            meta = {"s2m_speedup": round(self.natural / fit, 4),
+                    "capped": self.capped.pop(0) if self.capped else False}
         elif req.control in (DC.TOTAL_DURATION, DC.TOKENS):
             assert req.target_duration is not None
             dur = req.target_duration * (1.0 + self.native_error)
@@ -94,6 +108,7 @@ class FakeTTS:
             speed=req.speed if req.control is DC.SPEED else 1.0,
             target_duration=req.target_duration,
             seed=req.seed,
+            meta=meta,
         )
 
 
@@ -206,9 +221,86 @@ def test_native_uses_tokens_and_post_stretch_for_residual(tmp_path: Path) -> Non
     ctrl, st = make_ctrl(ad, natural_estimate=3.0)
     res = ctrl.synthesize(req(tmp_path), target=2.7, duration_mode=2)
     assert ad.requests[0].control is DC.TOKENS
-    implied = 3.0 / 2.7
+    implied = 3.0 / 2.7                                   # S2M đã nén 1,111 lần (meta.s2m_speedup)
+    assert res.meta["implied_speed"] == pytest.approx(implied, abs=1e-3)
     assert st.calls == [pytest.approx(min(1.1, 1.3 / implied), abs=1e-3)]
+    assert res.meta["total_speedup"] == pytest.approx(implied * 1.1, abs=2e-3)
     assert res.meta["total_speedup"] <= 1.3 + 1e-9
+
+
+@pytest.mark.parametrize(("natural", "estimate", "slot", "duration", "s2m", "too_long"), [
+    (3.0, 2.2, 4.0, 3.0, 1.0, False),     # ước lượng thấp, khe đủ: nói hết ở độ dài tự nhiên, không nén
+    (2.0, 3.5, 6.0, 2.0, 1.0, False),     # ước lượng cao: vẫn dừng tự nhiên, không kéo cho đầy khe
+    (3.3, 2.0, 3.0, 3.0, 1.1, False),     # dài hơn khe 10 %: nén đúng phần vượt
+    (5.0, 3.0, 3.0, 5.0 / 1.3, 1.3, True),  # cần nén 1,67 lần: S2M 1,3, hết ngân sách, không post_stretch
+])
+def test_native_tokens_sends_slot_and_estimate(tmp_path: Path, natural: float, estimate: float, slot: float,
+                                               duration: float, s2m: float, too_long: bool) -> None:
+    """TOKENS (docs/adr/0996): adapter nhận KHE làm target_duration và ước lượng trong extra natural_estimate;
+    implied_speed là mức nén S2M thật nên post_stretch và atempo của mix chỉ dùng phần ngân sách còn lại."""
+    ad = FakeTTS(natural, {DC.TOKENS})
+    ctrl, st = make_ctrl(ad, natural_estimate=estimate)
+    res = ctrl.synthesize(req(tmp_path), target=slot, duration_mode=2)
+    sent = ad.requests[0]
+    assert sent.control is DC.TOKENS and sent.target_duration == slot
+    assert sent.extra["natural_estimate"] == pytest.approx(estimate)
+    assert res.duration == pytest.approx(duration, abs=0.002)
+    assert res.meta["implied_speed"] == pytest.approx(s2m, abs=1e-3)
+    assert res.meta["total_speedup"] == pytest.approx(s2m, abs=1e-3) and not st.calls
+    assert res.meta["native_target"] == slot and res.meta["natural_estimate"] == pytest.approx(estimate)
+    assert res.meta["too_long"] is too_long and res.attempts == 1 and "retried" not in res.meta
+
+
+def test_capped_line_is_retried_once_with_new_seed(tmp_path: Path) -> None:
+    from dubcore.core.interfaces import VoiceRef as VR
+
+    alt = VR(tmp_path / "refs" / "SPK_0.cond.wav", lang="en")
+    ad = FakeTTS(2.0, {DC.TOKENS}, capped=[True, False])
+    ctrl, _ = make_ctrl(ad, natural_estimate=2.0)
+    r = req(tmp_path)
+    r.extra["retry_ref"] = alt
+    res = ctrl.synthesize(r, target=3.0, duration_mode=2)
+    first, second = ad.requests
+    assert "retry_ref" not in first.extra and "retry_ref" not in second.extra   # không gửi xuống adapter
+    assert (first.seed, second.seed) == (1234, 1235) and first.ref is r.ref and second.ref is alt
+    assert second.out_path == tmp_path / "tts" / "tmp" / "12.retry.wav"
+    assert res.attempts == 2 and res.meta["retried"] is True and res.meta["capped"] is False
+    assert res.meta["retry_ref_used"] is True and res.meta["seed_used"] == 1235 and res.meta["first_capped"]
+    assert res.wav_path == tmp_path / "tts" / "12.wav" and res.wav_path.exists()
+    assert list((tmp_path / "tts" / "tmp").iterdir()) == []
+
+
+def test_capped_twice_keeps_first_attempt(tmp_path: Path) -> None:
+    ad = FakeTTS(2.0, {DC.TOKENS}, capped=[True, True])
+    ctrl, _ = make_ctrl(ad, natural_estimate=2.0)
+    res = ctrl.synthesize(req(tmp_path), target=3.0, duration_mode=2)
+    assert len(ad.requests) == 2 and ad.requests[1].ref is ad.requests[0].ref   # không có mẫu dự phòng
+    assert res.attempts == 2 and res.meta["capped"] is True and res.meta["retry_capped"] is True
+    assert res.wav_path == tmp_path / "tts" / "12.wav" and list((tmp_path / "tts" / "tmp").iterdir()) == []
+
+
+def test_retry_error_keeps_first_but_oom_propagates(tmp_path: Path) -> None:
+    class Failing(FakeTTS):
+        def __init__(self, exc: BaseException) -> None:
+            super().__init__(2.0, {DC.TOKENS}, capped=[True])
+            self.exc = exc
+
+        def synthesize(self, req: TTSRequest) -> TTSResult:
+            if self.requests:
+                self.requests.append(req)
+                raise self.exc
+            return super().synthesize(req)
+
+    ctrl, _ = make_ctrl(Failing(AdapterError("EMPTY_AUDIO", "x")), natural_estimate=2.0)
+    res = ctrl.synthesize(req(tmp_path), target=3.0, duration_mode=2)
+    assert res.meta["capped"] is True and res.meta["retried"] is True and res.meta["retry_capped"] is None
+
+    class OutOfMemoryError(RuntimeError):
+        pass
+
+    ctrl, _ = make_ctrl(Failing(OutOfMemoryError("CUDA out of memory")), natural_estimate=2.0)
+    with pytest.raises(OutOfMemoryError):
+        ctrl.synthesize(req(tmp_path), target=3.0, duration_mode=2)
 
 
 def test_level3_uses_embedding_only_when_available(tmp_path: Path) -> None:
@@ -392,6 +484,9 @@ def test_total_speedup_never_exceeds_budget_random(caplog: pytest.LogCaptureFixt
                 duration_factor=factor,
             )
             assert res.meta["total_speedup"] <= 1.3 + 1e-6, (i, res.meta, res.strategy)
+            # phần nén S2M thật (TOKENS) nằm trong total_speedup: tích với post_stretch không vượt ngân sách
+            s2m = float(res.meta.get("s2m_speedup") or 1.0)
+            assert s2m * float(res.meta.get("stretch", 1.0)) <= 1.3 + 1e-3, (i, res.meta)
             if res.meta["too_long"]:
                 assert res.duration > target * 1.05
 

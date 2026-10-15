@@ -49,6 +49,8 @@ def test_mix_stage_updates_job_json(work: Path, pipeline_cfg: dict[str, Any]) ->
     out = job["outputs"]
     assert out["run_no"] == 2 and out["tts_adapter"] == "f5tts_vi"
     assert out["video"] == "output/r2/dubbed.mp4" and out["dubbed_audio"] == "output/r2/vi_audio.wav"
+    assert out["preview"] == "output/r2/preview.mp4" == jobfile.output_rel(2, jobfile.OUTPUT_PREVIEW)
+    mb.assert_preview(job_dir / out["preview"], job_dir / out["video"], height=240)
     assert out["loudness_lufs"] == pytest.approx(-16.0, abs=1.0)
     assert (job_dir / out["video"]).is_file() and (job_dir / out["dubbed_audio"]).is_file()
     segs = {s["id"]: s for s in job["segments"]}
@@ -76,6 +78,17 @@ def test_small_overflow_within_tolerance_is_not_too_long(work: Path, pipeline_cf
     seg = jobfile.load(job_dir)["segments"][0]
     assert 0.3 < seg["tts"]["overflow_sec"] < 0.75 and seg["flags"]["too_long"] is False
     assert jobfile.load(job_dir)["outputs"]["overflow"][0]["id"] == 1   # vẫn tính vào chỉ số over_max_atempo
+
+
+def test_mix_stage_preview_can_be_disabled(work: Path, pipeline_cfg: dict[str, Any]) -> None:
+    job_dir = _job(work, "nopreview")
+    cfg = mb.build_stage_cfg(pipeline_cfg, "mix", job_dir)
+    assert cfg["stages"]["mix"]["params"]["preview"] is True          # configs/pipeline.yaml bật mặc định
+    cfg["stages"]["mix"]["params"] = {**cfg["stages"]["mix"]["params"], "preview": False}
+    mix_run(job_dir, cfg, MemoryChannel("mix"))
+    out = jobfile.load(job_dir, validate=True)["outputs"]
+    assert "preview" not in out and not (job_dir / "output/r2/preview.mp4").exists()
+    assert (job_dir / out["video"]).is_file()
 
 
 def test_tts_adapter_falls_back_to_job_options(work: Path, pipeline_cfg: dict[str, Any]) -> None:

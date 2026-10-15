@@ -218,7 +218,7 @@ Redis đếm theo cửa sổ trượt, vượt thì 429 RATE_LIMITED kèm header
 
 #### Giới hạn file
 
-Video tối đa 500 MB, 10 phút, có audio; mẫu giọng tối đa 10 MB.
+Video tối đa 2048 MB, 30 phút, có audio; mẫu giọng tối đa 10 MB.
 
 - Video nhận mp4, mkv, mov, webm; API chạy ffprobe ngay khi nhận.
 - Lỗi: 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_MEDIA_TYPE`, 422 `MEDIA_TOO_LONG`.
@@ -229,7 +229,7 @@ Video tối đa 500 MB, 10 phút, có audio; mẫu giọng tối đa 10 MB.
 
 ##### ▸ Chi tiết đầy đủ
 
-Video đầu vào tối đa 500 MB và 600 giây (10 phút), chỉ nhận mp4, mkv, mov, webm và phải có luồng audio. API chạy ffprobe ngay khi nhận file. Mã lỗi: 413 FILE_TOO_LARGE, 415 UNSUPPORTED_MEDIA_TYPE, 422 MEDIA_TOO_LONG, 422 MEDIA_PROBE_FAILED (details.reason là no_audio_stream hoặc unreadable), 507 DISK_FULL. Mẫu giọng tải lên thư viện (POST /voices) dài 5 đến 15 giây; mẫu thay cho nhân vật (PUT ref-audio) dài 3 đến 15 giây; cả hai tối đa 10 MB, nhận wav, mp3, flac, m4a. Khi chuẩn hoá, mẫu được cắt về tối đa 10 giây, trừ giọng có ref_text (giữ nguyên để lời khớp audio). job_json khi import tối đa 5 MB. Nginx đặt client_max_body_size 520m. Frontend đọc các giới hạn này từ GET /api/v1/system/capabilities.
+Video đầu vào tối đa 2048 MB và 1800 giây (30 phút, ADR 0999), chỉ nhận mp4, mkv, mov, webm và phải có luồng audio. API chạy ffprobe ngay khi nhận file. Mã lỗi: 413 FILE_TOO_LARGE, 415 UNSUPPORTED_MEDIA_TYPE, 422 MEDIA_TOO_LONG, 422 MEDIA_PROBE_FAILED (details.reason là no_audio_stream hoặc unreadable), 507 DISK_FULL. Mẫu giọng tải lên thư viện (POST /voices) dài 5 đến 15 giây; mẫu thay cho nhân vật (PUT ref-audio) dài 3 đến 15 giây; cả hai tối đa 10 MB, nhận wav, mp3, flac, m4a. Khi chuẩn hoá, mẫu được cắt về tối đa 10 giây, trừ giọng có ref_text (giữ nguyên để lời khớp audio). job_json khi import tối đa 5 MB. Nginx đặt client_max_body_size 2100m. Frontend đọc các giới hạn này từ GET /api/v1/system/capabilities.
 
 #### Khoá lạc quan bằng version
 

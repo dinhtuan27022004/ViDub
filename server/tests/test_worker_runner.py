@@ -419,7 +419,7 @@ def test_timeout_kills_child_with_stage_timeout(
 
 def test_stage_timeout_formula() -> None:
     assert runner.stage_timeout_sec(100) == 3 * 100 + 600
-    assert runner.stage_timeout_sec(None) == 3 * 600 + 600
+    assert runner.stage_timeout_sec(None) == 3 * 1800 + 600  # chưa biết độ dài: theo MAX_MEDIA_DURATION_SEC
     # timeout_s của khâu (code khung) và công thức 3 lần độ dài + 10 phút: lấy giới hạn nhỏ hơn.
     assert runner.stage_timeout_sec(600, 3600) == 3 * 600 + 600
     assert runner.stage_timeout_sec(600, 300) == 300
@@ -626,7 +626,13 @@ def test_shorten_result_items(
 ) -> None:
     owner = make_user()
     job_id = make_job(owner, status="awaiting_review")
-    t1 = _make_task(job_id, owner.id, "shorten", params={"segments": [31, 32], "max_chars": 10})
+    # dạng params của router segments: ngân sách theo câu (ADR 0993)
+    params = {
+        "segments": [31, 32],
+        "max_chars": {"seg_00031": 10, "seg_00032": 12},
+        "max_syllables": {"seg_00031": 3, "seg_00032": 4},
+    }
+    t1 = _make_task(job_id, owner.id, "shorten", params=params)
     before = {
         "video": "input/source.mp4",
         "segments": [
@@ -637,8 +643,8 @@ def test_shorten_result_items(
     after = {
         "video": "input/source.mp4",
         "segments": [
-            {"id": 31, "start": 1, "end": 2, "vi": "Sao giờ mới tới?"},
-            {"id": 32, "start": 3, "end": 4, "vi": "Câu ngắn"},
+            {"id": 31, "start": 1, "end": 2, "vi": "Sao giờ mới tới?", "flags": {"too_long": True}},
+            {"id": 32, "start": 3, "end": 4, "vi": "Câu ngắn", "flags": {"too_long": False}},
         ],
     }
     storage.atomic_write_json(storage.job_json_path(job_id), before)
@@ -649,9 +655,9 @@ def test_shorten_result_items(
 
     monkeypatch.setattr(runner.SingleTaskRunner, "build_command", build)
     runner.SingleTaskRunner(job_id, [t1], context=context).run()
-    assert spy.exported[0][2] == {
-        "seg_00031": {"task_id": t1, "max_chars": 10},
-        "seg_00032": {"task_id": t1, "max_chars": 10},
+    assert spy.exported[0][2] == {  # job.json nhận số của từng câu (schemas taskParams)
+        "seg_00031": {"task_id": t1, "max_chars": 10, "max_syllables": 3},
+        "seg_00032": {"task_id": t1, "max_chars": 12, "max_syllables": 4},
     }
     result = spy.tasks[0]["result"]
     assert result == {

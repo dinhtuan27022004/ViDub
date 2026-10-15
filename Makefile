@@ -50,7 +50,8 @@ SEED_ARGS ?=
 SERVER_TEST_DB ?= dub_test
 
 .PHONY: help dev dev-host up down build logs ps test test-dubcore test-server test-web lint envs models seed \
-	seed-docker demo backup restore bench diagrams trace-api gen-api dub compose-check up-attached
+	seed-docker demo backup restore bench diagrams trace-api gen-api dub compose-check up-attached \
+	pm2-start pm2-stop pm2-status pm2-logs
 
 help: ## Danh sách lệnh
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -71,6 +72,20 @@ dev-host: ## Máy dev này, không Docker: api --reload, hai worker Celery, Vite
 	(cd server && python -m app.worker --queues gpu_interactive,gpu) &
 	(cd web && npm run dev -- --port "$$DUB_WEB_PORT") &
 	wait
+
+pm2-start: ## Máy dev này, không Docker, chạy nền bằng PM2: api, hai worker Celery, Vite (ecosystem.config.cjs)
+	mkdir -p $(ROOT)/.local/logs/pm2
+	cd $(ROOT) && pm2 startOrReload ecosystem.config.cjs
+	pm2 ls | grep -E 'vidub-|name' || true
+
+pm2-stop: ## Dừng và gỡ các tiến trình PM2 của ViDub
+	pm2 delete vidub
+
+pm2-status: ## Trạng thái tiến trình PM2 của ViDub
+	pm2 ls | grep -E 'vidub-|name' || true
+
+pm2-logs: ## Log PM2 của ViDub (SERVICE=api|worker-cpu|worker-gpu|web để lọc)
+	pm2 logs $(if $(SERVICE),vidub-$(SERVICE),vidub) --lines 200
 
 up: ## Dựng stack Docker ở nền (STACK=...)
 	$(ENV) $(COMPOSE) up -d

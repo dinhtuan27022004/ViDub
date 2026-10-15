@@ -8,6 +8,15 @@ Bảng chọn chiến lược:
   mức 3: native kèm embedding nếu duration_embedding, không thì hạ về mức 2
   sau mọi chiến lược (trừ none): còn dài hơn đích quá tolerance thì post_stretch
   target=None (nghe thử): none, sinh tự do (mục Giao diện nội bộ, DurationController)
+Native:
+  TOTAL_DURATION (F5-TTS): đích = ước lượng tự nhiên E nếu E <= khe, không thì max(khe, E /
+    max_total_speedup); tốc độ ngầm (implied_speed) = E / đích, là ước lượng.
+  TOKENS (IndexTTS, docs/adr/0996): gửi KHE làm target_duration kèm extra natural_estimate = E; adapter để
+    model nói hết câu ở độ dài tự nhiên (không cắt vì E thấp, không kéo cho đầy khe) và chỉ nén ở S2M phần
+    vượt khe. implied_speed = meta.s2m_speedup (mức nén S2M thật), nên post_stretch và atempo của mix chỉ dùng
+    phần ngân sách còn lại. Model không tự dừng (meta.capped) thì sinh lại một lần với seed + 1 (và mẫu dự
+    phòng extra retry_ref nếu có, ví dụ mẫu nhân vật đã làm sạch khi câu dùng mẫu theo câu), giữ lần model tự
+    dừng.
 Ngân sách chung (canon mục 18): speed × tốc độ ngầm của native × post_stretch × atempo của mix
 không vượt max_total_speedup. Vẫn dài hơn khe thì meta.too_long = True để khâu tts đặt
 flags.too_long cho khâu dịch rút gọn. Mọi độ dài đo bằng speech_span (dubcore.core.audio_utils).
@@ -25,12 +34,23 @@ from typing import Any, Callable, Mapping
 
 from dubcore.core.audio_utils import estimate_speech_seconds, speech_span, trim_silence
 from dubcore.core.ffmpeg import atempo_filter, ffmpeg_bin, has_filter, run_ffmpeg
-from dubcore.core.interfaces import AdapterError, TTSAdapter, TTSCapabilities, TTSRequest, TTSResult
+from dubcore.core.interfaces import (
+    AdapterError,
+    TTSAdapter,
+    TTSCapabilities,
+    TTSRequest,
+    TTSResult,
+    VoiceRef,
+    is_oom,
+)
 from dubcore.core.interfaces import DurationControl as DC
 
 log = logging.getLogger(__name__)
 
 STRETCH_ENGINES = ("atempo", "rubberband")
+NATURAL_ESTIMATE_KEY = "natural_estimate"   # TTSRequest.extra cho TOKENS: ước lượng độ dài tự nhiên (giây)
+RETRY_REF_KEY = "retry_ref"                 # TTSRequest.extra: VoiceRef dùng khi sinh lại câu chạm trần
+RETRY_SEED_STEP = 1
 
 
 class Strategy(str, Enum):
@@ -260,21 +280,68 @@ class DurationController:
         return best
 
     def _native(self, req: TTSRequest, target: float, embedding: bool) -> TTSResult:
+        natural = self.estimate(req.text)
+        if DC.TOTAL_DURATION not in self.caps.duration_controls:
+            return self._native_tokens(req, target, embedding, natural)
         # Đích của núm: câu tự nhiên ngắn hơn khe thì giữ tốc độ tự nhiên (mix đệm lặng, canon mục 8);
         # dài hơn khe thì nén, nhưng tốc độ ngầm không vượt ngân sách. Phần dư còn lại: post_stretch
         # trong phần ngân sách còn lại, rồi cờ too_long.
-        natural = self.estimate(req.text)
         if natural <= target:
             native_target = natural
         else:
             native_target = max(target, natural / self.policy.max_total_speedup)
-        ctl = self.caps.duration_controls
-        control = DC.TOTAL_DURATION if DC.TOTAL_DURATION in ctl else DC.TOKENS
-        res = self._gen(req, control, target_duration=native_target, use_duration_embedding=embedding)
+        res = self._gen(req, DC.TOTAL_DURATION, target_duration=native_target,
+                        use_duration_embedding=embedding)
         res.meta["native_target"] = round(native_target, 3)
         # tốc độ ngầm là ước lượng, vẫn tính vào ngân sách
         res.meta["implied_speed"] = round(max(1.0, natural / native_target), 4)
         return res
+
+    def _native_tokens(self, req: TTSRequest, target: float, embedding: bool, natural: float) -> TTSResult:
+        """TOKENS ở chế độ vừa khe (docs/adr/0996): adapter nhận khe và ước lượng, nói hết câu, chỉ nén phần
+        vượt khe; implied_speed là mức nén S2M thật. Chạm trần (model không tự dừng) thì sinh lại một lần."""
+        extra = {k: v for k, v in req.extra.items() if k != RETRY_REF_KEY}
+        extra[NATURAL_ESTIMATE_KEY] = round(max(natural, 0.05), 3)
+        res = self._gen(req, DC.TOKENS, target_duration=target, use_duration_embedding=embedding, extra=extra)
+        if res.meta.get("capped"):
+            res = self._retry_capped(req, res, target, embedding, extra)
+        res.meta["native_target"] = round(target, 3)
+        res.meta["natural_estimate"] = round(natural, 3)
+        res.meta["implied_speed"] = round(max(1.0, float(res.meta.get("s2m_speedup") or 1.0)), 4)
+        return res
+
+    def _retry_capped(self, req: TTSRequest, first: TTSResult, target: float, embedding: bool,
+                      extra: dict[str, Any]) -> TTSResult:
+        """Lần đầu chạm trần: sinh lại với seed + 1 (mẫu dự phòng nếu có) vào tts/tmp, giữ lần tự dừng. Cả hai
+        cùng chạm trần thì giữ lần đầu. Lỗi ở lần sinh lại (trừ OOM) không làm hỏng câu."""
+        seed = (req.seed if req.seed is not None else 0) + RETRY_SEED_STEP
+        alt = req.extra.get(RETRY_REF_KEY)
+        ref = alt if isinstance(alt, VoiceRef) else req.ref
+        tmp_dir = req.out_path.parent / "tmp"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        out = tmp_dir / f"{req.out_path.stem}.retry.wav"
+        first.meta.update(retried=True, retry_seed=seed)
+        first.attempts = 2
+        try:
+            second = self._gen(req, DC.TOKENS, target_duration=target, use_duration_embedding=embedding,
+                               extra=extra, seed=seed, ref=ref, out_path=out)
+        except Exception as e:
+            if is_oom(e):
+                raise
+            out.unlink(missing_ok=True)
+            log.warning("sinh lại câu chạm trần lỗi, giữ lần đầu: %s", e)
+            first.meta["retry_capped"] = None
+            return first
+        if second.meta.get("capped"):
+            out.unlink(missing_ok=True)
+            first.meta["retry_capped"] = True
+            return first
+        shutil.move(str(second.wav_path), str(req.out_path))
+        second.wav_path = req.out_path
+        second.attempts = 2
+        second.meta.update(retried=True, retry_seed=seed, retry_capped=False, seed_used=seed,
+                           retry_ref_used=ref is not req.ref, first_capped=True)
+        return second
 
     def _post_stretch(self, res: TTSResult, target: float) -> TTSResult:
         ratio = res.duration / target

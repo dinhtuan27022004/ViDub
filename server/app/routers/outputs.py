@@ -2,13 +2,19 @@
 
 Endpoint: GET /jobs/{job_id}/outputs, GET /jobs/{job_id}/outputs/{kind} (CurrentUser, OwnedJob).
 
-kind nhận chuỗi tuỳ ý ở đường dẫn: kind ngoài video, dubbed_audio, vtt, vocals, background, source, thumbnail,
-job_json (kể cả srt, bundle) trả 404 INVALID_OUTPUT_KIND chứ không phải 400.
+kind nhận chuỗi tuỳ ý ở đường dẫn: kind ngoài video, dubbed_audio, preview, vtt, vocals, background, source,
+source_preview, thumbnail, job_json (kể cả srt, bundle) trả 404 INVALID_OUTPUT_KIND chứ không phải 400.
+
+Bản xem trước cho trình phát web (H.264 480p, AAC 96 kbps, +faststart): preview là của video lồng tiếng
+(output/r{n}/preview.mp4, dòng outputs kind preview do mix ghi), source_preview là của video gốc
+(input/source_preview.mp4, khâu extract). Danh sách chỉ có mục khi file đã có; GET của job cũ chưa có bản xem
+trước thì trả file đầy đủ (video cùng lượt, video gốc), Range như mọi kind. Nút tải về vẫn dùng video.
 
 Tên tải về (Content-Disposition) suy từ title của job (docs/adr/0827): video `<title>_vi.mp4`, giọng Việt
-`<title>_vi.wav` (bản cũ thêm hậu tố `_r<run_no>`), phụ đề `<title>_vi.vtt` (`_source.vtt`, `_song_ngu.vtt`
-với subtitle=source, both), `<title>_vocals.wav`, `<title>_bgm.wav`, video gốc `<title>.<đuôi>`, ảnh
-`<title>.jpg`, `<title>.json`. File trên đĩa giữ tên cố định (output/r2/dubbed.mp4...).
+`<title>_vi.wav` (bản cũ thêm hậu tố `_r<run_no>`), bản xem trước `<title>_vi_480p.mp4` và
+`<title>_480p.mp4`, phụ đề `<title>_vi.vtt` (`_source.vtt`, `_song_ngu.vtt` với subtitle=source, both),
+`<title>_vocals.wav`, `<title>_bgm.wav`, video gốc `<title>.<đuôi>`, ảnh `<title>.jpg`, `<title>.json`. File
+trên đĩa giữ tên cố định (output/r2/dubbed.mp4...).
 """
 
 from __future__ import annotations
@@ -86,7 +92,7 @@ def _size(path: Path) -> int | None:
 
 
 def _mix_outputs(db: Session, job: Job) -> list[tuple[Output, Path]]:
-    """Dòng outputs (video, dubbed_audio) còn file trên đĩa, run_no mới nhất trước."""
+    """Dòng outputs (video, dubbed_audio, preview) còn file trên đĩa, run_no mới nhất trước."""
     rows = db.scalars(
         select(Output).where(Output.job_id == job.id).order_by(Output.run_no.desc(), Output.kind)
     ).all()
@@ -109,8 +115,10 @@ def _latest_runs(items: list[tuple[Output, Path]]) -> dict[str, int]:
 
 
 def _mix_filename(base: str, kind: str, run_no: int, latest: int) -> str:
-    ext = "mp4" if kind == OutputKind.VIDEO else "wav"
     suffix = "" if run_no == latest else f"_r{run_no}"
+    if kind == OutputKind.PREVIEW:
+        return f"{base}_vi_480p{suffix}.mp4"
+    ext = "mp4" if kind == OutputKind.VIDEO else "wav"
     return f"{base}_vi{suffix}.{ext}"
 
 
@@ -159,13 +167,14 @@ def _item(
     responses=error_responses(401, 404),
 )
 def list_outputs(job: OwnedJob, db: DbSession) -> OutputList:
-    """Chỉ file đã có: source và job_json luôn có, thumbnail sau extract, vocals và background sau separate,
-    vtt khi đã có bản dịch, video và dubbed_audio sau mix (mỗi run_no còn giữ một mục, mới nhất trước)."""
+    """Chỉ file đã có: source và job_json luôn có, thumbnail và source_preview sau extract, vocals và
+    background sau separate, vtt khi đã có bản dịch, video, dubbed_audio và preview sau mix (mỗi run_no còn
+    giữ một mục, mới nhất trước)."""
     base = output_base_name(job)
     items: list[OutputItem] = []
     mixes = _mix_outputs(db, job)
     latest = _latest_runs(mixes)
-    for kind in (OutputKind.VIDEO, OutputKind.DUBBED_AUDIO):
+    for kind in (OutputKind.VIDEO, OutputKind.DUBBED_AUDIO, OutputKind.PREVIEW):
         for row, path in mixes:
             if row.kind != kind:
                 continue
@@ -174,7 +183,7 @@ def list_outputs(job: OwnedJob, db: DbSession) -> OutputList:
                     job,
                     ApiOutputKind(kind.value),
                     _mix_filename(base, kind, row.run_no, latest[kind]),
-                    row.mime or (MIME_MP4 if kind == OutputKind.VIDEO else MIME_WAV),
+                    row.mime or (MIME_WAV if kind == OutputKind.DUBBED_AUDIO else MIME_MP4),
                     _size(path),
                     row.created_at,
                     run_no=row.run_no,
@@ -200,6 +209,18 @@ def list_outputs(job: OwnedJob, db: DbSession) -> OutputList:
             job.created_at,
         )
     )
+    source_preview = storage.source_preview_path(job.id)
+    if source_preview.is_file():
+        items.append(
+            _item(
+                job,
+                ApiOutputKind.SOURCE_PREVIEW,
+                f"{base}_480p.mp4",
+                MIME_MP4,
+                _size(source_preview),
+                _mtime(source_preview),
+            )
+        )
     thumb = storage.thumbnail_path(job.id)
     if thumb.is_file():
         items.append(
@@ -217,11 +238,13 @@ def _vtt(db: Session, job: Job, subtitle: str) -> str:
     segments: list[Mapping[str, Any]] = []
     for seg in rows:
         item: dict[str, Any] = {"idx": seg.idx, "start": seg.start_sec, "end": seg.end_sec}
+        # Câu giữ tiếng gốc (ADR 0997) không có lời Việt: phụ đề tiếng Việt bỏ qua, song ngữ chỉ còn câu gốc.
+        vi = None if seg.keep_original else seg.vi
         if subtitle == "both":
             # render_subtitles(field="both") ghi trường vi trước rồi text: đổi chỗ để câu gốc đứng trên.
-            item["vi"], item["text"] = seg.text, seg.vi
+            item["vi"], item["text"] = seg.text, vi
         else:
-            item["vi"], item["text"] = seg.vi, seg.text
+            item["vi"], item["text"] = vi, seg.text
         segments.append(item)
     field = {"vi": "vi", "source": "text", "both": "both"}[subtitle]
     body = render_subtitles(segments, "vtt", field)  # type: ignore[arg-type]
@@ -243,24 +266,37 @@ def get_output(
     kind: Annotated[
         str,
         PathParam(
-            description="video, dubbed_audio, vtt, vocals, background, source, thumbnail hoặc job_json"
+            description=(
+                "video, dubbed_audio, preview, vtt, vocals, background, source, source_preview, thumbnail "
+                "hoặc job_json"
+            )
         ),
     ],
     run_no: Annotated[
-        int | None, Query(ge=1, description="Lần mix (video, dubbed_audio), mặc định bản mới nhất")
+        int | None,
+        Query(ge=1, description="Lần mix (video, dubbed_audio, preview), mặc định bản mới nhất"),
     ] = None,
     subtitle: Annotated[
         SubtitleField, Query(description="vtt: vi (mặc định), source (câu gốc) hoặc both (song ngữ)")
     ] = "vi",
 ) -> Response:
     """vtt sinh động từ CSDL bằng render_subtitles (đánh số 1..N theo start, bỏ qua run_no); job_json dựng từ
-    CSDL như GET export. 404 OUTPUT_NOT_FOUND khi file chưa có hoặc run_no không tồn tại hay đã bị dọn; 404
-    INVALID_OUTPUT_KIND khi kind không thuộc danh sách. Bản cũ mang hậu tố lần mix (phim_mau_01_vi_r1.mp4)."""
+    CSDL như GET export. preview và source_preview là bản xem trước 480p cho trình phát web; job cũ chưa có
+    thì trả file đầy đủ (video cùng lượt, video gốc). 404 OUTPUT_NOT_FOUND khi file chưa có hoặc run_no không
+    tồn tại hay đã bị dọn; 404 INVALID_OUTPUT_KIND khi kind không thuộc danh sách. Bản cũ mang hậu tố lần mix
+    (phim_mau_01_vi_r1.mp4)."""
     try:
         api_kind = ApiOutputKind(kind)
     except ValueError:
         raise ApiError("INVALID_OUTPUT_KIND", details={"kind": kind}) from None
     base = output_base_name(job)
+    if api_kind == ApiOutputKind.PREVIEW:
+        return _preview_response(request, db, job, base, run_no)
+    if api_kind == ApiOutputKind.SOURCE_PREVIEW:
+        preview = storage.source_preview_path(job.id)
+        if preview.is_file():
+            return media_file_response(request, preview, media_type=MIME_MP4, filename=f"{base}_480p.mp4")
+        api_kind = ApiOutputKind.SOURCE  # job cũ chưa có bản xem trước: video gốc
     if api_kind in (ApiOutputKind.VIDEO, ApiOutputKind.DUBBED_AUDIO):
         mixes = [(row, path) for row, path in _mix_outputs(db, job) if row.kind == api_kind.value]
         if not mixes:
@@ -314,4 +350,34 @@ def get_output(
         media_type=_SOURCE_MIME.get(job.input_ext, MIME_MP4),
         filename=f"{base}.{job.input_ext}",
         disposition="attachment",
+    )
+
+
+def _preview_response(request: Request, db: Session, job: Job, base: str, run_no: int | None) -> Response:
+    """Bản xem trước của lượt run_no (mặc định lượt có video mới nhất); lượt đó chưa có bản xem trước (job cũ,
+    tắt preview, ffmpeg lỗi) thì trả video đầy đủ của cùng lượt."""
+    mixes = _mix_outputs(db, job)
+    videos = {row.run_no: (row, path) for row, path in mixes if row.kind == OutputKind.VIDEO}
+    previews = {row.run_no: (row, path) for row, path in mixes if row.kind == OutputKind.PREVIEW}
+    runs = videos or previews
+    if not runs:
+        raise ApiError("OUTPUT_NOT_FOUND", details={"kind": ApiOutputKind.PREVIEW.value})
+    latest = max(runs)
+    wanted = run_no or latest
+    if wanted in previews:
+        row, path = previews[wanted]
+        return media_file_response(
+            request,
+            path,
+            media_type=row.mime or MIME_MP4,
+            filename=_mix_filename(base, OutputKind.PREVIEW, wanted, latest),
+        )
+    if wanted not in videos:
+        raise ApiError("OUTPUT_NOT_FOUND", details={"kind": ApiOutputKind.PREVIEW.value, "run_no": wanted})
+    row, path = videos[wanted]
+    return media_file_response(
+        request,
+        path,
+        media_type=row.mime or MIME_MP4,
+        filename=_mix_filename(base, OutputKind.VIDEO, wanted, latest),
     )

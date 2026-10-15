@@ -305,3 +305,70 @@ def test_even_words() -> None:
     assert [w.text for w in ws] == ["Hello", "there,", "my", "friend."]
     assert [round(w.start, 3) for w in ws] == [1.0, 1.5, 2.0, 2.5] and math.isclose(ws[-1].end, 3.0)
     assert even_words(Segment(id=1, start=0, end=1, text="。"), "zh") == []
+
+
+
+def _seg(start: float, end: float, words: list[tuple[str, float | None, float | None]], text: str = "",
+         conf: float | None = 0.9) -> Segment:
+    return Segment(id=0, start=start, end=end, text=text or " ".join(w for w, _, _ in words),
+                   words=[Word(w, ws, we) for w, ws, we in words], asr_confidence=conf)  # type: ignore[arg-type]
+
+
+def test_resegment_tightens_to_words() -> None:
+    """Whisper trả câu trùm cả đoạn nhạc ("He won." dài 55 giây): mốc câu bó vào từ, chừa EDGE_PAD."""
+    out = asr_stage._resegment([_seg(976.45, 1031.76, [("He", 1010.14, 1010.24), ("won.", 1019.6, 1020.3)])],
+                               "en")
+    assert [(s.text, round(s.start, 2), round(s.end, 2)) for s in out] == [("He won.", 1009.99, 1020.45)]
+
+
+def test_resegment_splits_at_sentence_end_across_whisper_segments() -> None:
+    """Câu Whisper cắt giữa câu nói: "If only" ở câu trước, "father could see me now." ở câu sau."""
+    a = _seg(586.2, 597.4, [("endure?", 586.3, 586.9), ("Fight", 590.0, 590.3), ("is", 590.4, 590.5),
+                            ("you.", 590.6, 591.0), ("If", 596.8, 597.0), ("only", 597.1, 597.4)])
+    b = _seg(600.0, 608.4, [("father", 600.1, 600.6), ("could", 606.1, 606.5), ("see", 606.6, 606.9),
+                            ("me", 607.0, 607.3), ("now.", 607.5, 608.2)])
+    out = asr_stage._resegment([a, b], "en")
+    assert [s.text for s in out] == ["endure?", "Fight is you.", "If only father could see me now."]
+    assert all(x.end <= y.start for x, y in zip(out, out[1:]))
+    assert out[2].start == pytest.approx(596.8 - asr_stage.EDGE_PAD)
+
+
+def test_resegment_pause_after_comma_or_unpunctuated() -> None:
+    comma = _seg(0.0, 6.0, [("Wait,", 0.0, 0.4), ("listen", 3.0, 3.4), ("now.", 3.5, 3.9)])
+    assert [s.text for s in asr_stage._resegment([comma], "en")] == ["Wait,", "listen now."]
+    mid = _seg(0.0, 6.0, [("Wait", 0.0, 0.4), ("listen", 3.0, 3.4), ("now.", 3.5, 3.9)])
+    # Lời có dấu câu mà lặng không sau dấu phẩy: giữa câu, không cắt.
+    assert [s.text for s in asr_stage._resegment([mid], "en")] == ["Wait listen now."]
+    bare = _seg(0.0, 9.0, [("thanked", 0.0, 0.4), ("you", 0.5, 0.7), ("next", 4.0, 4.4), ("up", 4.5, 4.8)])
+    assert [s.text for s in asr_stage._resegment([bare], "en")] == ["thanked you", "next up"]
+    # Phần chưa có dấu câu nối với câu có dấu: lặng rồi từ viết hoa thì là câu mới.
+    mixed = _seg(0.0, 9.0, [("and", 0.0, 0.3), ("we're", 0.4, 0.8), ("Get", 3.0, 3.3), ("it", 3.4, 3.5),
+                            ("started.", 3.6, 4.0)])
+    assert [s.text for s in asr_stage._resegment([mixed], "en")] == ["and we're", "Get it started."]
+    lower = _seg(0.0, 9.0, [("If", 0.0, 0.2), ("only", 0.3, 0.6), ("father", 3.6, 4.0), ("knew.", 4.1, 4.5)])
+    assert [s.text for s in asr_stage._resegment([lower], "en")] == ["If only father knew."]
+
+
+def test_resegment_keeps_untimed_words_and_original_text() -> None:
+    """Từ không có mốc (số WhisperX không căn được) vẫn ở trong câu; câu không đổi giữ nguyên lời gốc."""
+    seg = _seg(1.0, 4.0, [("It's", 1.0, 1.2), ("2024", None, None), ("now.", 1.6, 2.0)], "It's 2024 now.")
+    out = asr_stage._resegment([seg], "en")
+    assert [s.text for s in out] == ["It's 2024 now."] and len(out[0].words) == 3
+    no_words = Segment(id=0, start=5.0, end=6.0, text="xin chào", words=[])
+    assert asr_stage._resegment([no_words], "en")[0].text == "xin chào"
+
+
+def test_resegment_max_duration_cuts_at_largest_pause_and_abbreviation() -> None:
+    words = [(f"w{i}", float(i), i + 0.9) for i in range(25)]   # 25 giây không dấu câu, lặng 0,1 giây
+    words[12] = ("w12", 12.5, 13.0)                               # lặng lớn nhất trước w12 (0,6 giây)
+    out = asr_stage._resegment([_seg(0.0, 25.0, words)], "en")
+    assert [s.words[0].text for s in out] == ["w0", "w12"]
+    assert all(s.end - s.start <= asr_stage.MAX_SEG + 2 * asr_stage.EDGE_PAD for s in out)
+    mr = _seg(0.0, 3.0, [("Mr.", 0.0, 0.3), ("Smith", 0.4, 0.8), ("left.", 0.9, 1.3)])
+    assert [s.text for s in asr_stage._resegment([mr], "en")] == ["Mr. Smith left."]
+
+
+def test_resegment_chinese_uses_punctuation_from_text() -> None:
+    words = [("你", 0.0, 0.2), ("好", 0.2, 0.4), ("再", 0.6, 0.8), ("见", 0.8, 1.0)]
+    out = asr_stage._resegment([_seg(0.0, 1.0, words, "你好。再见。")], "zh")
+    assert [s.text for s in out] == ["你好。", "再见。"]

@@ -9,7 +9,12 @@ dubcore.mix.render.RenderInput.work_dir):
    aresample 44,1 kHz mono float. Câu ngắn hơn khe không bị làm chậm (atempo 1): phần còn lại là lặng.
 3. Các câu được xếp vào làn không chồng nhau (assign_lanes), ghi tuần tự từng làn dài đúng bằng timeline,
    rồi trộn chồng các làn bằng amix (normalize=0) thành mix/vi_voice.wav: hai câu nói cùng lúc được
-   trộn chồng, không ép tuần tự.
+   trộn chồng, không ép tuần tự. Câu giữ tiếng gốc (RenderInput.keep_spans, docs/adr/0997): đoạn stem
+   giọng gốc (RenderInput.vocals) của từng khoảng được cắt bằng ffmpeg, fade vào/ra keep_original_fade_s
+   (30 ms), chỉnh mức cho khớp giọng Việt (keep_original_match_level: chênh giữa mức giọng Việt và mức
+   giọng gốc ở các câu đã lồng tiếng, đo có cổng -50 dBFS theo khối 50 ms, giới hạn
+   ±keep_original_max_gain_db) rồi đặt cùng track giọng, nên tiếng hét, tiếng cười vẫn là giọng thật của
+   diễn viên và nhạc nền được hạ như với câu lồng tiếng.
 4. Hạ nhạc nền khi có giọng Việt bằng sidechaincompress với track giọng làm sidechain (mix/bgm_ducked.wav).
    Mức hạ đặt bằng tham số mix của filter (1 - 10^(ducking_db/20), có bù phần còn lại của bộ nén), mức
    sidechain chuẩn về -20 dBFS (level_sc) nên mức hạ gần đúng ducking_db dù giọng to hay nhỏ.
@@ -19,6 +24,11 @@ dubcore.mix.render.RenderInput.work_dir):
 6. Có video: copy luồng hình, mã hoá tiếng AAC (audio_bitrate), +faststart. Luồng hình không đưa được vào
    MP4 nguyên trạng (ví dụ VP8 của webm) thì mã hoá lại bằng fallback_video_codec. Có phụ đề cần đốt vào
    hình (inp.subtitles) thì mã hoá lại với filter subtitles (libass).
+7. Có video, preview=true (mặc định) và đầu vào là RenderInput có out_preview: ghi thêm bản xem trước nhẹ
+   cho trình phát web (output/r{n}/preview.mp4) từ hình của dubbed.mp4 (kể cả phụ đề đã đốt) và out_audio:
+   H.264 480p, CRF 28, trần 900 kbps, preset veryfast, AAC 96 kbps stereo, +faststart
+   (dubcore.core.preview). Bản xem trước chỉ là tiện ích: ffmpeg lỗi khi tạo nó thì ghi cảnh báo và bỏ qua,
+   dubbed.mp4 vẫn là kết quả.
 Timeline dài đúng bằng luồng hình (không có hình thì bằng nhạc nền); câu tràn quá cuối bị cắt.
 """
 
@@ -40,6 +50,7 @@ from dubcore.audio.probe import probe_media
 from dubcore.core.audio_utils import audio_info
 from dubcore.core.ffmpeg import atempo_filter, has_filter, run_ffmpeg
 from dubcore.core.interfaces import AdapterBase, AdapterError, Capabilities, MixInput, ProgressFn, Stage
+from dubcore.core.preview import PreviewSettings, render_preview
 from dubcore.core.registry import register
 from dubcore.mix.loudness import EBUR128_FILTER, Loudness, loudnorm_filter, parse_ebur128_summary
 from dubcore.mix.plan import ClipPlan, assign_lanes, plan_clips
@@ -53,10 +64,24 @@ DUCK_RESIDUAL = 0.01          # phần còn lại của bộ nén (ratio 20, ng�
 LEVEL_SC_RANGE = (0.015625, 64.0)
 FADE_IN_S = 0.005
 BLOCK = 1 << 16
+KEEP_LEVEL_SPANS = 200        # số câu lồng tiếng tối đa dùng để đo mức giọng gốc
+GATE_POWER = 1e-5             # -50 dBFS: khối 50 ms nhỏ hơn coi là lặng khi đo mức
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, x))
+
+
+def _gated_power(samples: np.ndarray, sr: int, block_s: float = 0.05) -> tuple[float, int]:
+    """(tổng bình phương, số mẫu) của các khối 50 ms to hơn -50 dBFS."""
+    block = max(1, int(sr * block_s))
+    n = len(samples) // block
+    if n == 0:
+        return 0.0, 0
+    blocks = np.square(samples[: n * block].astype(np.float64)).reshape(n, block)
+    power = blocks.mean(axis=1)
+    loud = power > GATE_POWER
+    return float(blocks[loud].sum()), int(loud.sum()) * block
 
 
 def duck_mix(ducking_db: float, residual: float = DUCK_RESIDUAL) -> float:
@@ -97,7 +122,11 @@ class FfmpegMix(AdapterBase):
                  duck_attack_ms: float = 20.0, duck_release_ms: float = 250.0,
                  fallback_video_codec: str = "libx264", x264_preset: str = "veryfast", x264_crf: int = 20,
                  subtitle_style: str | None = None, top_db: float = 40.0, clip_batch: int = 24,
-                 timeout_s: float | None = None) -> None:
+                 preview: bool = True, preview_height: int | None = None, preview_crf: int | None = None,
+                 preview_maxrate: str | None = None, preview_preset: str | None = None,
+                 preview_audio_bitrate: str | None = None, timeout_s: float | None = None,
+                 keep_original_fade_s: float = 0.03, keep_original_match_level: bool = True,
+                 keep_original_max_gain_db: float = 12.0) -> None:
         if ducking not in DUCKING_MODES:
             raise AdapterError("INVALID_ADAPTER_PARAMS", f"ffmpeg_mix: ducking {ducking} không hỗ trợ "
                                f"({', '.join(DUCKING_MODES)})")
@@ -128,12 +157,19 @@ class FfmpegMix(AdapterBase):
         self.subtitle_style = subtitle_style
         self.top_db = float(top_db)
         self.clip_batch = int(clip_batch)
+        self.preview = bool(preview)
+        self.preview_settings = PreviewSettings.from_params({
+            "preview_height": preview_height, "preview_crf": preview_crf, "preview_maxrate": preview_maxrate,
+            "preview_preset": preview_preset, "preview_audio_bitrate": preview_audio_bitrate})
         self.timeout_s = timeout_s
+        self.keep_original_fade_s = max(0.0, float(keep_original_fade_s))
+        self.keep_original_match_level = bool(keep_original_match_level)
+        self.keep_original_max_gain_db = max(0.0, float(keep_original_max_gain_db))
         self.capabilities = Capabilities(
             languages=frozenset({"vi"}), sample_rate=self.sample_rate, vram_gb=0.0, needs_gpu=False,
             license="ffmpeg: LGPL hoặc GPL tuỳ bản build",
             notes="adelay/atempo theo từng câu, amix trộn chồng, sidechaincompress hạ nhạc nền, loudnorm "
-                  "hai lượt, copy luồng hình.")
+                  "hai lượt, copy luồng hình; bản xem trước 480p cho trình phát web.")
         self._loaded = False
         self._engine = stretch_engine
 
@@ -174,8 +210,9 @@ class FfmpegMix(AdapterBase):
             plan = plan_clips(inp.clips, inp.max_total_speedup, None, self.top_db)
         progress(0.02, "Đang đặt giọng Việt vào đúng mốc")
         rendered = self._render_clips(plan, work / "clips", lambda f, m: progress(0.02 + 0.3 * f, m))
+        kept = self._render_keep(inp, plan, rendered, work / "keep")
         voice = work / "vi_voice.wav"
-        active_db = self._build_voice(rendered, frames, work, voice)
+        active_db = self._build_voice(rendered, frames, work, voice, kept)
         progress(0.45, "Đang hạ nhạc nền khi có lời")
         ducked = work / "bgm_ducked.wav"
         self._duck(Path(inp.background), voice, ducked, frames, inp.ducking_db, active_db,
@@ -184,9 +221,15 @@ class FfmpegMix(AdapterBase):
         self._normalize(voice, ducked, out_audio, frames / sr, float(inp.loudnorm_i),
                         lambda f, m: progress(0.6 + 0.25 * f, m))
         if inp.video is not None and inp.out_video is not None:
+            out_preview = getattr(inp, "out_preview", None) if self.preview else None
+            mux_span = 0.07 if out_preview is not None else 0.15
             progress(0.85, "Đang ghép giọng Việt vào video")
             self._mux(Path(inp.video), out_audio, Path(inp.out_video), inp.subtitles, total_s,
-                      lambda f, m: progress(0.85 + 0.15 * f, m))
+                      lambda f, m: progress(0.85 + mux_span * f, m))
+            if out_preview is not None:
+                progress(0.92, "Đang tạo bản xem trước nhẹ cho trình duyệt")
+                self._preview(Path(inp.out_video), out_audio, Path(out_preview), total_s,
+                              lambda f, m: progress(0.92 + 0.08 * f, m))
             progress(1.0, "Đã ghép xong video lồng tiếng")
             return Path(inp.out_video)
         progress(1.0, "Đã trộn xong âm thanh lồng tiếng")
@@ -250,11 +293,90 @@ class FfmpegMix(AdapterBase):
             progress(done / max(1, len(todo)), f"Đã đặt {done}/{len(todo)} câu")
         return out
 
+    # ---- bước 3b: giữ tiếng gốc ở câu không lời ----
+
+    def _render_keep(self, inp: MixInput, plan: Sequence[ClipPlan], rendered: Sequence[tuple[ClipPlan, Path]],
+                     keep_dir: Path) -> list[tuple[float, Path]]:
+        """Cắt stem giọng gốc theo keep_spans (fade hai đầu, chỉnh mức); trả [(giây trên timeline, file)]."""
+        raw = getattr(inp, "keep_spans", None) or []
+        spans = [(float(a), float(b)) for a, b in raw if float(b) > float(a)]
+        vocals = getattr(inp, "vocals", None)
+        if not spans or vocals is None or not Path(vocals).is_file():
+            return []
+        vocals = Path(vocals)
+        gain = self._keep_gain(vocals, plan, rendered) if self.keep_original_match_level else 0.0
+        log.info("giữ tiếng gốc ở %d khoảng (%.1f giây), chỉnh mức %+.1f dB", len(spans),
+                 sum(b - a for a, b in spans), gain)
+        if keep_dir.exists():
+            shutil.rmtree(keep_dir)
+        keep_dir.mkdir(parents=True)
+        channels = audio_info(vocals).channels
+        out: list[tuple[float, Path]] = []
+        for b0 in range(0, len(spans), self.clip_batch):
+            batch = list(enumerate(spans[b0:b0 + self.clip_batch], start=b0))
+            args: list[str] = []
+            chains: list[str] = []
+            outputs: list[str] = []
+            for k, (n, (a, b)) in enumerate(batch):
+                dur = b - a
+                fade = min(self.keep_original_fade_s, dur / 2)
+                args += ["-ss", f"{a:.3f}", "-t", f"{dur:.3f}", "-i", str(vocals)]
+                parts = [_pan_mono(channels), "asetpts=PTS-STARTPTS", f"aresample={self.sample_rate}",
+                         "aformat=sample_fmts=flt:channel_layouts=mono"]
+                if fade > 0:
+                    parts += [f"afade=t=in:st=0:d={fade:.4f}",
+                              f"afade=t=out:st={max(0.0, dur - fade):.4f}:d={fade:.4f}"]
+                if abs(gain) > 0.01:
+                    parts.append(f"volume={gain:.2f}dB")
+                chains.append(f"[{k}:a]" + ",".join(parts) + f"[k{k}]")
+                part = keep_dir / f"{n}.wav.part"
+                outputs += ["-map", f"[k{k}]", "-c:a", "pcm_f32le", "-f", "wav", str(part)]
+            try:
+                run_ffmpeg([*args, "-filter_complex", ";".join(chains), *outputs], timeout=self.timeout_s)
+                for n, _span in batch:
+                    os.replace(keep_dir / f"{n}.wav.part", keep_dir / f"{n}.wav")
+            except BaseException:
+                for n, _span in batch:
+                    (keep_dir / f"{n}.wav.part").unlink(missing_ok=True)
+                raise
+            out += [(a, keep_dir / f"{n}.wav") for n, (a, _b) in batch]
+        return out
+
+    def _keep_gain(self, vocals: Path, plan: Sequence[ClipPlan],
+                   rendered: Sequence[tuple[ClipPlan, Path]]) -> float:
+        """Độ chênh (dB) để giọng gốc giữ lại có mức tương ứng giọng Việt: mức giọng Việt (các clip đã
+        đặt) trừ mức stem giọng gốc trong khe của các câu đã lồng tiếng; thiếu số đo thì 0."""
+        vi_sum, vi_n = 0.0, 0
+        for _p, path in rendered:
+            data, sr = sf.read(str(path), dtype="float32", always_2d=False)
+            s_, n_ = _gated_power(np.asarray(data, dtype=np.float32).reshape(-1), int(sr))
+            vi_sum, vi_n = vi_sum + s_, vi_n + n_
+        dubbed = [p for p in plan if not p.silent]
+        if len(dubbed) > KEEP_LEVEL_SPANS:
+            step = len(dubbed) / KEEP_LEVEL_SPANS
+            dubbed = [dubbed[int(i * step)] for i in range(KEEP_LEVEL_SPANS)]
+        info = sf.info(str(vocals))
+        src_sum, src_n = 0.0, 0
+        for p in dubbed:
+            start = int(round(p.start * info.samplerate))
+            length = int(round(p.target * info.samplerate))
+            if start >= info.frames or length <= 0:
+                continue
+            data, _sr = sf.read(str(vocals), start=start, frames=length, dtype="float32", always_2d=True)
+            s_, n_ = _gated_power(np.mean(data, axis=1), int(info.samplerate))
+            src_sum, src_n = src_sum + s_, src_n + n_
+        if vi_n == 0 or src_n == 0 or vi_sum <= 0 or src_sum <= 0:
+            return 0.0
+        diff = 10.0 * math.log10((vi_sum / vi_n) / (src_sum / src_n))
+        cap = self.keep_original_max_gain_db
+        return _clamp(diff, -cap, cap)
+
     # ---- bước 3: làn và track giọng ----
 
     def _build_voice(self, rendered: Sequence[tuple[ClipPlan, Path]], frames: int, work: Path,
-                     voice: Path) -> float | None:
-        """Ghi mix/vi_voice.wav (mono float, đúng `frames` mẫu); trả mức trung bình của giọng (dBFS)."""
+                     voice: Path, kept: Sequence[tuple[float, Path]] = ()) -> float | None:
+        """Ghi mix/vi_voice.wav (mono float, đúng `frames` mẫu) gồm giọng Việt và đoạn giọng gốc giữ lại
+        (kept: (giây trên timeline, file)); trả mức trung bình của giọng (dBFS)."""
         sr = self.sample_rate
         items: list[tuple[int, int, Path]] = []
         for p, path in rendered:
@@ -264,6 +386,11 @@ class FfmpegMix(AdapterBase):
                 log.warning("câu thứ %d bắt đầu sau cuối video (%.2f giây), bỏ qua", p.index, p.start)
                 continue
             items.append((pos, length, path))
+        for at, path in kept:
+            pos = int(round(float(at) * sr))
+            length = min(int(sf.info(str(path)).frames), frames - pos)
+            if pos < frames and length > 0:
+                items.append((pos, length, path))
         lanes = assign_lanes([(pos, pos + length) for pos, length, _ in items])
         n_lanes = max(lanes, default=-1) + 1
         sumsq, count = 0.0, 0
@@ -292,6 +419,7 @@ class FfmpegMix(AdapterBase):
             for lp in lane_paths:
                 lp.unlink(missing_ok=True)
             shutil.rmtree(work / "clips", ignore_errors=True)
+            shutil.rmtree(work / "keep", ignore_errors=True)
         if count == 0 or sumsq <= 0:
             return None
         return 10.0 * math.log10(sumsq / count)
@@ -430,6 +558,19 @@ class FfmpegMix(AdapterBase):
             _replace(part, out_video)
         finally:
             part.unlink(missing_ok=True)
+
+    # ---- bước 7: bản xem trước cho trình phát web ----
+
+    def _preview(self, video: Path, audio: Path, out: Path, total_s: float,
+                 progress: ProgressFn) -> Path | None:
+        """Hình của dubbed.mp4 + out_audio -> bản xem trước 480p; ffmpeg lỗi thì cảnh báo và trả None."""
+        try:
+            return render_preview(video, out, audio=audio, settings=self.preview_settings, total_s=total_s,
+                                  progress=progress, timeout=self.timeout_s)
+        except AdapterError as e:
+            log.warning("không tạo được bản xem trước của %s: %s", video.name, str(e)[:300])
+            out.unlink(missing_ok=True)
+            return None
 
 
 __all__ = ["DUCK_RESIDUAL", "FfmpegMix", "SC_REF_DB", "duck_mix"]

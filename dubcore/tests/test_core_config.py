@@ -165,7 +165,7 @@ def test_default_job_options_and_merge(pipeline_cfg: dict[str, Any]) -> None:
     assert opts == {
         "source_lang": "auto",
         "diarize": {"enabled": True, "min_speakers": None, "max_speakers": None},
-        "translation": {"adapter": "llm_api", "max_chars_per_second": 17, "glossary": []},
+        "translation": {"adapter": "llm_api", "max_chars_per_second": 17, "min_fill": 0.7, "glossary": []},
         "tts": {"adapter": "indextts25_vi", "duration_mode": 2, "default_voice": "clone"},
         "mix": {"ducking_db": -12, "max_atempo": 1.3, "burn_subtitles": False},
     }

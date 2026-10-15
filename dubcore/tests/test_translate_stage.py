@@ -23,6 +23,7 @@ from dubcore.core.interfaces import (
 from dubcore.core.registry import register, resolve_stage
 from dubcore.translate import stage as translate_stage
 from dubcore.translate.api import TranslateContext
+from dubcore.translate.budget import count_syllables
 
 
 def make_cfg(
@@ -133,7 +134,7 @@ def write_job(tmp: Path, job: dict[str, Any], name: str = "job_7k2m9qxa") -> Pat
 
 @pytest.fixture
 def fake_translator(registry_sandbox: Any) -> dict[str, Any]:
-    """Đăng ký adapter dịch giả "fake" (có ngữ cảnh, xưng hô, theo vi_max_chars) ghi lại mọi lời gọi."""
+    """Đăng ký adapter dịch giả "fake" (có ngữ cảnh, xưng hô, theo ngân sách độ dài) ghi lại mọi lời gọi."""
     rec: dict[str, Any] = {
         "calls": [],
         "contexts": [],
@@ -173,7 +174,9 @@ def fake_translator(registry_sandbox: Any) -> dict[str, Any]:
             if rec["fail_on"] is not None and len(rec["calls"]) == rec["fail_on"]:
                 raise RuntimeError("model hỏng giữa chừng")
             term = "cậu" if rec["wrong"] else None
-            return [f"{(term or it.address_term or 'này').capitalize()} đi đâu thế {it.id}?" for it in items]
+            # 9–10 âm tiết: vừa khoảng 8–11 âm tiết của khe 2,68 giây (0,24 s/âm tiết)
+            return [f"{(term or it.address_term or 'này').capitalize()} đi đâu thế {it.id}, nói mau lên nào?"
+                    for it in items]
 
     rec["cls"] = Fake
     return rec
@@ -199,9 +202,14 @@ def test_run_on_fixture_with_mock(tmp_path: Path, pipeline_cfg: dict[str, Any], 
     assert (
         s12["vi"] and "anh" in s12["vi"].lower() and s12["vi_max_chars"] == 46 and s13["vi_max_chars"] == 43
     )
+    # 2,68 và 2,55 giây ở 0,24 s/âm tiết: tối đa 11 và 10, tối thiểu 8 và 7 (options.translation.min_fill 0,7)
+    assert (s12["vi_min_syllables"], s12["vi_max_syllables"]) == (8, 11)
+    assert (s13["vi_min_syllables"], s13["vi_max_syllables"]) == (7, 10)
     for s in out["segments"]:
         assert s["translation"] == {"stale": False, "matrix_version": 2}
         assert s["flags"]["address_mismatch"] is False and s["flags"]["too_long"] is False
+        assert s["flags"]["too_short"] is False
+        assert s["vi_min_syllables"] <= count_syllables(s["vi"]) <= s["vi_max_syllables"]
         assert s["vi_edited"] is False
     steps = [(e["progress"], e["message"]) for e in ch.of("progress")]
     assert steps[0] == (0.0, "Dịch lời thoại sang tiếng Việt")
@@ -294,12 +302,14 @@ def test_keep_manual_edits_stale_and_old_matrix(
     assert out[1]["vi"] == "Mày đi đâu đấy?" and out[1]["vi_edited"] is True
     assert out[1]["flags"]["address_mismatch"] is True  # chỉ gắn cờ, không dịch lại
     assert out[2]["vi"] == "Ông đi đâu thế?"
-    assert out[3]["vi"] == "Anh đi đâu thế 3?" and out[3]["translation"] == {
+    assert out[3]["vi"] == "Anh đi đâu thế 3, nói mau lên nào?" and out[3]["translation"] == {
         "stale": False,
         "matrix_version": 3,
     }
     assert out[5]["tts_stale"] is True  # vi đổi trên câu đã có giọng
     assert all(s["translation"]["matrix_version"] == 3 for s in out.values())
+    assert out[2]["flags"]["too_short"] is True  # câu giữ nguyên: chỉ gắn cờ
+    assert out[3]["flags"]["too_short"] is False
     # keep_manual_edits=false: câu sửa tay cũng được dịch lại và vi_edited về false.
     job2 = build_job(2)
     job2["segments"][0].update(vi="Mày đi đâu đấy?", vi_edited=True)
@@ -309,14 +319,14 @@ def test_keep_manual_edits_stale_and_old_matrix(
     translate_stage.run(jd2, make_cfg(pipeline_cfg, jd2, stage_over=stage_over()), progress.MemoryChannel())
     assert fake_translator["calls"] == [[1, 2]]
     s1 = jobfile.load(jd2)["segments"][0]
-    assert s1["vi"] == "Anh đi đâu thế 1?" and s1["vi_edited"] is False
+    assert s1["vi"] == "Anh đi đâu thế 1, nói mau lên nào?" and s1["vi_edited"] is False
 
 
 def test_mismatch_and_too_long_flags(
     tmp_path: Path, pipeline_cfg: dict[str, Any], fake_translator: dict[str, Any]
 ) -> None:
     job = build_job(2)
-    job["segments"][1]["end"] = round(job["segments"][1]["start"] + 0.6, 2)  # round(0,6 × 17) = 10 ký tự
+    job["segments"][1]["end"] = round(job["segments"][1]["start"] + 0.6, 2)  # floor(0,6 / 0,24) = 2 âm tiết
     jd = write_job(tmp_path, job)
     fake_translator["wrong"] = True
     translate_stage.run(jd, make_cfg(pipeline_cfg, jd, stage_over=stage_over()), progress.MemoryChannel())
@@ -325,6 +335,8 @@ def test_mismatch_and_too_long_flags(
     assert fake_translator["contexts"][1].strict_address is True
     assert all(s["flags"]["address_mismatch"] is True for s in out)
     assert out[1]["vi_max_chars"] == 10 and out[1]["flags"]["too_long"] is True
+    assert (out[1]["vi_min_syllables"], out[1]["vi_max_syllables"]) == (2, 2)
+    assert out[0]["flags"]["too_long"] is False and out[0]["flags"]["too_short"] is False
 
 
 def test_language_not_supported(tmp_path: Path, pipeline_cfg: dict[str, Any]) -> None:
@@ -345,7 +357,9 @@ def test_nothing_to_translate_does_not_load_model(
     jd = write_job(tmp_path, job)
     translate_stage.run(jd, make_cfg(pipeline_cfg, jd, stage_over=stage_over()), progress.MemoryChannel())
     assert fake_translator["loads"] == 0 and fake_translator["calls"] == []
-    assert jobfile.load(jd)["segments"][0]["vi_max_chars"] == 46
+    first = jobfile.load(jd)["segments"][0]
+    assert first["vi_max_chars"] == 46 and (first["vi_min_syllables"], first["vi_max_syllables"]) == (8, 11)
+    assert first["flags"]["too_short"] is True  # "Anh đi đâu thế?" 4 âm tiết: chỉ gắn cờ, không dịch lại
 
 
 def test_batch_settings_reads_config() -> None:
@@ -361,6 +375,34 @@ def test_batch_settings_reads_config() -> None:
             "stages": {"translate": {"batch_size": 12, "degraded_batch_size": 6, "context_lines": 2}},
         }
     ) == (6, 2)
+
+
+def test_length_settings(tmp_path: Path, pipeline_cfg: dict[str, Any]) -> None:
+    """sec_per_syllable lấy từ cfg do dubcore.run ghi, rồi stages.tts, rồi file cấu hình theo profile và
+    preset TTS của job; min_fill theo options.translation.min_fill (mặc định 0,7)."""
+    assert translate_stage.length_settings({"tts_sec_per_syllable": 0.27}) == (0.27, 0.7)
+    own = {"stages": {"tts": {"duration": {"sec_per_syllable": 0.22}}},
+           "options": {"translation": {"min_fill": 0.5}}}
+    assert translate_stage.length_settings(own) == (0.22, 0.5)
+    assert translate_stage.length_settings({}) == (0.24, 0.7)
+    from dubcore.core.config import default_config_path
+
+    cfg = {"config_path": str(default_config_path()), "profile": "gpu12",
+           "options": {"tts": {"adapter": "indextts2_vi"}}}
+    assert translate_stage.length_settings(cfg) == (0.27, 0.7)
+
+
+def test_run_uses_tts_pace_and_min_fill(
+    tmp_path: Path, pipeline_cfg: dict[str, Any], fake_translator: dict[str, Any]
+) -> None:
+    job = build_job(2)
+    job["options"]["translation"]["min_fill"] = 0.5
+    jd = write_job(tmp_path, job)
+    cfg = make_cfg(pipeline_cfg, jd, stage_over=stage_over())
+    cfg["tts_sec_per_syllable"] = 0.27   # indextts2_vi: 2,68 giây là 9 âm tiết
+    translate_stage.run(jd, cfg, progress.MemoryChannel())
+    seg = jobfile.load(jd, validate=True)["segments"][0]
+    assert (seg["vi_min_syllables"], seg["vi_max_syllables"]) == (5, 9)
 
 
 # ---- tác vụ lẻ ----
@@ -395,12 +437,15 @@ def test_retranslate_task(
     )
     assert out.done == ["seg_00012"] and out.failed == []
     seg = jobfile.load(jd, validate=True)["segments"][0]
-    assert seg["vi"] == "Anh đi đâu thế 12?" and seg["vi_edited"] is False and seg["tts_stale"] is True
-    assert seg["translation"] == {"stale": False, "matrix_version": 2}
+    assert seg["vi"] == "Anh đi đâu thế 12, nói mau lên nào?" and seg["vi_edited"] is False
+    assert seg["tts_stale"] is True and seg["translation"] == {"stale": False, "matrix_version": 2}
     assert seg["flags"]["address_mismatch"] is False and seg["vi_max_chars"] == 46
+    assert (seg["vi_min_syllables"], seg["vi_max_syllables"]) == (8, 11)
+    assert seg["flags"]["too_long"] is False and seg["flags"]["too_short"] is False
     done = ch.of("segment_done")[0]
     assert done["segment_id"] == "seg_00012" and done["task_id"] == "task_r4d8w2nc"
-    assert done["vi"] == "Anh đi đâu thế 12?" and done["address_mismatch"] is False
+    assert done["vi"] == "Anh đi đâu thế 12, nói mau lên nào?" and done["address_mismatch"] is False
+    assert done["syllables"] == 10 and done["too_short"] is False
     ctx = fake_translator["contexts"][0]
     assert ctx.hint == "nhẹ nhàng hơn" and [ln["id"] for ln in ctx.after] == [13] and ctx.before == []
 
@@ -423,7 +468,7 @@ def test_shorten_task(tmp_path: Path, pipeline_cfg: dict[str, Any], load_fixture
     def mutate(job: dict[str, Any]) -> None:
         job["segments"][0].update(vi=long_vi, vi_edited=True, tts={"audio": "tts/12.wav"})
         job["segments"][1]["vi"] = ""
-        job["task_params"] = {"seg_00012": {"task_id": "task_s7h2k5qd", "max_chars": 38}}
+        job["task_params"] = {"seg_00012": {"task_id": "task_s7h2k5qd", "max_chars": 38, "max_syllables": 9}}
 
     jd = task_job(tmp_path, load_fixture, mutate)
     ch = progress.MemoryChannel()
@@ -433,8 +478,10 @@ def test_shorten_task(tmp_path: Path, pipeline_cfg: dict[str, Any], load_fixture
     assert out.done == ["seg_00012"] and out.failed == ["seg_00013"]
     seg = jobfile.load(jd, validate=True)["segments"][0]
     assert (
-        len(seg["vi"]) <= 38 and "anh" in seg["vi"] and seg["vi_edited"] is True and seg["tts_stale"] is True
+        count_syllables(seg["vi"]) <= 9 and "anh" in seg["vi"] and seg["vi_edited"] is True
+        and seg["tts_stale"] is True
     )
+    assert (seg["vi_min_syllables"], seg["vi_max_syllables"]) == (8, 9)
     assert seg["flags"]["too_long"] is False and seg["flags"]["address_mismatch"] is False
     done = ch.of("segment_done")[0]
     assert done["previous_vi"] == long_vi and done["vi"] == seg["vi"] and done["still_too_long"] is False

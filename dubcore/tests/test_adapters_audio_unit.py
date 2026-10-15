@@ -1,7 +1,8 @@
-"""Kiểm thử đơn vị cho bốn adapter âm thanh thật (separate.demucs, asr.faster_whisper, align.whisperx_align,
-diarize.pyannote) chạy được trong venv core, không cần torch hay model: import nhẹ, đăng ký, kiểm tham số,
-capabilities, mọi khối YAML, lỗi có mã khi thiếu model, và các hàm thuần (chia khối Demucs, độ tin cậy, lọc
-câu ảo giác, gom từ tiếng Trung, lượt nói exclusive). Chạy model thật: test_adapters_audio_models.py."""
+"""Kiểm thử đơn vị cho năm adapter âm thanh thật (separate.demucs, separate.roformer,
+asr.faster_whisper, align.whisperx_align, diarize.pyannote) chạy được trong venv core, không cần torch
+hay model: import nhẹ, đăng ký, kiểm tham số, capabilities, mọi khối YAML, lỗi có mã khi thiếu model,
+và các hàm thuần (chia khối Demucs, cửa sổ RoFormer, độ tin cậy, lọc câu ảo giác, gom từ tiếng Trung,
+lượt nói exclusive). Chạy model thật: test_adapters_audio_models.py."""
 
 from __future__ import annotations
 
@@ -28,12 +29,13 @@ from dubcore.core.interfaces import (
 
 KEYS: list[tuple[str, str, Any, str]] = [   # (khâu, tên, Protocol, venv)
     ("separate", "demucs", Separator, "demucs"),
+    ("separate", "roformer", Separator, "demucs"),
     ("asr", "faster_whisper", ASR, "speech"),
     ("align", "whisperx_align", Aligner, "speech"),
     ("diarize", "pyannote", Diarizer, "speech"),
 ]
-HEAVY = ("torch", "torchaudio", "demucs", "faster_whisper", "ctranslate2", "whisperx", "pyannote", "jieba",
-         "transformers")
+HEAVY = ("torch", "torchaudio", "demucs", "msst_roformer", "librosa", "faster_whisper", "ctranslate2",
+         "whisperx", "pyannote", "jieba", "transformers")
 
 
 @pytest.mark.parametrize("stage,name", [(k[0], k[1]) for k in KEYS])
@@ -73,6 +75,13 @@ def test_registration_and_capabilities(stage: str, name: str, proto: Any, venv: 
     ("separate", "demucs", {"shifts": -1}),
     ("separate", "demucs", {"other_method": "none"}),
     ("separate", "demucs", {"device": "tpu"}),
+    ("separate", "roformer", {"model": "htdemucs_ft"}),
+    ("separate", "roformer", {"device": "tpu"}),
+    ("separate", "roformer", {"num_overlap": 1}),
+    ("separate", "roformer", {"num_overlap": 2.0}),
+    ("separate", "roformer", {"batch_size": 0}),
+    ("separate", "roformer", {"fp16": "yes"}),
+    ("separate", "roformer", {"other_method": "minus"}),
     ("asr", "faster_whisper", {"compute_type": "int3"}),
     ("asr", "faster_whisper", {"batch_size": 0}),
     ("asr", "faster_whisper", {"vad_filter": "yes"}),
@@ -117,13 +126,18 @@ def test_every_yaml_block_creates_adapter(stage: str, name: str, pipeline_cfg: d
 
 
 def test_profiles_select_expected_params(pipeline_cfg: dict[str, Any]) -> None:
-    sep = registry.resolve_stage(pipeline_cfg, "separate", "gpu12", 1)["params"]
-    assert (sep["model"], sep["segment"], sep["shifts"]) == ("htdemucs", 5, 0)
-    gpu = registry.resolve_stage(pipeline_cfg, "separate", "gpu12")["params"]
-    assert (gpu["model"], gpu["two_stems"], gpu["segment"], gpu["shifts"]) == ("htdemucs_ft", "vocals", 7, 1)
-    assert "cpu_threads" not in gpu                # GPU: torch giữ số luồng mặc định
-    sep_cpu = registry.resolve_stage(pipeline_cfg, "separate", "cpu_debug")["params"]
-    assert (sep_cpu["model"], sep_cpu["device"], sep_cpu["cpu_threads"]) == ("htdemucs", "cpu", 4)
+    sep = registry.resolve_stage(pipeline_cfg, "separate", "gpu12", 1)
+    assert sep["adapter"] == "demucs"
+    assert (sep["params"]["model"], sep["params"]["segment"], sep["params"]["shifts"]) == ("htdemucs", 5, 0)
+    gpu = registry.resolve_stage(pipeline_cfg, "separate", "gpu12")
+    assert gpu["adapter"] == "roformer"
+    assert (gpu["params"]["model"], gpu["params"]["num_overlap"], gpu["params"]["fp16"]) == (
+        "mel_band_roformer_kim", 2, True)
+    assert "cpu_threads" not in gpu["params"]      # GPU: torch giữ số luồng mặc định
+    sep_cpu = registry.resolve_stage(pipeline_cfg, "separate", "cpu_debug")
+    assert sep_cpu["adapter"] == "demucs"          # RoFormer trên CPU chậm hơn thời gian thực 3-4 lần
+    assert (sep_cpu["params"]["model"], sep_cpu["params"]["device"], sep_cpu["params"]["cpu_threads"]) == (
+        "htdemucs", "cpu", 4)
     asr = registry.resolve_stage(pipeline_cfg, "asr", "cpu_debug")
     assert asr["params"]["model"].endswith("faster-whisper-small")
     assert (asr["params"]["compute_type"], asr["params"]["device"]) == ("int8", "cpu")
@@ -145,6 +159,7 @@ def test_profiles_select_expected_params(pipeline_cfg: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("stage,name,key", [
     ("separate", "demucs", "repo"),
+    ("separate", "roformer", "repo"),
     ("asr", "faster_whisper", "model"),
     ("align", "whisperx_align", "model_dir"),
     ("diarize", "pyannote", "model"),
@@ -171,6 +186,7 @@ def test_whisperx_partial_model_dir(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("stage,name,call", [
     ("separate", "demucs", lambda a, p: a.separate(p, p.parent, lambda *_: None)),
+    ("separate", "roformer", lambda a, p: a.separate(p, p.parent, lambda *_: None)),
     ("asr", "faster_whisper", lambda a, p: a.transcribe(p, None, lambda *_: None)),
     ("align", "whisperx_align", lambda a, p: a.align(p, [], "en", lambda *_: None)),
     ("diarize", "pyannote", lambda a, p: a.diarize(p, None, None, lambda *_: None)),
@@ -187,12 +203,58 @@ def test_adapter_codes_are_mapped() -> None:
     import re
 
     root = Path(__file__).resolve().parents[1] / "dubcore" / "adapters"
-    files = [root / "separate" / "demucs.py", root / "asr" / "faster_whisper.py",
+    files = [root / "separate" / "demucs.py", root / "separate" / "roformer.py",
+             root / "asr" / "faster_whisper.py",
              root / "asr" / "whisperx_align.py", root / "diarize" / "pyannote.py"]
     codes = set()
     for f in files:
         codes |= set(re.findall(r'AdapterError\(\s*"([A-Z_]+)"', f.read_text(encoding="utf-8")))
     assert codes and codes <= set(ADAPTER_TO_STAGE), codes - set(ADAPTER_TO_STAGE)
+
+
+# ---- roformer: cửa sổ, đoạn và cấu hình MSST ----
+
+def test_roformer_window_and_chunks_cover_signal() -> None:
+    """Cửa sổ dốc đúng fade mẫu ở hai mép; các đoạn bước chunk // num_overlap phủ hết tín hiệu."""
+    from dubcore.adapters.separate.roformer import chunk_starts, window
+
+    w = window(10, 3)
+    assert np.allclose(w, [0, 0.5, 1, 1, 1, 1, 1, 1, 0.5, 0])
+    assert chunk_starts(0, 8, 4) == []
+    starts = chunk_starts(30, 8, 4)
+    assert starts[0] == 0 and starts[-1] + 8 >= 30 and all(b - a == 4 for a, b in zip(starts, starts[1:]))
+
+
+def test_roformer_reads_msst_yaml_with_tuples(tmp_path: Path) -> None:
+    """YAML của MSST có thẻ !!python/tuple: đọc được mà không mở loader không an toàn; thiếu khối model thì
+    lỗi."""
+    from dubcore.adapters.separate.roformer import _read_config
+
+    good = tmp_path / "m.yaml"
+    good.write_text("audio: {chunk_size: 352800, sample_rate: 44100}\nmodel:\n  dim: 8\n"
+                    "  freqs_per_bands: !!python/tuple\n  - 2\n  - 4\n", encoding="utf-8")
+    cfg = _read_config(good)
+    assert cfg["model"]["freqs_per_bands"] == (2, 4) and cfg["audio"]["chunk_size"] == 352800
+    evil = tmp_path / "evil.yaml"
+    evil.write_text("audio: {}\nmodel: !!python/object/apply:os.system ['true']\n", encoding="utf-8")
+    import yaml
+
+    with pytest.raises(yaml.constructor.ConstructorError):
+        _read_config(evil)
+    bad = tmp_path / "bad.yaml"
+    bad.write_text("audio: {}\n", encoding="utf-8")
+    with pytest.raises(AdapterError) as ei2:
+        _read_config(bad)
+    assert ei2.value.code == "MODEL_LOAD_FAILED"
+
+
+def test_roformer_missing_ckpt_is_model_load_failed(tmp_path: Path) -> None:
+    """Có YAML nhưng thiếu .ckpt: MODEL_LOAD_FAILED trước khi import torch."""
+    (tmp_path / "mel_band_roformer_kim.yaml").write_text("audio: {}\nmodel: {}\n", encoding="utf-8")
+    adapter = registry.create("separate", "roformer", {"repo": str(tmp_path), "device": "cpu"})
+    with pytest.raises(AdapterError) as ei:
+        adapter.load()
+    assert ei.value.code == "MODEL_LOAD_FAILED" and "mel_band_roformer_kim.ckpt" in str(ei.value)
 
 
 # ---- demucs: chia khối và trộn chéo ----

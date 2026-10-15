@@ -162,7 +162,7 @@ class TTSCapabilities(Capabilities):
 class TranslateCapabilities(Capabilities):
     target_languages: frozenset[str] = frozenset({"vi"})
     uses_context: bool = False         # dịch theo lô, có câu trước và sau
-    respects_max_chars: bool = False   # làm theo vi_max_chars
+    respects_max_chars: bool = False   # làm theo ngân sách độ dài (vi_max_syllables, trước là vi_max_chars)
     uses_address: bool = False         # đưa được ngữ cảnh xưng hô vào prompt (qwen: True, nllb200: False)
 
 
@@ -197,6 +197,7 @@ class ExtractResult:
     duration: float
     has_video: bool
     thumbnail: Path | None = None      # audio/thumbnail.jpg khi có video
+    preview: Path | None = None        # bản xem trước 480p cho web (khâu đặt về input/source_preview.mp4)
 
 
 @dataclass
@@ -228,6 +229,8 @@ class TranslateItem:
     addressee: str | None = None       # segments[].addressee: speaker_id hoặc "all"
     address_term: str | None = None    # từ gọi của cặp (speaker -> addressee) trong address_matrix
     self_term: str | None = None       # từ tự xưng của speaker (một giá trị mỗi nhân vật)
+    max_syllables: int | None = None   # vi_max_syllables: ngân sách theo âm tiết (docs/adr/0993)
+    min_syllables: int | None = None   # vi_min_syllables: câu dịch nên lấp khoảng thời gian câu gốc
 
 
 @dataclass

@@ -6,7 +6,8 @@
 Đầu vào: stems/vocals.wav, cfg["options"]["source_lang"] (auto, en, zh), cfg["stages"]["asr"] (adapter
 faster_whisper cùng khối con align dùng whisperx_align trong cùng venv; profile dev dùng mock). Ghi vào
 job.json: source_lang, detected_lang, detected_lang_prob và segments (id từ 1 theo start; start, end, text,
-words, asr_confidence, flags.low_confidence); chạy lại asr thì thay toàn bộ segments. Không ra câu nào thì
+words, asr_confidence, flags.low_confidence); chạy lại asr thì thay toàn bộ segments. Câu được chia lại theo
+dấu câu và mốc từng từ (_resegment), mốc câu bó vào từ đầu, từ cuối. Không ra câu nào thì
 StageError NO_SPEECH_DETECTED; source_lang=auto mà ngôn ngữ nhận ra không phải en/zh thì StageError
 LANGUAGE_NOT_SUPPORTED kèm details {detected_lang, detected_lang_prob}.
 """
@@ -16,7 +17,7 @@ from __future__ import annotations
 import logging
 import math
 import tempfile
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -34,6 +35,15 @@ LOW_CONFIDENCE = 0.6          # flags.low_confidence khi asr_confidence dưới 
 ASR_SR = 16_000
 TIME_STEP = 0.01              # mốc làm tròn 10 ms (06-hợp-đồng-api, Quy ước chung)
 LANG_NAMES = {"en": "tiếng Anh", "zh": "tiếng Trung"}
+# Chia lại câu (_resegment): dấu kết câu, dấu mệnh đề, khoảng lặng và độ dài tối đa của một câu.
+SENTENCE_END = ".?!…。？！"
+CLAUSE_END = ",;:，；：、"
+CLOSERS = "\"'”’)]」』）"
+ABBREVIATIONS = frozenset({"mr.", "mrs.", "ms.", "dr.", "st.", "jr.", "sr.", "vs.", "etc.", "e.g.", "i.e."})
+PAUSE_GAP = 1.5               # lặng từ 1,5 giây sau dấu phẩy (hoặc lời không có dấu câu) thì cắt câu
+MAX_SEG = 20.0                # câu dài hơn thì cắt ở khoảng lặng lớn nhất bên trong
+ALWAYS_UPPER = frozenset({"I", "I'm", "I'll", "I've", "I'd"})   # viết hoa giữa câu: không coi là đầu câu mới
+EDGE_PAD = 0.15               # mốc câu bó vào từ đầu, từ cuối, chừa thêm mỗi bên
 
 
 def _r(t: float) -> float:
@@ -74,6 +84,175 @@ def _clean_segments(segments: Sequence[Segment], duration: float) -> list[Segmen
             continue
         out.append(replace(seg, start=start, end=end, text=text, words=list(seg.words or [])))
     out.sort(key=lambda s: (s.start, s.end))
+    return out
+
+
+@dataclass
+class _Tok:
+    """Một từ của dòng chữ đã nối: dấu câu đứng sau (zh không gắn dấu vào chữ), câu gốc chứa nó."""
+
+    word: Word
+    tail: str
+    source: int
+
+    @property
+    def timed(self) -> bool:
+        return _finite(self.word.start) and _finite(self.word.end)
+
+    @property
+    def last(self) -> str:
+        return ((self.word.text or "").strip() + self.tail).rstrip(CLOSERS)
+
+
+def _tokens(seg: Segment, source: int) -> list[_Tok]:
+    """Các từ có chữ của câu, theo thứ tự; dấu câu (từ chỉ là dấu, hoặc ký tự dấu ngay sau từ trong seg.text)
+    gắn vào từ đứng trước."""
+    out: list[_Tok] = []
+    text = seg.text or ""
+    cursor = 0
+    for w in seg.words:
+        t = (w.text or "").strip()
+        if not t:
+            continue
+        if is_punct_token(t):
+            if out:
+                out[-1].tail += t
+            continue
+        tail = ""
+        pos = text.find(t, cursor)
+        if pos >= 0:
+            j = cursor = pos + len(t)
+            while j < len(text) and text[j] in SENTENCE_END + CLAUSE_END + CLOSERS:
+                j += 1
+            tail, cursor = text[cursor:j], j
+        out.append(_Tok(w, tail, source))
+    return out
+
+
+def _ends_sentence(tok: _Tok) -> bool:
+    last = tok.last
+    return bool(last) and last[-1] in SENTENCE_END and last.lower() not in ABBREVIATIONS
+
+
+def _ends_clause(tok: _Tok) -> bool:
+    last = tok.last
+    return bool(last) and last[-1] in CLAUSE_END
+
+
+def _has_punct(toks: Sequence[_Tok]) -> bool:
+    return any(ch in SENTENCE_END + CLAUSE_END for t in toks for ch in (t.word.text or "") + t.tail)
+
+
+def _starts_sentence(tok: _Tok, language: str) -> bool:
+    """Từ viết hoa ở tiếng Anh (trừ I, I'm...): sau một khoảng lặng thì nhiều khả năng là câu mới."""
+    text = (tok.word.text or "").strip()
+    return language != "zh" and text[:1].isupper() and text not in ALWAYS_UPPER
+
+
+def _best_cut(toks: Sequence[_Tok]) -> int:
+    """Chỗ cắt (1..len-1) có khoảng lặng lớn nhất giữa hai từ có mốc; ưu tiên sau dấu mệnh đề."""
+    best, best_key = len(toks) - 1, (-1.0, False)
+    prev_end: float | None = None
+    for k, tok in enumerate(toks):
+        if tok.timed:
+            if prev_end is not None and k > 0:
+                key = (float(tok.word.start) - prev_end + (1.0 if _ends_clause(toks[k - 1]) else 0.0),
+                       _ends_clause(toks[k - 1]))
+                if key > best_key:
+                    best, best_key = k, key
+            prev_end = float(tok.word.end)
+    return best
+
+
+def _span(toks: Sequence[_Tok]) -> tuple[float, float] | None:
+    timed = [t.word for t in toks if t.timed]
+    if not timed:
+        return None
+    return min(float(w.start) for w in timed), max(float(w.end) for w in timed)
+
+
+def _resegment(segments: Sequence[Segment], language: str) -> list[Segment]:
+    """Chia lại câu theo dấu câu và mốc từng từ, vì câu của Whisper hay lệch câu nói thật: trùm cả đoạn
+    nhạc ("He won." dài 55 giây), cắt giữa câu ("endure? Fight is what fueled you. ... If only"), gộp lượt.
+
+    Nối từ của các câu liền nhau rồi cắt: sau từ kết thúc câu (. ? ! … 。？！, trừ Mr. Dr. ...); trước từ cách
+    từ trước >= PAUSE_GAP giây khi từ trước kết thúc mệnh đề (, ; : ，；：), khi phần đang gom chưa có dấu câu
+    nào, hoặc khi từ mới viết hoa (en, trừ I); câu dài quá MAX_SEG giây thì cắt ở khoảng lặng lớn nhất. Mốc câu bó vào từ đầu, từ cuối, chừa EDGE_PAD mỗi bên nhưng
+    không lấn quá nửa khoảng trống tới câu bên cạnh và không ra ngoài mốc các câu gốc chứa nó. Câu không có từ
+    nào có mốc giữ nguyên và làm ranh giới. Câu ra giữ nguyên lời gốc khi trùng một câu cũ; còn lại nối lời
+    các từ (en cách nhau dấu cách, zh viết liền)."""
+    groups: list[list[_Tok] | Segment] = []
+    cur: list[_Tok] = []
+
+    def flush() -> None:
+        if cur:
+            groups.append(list(cur))
+            cur.clear()
+
+    for index, seg in enumerate(segments):
+        toks = _tokens(seg, index)
+        if not any(t.timed for t in toks):
+            flush()
+            groups.append(seg)
+            continue
+        for tok in toks:
+            span = _span(cur)
+            if span is not None and tok.timed:
+                pause = float(tok.word.start) - span[1]
+                if pause >= PAUSE_GAP and (_ends_clause(cur[-1]) or not _has_punct(cur)
+                                           or _starts_sentence(tok, language)):
+                    flush()
+            cur.append(tok)
+            span = _span(cur)
+            while span is not None and span[1] - span[0] > MAX_SEG and len(cur) > 1:
+                k = _best_cut(cur)
+                head, tail = cur[:k], cur[k:]
+                cur[:] = head
+                flush()
+                cur.extend(tail)
+                span = _span(cur)
+            if _ends_sentence(tok):
+                flush()
+    flush()
+
+    raw: list[tuple[float, float]] = []
+    for g in groups:
+        if isinstance(g, Segment):
+            raw.append((g.start, g.end))
+        else:
+            span = _span(g)
+            if span is None:   # nhóm chỉ có từ không mốc (cuối câu): lấy mốc câu gốc
+                src = segments[g[0].source]
+                span = (src.start, src.end)
+            raw.append(span)
+
+    sep = "" if language == "zh" else " "
+    out: list[Segment] = []
+    for i, g in enumerate(groups):
+        start, end = raw[i]
+        if not isinstance(g, Segment):
+            lo = start - EDGE_PAD if i == 0 else max(start - EDGE_PAD, (raw[i - 1][1] + start) / 2)
+            hi = end + EDGE_PAD if i == len(groups) - 1 else min(end + EDGE_PAD, (end + raw[i + 1][0]) / 2)
+            src_lo = min(segments[t.source].start for t in g)
+            src_hi = max(segments[t.source].end for t in g)
+            start = max(0.0, src_lo, min(lo, start))
+            end = min(src_hi, max(hi, end)) if src_hi > start else max(hi, end)
+        if end - start < TIME_STEP:
+            end = start + TIME_STEP
+        if isinstance(g, Segment):
+            out.append(replace(g, start=start, end=end))
+            continue
+        sources = {t.source for t in g}
+        src = segments[g[0].source]
+        if len(sources) == 1 and len(g) == len(_tokens(src, g[0].source)):
+            text = src.text
+        else:
+            text = sep.join((t.word.text or "").strip() + t.tail for t in g)
+        confs = [(segments[t.source].asr_confidence) for t in g]
+        confs_ok = [float(c) for c in confs if _finite(c)]
+        conf = sum(confs_ok) / len(confs_ok) if confs_ok else None
+        out.append(replace(src, start=start, end=end, text=text, words=[t.word for t in g],
+                           asr_confidence=conf))
     return out
 
 
@@ -154,7 +333,7 @@ def run_asr(asr: ASR, aligner: Aligner | None, audio_path: str, lang: str = "aut
             if not segments:
                 raise StageError("NO_SPEECH_DETECTED", "Không còn câu thoại nào sau khi căn mốc từng từ",
                                  {"detected_lang": detected})
-    out = _finalize(segments, language, duration)
+    out = _finalize(_resegment(segments, language), language, duration)
     prog(1.0, f"Đã nhận dạng {len(out)} câu thoại ({LANG_NAMES.get(language, language)})")
     return {"language": language, "language_prob": round(prob, 4) if prob is not None else 1.0,
             "segments": out}

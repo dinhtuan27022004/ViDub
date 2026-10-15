@@ -77,8 +77,8 @@ class Settings(BaseSettings):
     PASSWORD_MAX_LENGTH: int = 128
 
     # ---- Giới hạn file ----
-    MAX_UPLOAD_MB: int = 500
-    MAX_MEDIA_DURATION_SEC: float = 600.0
+    MAX_UPLOAD_MB: int = 2048
+    MAX_MEDIA_DURATION_SEC: float = 1800.0
     VOICE_SAMPLE_MAX_MB: int = 10
     VOICE_UPLOAD_MIN_SEC: float = 5.0
     VOICE_UPLOAD_MAX_SEC: float = 15.0
