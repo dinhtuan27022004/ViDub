@@ -18,6 +18,8 @@ import { friendlyError, type FriendlyError } from '@/shared/errors';
 import { formatDate, formatMoney, formatNumber, formatTime } from '@/shared/format';
 import { paths } from '@/shared/routes';
 
+import { KitBadge } from '../Dashboard/AdminKit';
+import { kit } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Billing.module.css';
@@ -147,23 +149,19 @@ export function TransactionDetail({ transaction: t, packs, month, simulated, onB
 
   return (
     <div className={classes.stack}>
-      <Button
-        variant="subtle"
-        className={classes.backButton}
-        leftSection={<IconChevronLeft size={16} />}
-        onClick={onBack}
-      >
+      <button type="button" className={kit.link} onClick={onBack}>
+        <IconChevronLeft size={16} strokeWidth={2} />
         Về danh sách giao dịch
-      </Button>
-      <section aria-labelledby="tx-detail-title" className={classes.card}>
-        <div className={classes.cardHead}>
+      </button>
+      <section aria-labelledby="tx-detail-title" className={`${classes.card} vd-fade-up`}>
+        <div className={classes.cardHead} data-align="center">
           <div className={classes.detailHead}>
-            <h3 id="tx-detail-title" className={classes.h2}>
-              Giao dịch {t.code}
+            <h3 id="tx-detail-title" className={`${classes.h2} ${classes.detailTitle}`}>
+              Giao dịch <span className={classes.detailCode}>{t.code}</span>
             </h3>
-            <span className={classes.pill} data-tone={ORDER_STATUS_TONE[t.status]}>
+            <KitBadge key={t.status} tone={ORDER_STATUS_TONE[t.status]} className="vd-pop">
               {ORDER_STATUS_LABEL[t.status]}
-            </span>
+            </KitBadge>
           </div>
           <button type="button" aria-label="Đóng chi tiết giao dịch" className={classes.iconButton} onClick={onBack}>
             <IconClose size={18} />
@@ -184,6 +182,7 @@ export function TransactionDetail({ transaction: t, packs, month, simulated, onB
             <Button
               variant="outline"
               color="red"
+              leftSection={<IconRefresh size={18} />}
               onClick={() => {
                 refund.reset();
                 setMessage(null);
@@ -240,16 +239,8 @@ export function TransactionDetail({ transaction: t, packs, month, simulated, onB
             </Notice>
           ) : null}
         </ConfirmDialog>
-        {message ? (
-          <Notice tone="success" className={classes.noticeTop}>
-            {message}
-          </Notice>
-        ) : null}
-        {checkError ? (
-          <div className={classes.noticeTop}>
-            <ErrorState variant="inline" error={checkError} onRetry={() => void recheck()} />
-          </div>
-        ) : null}
+        {message ? <Notice tone="success">{message}</Notice> : null}
+        {checkError ? <ErrorState variant="inline" error={checkError} onRetry={() => void recheck()} /> : null}
         <TechDetails
           lines={[
             `${t.id} · ${t.status}${t.invoice_no ? ` · invoice ${t.invoice_no}` : ''}`,

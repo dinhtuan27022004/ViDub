@@ -1,18 +1,17 @@
-import { Button, Select } from '@mantine/core';
+import { Select } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 import { estimateQuery, type CreditEstimate } from '@/api/jobs';
 import type { SourceLang } from '@/api/types';
-import { IconClose, IconPlay } from '@/shared/components/icons';
-import { Notice } from '@/shared/components/Notice';
 import { formatCredits, formatDuration, formatFileSize } from '@/shared/format';
 import { paths } from '@/shared/routes';
 
 import { SOURCE_LANG_OPTIONS } from '../Jobs/jobPresentation';
-import { IconUpload } from '../Jobs/localIcons';
 
+import { PageBanner } from './PageBanner';
+import { IconChevron, IconPlaySolid, IconUploadTray, IconVideoFile, IconWarnTriangle, IconX } from './uploadIcons';
 import { VIDEO_ACCEPT, checkVideoFile, readVideoDuration, type FileProblem, type UploadLimits } from './uploadLogic';
 import classes from './Upload.module.css';
 
@@ -40,9 +39,10 @@ function objectUrl(file: File): string | null {
 }
 
 /**
- * Khung "Chọn video và cách lồng tiếng" (prototype JobProgress.dc.html, trạng thái choose): kéo thả hoặc chọn
- * video, trình duyệt kiểm tra đuôi, dung lượng và độ dài trước khi gửi; chọn ngôn ngữ trong video; "Ngôn ngữ lồng
- * tiếng" chỉ có Tiếng Việt. Không có dòng chi phí; chỉ khi thiếu credit mới báo kèm "Nạp thêm credit".
+ * Khung "Chọn video và cách lồng tiếng" (artboard UploadGold.dc.html, trạng thái form): kéo thả hoặc chọn video
+ * (viền nét đứt chạy khi rê chuột và khi kéo file vào, biểu tượng nhảy), trình duyệt kiểm tra đuôi, dung lượng và độ
+ * dài trước khi gửi rồi hiện khung xem trước; chọn ngôn ngữ trong video; "Ngôn ngữ lồng tiếng" chỉ có Tiếng Việt.
+ * Không có dòng chi phí; chỉ khi thiếu credit mới báo kèm "Nạp thêm credit".
  */
 export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -102,6 +102,16 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
     setDragging(false);
     void choose(event.dataTransfer.files[0]);
   };
+  const onDragIn = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!dragging) setDragging(true);
+  };
+  // Chỉ thôi tô khi con trỏ ra khỏi cả vùng thả (đi qua phần tử con cũng phát dragleave).
+  const onDragOut = (event: DragEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    setDragging(false);
+  };
 
   const est = estimate.data ?? null;
   const short = est !== null && !est.enough;
@@ -109,8 +119,10 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
   const canStart = picked !== null && !picked.reading && !short && !waitingEstimate;
   const langOptions = SOURCE_LANG_OPTIONS.filter((o) => sourceLangs.includes(o.value));
 
+  const busy = picked !== null && (picked.reading || waitingEstimate);
+
   return (
-    <section aria-labelledby="chon-video" className={classes.card} data-gap="lg">
+    <section aria-labelledby="chon-video" className={`${classes.card} ${classes.formCard} ${classes.fadeUp}`}>
       <h2 id="chon-video" className={classes.cardTitle}>
         Chọn video và cách lồng tiếng
       </h2>
@@ -128,13 +140,16 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
       />
       {problem ? (
         <div role="alert" className={classes.badFile}>
+          <span aria-hidden="true" className={classes.badFileIcon}>
+            <IconWarnTriangle />
+          </span>
           <div className={classes.badFileText}>
-            <span className={classes.badFileTitle}>{problem.title}</span>
+            <strong className={classes.badFileTitle}>{problem.title}</strong>
             {problem.text}
           </div>
-          <Button variant="default" size="sm" onClick={openPicker}>
+          <button type="button" className={classes.btnSecondary} data-size="xs" onClick={openPicker}>
             Chọn file khác
-          </Button>
+          </button>
         </div>
       ) : null}
       {picked ? (
@@ -143,7 +158,7 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
             <video className={classes.previewVideo} src={picked.url} muted playsInline preload="metadata" aria-hidden="true" />
           ) : null}
           <span aria-hidden="true" className={classes.previewPlay}>
-            <IconPlay size={24} />
+            <IconPlaySolid />
           </span>
           <button
             type="button"
@@ -154,40 +169,46 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
               setProblem(null);
             }}
           >
-            <IconClose size={18} strokeWidth={2} />
+            <IconX size={20} />
           </button>
           <div className={classes.previewInfo}>
             <div className={classes.previewText}>
-              <div className={classes.previewName}>{picked.file.name}</div>
-              <div className={classes.previewMeta}>
+              <strong className={classes.previewName}>{picked.file.name}</strong>
+              <span className={`${classes.previewMeta} vd-num`}>
                 {formatFileSize(picked.file.size)}
                 {picked.reading ? ' · đang đọc độ dài…' : duration !== null ? ` · dài ${formatDuration(duration)}` : ''}
-              </div>
+              </span>
             </div>
-            {duration !== null ? <span className={`${classes.previewBadge} vd-mono`}>{formatDuration(duration)}</span> : null}
+            {duration !== null ? (
+              <span className={`${classes.previewBadge} vd-mono vd-num`}>{formatDuration(duration)}</span>
+            ) : null}
           </div>
         </div>
       ) : (
         <div
           className={classes.drop}
-          data-dragging={dragging}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
+          data-over={dragging}
+          onDragEnter={onDragIn}
+          onDragOver={onDragIn}
+          onDragLeave={onDragOut}
           onDrop={onDrop}
         >
-          <span aria-hidden="true" className={classes.dropIcon}>
-            <IconUpload size={24} />
+          <svg className={classes.edge} aria-hidden="true">
+            <rect x="1" y="1" rx="20" ry="20" />
+          </svg>
+          <span aria-hidden="true" className={classes.upIcon}>
+            <IconUploadTray size={34} />
           </span>
-          <div>Kéo thả video vào đây hoặc</div>
-          <Button variant="outline" onClick={openPicker}>
+          <span className={classes.dropText} data-over={dragging}>
+            {dragging ? 'Thả video vào đây' : 'Kéo thả video vào đây hoặc'}
+          </span>
+          <button type="button" className={classes.btnMain} data-size="sm" onClick={openPicker}>
+            <IconVideoFile size={18} />
             Chọn video
-          </Button>
-          <div className={classes.dropHint}>
+          </button>
+          <span className={classes.dropHint}>
             MP4, MKV, MOV hoặc WEBM · tối đa {Math.round(limits.maxDuration / 60)} phút và {limits.maxUploadMb} MB
-          </div>
+          </span>
         </div>
       )}
       <div className={classes.langGrid}>
@@ -197,6 +218,7 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
           </label>
           <Select
             id={langId}
+            size="lg"
             value={sourceLang}
             allowDeselect={false}
             onChange={(value) => {
@@ -209,34 +231,38 @@ export function UploadForm({ limits, sourceLangs, initial, onStart }: UploadForm
           <label htmlFor={targetId} className={classes.fieldLabel}>
             Ngôn ngữ lồng tiếng
           </label>
-          <Select id={targetId} value="vi" allowDeselect={false} data={[{ value: 'vi', label: 'Tiếng Việt' }]} />
+          <Select id={targetId} size="lg" value="vi" allowDeselect={false} data={[{ value: 'vi', label: 'Tiếng Việt' }]} />
         </div>
       </div>
       {short ? (
-        <Notice
+        <PageBanner
           tone="warning"
           title="Bạn chưa đủ credit"
           actions={
-            <Button component={Link} to={paths.credits} variant="default" size="sm">
+            <Link to={paths.credits} className={classes.btnSecondary} data-size="xs">
               Nạp thêm credit
-            </Button>
+            </Link>
           }
         >
           Video dài {formatDuration(est.duration)} cần {formatCredits(est.credits)}, bạn đang có{' '}
           {formatCredits(est.balance)}. Nạp thêm để bắt đầu lồng tiếng.
-        </Notice>
+        </PageBanner>
       ) : null}
       {picked ? (
         <div className={classes.formFoot}>
-          <Button
+          <button
+            type="button"
+            className={canStart ? `${classes.btnMain} ${classes.fadeUp}` : classes.btnMain}
             disabled={!canStart}
-            loading={picked.reading || waitingEstimate}
+            aria-busy={busy || undefined}
             onClick={() => {
               onStart({ file: picked.file, duration, sourceLang, estimate: est });
             }}
           >
+            {busy ? <span className={classes.spin} aria-hidden="true" /> : null}
             Bắt đầu lồng tiếng
-          </Button>
+            {canStart ? <IconChevron size={18} /> : null}
+          </button>
         </div>
       ) : null}
     </section>

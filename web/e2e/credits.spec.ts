@@ -234,14 +234,16 @@ test('tab Lịch sử: lọc theo loại, phân trang, tải hoá đơn của d�
   await page.getByRole('button', { name: 'Trang sau' }).click();
   await expect(page.getByText('Dòng 11 đến 14 trong 14 dòng')).toBeVisible();
 
-  await page.getByRole('radiogroup', { name: 'Lọc lịch sử credit' }).getByText('Hoàn').click();
+  const filters = page.getByRole('group', { name: 'Lọc lịch sử credit' });
+  await filters.getByRole('button', { name: /^Hoàn/ }).click();
+  await expect(filters.getByRole('button', { name: /^Hoàn/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page.getByText('3 lần hoàn, tổng cộng +9 credit. Credit được hoàn tự động khi video gặp sự cố hoặc bị huỷ.'),
   ).toBeVisible();
   await expect(table.getByRole('row')).toHaveCount(4);
   expect(seen.some((q) => q.includes('category=refund') && q.includes('page=1'))).toBe(true);
 
-  await page.getByRole('radiogroup', { name: 'Lọc lịch sử credit' }).getByText('Nạp').click();
+  await filters.getByRole('button', { name: /^Nạp/ }).click();
   const download = page.waitForEvent('download');
   await table.getByRole('button', { name: 'Tải hoá đơn: Mua Gói Dùng thử' }).click();
   expect((await download).suggestedFilename()).toBe('hoa-don-HD-10507.html');

@@ -2,7 +2,7 @@ import { Button, Textarea, TextInput } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
 
 import type { MosSet } from '@/api/adminEval';
-import { IconCheck, IconCheckCircle } from '@/shared/components/icons';
+import { IconCheck } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 
 import { TechDetails } from '../TechDetails';
@@ -39,67 +39,77 @@ export function SharePanel({ set }: { set: MosSet }) {
   };
 
   return (
-    <section aria-label="Chia sẻ link khảo sát" className={classes.card}>
+    <section aria-label="Chia sẻ link khảo sát" className={`${classes.card} ${classes.fade}`}>
       {set.status === 'open' ? (
-        <>
-          <h2 className={classes.h2}>Gửi link này cho người nghe</h2>
-          <div className={classes.stack}>
-            <div className={`${classes.shareRow} ${classes.gapTop}`}>
-              <TextInput
-                className={classes.shareInput}
-                label="Link khảo sát"
-                readOnly
-                value={link}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-              <Button
-                variant={copied === 'link' ? 'light' : 'filled'}
-                leftSection={copied === 'link' ? <IconCheck size={16} /> : null}
-                onClick={() => copy('link', link)}
-              >
-                {copied === 'link' ? 'Đã chép' : 'Sao chép link'}
-              </Button>
-            </div>
-            <div>
-              <Textarea label="Lời mời mẫu" readOnly value={invite} autosize minRows={4} />
-              <Button
-                mt={8}
-                variant={copied === 'invite' ? 'light' : 'default'}
-                leftSection={copied === 'invite' ? <IconCheck size={16} /> : null}
-                onClick={() => copy('invite', invite)}
-              >
-                {copied === 'invite' ? 'Đã chép lời mời' : 'Chép lời mời'}
-              </Button>
-            </div>
-            <p role="status" className={classes.muted}>
-              {copied === 'link'
-                ? 'Đã chép link. Bạn dán vào tin nhắn để gửi cho người nghe.'
-                : copied === 'invite'
-                  ? 'Đã chép lời mời kèm link. Bạn dán vào nhóm chat hoặc email.'
-                  : ''}
-            </p>
+        <div className={classes.stack}>
+          <h2 className={classes.h2Big}>Gửi link này cho người nghe</h2>
+          <div className={classes.shareRow}>
+            <TextInput
+              className={`${classes.shareInput} ${classes.field}`}
+              size="lg"
+              label="Link khảo sát"
+              readOnly
+              value={link}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <Button
+              size="lg"
+              variant={copied === 'link' ? 'default' : 'filled'}
+              className={copied === 'link' ? `${classes.btnStrong} ${classes.btnOn}` : undefined}
+              leftSection={copied === 'link' ? <IconCheck size={18} /> : null}
+              onClick={() => copy('link', link)}
+            >
+              {copied === 'link' ? 'Đã chép' : 'Sao chép link'}
+            </Button>
           </div>
-        </>
+          <div>
+            <Textarea
+              className={`${classes.field} ${classes.invite}`}
+              label="Lời mời mẫu"
+              readOnly
+              value={invite}
+              autosize
+              minRows={4}
+            />
+            <Button
+              variant="default"
+              className={`${classes.inviteBtn} ${classes.btnStrong}${copied === 'invite' ? ` ${classes.btnOn}` : ''}`}
+              leftSection={copied === 'invite' ? <IconCheck size={16} /> : null}
+              onClick={() => copy('invite', invite)}
+            >
+              {copied === 'invite' ? 'Đã chép lời mời' : 'Chép lời mời'}
+            </Button>
+          </div>
+          <p role="status" className={classes.shareStatus}>
+            {copied === 'link'
+              ? 'Đã chép link. Bạn dán vào tin nhắn để gửi cho người nghe.'
+              : copied === 'invite'
+                ? 'Đã chép lời mời kèm link. Bạn dán vào nhóm chat hoặc email.'
+                : ''}
+          </p>
+        </div>
       ) : (
         <Notice tone="neutral" title={`${set.name} đã đóng`}>
           Khảo sát đã đóng nên không nhận người nghe mới, không có link để chia sẻ.
         </Notice>
       )}
-      <div className={classes.gapTop}>
-        <h3 id="how-title" className={classes.h3}>
-          Cách khảo sát hoạt động
-        </h3>
-        <ul aria-labelledby="how-title" className={classes.how}>
-          {HOW_IT_WORKS.map((t) => (
-            <li key={t} className={classes.howItem}>
-              <span aria-hidden="true" className={classes.howIcon}>
-                <IconCheckCircle size={16} />
-              </span>
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h3 id="how-title" className={classes.h3}>
+        Cách khảo sát hoạt động
+      </h3>
+      <ul aria-labelledby="how-title" className={classes.list}>
+        {HOW_IT_WORKS.map((t, i) => (
+          <li
+            key={t}
+            className={`${classes.howItem} ${classes.fade}`}
+            style={{ animationDelay: `calc(var(--vd-motion-k) * ${80 + i * 50}ms)` }}
+          >
+            <span aria-hidden="true" className={classes.howIcon}>
+              <IconCheck size={14} />
+            </span>
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
       <TechDetails
         lines={[
           `${set.id} · ${set.link}`,

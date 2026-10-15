@@ -1,9 +1,8 @@
-import { Button, Select, TextInput } from '@mantine/core';
-import { useRef, useState } from 'react';
+import { Button, TextInput } from '@mantine/core';
+import { useRef, useState, type KeyboardEvent } from 'react';
 
 import type { SpeakerMergeResponse, Voice } from '@/api/speakers';
 import type { Segment, Speaker, VoiceMode } from '@/api/types';
-import { IconRefresh } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { ToneBadge } from '@/shared/components/ToneBadge';
@@ -12,10 +11,12 @@ import { MiniPlayer } from './AudioChannel';
 import { MergeTool, type MergeCandidate } from './MergeTool';
 import { SamplePicker } from './SamplePicker';
 import { SaveAsVoice } from './SaveAsVoice';
+import { SpeakerAvatar } from './SpeakerAvatar';
 import {
   fallbackName,
   noisySampleSegments,
   sampleCaption,
+  speakerInitials,
   speakerMetaLine,
   SPEAKER_NAME_MAX,
   VOICE_MODES,
@@ -32,6 +33,8 @@ export interface SpeakerPanelProps {
   /** Ngôn ngữ gốc (lang của lời gốc). */
   sourceLang: string | null;
   speaker: Speaker;
+  /** Vị trí của nhân vật trên trang (màu vòng tròn). */
+  colorIndex: number;
   /** Tên đang hiện (bản nháp, trống thì tên mặc định). */
   name: string;
   draft: SpeakerDraft;
@@ -58,12 +61,37 @@ export interface SpeakerPanelProps {
   onMerged: (result: SpeakerMergeResponse, info: { source: string; target: string; moved: number }) => void;
 }
 
-/** Thẻ của một nhân vật (tabpanel): tên, giọng gốc, Giọng Việt, chọn đoạn mẫu, thử nghe, lưu giọng, gộp. */
+/** Biểu tượng ↺ của nút "Hoàn tác". */
+function IconUndo() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+      <path d="M4 4v4.5h4.5" />
+    </svg>
+  );
+}
+
+/**
+ * Thẻ của một nhân vật (tabpanel) theo artboard: vòng tròn lớn và tên, ô tên (gợi ý chỉ cho trình đọc màn hình), ba
+ * chế độ Giọng Việt dạng thẻ radio (mô tả ở title), trình phát giọng gốc (chú thích đoạn mẫu ở title), thư viện giọng,
+ * chọn đoạn mẫu, nghe thử, lưu giọng và gộp.
+ */
 export function SpeakerPanel({
   jobId,
   jobTitle,
   sourceLang,
   speaker,
+  colorIndex,
   name,
   draft,
   dirty,
@@ -104,6 +132,33 @@ export function SpeakerPanel({
     heading.focus({ preventScroll: true });
   };
 
+  const modeLabelId = `giong-lbl-${speaker.id}`;
+  const caption = sampleCaption(ref, name);
+  const modeDisabled = standardVoice || readOnly;
+  const checkedIndex = Math.max(
+    0,
+    modes.findIndex((m) => m.value === draft.voice_mode),
+  );
+
+  const pickMode = (mode: VoiceMode) => {
+    if (mode === draft.voice_mode) return;
+    onDraft({ voice_mode: mode, voice_id: mode === 'voice' ? draft.voice_id : null });
+  };
+
+  // Nhóm radio: mũi tên chuyển và chọn luôn chế độ kế bên (ARIA radiogroup).
+  const onModeKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const nextIndex = (index + step + modes.length) % modes.length;
+    const next = modes[nextIndex];
+    if (!next) return;
+    pickMode(next.value);
+    const group = e.currentTarget.parentElement;
+    group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[nextIndex]?.focus();
+  };
+
   return (
     <section
       id={`nv-${speaker.id}`}
@@ -114,32 +169,36 @@ export function SpeakerPanel({
       className={classes.panel}
     >
       <div className={classes.panelHead}>
+        <SpeakerAvatar text={speakerInitials(name)} colorIndex={colorIndex} size={68} />
         <div className={classes.panelTitleWrap}>
           <h2 className={classes.panelTitle}>{name}</h2>
-          <p className={classes.meta}>{speakerMetaLine(speaker)}</p>
+          <p className={`${classes.meta} vd-num`}>{speakerMetaLine(speaker)}</p>
         </div>
         {dirty ? (
           <span className={classes.dirty}>
-            <ToneBadge tone="warning">Chưa lưu</ToneBadge>
-            <Button
-              variant="subtle"
-              size="sm"
-              leftSection={<IconRefresh size={16} />}
+            <ToneBadge tone="warning" size="md" dot>
+              Chưa lưu
+            </ToneBadge>
+            <button
+              type="button"
+              className={classes.linkAction}
               aria-label={`Hoàn tác thay đổi chưa lưu của ${name}`}
               onClick={onRevert}
             >
+              <IconUndo />
               Hoàn tác
-            </Button>
+            </button>
           </span>
         ) : null}
       </div>
 
       <section aria-label="Tên và giọng gốc" className={classes.section}>
-        <div className={classes.fields}>
+        <div className={`${classes.field} ${classes.nameField}`}>
           <TextInput
-            className={classes.nameField}
             id={`ten-${speaker.id}`}
             label="Tên nhân vật"
+            size="lg"
+            classNames={{ label: classes.label, description: 'vd-sr-only' }}
             value={draft.name}
             maxLength={SPEAKER_NAME_MAX}
             placeholder={fallbackName(speaker)}
@@ -148,41 +207,46 @@ export function SpeakerPanel({
                 ? 'Tên hiện trong phụ đề và danh sách câu thoại.'
                 : `Để trống thì hiện là “${fallbackName(speaker)}”.`
             }
-            inputWrapperOrder={['label', 'input', 'description']}
             disabled={readOnly}
             onChange={(e) => onDraft({ name: e.currentTarget.value })}
           />
-          <Select
-            className={classes.modeField}
-            id={`giong-sel-${speaker.id}`}
-            label="Giọng Việt"
-            data={modes.map((m) => ({ value: m.value, label: m.title }))}
-            value={draft.voice_mode}
-            allowDeselect={false}
-            checkIconPosition="right"
-            disabled={standardVoice || readOnly}
-            comboboxProps={{ withinPortal: true }}
-            renderOption={({ option }) => {
-              const mode = VOICE_MODES.find((m) => m.value === option.value);
+        </div>
+
+        <div className={classes.field}>
+          <span className={classes.label} id={modeLabelId}>
+            Giọng Việt
+          </span>
+          <div className={classes.modes} role="radiogroup" aria-labelledby={modeLabelId}>
+            {modes.map((m, index) => {
+              const checked = m.value === draft.voice_mode;
               return (
-                <span className={classes.optionRow}>
-                  <span>{option.label}</span>
-                  {mode?.badge ? <ToneBadge tone="info">{mode.badge}</ToneBadge> : null}
-                </span>
+                <button
+                  key={m.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  tabIndex={index === checkedIndex ? 0 : -1}
+                  title={m.description}
+                  className={classes.mode}
+                  disabled={modeDisabled}
+                  onClick={() => pickMode(m.value)}
+                  onKeyDown={(e) => onModeKey(e, index)}
+                >
+                  <span aria-hidden="true" className={classes.radio} />
+                  <span className={classes.modeText}>
+                    <strong className={classes.modeTitle}>{m.title}</strong>
+                    {m.badge ? <ToneBadge tone="info">{m.badge}</ToneBadge> : null}
+                    <span className="vd-sr-only">{m.description}</span>
+                  </span>
+                </button>
               );
-            }}
-            onChange={(value) => {
-              if (!value || value === draft.voice_mode) return;
-              const mode = value as VoiceMode;
-              onDraft({ voice_mode: mode, voice_id: mode === 'voice' ? draft.voice_id : null });
-            }}
-          />
+            })}
+          </div>
         </div>
 
         {!standardVoice && draft.voice_mode === 'clone_per_line' ? (
-          <Notice className={classes.notice} tone="info" title="Giọng gốc theo từng câu">
-            Mỗi câu lấy chính đoạn âm thanh gốc của câu đó làm giọng mẫu, nên giọng Việt theo sát sắc thái từng câu. Câu
-            quá ngắn hoặc ồn thì dùng đoạn mẫu chung của {name} bên dưới.
+          <Notice tone="info" role="none" title="Giọng gốc theo từng câu">
+            Câu quá ngắn hoặc ồn sẽ dùng đoạn mẫu chung bên dưới.
           </Notice>
         ) : null}
 
@@ -195,18 +259,17 @@ export function SpeakerPanel({
               title={`Giọng gốc của ${name}`}
               playLabel={`Nghe giọng gốc của ${name}`}
               pauseLabel={`Tạm dừng giọng gốc của ${name}`}
+              tooltip={caption}
             />
           ) : null}
-          <p className={classes.caption}>{sampleCaption(ref, name)}</p>
-          {refMessage ? (
-            <Notice tone="success" title={refMessage} />
-          ) : null}
+          <p className="vd-sr-only">{caption}</p>
+          {refMessage ? <Notice tone="success" title={refMessage} /> : null}
         </div>
 
         {sampleBad ? (
           <Notice
-            className={classes.notice}
             tone="warning"
+            role="none"
             title="Đoạn mẫu có tiếng ồn, lời chưa rõ"
             actions={
               <Button variant="default" size="sm" onClick={openRepick} disabled={readOnly}>
@@ -236,36 +299,35 @@ export function SpeakerPanel({
         </section>
       ) : null}
 
-      <section aria-label="Công cụ khác" className={classes.section}>
-        <div className={classes.stack}>
-          {draft.voice_mode !== 'clone_per_line' || standardVoice ? (
-            clips ? (
-              <SamplePicker
-                jobId={jobId}
-                speaker={speaker}
-                name={name}
-                clips={clips}
-                sourceLang={sourceLang}
-                disabled={readOnly}
-                onReplaced={setRefMessage}
-                headingRef={pickerHeading}
-              />
-            ) : (
-              <LoadingState variant="inline" label="Đang tải các câu của nhân vật…" />
-            )
-          ) : null}
+      <section aria-label="Công cụ khác" className={`${classes.section} ${classes.tools}`}>
+        {draft.voice_mode !== 'clone_per_line' || standardVoice ? (
+          clips ? (
+            <SamplePicker
+              jobId={jobId}
+              speaker={speaker}
+              name={name}
+              clips={clips}
+              sourceLang={sourceLang}
+              disabled={readOnly}
+              onReplaced={setRefMessage}
+              headingRef={pickerHeading}
+            />
+          ) : (
+            <LoadingState variant="inline" label="Đang tải các câu của nhân vật…" />
+          )
+        ) : null}
 
-          <TryListen
-            key={tryText ? 'co-cau' : 'trong'}
-            jobId={jobId}
-            speakerId={speaker.id}
-            name={name}
-            mode={draft.voice_mode}
-            voiceId={draft.voice_id}
-            use={use}
-            initialText={tryText}
-          />
+        <TryListen
+          key={tryText ? 'co-cau' : 'trong'}
+          jobId={jobId}
+          speakerId={speaker.id}
+          mode={draft.voice_mode}
+          voiceId={draft.voice_id}
+          use={use}
+          initialText={tryText}
+        />
 
+        <div className={classes.toolsGrid}>
           <SaveAsVoice
             jobId={jobId}
             jobTitle={jobTitle}
@@ -279,6 +341,7 @@ export function SpeakerPanel({
             jobId={jobId}
             speaker={speaker}
             name={name}
+            colorIndex={colorIndex}
             dirty={dirty}
             others={others}
             disabled={readOnly}

@@ -92,4 +92,19 @@ describe('TrackMixer', () => {
     mixer.sync(85.5, true);
     expect(clip?.currentTime).toBe(0.1);
   });
+
+  it('video lồng tiếng: câu giữ tiếng gốc phát stem giọng gốc theo thời điểm, câu khác phát giọng Việt từ đầu', () => {
+    const kept = new Set(['seg_00013']);
+    const { mixer, made } = setup({
+      mutedSpeakers: new Set(),
+      clipUrl: (s) => (kept.has(s.id) ? `/vocals/${s.id}` : `/tts/${s.id}`),
+      clipFollowsTimeline: (s) => kept.has(s.id),
+    });
+    mixer.sync(84, true);
+    expect(made.find((a) => a.src === '/tts/seg_00012')?.currentTime).toBe(0);
+    mixer.sync(87, true);
+    const vocals = made.find((a) => a.src === '/vocals/seg_00013');
+    expect(vocals?.paused).toBe(false);
+    expect(vocals?.currentTime).toBeCloseTo(87 - 86.4);
+  });
 });

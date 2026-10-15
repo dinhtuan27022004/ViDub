@@ -1,4 +1,3 @@
-import { ActionIcon, Button } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -17,10 +16,7 @@ import { jobQuery, speakersQuery } from '@/api/queries';
 import { qk } from '@/api/queryKeys';
 import type { Job, JobStatus, SourceLang } from '@/api/types';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { ErrorState } from '@/shared/components/ErrorState';
-import { IconClose, IconCredit } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
-import { Notice, type NoticeTone } from '@/shared/components/Notice';
+import type { NoticeTone } from '@/shared/components/Notice';
 import { friendlyError } from '@/shared/errors';
 import { formatCredits } from '@/shared/format';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
@@ -33,8 +29,10 @@ import { rerunCreditText } from '../components/Jobs/rerunPlan';
 import { PageContainer } from '../components/PageContainer';
 import { incidentView } from '../components/Upload/incident';
 import { IncidentCard } from '../components/Upload/IncidentCard';
+import { PageBanner } from '../components/Upload/PageBanner';
 import { ProgressTracker } from '../components/Upload/ProgressTracker';
 import classes from '../components/Upload/Upload.module.css';
+import { IconAlertRound, IconChevron, IconCoinGlyph, IconRetry, IconStop } from '../components/Upload/uploadIcons';
 import { uploadErrorView, type UploadErrorView } from '../components/Upload/uploadErrors';
 import { UploadForm, type ChosenVideo } from '../components/Upload/UploadForm';
 import {
@@ -63,20 +61,66 @@ interface UploadedState {
 
 function PageNoticeBanner({ notice, onClose }: { notice: PageNotice; onClose?: () => void }) {
   return (
-    <Notice
-      tone={notice.tone}
-      role="none"
-      title={notice.title}
-      actions={
-        onClose ? (
-          <ActionIcon variant="subtle" color="gray" aria-label="Đóng thông báo" onClick={onClose}>
-            <IconClose size={16} />
-          </ActionIcon>
-        ) : undefined
-      }
-    >
+    <PageBanner tone={notice.tone} title={notice.title} onClose={onClose}>
       {notice.text}
-    </Notice>
+    </PageBanner>
+  );
+}
+
+/** Nút chính dạng liên kết ở đầu trang ("Chọn giọng nhân vật", "Xem và tải về"...), mũi tên sau chữ. */
+function MainLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={classes.btnMain}>
+      {children}
+      <IconChevron size={18} />
+    </Link>
+  );
+}
+
+/** Nút chính dạng nút bấm: đang chờ (báo giá, gửi) thì khoá kèm vòng xoay; dùng được thì có mũi tên vòng phía trước. */
+function MainButton({
+  onClick,
+  disabled = false,
+  busy = false,
+  icon = true,
+  children,
+}: {
+  onClick?: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+  icon?: boolean;
+  children: ReactNode;
+}) {
+  const off = disabled || busy;
+  return (
+    <button type="button" className={classes.btnMain} disabled={off} aria-busy={busy || undefined} onClick={onClick}>
+      {busy ? <span className={classes.spin} aria-hidden="true" /> : null}
+      {!off && icon ? <IconRetry size={18} /> : null}
+      {children}
+    </button>
+  );
+}
+
+/** Ghi chú credit khi lồng lại hoặc lồng tiếp, đồng xu đỏ đầu dòng. */
+function CreditNote({ children }: { children: ReactNode }) {
+  return (
+    <p className={classes.creditNote}>
+      <span className={classes.coin} aria-hidden="true">
+        <IconCoinGlyph />
+      </span>
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** Vùng nội dung của trang: rộng tối đa 1080px; lúc đang gửi file thì khung tiến trình nằm giữa theo chiều dọc. */
+function Stage({ center = false, children }: { center?: boolean; children: ReactNode }) {
+  return (
+    <PageContainer className={classes.page}>
+      <div className={classes.stage} data-center={center || undefined}>
+        {children}
+      </div>
+    </PageContainer>
   );
 }
 
@@ -92,7 +136,7 @@ function useLimits(): { limits: UploadLimits; sourceLangs: SourceLang[] } {
 }
 
 /**
- * /jobs/new và /jobs/:jobId — Tải lên và xử lý (F01, F02, F05, F06, F31, F32, F45; prototype JobProgress.dc.html).
+ * /jobs/new và /jobs/:jobId — Tải lên và xử lý (F01, F02, F05, F06, F31, F32, F45; artboard UploadGold.dc.html).
  * Chưa có job: form chọn video và ngôn ngữ, gửi bằng XHR có phần trăm và nút "Huỷ tải lên"; nhận 201 thì cùng trang
  * đổi URL sang /jobs/{job_id}. Có job: tracker 5 mục theo SSE kèm phần trăm và thời gian còn lại, nút chính theo
  * trạng thái, thẻ sự cố có số credit được hoàn và cách lồng lại; xử lý xong thì sau 1,5 giây tự mở Thông tin nhân vật.
@@ -200,20 +244,22 @@ function NewJobView() {
   const title = video && phase.kind !== 'form' ? titleFromFilename(video.file.name) : 'Lồng tiếng video mới';
 
   let actions: ReactNode = null;
+  let trackerActions: ReactNode = null;
   if (phase.kind === 'uploading') {
-    actions = (
+    trackerActions = (
       <>
-        <Button
-          variant="outline"
-          color="red"
+        <button
+          type="button"
+          className={classes.btnDangerOutline}
           aria-expanded={confirmCancel}
           onClick={() => setConfirmCancel((open) => !open)}
         >
           Huỷ tải lên
-        </Button>
+        </button>
         <ConfirmDialog
           opened={confirmCancel}
-          variant="floating"
+          className={classes.confirm}
+          icon="stop"
           title={`Huỷ tải lên “${title}”?`}
           description="Video dừng tải lên và không được lưu. Bạn chưa mất credit nào. Muốn lồng tiếng video này thì phải tải lên lại từ đầu."
           cancelLabel="Không huỷ"
@@ -229,26 +275,14 @@ function NewJobView() {
   } else if (phase.kind === 'error') {
     const action = phase.view.action;
     if (action === 'reupload' || action === 'retry') {
-      actions = <Button onClick={retry}>{action === 'reupload' ? 'Tải lên lại' : 'Thử lại'}</Button>;
+      actions = <MainButton onClick={retry}>{action === 'reupload' ? 'Tải lên lại' : 'Thử lại'}</MainButton>;
     } else if (action === 'topup') {
-      actions = (
-        <Button component={Link} to={paths.credits}>
-          Nạp thêm credit
-        </Button>
-      );
+      actions = <MainLink to={paths.credits}>Nạp thêm credit</MainLink>;
     } else {
-      actions = (
-        <Button component={Link} to={paths.jobs}>
-          Về Dự án của tôi
-        </Button>
-      );
+      actions = <MainLink to={paths.jobs}>Về Dự án của tôi</MainLink>;
     }
   } else if (phase.kind === 'cancelled') {
-    actions = (
-      <Button component={Link} to={paths.jobs}>
-        Về Dự án của tôi
-      </Button>
-    );
+    actions = <MainLink to={paths.jobs}>Về Dự án của tôi</MainLink>;
   }
 
   let banner: PageNotice | null = null;
@@ -274,15 +308,12 @@ function NewJobView() {
   } else {
     let view;
     let subline: ReactNode = null;
+    let note: ReactNode = null;
     switch (phase.kind) {
       case 'uploading': {
         view = uploadTracker({ kind: 'uploading', fraction: phase.fraction });
-        subline = (
-          <>
-            {uploadSubline(phase.loaded, phase.total, phase.bytesPerSecond)}
-            <span className={classes.keepOpen}>Bạn giữ trang này mở cho tới khi tải lên xong nhé.</span>
-          </>
-        );
+        subline = uploadSubline(phase.loaded, phase.total, phase.bytesPerSecond);
+        note = 'Bạn giữ trang này mở cho tới khi tải lên xong nhé.';
         break;
       }
       case 'checking':
@@ -296,23 +327,23 @@ function NewJobView() {
         view = uploadTracker({ kind: 'cancelled' });
         break;
     }
-    main = <ProgressTracker view={view} subline={subline} />;
+    main = <ProgressTracker view={view} subline={subline} note={note} actions={trackerActions} />;
   }
 
   return (
     <>
       <JobHeader title={title} actions={actions ?? undefined} />
-      <PageContainer layout="stack">
+      <Stage center={phase.kind !== 'form'}>
         {banner ? <PageNoticeBanner notice={banner} /> : null}
         {main}
         {phase.kind === 'error' && phase.view.badFile ? (
-          <div className={classes.formFoot}>
-            <Button variant="default" onClick={() => setPhase({ kind: 'form' })}>
+          <div className={classes.pickOther}>
+            <button type="button" className={classes.btnSecondary} onClick={() => setPhase({ kind: 'form' })}>
               Chọn video khác
-            </Button>
+            </button>
           </div>
         ) : null}
-      </PageContainer>
+      </Stage>
     </>
   );
 }
@@ -482,19 +513,30 @@ function JobProgressView({ jobId }: { jobId: string }) {
     return (
       <>
         <JobHeader title="" />
-        <PageContainer>
-          <LoadingState />
-        </PageContainer>
+        <Stage>
+          <ProgressSkeleton />
+        </Stage>
       </>
     );
   }
   if (job.isError || !data) {
+    const friendly = friendlyError(job.error);
     return (
       <>
         <JobHeader title="" />
-        <PageContainer>
-          <ErrorState error={job.error} onRetry={() => void job.refetch()} />
-        </PageContainer>
+        <Stage>
+          <section role="alert" className={`${classes.card} ${classes.loadError} ${classes.fadeUp}`}>
+            <span aria-hidden="true" className={classes.loadErrorIcon}>
+              <IconAlertRound />
+            </span>
+            <h2 className={classes.cardTitle}>{friendly.title}</h2>
+            <p className={classes.loadErrorText}>{friendly.text}</p>
+            <button type="button" className={classes.btnMain} data-size="sm" onClick={() => void job.refetch()}>
+              <IconRetry size={18} />
+              Thử lại
+            </button>
+          </section>
+        </Stage>
       </>
     );
   }
@@ -515,20 +557,26 @@ function JobProgressView({ jobId }: { jobId: string }) {
     case 'queued':
     case 'running':
       actions = data.cancel_requested ? (
-        <Button disabled>Đang dừng lồng tiếng</Button>
+        <MainButton busy icon={false}>
+          Đang dừng lồng tiếng
+        </MainButton>
       ) : (
         <>
-          <Button
-            variant="outline"
-            color="red"
+          <button
+            type="button"
+            className={classes.btnDangerOutline}
+            data-size="lg"
             aria-expanded={confirmCancel}
             onClick={() => setConfirmCancel((open) => !open)}
           >
+            <IconStop size={18} />
             Huỷ lồng tiếng
-          </Button>
+          </button>
           <ConfirmDialog
             opened={confirmCancel}
             variant="floating"
+            className={classes.confirm}
+            icon="stop"
             title={`Huỷ lồng tiếng “${data.title}”?`}
             description={cancelDescription(data)}
             cancelLabel="Không huỷ"
@@ -541,46 +589,34 @@ function JobProgressView({ jobId }: { jobId: string }) {
       );
       break;
     case 'awaiting_speakers':
-      actions = (
-        <Button component={Link} to={paths.jobSpeakers(jobId)}>
-          Chọn giọng nhân vật
-        </Button>
-      );
+      actions = <MainLink to={paths.jobSpeakers(jobId)}>Chọn giọng nhân vật</MainLink>;
       break;
     case 'awaiting_review':
-      actions = (
-        <Button component={Link} to={paths.jobEditor(jobId)}>
-          Duyệt phụ đề
-        </Button>
-      );
+      actions = <MainLink to={paths.jobEditor(jobId)}>Duyệt phụ đề</MainLink>;
       break;
     case 'completed':
-      actions = (
-        <Button component={Link} to={paths.jobResult(jobId)}>
-          Xem và tải về
-        </Button>
-      );
+      actions = <MainLink to={paths.jobResult(jobId)}>Xem và tải về</MainLink>;
       break;
     case 'failed':
       actions = (
-        <Button
+        <MainButton
           disabled={!rerunReady || (incident?.needLang === true && !lang)}
-          loading={rerun.isPending || (rerunPlan !== null && estimate.isPending)}
+          busy={rerun.isPending || (rerunPlan !== null && estimate.isPending)}
           onClick={() => runPrimary(incident?.primaryAdapter ? voiceSetLabel(incident.primaryAdapter) : null)}
         >
           {incident?.primaryLabel ?? 'Lồng lại'}
-        </Button>
+        </MainButton>
       );
       break;
     case 'cancelled':
       actions = (
-        <Button
+        <MainButton
           disabled={!rerunReady}
-          loading={rerun.isPending || estimate.isPending}
+          busy={rerun.isPending || estimate.isPending}
           onClick={() => runPrimary(null)}
         >
           Lồng tiếng tiếp
-        </Button>
+        </MainButton>
       );
       break;
   }
@@ -601,7 +637,7 @@ function JobProgressView({ jobId }: { jobId: string }) {
   return (
     <>
       <JobHeader title={data.title} actions={actions} />
-      <PageContainer layout="stack">
+      <Stage>
         {shownNotice ? (
           <PageNoticeBanner
             notice={shownNotice}
@@ -627,22 +663,23 @@ function JobProgressView({ jobId }: { jobId: string }) {
           />
         ) : null}
         {short ? (
-          <Notice
+          <PageBanner
             tone="warning"
             title="Bạn chưa đủ credit"
             actions={
-              <Button component={Link} to={paths.credits} variant="default" size="sm">
+              <Link to={paths.credits} className={classes.btnSecondary} data-size="xs">
                 Nạp thêm credit
-              </Button>
+              </Link>
             }
           >
             {data.status === 'cancelled' ? 'Lồng tiếp' : 'Lồng lại'} cần {formatCredits(est.credits)}, bạn đang có{' '}
             {formatCredits(est.balance)}. Nạp thêm để tiếp tục nhé.
-          </Notice>
+          </PageBanner>
         ) : null}
         <ProgressTracker
           view={tracker}
           subline={trackerSubline(data)}
+          autoContinue={autoContinue}
           readyText={
             data.status === 'awaiting_speakers'
               ? autoContinue
@@ -652,17 +689,36 @@ function JobProgressView({ jobId }: { jobId: string }) {
           }
         >
           {rerunReady ? (
-            <p className={classes.creditNote}>
-              <IconCredit className={classes.creditIcon} />
-              <span>
-                {data.status === 'cancelled' ? 'Lồng tiếng tiếp: ' : 'Lồng lại: '}
-                {rerunCreditText(est)}
-              </span>
-            </p>
+            <CreditNote>
+              {data.status === 'cancelled' ? 'Lồng tiếng tiếp: ' : 'Lồng lại: '}
+              {rerunCreditText(est)}
+            </CreditNote>
           ) : null}
         </ProgressTracker>
-      </PageContainer>
+      </Stage>
     </>
+  );
+}
+
+/** Khung chờ khi đang tải trang của một video (artboard: vòng xoay "Đang tải…" và khung xương của tracker). */
+function ProgressSkeleton() {
+  return (
+    <section aria-busy="true" className={`${classes.card} ${classes.loadingCard}`}>
+      <div role="status" aria-live="polite" className={classes.loadingLine}>
+        <span className={classes.spin} aria-hidden="true" />
+        Đang tải…
+      </div>
+      <div className={classes.skelRow} aria-hidden="true">
+        <span className="vd-skeleton" style={{ width: '46%', height: 34 }} />
+        <span className="vd-skeleton" style={{ width: 110, height: 52 }} />
+      </div>
+      <span className="vd-skeleton" aria-hidden="true" style={{ display: 'block', height: 12, borderRadius: 999 }} />
+      <div className={classes.skelSteps} aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className="vd-skeleton" style={{ height: 110, borderRadius: 16 }} />
+        ))}
+      </div>
+    </section>
   );
 }
 

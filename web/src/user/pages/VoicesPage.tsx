@@ -1,4 +1,4 @@
-import { Button, CloseButton, Tabs } from '@mantine/core';
+import { Button, CloseButton } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -9,9 +9,10 @@ import { Notice } from '@/shared/components/Notice';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { paths } from '@/shared/routes';
 
-import { PageContainer, PageHeader } from '../components/PageContainer';
+import { PageContainer } from '../components/PageContainer';
 import { AddVoicePanel } from '../components/Voices/AddVoicePanel';
 import { AudioPlayerProvider } from '../components/Voices/AudioPlayerProvider';
+import { SlideTabs } from '../components/Voices/SlideTabs';
 import { VoiceLibrary } from '../components/Voices/VoiceLibrary';
 import { VoicePreviewPanel } from '../components/Voices/VoicePreviewPanel';
 import classes from '../components/Voices/Voices.module.css';
@@ -41,7 +42,7 @@ function writeHintClosed(): void {
 
 /**
  * /voices — Giọng đọc (F23, F24): giọng có sẵn và giọng của bạn, nghe, tìm, đổi tên, xoá, nghe thử câu tự nhập;
- * thêm giọng qua 3 bước (prototype Voices.dc.html). Tab chọn qua ?tab=list|test|add.
+ * thêm giọng qua 3 bước (VoicesGold.dc.html). Tab chọn qua ?tab=list|test|add.
  */
 export function VoicesPage() {
   usePageTitle('Giọng đọc');
@@ -74,44 +75,64 @@ export function VoicesPage() {
     goTab('test');
   };
 
+  const tabOptions = [
+    {
+      value: 'list' as const,
+      label: 'Danh sách giọng',
+      count: voices.data ? list.length : undefined,
+      id: 'tab-list',
+      controls: 'panel-list',
+    },
+    { value: 'test' as const, label: 'Nghe thử', id: 'tab-test', controls: 'panel-test' },
+    { value: 'add' as const, label: 'Thêm giọng', id: 'tab-add', controls: 'panel-add' },
+  ];
+
   return (
     <AudioPlayerProvider>
-      <PageContainer>
-        <PageHeader
-          title="Giọng đọc"
-          actions={
-            <>
-              <Button variant="default" onClick={() => goTab('test')}>
-                Nghe thử với câu của bạn
-              </Button>
-              <Button leftSection={<IconPlus size={18} />} onClick={() => goTab('add')}>
-                Thêm giọng của bạn
-              </Button>
-            </>
-          }
-        />
+      <PageContainer className={classes.page}>
+        <div className={classes.pageHead}>
+          <div className={`${classes.pageTitleWrap} vd-fade-up`}>
+            <span aria-hidden="true" className={classes.pageIcon}>
+              <svg width="34" height="26" viewBox="0 0 34 26">
+                {[0, 7.5, 15, 22.5, 30].map((x, i) => (
+                  <rect
+                    key={x}
+                    className={classes.pageIconBar}
+                    x={x}
+                    y="0"
+                    width="4"
+                    height="26"
+                    rx="2"
+                    style={{ animationDelay: `${[0, -0.3, -0.6, -0.15, -0.45][i] ?? 0}s` }}
+                  />
+                ))}
+              </svg>
+            </span>
+            <h1 className={classes.pageTitle}>Giọng đọc</h1>
+          </div>
+          <div className={`${classes.pageActions} vd-fade-up`}>
+            <Button variant="default" size="lg" onClick={() => goTab('test')}>
+              Nghe thử với câu của bạn
+            </Button>
+            <Button size="lg" leftSection={<IconPlus size={20} strokeWidth={2.6} />} onClick={() => goTab('add')}>
+              Thêm giọng của bạn
+            </Button>
+          </div>
+        </div>
 
-        <Tabs value={tab} onChange={(value) => goTab((value as VoicesTab | null) ?? 'list')} keepMounted={false}>
-          <Tabs.List aria-label="Giọng đọc" className={classes.tabs}>
-            <Tabs.Tab
-              value="list"
-              rightSection={voices.data ? <span className={classes.tabCount}>{list.length}</span> : undefined}
-            >
-              Danh sách giọng
-            </Tabs.Tab>
-            <Tabs.Tab value="test">Nghe thử</Tabs.Tab>
-            <Tabs.Tab value="add">Thêm giọng</Tabs.Tab>
-          </Tabs.List>
+        <SlideTabs kind="tab" size="big" aria-label="Giọng đọc" options={tabOptions} value={tab} onChange={goTab} />
 
-          <Tabs.Panel value="list">
+        {tab === 'list' ? (
+          <div role="tabpanel" id="panel-list" aria-labelledby="tab-list" className={classes.panel}>
             {hintOpen ? (
               <Notice
                 tone="info"
                 title="Giọng ở đây dùng cho nhân vật trong video của bạn"
-                className={classes.hint}
+                className="vd-fade-up"
                 actions={
                   <CloseButton
                     aria-label="Đóng thông báo"
+                    size="lg"
                     onClick={() => {
                       setHintOpen(false);
                       writeHintClosed();
@@ -134,18 +155,22 @@ export function VoicesPage() {
               onTry={tryVoice}
               onOpenAdd={() => goTab('add')}
             />
-          </Tabs.Panel>
+          </div>
+        ) : null}
 
-          <Tabs.Panel value="test">
+        {tab === 'test' ? (
+          <div role="tabpanel" id="panel-test" aria-labelledby="tab-test" className={classes.panel}>
             <VoicePreviewPanel
               voices={list}
               voiceId={previewVoiceId}
               onVoiceChange={setPreviewVoiceId}
               capabilities={caps.data}
             />
-          </Tabs.Panel>
+          </div>
+        ) : null}
 
-          <Tabs.Panel value="add">
+        {tab === 'add' ? (
+          <div role="tabpanel" id="panel-add" aria-labelledby="tab-add" className={classes.panel}>
             <AddVoicePanel
               sampleRange={sampleSecondsRange(caps.data)}
               onAdded={(voice) => {
@@ -158,8 +183,8 @@ export function VoicesPage() {
               }}
               onTryVoice={tryVoice}
             />
-          </Tabs.Panel>
-        </Tabs>
+          </div>
+        ) : null}
       </PageContainer>
     </AudioPlayerProvider>
   );

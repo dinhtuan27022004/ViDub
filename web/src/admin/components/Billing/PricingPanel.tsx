@@ -15,15 +15,16 @@ import { conflictCurrent, isVersionConflict } from '@/api/client';
 import { qk } from '@/api/queryKeys';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconClose } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { formatTime } from '@/shared/format';
 
+import { KitBadge } from '../Dashboard/AdminKit';
+import { delay, kit } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Billing.module.css';
+import { switchClassNames } from './switchStyle';
 import {
   draftFromSettings,
   EXPIRY_LABEL,
@@ -41,6 +42,16 @@ import {
 } from './billingModel';
 
 type Mode = 'view' | 'edit' | 'confirm';
+
+/** Bút chì (nút "Sửa bảng giá"), nét như icons.tsx. */
+function IconPencil() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+    </svg>
+  );
+}
 
 const EXTRA_OPTIONS = (Object.keys(EXTRA_LABEL) as ExtraVersion[]).map((v) => ({ value: v, label: EXTRA_LABEL[v] }));
 const RERUN_OPTIONS = (Object.keys(RERUN_OPTION_LABEL) as RerunEdited[]).map((v) => ({
@@ -145,17 +156,21 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
   const saveError = save.error && !isVersionConflict(save.error) ? save.error : null;
 
   return (
-    <section aria-labelledby="pricing-title" className={classes.card}>
-      <div className={classes.cardHead}>
+    <section aria-labelledby="pricing-title" className={`${classes.card} vd-fade-up`}>
+      <div className={classes.cardHead} data-align="center">
         <h2 id="pricing-title" className={classes.h2}>
           Bảng giá
         </h2>
         {editing ? (
-          <span className={classes.editingBadge}>Đang sửa, chưa lưu</span>
+          <span className={classes.editingBadge}>
+            <span aria-hidden="true" className={`${classes.editingDot} ${kit.live}`} />
+            Đang sửa, chưa lưu
+          </span>
         ) : (
           <Button
             variant="default"
             size="sm"
+            leftSection={<IconPencil />}
             onClick={() => {
               setDraft(draftFromSettings(saved));
               setSavedNote(null);
@@ -169,16 +184,7 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
       </div>
 
       {!editing && savedNote ? (
-        <Notice
-          tone="success"
-          className={classes.noticeGap}
-          title={`Đã lưu bảng giá lúc ${savedNote.at}`}
-          actions={
-            <button type="button" aria-label="Đóng thông báo" className={classes.iconButton} onClick={() => setSavedNote(null)}>
-              <IconClose size={16} />
-            </button>
-          }
-        >
+        <Notice tone="success" title={`Đã lưu bảng giá lúc ${savedNote.at}`} onClose={() => setSavedNote(null)}>
           Áp dụng cho video bắt đầu từ bây giờ. Trang Credit của người dùng đã cập nhật.
           {savedNote.changes.length ? (
             <ul className={classes.changeList}>
@@ -192,8 +198,8 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
 
       {!editing ? (
         <div className={classes.rows}>
-          {pricingRows(saved).map((r) => (
-            <div key={r.label} className={classes.row}>
+          {pricingRows(saved).map((r, i) => (
+            <div key={r.label} className={`${classes.row} vd-fade-up`} style={delay(i * 50)}>
               <span className={classes.rowLabel}>
                 <span className={classes.rowName}>{r.label}</span>
                 <span className={classes.rowNote}>{r.note}</span>
@@ -205,13 +211,14 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
       ) : (
         <>
           {conflict ? (
-            <Notice tone="warning" role="alert" className={classes.noticeGap} title="Bảng giá vừa được lưu ở nơi khác">
+            <Notice tone="warning" role="alert" title="Bảng giá vừa được lưu ở nơi khác">
               Danh sách thay đổi bên dưới đã so với bảng giá mới nhất. Bạn xem lại rồi lưu lần nữa nhé.
             </Notice>
           ) : null}
           <div className={classes.editGrid}>
             <div className={classes.editCol}>
               <TextInput
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
                 label="Số credit cho mỗi phút video"
                 inputMode="numeric"
                 value={draft.perMinute}
@@ -224,6 +231,7 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
                 }
               />
               <TextInput
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
                 label="Tặng khi đăng ký (credit)"
                 inputMode="numeric"
                 value={draft.bonus}
@@ -260,19 +268,23 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
               <div className={classes.switches}>
                 <h3 className={classes.h3}>Hoàn credit tự động</h3>
                 <Switch
+                  classNames={switchClassNames}
+                  withThumbIndicator={false}
                   checked={draft.refundFailed}
                   onChange={(e) => update({ refundFailed: e.currentTarget.checked })}
                   label={
                     <>
                       Tự hoàn credit khi video gặp sự cố
-                      <ToneBadge tone="success" className={classes.recommend}>
+                      <KitBadge tone="success" size="sm" className={classes.recommend}>
                         Khuyên dùng
-                      </ToneBadge>
+                      </KitBadge>
                     </>
                   }
                   description="Người dùng không mất credit khi hệ thống chưa lồng xong được video của họ."
                 />
                 <Switch
+                  classNames={switchClassNames}
+                  withThumbIndicator={false}
                   checked={draft.refundCancelled}
                   onChange={(e) => update({ refundCancelled: e.currentTarget.checked })}
                   label="Tự hoàn credit khi người dùng huỷ video"
@@ -329,7 +341,7 @@ function PricingEditor({ saved, packs }: { saved: PricingSettings; packs: readon
           </div>
           {mode === 'edit' ? (
             <div className={classes.formFoot}>
-              <Button onClick={askSave} disabled={changes.length === 0}>
+              <Button size="lg" onClick={askSave} disabled={changes.length === 0}>
                 Lưu bảng giá
               </Button>
               <Button variant="default" onClick={cancel}>

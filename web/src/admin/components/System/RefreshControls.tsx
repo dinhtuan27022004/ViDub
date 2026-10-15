@@ -59,11 +59,7 @@ export function RefreshControls({
         </svg>
         <span className={classes.refreshText}>
           <span className={classes.refreshLabel} aria-live="off">
-            {paused
-              ? 'Đã tạm dừng tự cập nhật'
-              : refreshing
-                ? 'Đang cập nhật…'
-                : `Tự cập nhật sau ${secondsLeft} giây`}
+            {paused ? 'Đã tạm dừng tự cập nhật' : refreshing ? 'Đang cập nhật…' : `Tự cập nhật sau ${secondsLeft} giây`}
           </span>
           <span className={classes.updated} data-tone={updatedTone}>
             {updatedLabel}
@@ -71,14 +67,20 @@ export function RefreshControls({
         </span>
       </span>
       <Button
-        variant={paused ? 'light' : 'default'}
-        size="sm"
+        variant="default"
+        className={paused ? `${classes.btnStrong} ${classes.btnOn}` : classes.btnStrong}
         leftSection={paused ? <IconPlay size={16} /> : <IconPause size={16} />}
         onClick={onTogglePause}
       >
         {paused ? 'Tiếp tục tự cập nhật' : 'Dừng tự cập nhật'}
       </Button>
-      <Button variant="default" size="sm" leftSection={<IconRefresh size={16} />} onClick={onRefresh} loading={refreshing}>
+      <Button
+        variant="default"
+        className={classes.btnStrong}
+        leftSection={<IconRefresh size={16} />}
+        onClick={onRefresh}
+        loading={refreshing}
+      >
         Cập nhật ngay
       </Button>
     </div>

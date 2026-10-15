@@ -44,7 +44,7 @@ export function Pager({
         <Button
           variant="default"
           size="sm"
-          leftSection={<IconChevronLeft size={16} />}
+          leftSection={<IconChevronLeft size={16} strokeWidth={2.4} />}
           disabled={disabled || current <= 1}
           onClick={() => onChange(current - 1)}
         >
@@ -56,7 +56,7 @@ export function Pager({
         <Button
           variant="default"
           size="sm"
-          rightSection={<IconChevronRight size={16} />}
+          rightSection={<IconChevronRight size={16} strokeWidth={2.4} />}
           disabled={disabled || current >= pages}
           onClick={() => onChange(current + 1)}
         >

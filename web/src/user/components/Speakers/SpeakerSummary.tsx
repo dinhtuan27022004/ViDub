@@ -2,7 +2,7 @@ import { ToneBadge } from '@/shared/components/ToneBadge';
 import { formatNumber } from '@/shared/format';
 
 import { SpeakerAvatar } from './SpeakerAvatar';
-import { speakerInitials, type VoiceUse } from './speakerModel';
+import { speakerColor, speakerInitials, type VoiceUse } from './speakerModel';
 import classes from './Speakers.module.css';
 
 export interface SummaryItem {
@@ -20,7 +20,10 @@ export interface SpeakerSummaryProps {
   onOpen: (id: string) => void;
 }
 
-/** Thẻ "Tóm tắt" bên phải: số nhân vật, số câu, ai nói nhiều nhất, thanh tỉ lệ lời thoại và giọng của từng người. */
+/**
+ * Thẻ "Tóm tắt" bên phải: số nhân vật, số câu, ai nói nhiều nhất, thanh tỉ lệ lời thoại (các phần màu nhân vật mọc ra
+ * từ trái) và giọng của từng người.
+ */
 export function SpeakerSummary({ items, onOpen }: SpeakerSummaryProps) {
   const totalLines = items.reduce((sum, i) => sum + i.segmentCount, 0);
   const top = items.slice().sort((a, b) => b.share - a.share)[0];
@@ -28,10 +31,10 @@ export function SpeakerSummary({ items, onOpen }: SpeakerSummaryProps) {
     items.length > 1 && top ? ` ${top.name} nói nhiều nhất.` : ''
   }`;
   return (
-    <section aria-label="Tóm tắt nhân vật" className={classes.card}>
+    <section aria-label="Tóm tắt nhân vật" className={`${classes.card} ${classes.asideCard}`}>
       <div className={classes.summary}>
         <h2 className={classes.summaryTitle}>Tóm tắt</h2>
-        <p className={classes.summaryText}>{text}</p>
+        <p className={`${classes.summaryText} vd-num`}>{text}</p>
         <div
           role="img"
           aria-label={`Phần lời thoại của từng nhân vật: ${items.map((i) => `${i.name} ${i.share}%`).join(', ')}`}
@@ -40,9 +43,8 @@ export function SpeakerSummary({ items, onOpen }: SpeakerSummaryProps) {
           {items.map((i) => (
             <span
               key={i.id}
-              className={classes.distPart}
-              data-color={i.colorIndex % 6}
-              style={{ flex: `${Math.max(i.share, 0.0001)} 1 0px` }}
+              className={`${classes.distPart} vd-num`}
+              style={{ flex: `${Math.max(i.share, 0.0001)} 1 0px`, background: speakerColor(i.colorIndex) }}
             >
               {i.share}%
             </span>
@@ -51,16 +53,23 @@ export function SpeakerSummary({ items, onOpen }: SpeakerSummaryProps) {
         <ul className={classes.summaryList}>
           {items.map((i) => (
             <li key={i.id} className={classes.summaryItem}>
-              <SpeakerAvatar text={speakerInitials(i.name)} colorIndex={i.colorIndex} size={28} />
+              <SpeakerAvatar text={speakerInitials(i.name)} colorIndex={i.colorIndex} size={38} />
               <span className={classes.summaryName}>
-                <button type="button" className={classes.linkButton} aria-label={`Mở thẻ ${i.name}`} onClick={() => onOpen(i.id)}>
+                <button
+                  type="button"
+                  className={classes.nameButton}
+                  aria-label={`Mở thẻ ${i.name}`}
+                  onClick={() => onOpen(i.id)}
+                >
                   {i.name}
                 </button>
-                <span className={classes.summaryLines}>
+                <span className={`${classes.summaryLines} vd-num`}>
                   {formatNumber(i.segmentCount)} câu thoại · {i.share}% lời thoại
                 </span>
               </span>
-              <ToneBadge tone={i.use.tone}>{i.use.badge}</ToneBadge>
+              <ToneBadge tone={i.use.tone} size="md" className={classes.summaryBadge}>
+                {i.use.badge}
+              </ToneBadge>
             </li>
           ))}
         </ul>

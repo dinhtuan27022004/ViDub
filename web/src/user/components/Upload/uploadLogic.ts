@@ -21,7 +21,7 @@ export interface UploadLimits {
   maxDuration: number;
 }
 
-export const DEFAULT_LIMITS: UploadLimits = { maxUploadMb: 500, maxDuration: 600 };
+export const DEFAULT_LIMITS: UploadLimits = { maxUploadMb: 2048, maxDuration: 1800 };
 
 export interface FileProblem {
   title: string;
@@ -127,7 +127,17 @@ export interface TrackerView {
   /** Đã xử lý xong, sẵn sàng sang Thông tin nhân vật. */
   ready: boolean;
   tone: 'primary' | 'success' | 'danger' | 'neutral';
+  /** Nhãn tròn trên tiêu đề ("Đang tải lên", "Đang xếp hàng", "Xong"...). */
+  badge: string;
 }
+
+/** Nhãn mặc định theo sắc thái của tracker. */
+const TONE_BADGE: Record<TrackerView['tone'], string> = {
+  primary: 'Đang xử lý',
+  success: 'Sẵn sàng',
+  danger: 'Gặp sự cố',
+  neutral: 'Đã dừng',
+};
 
 /** Ba nhóm khâu trước Thông tin nhân vật (mục 2–4 của tracker). */
 const GROUPS: readonly { label: string; stages: readonly StageName[] }[] = [
@@ -202,7 +212,13 @@ export function uploadTracker(moment: UploadMoment): TrackerView {
       break;
   }
   const items = [first, ...rest, item(SPEAKERS_LABEL, 'pending', 0)];
-  return { title, percent: percentOf(items), items, ready: false, tone };
+  const badge =
+    moment.kind === 'uploading' || moment.kind === 'checking'
+      ? 'Đang tải lên'
+      : moment.kind === 'cancelled'
+        ? 'Đã huỷ'
+        : TONE_BADGE[tone];
+  return { title, percent: percentOf(items), items, ready: false, tone, badge };
 }
 
 /** Job đã qua bước Thông tin nhân vật (đã xác nhận nhân vật, đang dịch, chờ duyệt, lồng giọng, xong). */
@@ -269,7 +285,13 @@ export function jobTracker(job: Job): TrackerView {
       tone = 'neutral';
       break;
   }
-  return { title, percent: percentOf(items), items, ready, tone };
+  const badge: Partial<Record<Job['status'], string>> = {
+    queued: 'Đang xếp hàng',
+    awaiting_review: 'Chờ bạn duyệt',
+    completed: 'Xong',
+    cancelled: 'Đã huỷ',
+  };
+  return { title, percent: percentOf(items), items, ready, tone, badge: badge[job.status] ?? TONE_BADGE[tone] };
 }
 
 /* ------------------------------------------------------------------ thời gian còn lại */

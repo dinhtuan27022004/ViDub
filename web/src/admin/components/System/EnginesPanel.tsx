@@ -2,11 +2,10 @@ import { useState } from 'react';
 
 import { Notice } from '@/shared/components/Notice';
 import { Pager } from '@/shared/components/Pager';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 
 import { TechDetails } from '../TechDetails';
 
-import { Pill } from './MachinePanel';
+import { Dot, Pill } from './StatusParts';
 import classes from './System.module.css';
 import type { EngineGroup, EngineRow, WorkerState } from './systemModel';
 
@@ -41,12 +40,12 @@ export function EnginesPanel({ rows, complete, gpu }: EnginesPanelProps) {
   const gpuOff = gpu === 'down' || gpu === 'never';
 
   return (
-    <section aria-labelledby="engines-title" className={classes.card}>
+    <section aria-labelledby="engines-title" className={`${classes.card} ${classes.fade}`}>
       <div className={classes.cardHead}>
         <h2 id="engines-title" className={classes.h2}>
           Bộ giọng và công cụ xử lý
         </h2>
-        <Pill tone={missing ? 'warn' : 'ok'} label={`${installed} trên ${rows.length} bộ đã cài`} />
+        <Pill tone={missing ? 'warn' : 'ok'} dot={false} label={`${installed} trên ${rows.length} bộ đã cài`} />
       </div>
       {!complete ? (
         <Notice tone="info" className={classes.engineNote}>
@@ -81,14 +80,21 @@ export function EnginesPanel({ rows, complete, gpu }: EnginesPanelProps) {
           </button>
         ))}
       </div>
-      <ul aria-label={listLabel} className={classes.list}>
-        {pageRows.map((e) => (
-          <li key={e.key} className={classes.engine}>
+      <ul aria-label={listLabel} className={`${classes.list} ${classes.engines}`}>
+        {pageRows.map((e, index) => (
+          <li
+            key={`${filter}-${current}-${e.key}`}
+            className={`${classes.engine} ${classes.fade}`}
+            data-tone={e.tone}
+            style={{
+              animationDelay: `calc(var(--vd-motion-k) * ${index * 50}ms)`,
+            }}
+          >
             <div className={classes.engineMain}>
-              <div className={classes.engineName} data-tone={e.tone}>
+              <div className={classes.engineName}>
                 <span>{e.name}</span>
-                {e.isDefault ? <ToneBadge tone="info">Mặc định</ToneBadge> : null}
-                {e.isRunning && !gpuOff ? <ToneBadge tone="success">Đang chạy</ToneBadge> : null}
+                {e.isDefault ? <Pill tone="info" label="Mặc định" /> : null}
+                {e.isRunning && !gpuOff ? <Pill tone="ok" label="Đang chạy" /> : null}
               </div>
               <div className={classes.where}>
                 {e.whereLabel}: {e.where}
@@ -96,22 +102,22 @@ export function EnginesPanel({ rows, complete, gpu }: EnginesPanelProps) {
               {e.caps.length ? (
                 <div className={classes.caps}>
                   {e.caps.map((c) => (
-                    <ToneBadge key={c.label} tone={c.warn ? 'warning' : 'neutral'}>
+                    <span key={c.label} className={classes.cap} data-warn={c.warn ? '' : undefined}>
                       {c.label}
-                    </ToneBadge>
+                    </span>
                   ))}
                 </div>
               ) : null}
             </div>
-            <span className={classes.status}>
-              <span aria-hidden="true" className={classes.dot} data-tone={e.tone} />
+            <span className={`${classes.status} ${classes.word}`} data-tone={e.tone}>
+              <Dot tone={e.tone} />
               {e.status}
             </span>
           </li>
         ))}
       </ul>
       <div className={classes.foot}>
-        <span>
+        <span className="vd-num">
           Đang hiện {shown.length} trên {rows.length} bộ. {installed} bộ đã cài
           {missing ? `, ${missing} bộ chưa cài.` : '.'}
         </span>

@@ -2,15 +2,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
-  margin-top: 16px;
+  gap: 16px 24px;
+  animation: vd-fade-up calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 120ms) both;
 }
 
 .nav {
-  flex: 1 1 560px;
+  flex: 1 1 640px;
   min-width: 0;
   overflow-x: auto;
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .steps {
@@ -19,11 +19,9 @@
   padding: 0;
   display: flex;
   align-items: stretch;
-  gap: 2px;
-  border-radius: 10px;
-  overflow: hidden;
+  gap: 4px;
   width: 100%;
-  min-width: 600px;
+  min-width: 680px;
 }
 
 .item {
@@ -37,62 +35,137 @@
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 24px;
-  font-size: 14px;
-  font-weight: 500;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 30px;
+  font-size: 16px;
+  font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  background: var(--vd-color-divider);
-  color: var(--vd-color-subtle);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-muted);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%);
+  transition:
+    filter calc(var(--vd-motion-k) * 200ms),
+    background-color calc(var(--vd-motion-k) * 240ms),
+    color calc(var(--vd-motion-k) * 240ms);
 }
 
 .step[data-position='first'] {
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
 }
 
 .step[data-position='last'] {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%);
-}
-
-.step[data-state='done'] {
-  background: var(--vd-color-primary-soft);
-  color: var(--vd-color-primary);
-}
-
-.step[data-state='current'] {
-  background: var(--vd-color-primary);
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.step[data-state='failed'] {
-  background: var(--vd-color-danger);
-  color: #ffffff;
-  font-weight: 700;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 18px 50%);
 }
 
 .step:hover {
-  filter: brightness(0.97);
+  filter: brightness(0.96);
+  color: var(--vd-color-text);
+}
+
+.step[data-state='done'],
+.step[data-state='done']:hover {
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary-dark);
+}
+
+/* Bước hiện tại: màu than ở giao diện sáng (= màu chữ chính), gradient đỏ ở giao diện tối. */
+.step[data-state='current'],
+.step[data-state='current']:hover {
+  background: var(--vd-color-text);
+  color: var(--vd-color-surface);
+  font-weight: 800;
+}
+
+:global([data-mantine-color-scheme='dark']) .step[data-state='current'],
+:global([data-mantine-color-scheme='dark']) .step[data-state='current']:hover {
+  background: var(--vd-gradient-brand);
+  color: #ffffff;
+}
+
+.step[data-state='failed'],
+.step[data-state='failed']:hover {
+  background: color-mix(in oklab, var(--vd-color-danger-dot) 80%, #000);
+  color: #ffffff;
+  font-weight: 800;
 }
 
 .step[data-state='current']:hover,
 .step[data-state='failed']:hover {
-  color: #ffffff;
-  filter: brightness(1.05);
+  filter: brightness(1.08);
 }
 
 .step:focus-visible {
   outline-offset: -4px;
 }
 
+.label {
+  min-width: 0;
+}
+
+.tick {
+  flex: none;
+}
+
+.tick path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: tick-draw calc(var(--vd-motion-k) * 380ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 300ms) forwards;
+}
+
+@keyframes tick-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 .action {
   flex: none;
   margin-left: auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* Mũi tên bên phải của nút "Tiếp tục" nhích sang khi rê chuột. */
+.action :global(.mantine-Button-section[data-position='right']) {
+  transition: transform calc(var(--vd-motion-k) * 240ms) var(--vd-motion-spring);
+}
+
+.action :global(.mantine-Button-root:hover:not(:disabled) .mantine-Button-section[data-position='right']) {
+  transform: translateX(4px);
+}
+
+/* Điện thoại: 4 bước xếp 2×2, chữ xuống dòng trong bước; nút chính chiếm cả hàng dưới. */
+@media (max-width: 760px) {
+  .nav {
+    flex-basis: 100%;
+    overflow: visible;
+  }
+
+  .steps {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .item {
+    flex: 1 1 45%;
+  }
+
+  .step {
+    padding: 0 24px;
+    font-size: 15px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .action {
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: flex-end;
+  }
 }

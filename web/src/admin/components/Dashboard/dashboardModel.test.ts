@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  avatarColor,
   chartScale,
   dayMonth,
   incidentProblem,
@@ -127,5 +128,12 @@ describe('ghi nhớ sự cố đã xem', () => {
     expect(readSeen(throwing).size).toBe(0);
     expect(() => writeSeen(throwing, new Set(['x']))).not.toThrow();
     expect(readSeen(null).size).toBe(0);
+  });
+});
+
+describe('avatarColor', () => {
+  it('cố định cho mỗi tên và là màu oklch', () => {
+    expect(avatarColor('Minh Anh')).toBe(avatarColor('Minh Anh'));
+    expect(avatarColor('Minh Anh')).toMatch(/^oklch\(52% 0\.15 \d+\)$/);
   });
 });

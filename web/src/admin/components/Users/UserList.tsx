@@ -6,9 +6,12 @@ import { adminStatsQuery, adminUsersQuery, type AdminUserSort } from '@/api/admi
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconChevronRight, IconSearch } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Pager } from '@/shared/components/Pager';
 import { formatDate, formatDayTime, formatNumber, initials } from '@/shared/format';
+
+import { Avatar, Bone, CountUp, KitBadge, SkeletonBlocks, StatTile } from '../Dashboard/AdminKit';
+import { avatarColor } from '../Dashboard/dashboardModel';
+import { delay, kit } from '../Dashboard/kitStyle';
 
 import classes from './Users.module.css';
 import { listFoot, noResult, SORT_OPTIONS, USER_STATUS_META, type StatusFilter } from './usersModel';
@@ -30,7 +33,7 @@ interface UserListProps {
 }
 
 /**
- * Danh sách người dùng (F61): ô số liệu, tìm theo tên hoặc email, lọc Hoạt động / Đã khoá, sắp xếp, bảng có phân
+ * Danh sách người dùng (F61; prototype AdminUsersGold.dc.html): ô số liệu đếm lên, tìm theo tên hoặc email, lọc Hoạt động / Đã khoá, sắp xếp, bảng có phân
  * trang. Tìm, lọc và sắp xếp chạy ở máy chủ (GET /admin/users); số của từng bộ lọc là total của danh sách đó.
  */
 export function UserList({ state, onChange, selectedId, onOpen }: UserListProps) {
@@ -61,44 +64,42 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
   const stats = useQuery(adminStatsQuery('14d'));
 
   const count = (n: number | undefined) => (n === undefined ? '…' : formatNumber(n));
+  const countUp = (n: number | undefined) => (n === undefined ? '…' : <CountUp value={n} format={formatNumber} />);
   const totalUsers = stats.data?.tiles.users_total ?? all.data?.total;
   const rows = list.data?.items ?? [];
   const pageCount = list.data ? Math.max(1, Math.ceil(list.data.total / USERS_PAGE_SIZE)) : 1;
   const empty = noResult(state.q, state.status);
 
   return (
-    <>
-      <div className={classes.tiles}>
-        <div className={classes.tile}>
-          <div className={classes.tileLabel}>Người dùng</div>
-          <div className={classes.tileValue}>{count(totalUsers)}</div>
-          {stats.data ? (
-            <div className={classes.tileNote} data-tone="success">
-              +{formatNumber(stats.data.tiles.users_new_this_week)} người mới tuần này
-            </div>
-          ) : null}
-        </div>
-        <div className={classes.tile}>
-          <div className={classes.tileLabel}>Đang hoạt động</div>
-          <div className={classes.tileValue}>{count(active.data?.total)}</div>
-          <div className={classes.tileNote}>Đăng nhập và lồng tiếng bình thường</div>
-        </div>
-        <div className={classes.tile}>
-          <div className={classes.tileLabel}>Đã khoá</div>
-          <div className={classes.tileValue}>{count(locked.data?.total)}</div>
-          <div className={classes.tileNote}>Không đăng nhập được cho tới khi mở khoá</div>
-        </div>
+    <div className={classes.page}>
+      <div className={`${kit.tiles} ${classes.tiles}`}>
+        <StatTile
+          label="Người dùng"
+          value={countUp(totalUsers)}
+          note={stats.data ? `+${formatNumber(stats.data.tiles.users_new_this_week)} người mới tuần này` : undefined}
+          noteTone="success"
+          wait={60}
+        />
+        <StatTile
+          label="Đang hoạt động"
+          value={countUp(active.data?.total)}
+          note="Đăng nhập và lồng tiếng bình thường"
+          wait={140}
+        />
+        <StatTile
+          label="Đã khoá"
+          value={countUp(locked.data?.total)}
+          note="Không đăng nhập được cho tới khi mở khoá"
+          wait={220}
+        />
       </div>
 
-      <section aria-labelledby="users-title" className={classes.card}>
-        <div className={classes.sectionHead}>
-          <h2 id="users-title" className={classes.cardTitle}>
-            Danh sách người dùng
-          </h2>
-        </div>
+      <section aria-labelledby="users-title" className={`${kit.card} ${kit.pad} vd-fade-up`} style={delay(240)}>
+        <h2 id="users-title" className={kit.title}>
+          Danh sách người dùng
+        </h2>
         <div className={classes.filters}>
           <TextInput
-            className={classes.search}
             type="search"
             label="Tìm theo tên hoặc email"
             placeholder="Tìm tên hoặc email"
@@ -109,6 +110,7 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
           <div className={classes.segScroll}>
             <SegmentedControl
               aria-label="Lọc theo trạng thái tài khoản"
+              classNames={{ label: classes.segLabel }}
               value={state.status}
               onChange={(value) => onChange({ status: value as StatusFilter, page: 1 })}
               data={[
@@ -119,7 +121,6 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
             />
           </div>
           <NativeSelect
-            className={classes.sort}
             label="Sắp xếp"
             value={state.sort}
             onChange={(event) => onChange({ sort: event.currentTarget.value as AdminUserSort, page: 1 })}
@@ -130,7 +131,16 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
         {list.isError && !list.data ? (
           <ErrorState variant="inline" error={list.error} onRetry={() => void list.refetch()} />
         ) : !list.data ? (
-          <LoadingState variant="inline" />
+          <SkeletonBlocks
+            rows={
+              <>
+                <Bone height={48} radius={10} />
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Bone key={i} height={64} radius={10} />
+                ))}
+              </>
+            }
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             headingLevel={3}
@@ -153,7 +163,7 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
           />
         ) : (
           <div className={classes.tableFrame}>
-            <div role="table" aria-label="Người dùng" aria-busy={list.isFetching || undefined} className={classes.table}>
+            <div role="table" aria-label="Người dùng" aria-busy={list.isFetching || undefined}>
               <div role="rowgroup">
                 <div role="row" className={`${classes.row} ${classes.headRow}`}>
                   <span role="columnheader">Tên và email</span>
@@ -171,16 +181,24 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
                   </span>
                 </div>
               </div>
-              <div role="rowgroup">
-                {rows.map((u) => {
+              <div role="rowgroup" className={classes.bodyRows}>
+                {rows.map((u, i) => {
                   const current = u.id === selectedId;
                   const status = USER_STATUS_META[u.status];
                   return (
-                    <div role="row" key={u.id} className={classes.row} data-current={current || undefined}>
+                    <div
+                      role="row"
+                      key={u.id}
+                      className={`${classes.row} vd-fade-up`}
+                      data-current={current || undefined}
+                      style={delay(Math.min(i * 30, 480))}
+                    >
                       <span role="cell" className={classes.person}>
-                        <span aria-hidden="true" className={classes.avatar}>
-                          {initials(u.display_name)}
-                        </span>
+                        <Avatar
+                          text={initials(u.display_name)}
+                          color={avatarColor(u.display_name)}
+                          className={classes.avatar}
+                        />
                         <span className={classes.names}>
                           <span className={classes.name}>
                             {u.display_name}
@@ -190,7 +208,7 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
                         </span>
                       </span>
                       <span role="cell" className={`${classes.right} ${classes.balanceCell}`}>
-                        <span className={classes.num}>{formatNumber(u.balance)}</span>
+                        <strong className={classes.balance}>{formatNumber(u.balance)}</strong>
                         {u.held > 0 ? (
                           <span className={classes.heldShort}>Giữ tạm {formatNumber(u.held)} credit</span>
                         ) : null}
@@ -198,12 +216,16 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
                       <span role="cell" className={`${classes.right} ${classes.num}`}>
                         {formatNumber(u.jobs)}
                       </span>
-                      <span role="cell">{formatDate(u.created_at)}</span>
-                      <span role="cell">{u.last_active_at ? formatDayTime(u.last_active_at) : 'Chưa hoạt động'}</span>
+                      <span role="cell" className="vd-num">
+                        {formatDate(u.created_at)}
+                      </span>
+                      <span role="cell" className="vd-num">
+                        {u.last_active_at ? formatDayTime(u.last_active_at) : 'Chưa hoạt động'}
+                      </span>
                       <span role="cell">
-                        <span className={classes.pill} data-tone={status.tone}>
+                        <KitBadge tone={status.tone} dot>
                           {status.label}
-                        </span>
+                        </KitBadge>
                       </span>
                       <span role="cell" className={classes.right}>
                         <Button
@@ -247,7 +269,7 @@ export function UserList({ state, onChange, selectedId, onOpen }: UserListProps)
           </>
         ) : null}
       </section>
-    </>
+    </div>
   );
 }
 

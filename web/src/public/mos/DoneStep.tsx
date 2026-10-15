@@ -1,5 +1,5 @@
 import { Button } from '@mantine/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { IconCheck } from '@/shared/components/icons';
 
@@ -8,6 +8,18 @@ import classes from '../MosPage.module.css';
 import { IconCopy } from './mosIcons';
 import { friendlyCode } from './mosLogic';
 import { ProgressTicks } from './ProgressTicks';
+
+/** Hướng bay của các mảnh pháo giấy quanh dấu tích (px). */
+const SPARKS: readonly (readonly [number, number])[] = [
+  [-70, -40],
+  [64, -52],
+  [-84, 18],
+  [80, 22],
+  [-30, -74],
+  [36, -70],
+  [-56, 60],
+  [58, 58],
+];
 
 export interface DoneStepProps {
   responseCode: string;
@@ -47,18 +59,47 @@ export function DoneStep({ responseCode, raterName, saved, total, flags }: DoneS
     <section aria-labelledby="done-title" className={classes.card}>
       <div className={classes.doneTop}>
         <span aria-hidden="true" className={classes.doneIcon}>
-          <IconCheck size={32} strokeWidth={2} />
+          <svg
+            width="44"
+            height="44"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          {SPARKS.map(([dx, dy], i) => (
+            <span
+              key={i}
+              className={classes.spark}
+              style={
+                {
+                  '--dx': `${dx}px`,
+                  '--dy': `${dy}px`,
+                  animationDelay: `calc(var(--vd-motion-k) * ${250 + i * 40}ms)`,
+                } as CSSProperties
+              }
+            />
+          ))}
         </span>
         <h1 id="done-title" className={`${classes.title} ${classes.doneTitle}`}>
           Cảm ơn bạn đã hoàn thành khảo sát
         </h1>
         <p className={classes.lead}>
-          Bạn đã trả lời đủ {saved}/{total} câu. Câu trả lời của bạn giúp nhóm làm giọng lồng tiếng Việt tự nhiên hơn. Bạn
-          có thể đóng trang này.
+          Bạn đã trả lời đủ {saved}/{total} câu. Câu trả lời của bạn giúp nhóm làm giọng lồng tiếng Việt tự nhiên hơn.
+          Bạn có thể đóng trang này.
         </p>
       </div>
 
-      <ProgressTicks flags={flags} current={-1} label="Tiến độ khảo sát" valueText={`Đã trả lời ${saved} trên ${total} câu`} />
+      <ProgressTicks
+        flags={flags}
+        current={-1}
+        label="Tiến độ khảo sát"
+        valueText={`Đã trả lời ${saved} trên ${total} câu`}
+      />
 
       <dl className={classes.doneStats}>
         <div className={classes.doneStat}>
@@ -76,9 +117,9 @@ export function DoneStep({ responseCode, raterName, saved, total, flags }: DoneS
       <div role="separator" className={classes.separator} />
 
       <h2 className={classes.h2}>Muốn rút lại câu trả lời?</h2>
-      <p className={classes.small14}>
-        Bạn gửi mã dưới đây cho người đã chia sẻ link khảo sát với bạn, nhóm sẽ xoá mọi câu trả lời gắn với mã này. Nhóm chỉ
-        lưu biệt danh, không lưu tên thật hay email.
+      <p className={`${classes.small14} ${classes.doneText}`}>
+        Bạn gửi mã dưới đây cho người đã chia sẻ link khảo sát với bạn, nhóm sẽ xoá mọi câu trả lời gắn với mã này. Nhóm
+        chỉ lưu biệt danh, không lưu tên thật hay email.
       </p>
       <div className={classes.codeBox}>
         <span>

@@ -1,21 +1,37 @@
-import { Button } from '@mantine/core';
 import type { ReactNode } from 'react';
 
 import type { LedgerItem } from '@/api/types';
 
 import { formatCreditDelta, formatNumber, formatShortDate, formatTime } from '../format';
 import { LEDGER_CATEGORY_META, ledgerHoldLabel } from '../ledger';
+import type { Tone } from '../theme/tokens';
 
 import classes from './CreditLedgerTable.module.css';
 import { IconDownload } from './icons';
-import { LoadingState } from './LoadingState';
-import { ToneBadge } from './ToneBadge';
+
+/** Huy hiệu tròn có viền theo sắc thái (Nạp, Sử dụng, Vừa nạp, Đang giữ tạm...). */
+function Badge({ tone, small = false, children }: { tone: Tone; small?: boolean; children: ReactNode }) {
+  return (
+    <span className={small ? `${classes.badge} ${classes.badgeSm}` : classes.badge} data-tone={tone}>
+      {children}
+    </span>
+  );
+}
 
 /** Nhãn trạng thái kèm dòng: vừa nạp trên trang, khoản đang giữ tạm, khoản đã được hoàn lại. */
 function stateBadge(item: LedgerItem, fresh: boolean): ReactNode {
-  if (fresh) return <ToneBadge tone="success">Vừa nạp</ToneBadge>;
+  if (fresh)
+    return (
+      <Badge tone="success" small>
+        Vừa nạp
+      </Badge>
+    );
   const hold = ledgerHoldLabel(item);
-  return hold ? <ToneBadge tone={hold.tone}>{hold.label}</ToneBadge> : null;
+  return hold ? (
+    <Badge tone={hold.tone} small>
+      {hold.label}
+    </Badge>
+  ) : null;
 }
 
 function defaultNote(item: LedgerItem, audience: 'user' | 'admin'): ReactNode {
@@ -33,10 +49,13 @@ export interface CreditLedgerTableProps {
   audience?: 'user' | 'admin';
   /** Bấm "Tải hoá đơn" ở dòng mua gói thành công. */
   onDownloadInvoice?: (item: LedgerItem) => void;
+  /** Đơn đang tải hoá đơn (nút của dòng đó hiện vòng xoay và bị khoá). */
+  busyInvoiceOrderId?: string | null;
   /** Dòng phụ dưới nội dung; mặc định ghi lý do điều chỉnh (và người điều chỉnh ở khu quản trị). */
   renderNote?: (item: LedgerItem) => ReactNode;
-  /** Dòng vừa thêm trên trang (nhãn "Vừa nạp", nền xanh nhạt). */
+  /** Dòng vừa thêm trên trang (nhãn "Vừa nạp", sáng lên rồi dịu về nền xanh nhạt). */
   freshIds?: ReadonlySet<string>;
+  /** Đang tải: chưa có dòng thì hiện khung xương, có rồi thì làm mờ các dòng cũ. */
   loading?: boolean;
   emptyText?: ReactNode;
 }
@@ -50,6 +69,7 @@ export function CreditLedgerTable({
   label = 'Lịch sử credit',
   audience = 'user',
   onDownloadInvoice,
+  busyInvoiceOrderId = null,
   renderNote,
   freshIds,
   loading = false,
@@ -58,7 +78,14 @@ export function CreditLedgerTable({
   const withInvoice = audience === 'user';
   return (
     <div className={classes.frame}>
-      <div role="table" aria-label={label} aria-busy={loading || undefined} className={classes.table} data-audience={audience}>
+      <div
+        role="table"
+        aria-label={label}
+        aria-busy={loading || undefined}
+        className={classes.table}
+        data-audience={audience}
+        data-busy={(loading && items.length > 0) || undefined}
+      >
         <div role="rowgroup">
           <div role="row" className={`${classes.row} ${classes.header}`}>
             <span role="columnheader">Ngày</span>
@@ -80,13 +107,19 @@ export function CreditLedgerTable({
         <div role="rowgroup">
           {loading && items.length === 0 ? (
             <div role="row" className={classes.message}>
-              <span role="cell">
-                <LoadingState variant="inline" />
+              <span role="cell" className={classes.loading}>
+                <span role="status" className={classes.loadRow}>
+                  <span aria-hidden="true" className={classes.spinner} />
+                  Đang tải…
+                </span>
+                <span aria-hidden="true" className={`${classes.skel} vd-skeleton`} />
+                <span aria-hidden="true" className={`${classes.skel} ${classes.skel86} vd-skeleton`} />
+                <span aria-hidden="true" className={`${classes.skel} ${classes.skel72} vd-skeleton`} />
               </span>
             </div>
           ) : null}
           {!loading && items.length === 0 ? (
-            <div role="row" className={classes.message}>
+            <div role="row" className={`${classes.message} ${classes.empty}`}>
               <span role="cell">{emptyText}</span>
             </div>
           ) : null}
@@ -96,6 +129,7 @@ export function CreditLedgerTable({
             const note = renderNote ? renderNote(item) : defaultNote(item, audience);
             const badge = stateBadge(item, fresh);
             const canDownload = withInvoice && onDownloadInvoice && item.type === 'purchase' && item.order_id;
+            const busy = Boolean(canDownload) && busyInvoiceOrderId === item.order_id;
             return (
               <div role="row" key={item.id} className={classes.row} data-fresh={fresh || undefined}>
                 <span role="cell" className={classes.date}>
@@ -112,26 +146,32 @@ export function CreditLedgerTable({
                   ) : null}
                 </span>
                 <span role="cell">
-                  <ToneBadge tone={kind.tone}>{kind.label}</ToneBadge>
+                  <Badge tone={kind.tone}>{kind.label}</Badge>
                 </span>
                 <span role="cell" className={`${classes.right} ${classes.amount}`} data-positive={item.amount > 0 || undefined}>
                   {formatCreditDelta(item.amount)}
                 </span>
-                <span role="cell" className={`${classes.right} vd-num`}>
+                <span role="cell" className={`${classes.right} ${classes.after}`}>
                   {formatNumber(item.balance_after)}
                 </span>
                 {withInvoice ? (
                   <span role="cell" className={classes.invoice}>
                     {canDownload ? (
-                      <Button
-                        variant="subtle"
-                        size="sm"
-                        leftSection={<IconDownload size={16} />}
+                      <button
+                        type="button"
+                        className={classes.dl}
                         aria-label={`Tải hoá đơn: ${item.description}`}
+                        disabled={busy}
+                        aria-busy={busy || undefined}
                         onClick={() => onDownloadInvoice(item)}
                       >
+                        {busy ? (
+                          <span aria-hidden="true" className={`${classes.spinner} ${classes.spinnerSm}`} />
+                        ) : (
+                          <IconDownload size={18} strokeWidth={2.2} />
+                        )}
                         Tải hoá đơn
-                      </Button>
+                      </button>
                     ) : null}
                   </span>
                 ) : null}

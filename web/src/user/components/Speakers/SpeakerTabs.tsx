@@ -21,7 +21,8 @@ export interface SpeakerTabsProps {
 
 /**
  * Mỗi nhân vật một tab (role tablist): phím mũi tên trái/phải, Home, End chuyển tab; chỉ tab đang chọn nằm trong
- * thứ tự Tab. Tab có thay đổi chưa lưu có chấm cam. Nhiều nhân vật thì dải tab cuộn ngang và giữ tab đang chọn ở giữa.
+ * thứ tự Tab. Tab có thay đổi chưa lưu có chấm cam; tab đang chọn nổi lên nền trắng với vạch đỏ trượt ra bên dưới.
+ * Nhiều nhân vật thì dải tab cuộn ngang và giữ tab đang chọn ở giữa.
  */
 export function SpeakerTabs({ items, activeId, onSelect, focusToken }: SpeakerTabsProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -32,7 +33,10 @@ export function SpeakerTabs({ items, activeId, onSelect, focusToken }: SpeakerTa
     const tab = list?.querySelector<HTMLButtonElement>(`[data-tab-id="${CSS.escape(activeId)}"]`);
     if (!list || !tab) return;
     if (list.scrollWidth > list.clientWidth) {
-      list.scrollTo({ left: Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2), behavior: 'smooth' });
+      list.scrollTo({
+        left: Math.max(0, tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2),
+        behavior: 'smooth',
+      });
     }
     if (focusNext.current) {
       focusNext.current = false;
@@ -66,32 +70,35 @@ export function SpeakerTabs({ items, activeId, onSelect, focusToken }: SpeakerTa
   };
 
   return (
-    <div ref={listRef} role="tablist" aria-label="Nhân vật trong video" className={classes.tabs}>
-      {items.map((item, index) => {
-        const selected = item.id === activeId;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            id={`tab-${item.id}`}
-            data-tab-id={item.id}
-            aria-selected={selected}
-            aria-controls={`nv-${item.id}`}
-            tabIndex={selected ? 0 : -1}
-            className={classes.tab}
-            onClick={() => onSelect(item.id)}
-            onKeyDown={(e) => onKeyDown(e, index)}
-          >
-            <SpeakerAvatar text={speakerInitials(item.name)} colorIndex={item.colorIndex} />
-            <span className={classes.tabName}>
-              {item.name}
-              {item.dirty ? <span className="vd-sr-only"> (chưa lưu)</span> : null}
-            </span>
-            {item.dirty ? <span aria-hidden="true" className={classes.unsavedDot} title="Chưa lưu" /> : null}
-          </button>
-        );
-      })}
+    <div className={classes.tabsWrap}>
+      <div ref={listRef} role="tablist" aria-label="Nhân vật trong video" className={classes.tabs}>
+        {items.map((item, index) => {
+          const selected = item.id === activeId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`tab-${item.id}`}
+              data-tab-id={item.id}
+              aria-selected={selected}
+              aria-controls={`nv-${item.id}`}
+              tabIndex={selected ? 0 : -1}
+              className={classes.tab}
+              onClick={() => onSelect(item.id)}
+              onKeyDown={(e) => onKeyDown(e, index)}
+            >
+              <SpeakerAvatar text={speakerInitials(item.name)} colorIndex={item.colorIndex} size={40} />
+              <span className={classes.tabName}>
+                {item.name}
+                {item.dirty ? <span className="vd-sr-only"> (chưa lưu)</span> : null}
+              </span>
+              {item.dirty ? <span aria-hidden="true" className={classes.unsavedDot} title="Chưa lưu" /> : null}
+              <span aria-hidden="true" className={classes.uline} />
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

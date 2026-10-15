@@ -19,7 +19,6 @@ import type { AddressMatrix, Job } from '@/api/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconArrowRight, IconInfo, IconUsers } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError } from '@/shared/errors';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
@@ -56,6 +55,22 @@ const APPROVE_ERRORS = {
     text: 'Bạn đợi bảng hiện đủ gợi ý rồi bấm Tiếp tục nhé.',
   },
 } as const;
+
+/** Khung xương của ma trận khi đang tải hoặc đang gợi ý: hàng tiêu đề rồi năm hàng ô. */
+function MatrixSkeleton() {
+  return (
+    <div className={classes.skeletonGrid} aria-hidden="true">
+      {Array.from({ length: 42 }, (_, i) => (
+        <span
+          key={i}
+          className={`vd-skeleton ${classes.skeletonCell}`}
+          data-head={i < 7}
+          style={{ animationDelay: `calc(var(--vd-motion-k) * ${(i % 7) * 60}ms)` }}
+        />
+      ))}
+    </div>
+  );
+}
 
 /** Job đang dịch theo ma trận đã duyệt (vừa bấm Tiếp tục hoặc mở lại trang giữa chừng). */
 function isTranslating(job: Job | undefined): boolean {
@@ -299,7 +314,12 @@ export function AddressPage() {
         </div>
 
         {matrixQuery.isPending || job.isPending ? (
-          <LoadingState />
+          <section className={classes.card} role="status" aria-label="Đang tải…">
+            <span className="vd-skeleton" style={{ width: 260, maxWidth: '100%', height: 34 }} />
+            <span className="vd-skeleton" style={{ height: 60, borderRadius: 16 }} />
+            <MatrixSkeleton />
+            <span className="vd-sr-only">Đang tải…</span>
+          </section>
         ) : notFound ? (
           <EmptyState
             icon={<IconUsers size={24} />}
@@ -316,22 +336,37 @@ export function AddressPage() {
         ) : (
           <section aria-labelledby="mx-title" className={classes.card}>
             <div className={classes.cardHead}>
-              <h2 id="mx-title" className={classes.title}>
-                Ma trận xưng hô
-              </h2>
+              <div className={classes.titleWrap}>
+                <h2 id="mx-title" className={classes.title}>
+                  Ma trận xưng hô
+                </h2>
+                <p className={classes.subtitle}>Người ở hàng gọi người ở cột như thế nào</p>
+              </div>
+              {save.isPending ? (
+                <span className={classes.saving} role="status">
+                  <span className={classes.spin} aria-hidden="true" />
+                  Đang lưu…
+                </span>
+              ) : null}
             </div>
             {suggesting ? (
               <>
                 <Notice tone="info" title="Hệ thống đang gợi ý cách xưng hô">
                   Bảng hiện ngay khi gợi ý xong, bạn không cần tải lại trang.
                 </Notice>
-                <LoadingState variant="inline" label="Đang phân tích quan hệ giữa các nhân vật…" />
+                <div role="status" className={classes.analyzing}>
+                  <span className={classes.spin} aria-hidden="true" />
+                  Đang phân tích quan hệ giữa các nhân vật…
+                </div>
+                <MatrixSkeleton />
               </>
             ) : (
               <>
                 {example ? (
                   <div role="status" className={classes.example}>
-                    <IconInfo size={18} className={classes.exampleIcon} />
+                    <span className={classes.exampleIcon} aria-hidden="true">
+                      <IconInfo size={20} />
+                    </span>
                     <span>
                       Ví dụ: <strong>{example.from}</strong> {example.verb}
                       {example.to ? (
@@ -340,7 +375,11 @@ export function AddressPage() {
                           <strong>{example.to}</strong>
                         </>
                       ) : null}{' '}
-                      là <strong>“{example.term}”</strong>.
+                      là{' '}
+                      <span key={`${focus ?? ''}|${example.term}`} className={classes.term}>
+                        “{example.term}”
+                      </span>
+                      .
                     </span>
                   </div>
                 ) : null}

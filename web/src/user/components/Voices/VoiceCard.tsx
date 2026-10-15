@@ -1,4 +1,4 @@
-import { Button, SegmentedControl, TextInput } from '@mantine/core';
+import { Button, TextInput } from '@mantine/core';
 import { useId, type ReactNode } from 'react';
 
 import { voiceAudioUrl, type Voice, type VoiceGender } from '@/api/voices';
@@ -7,6 +7,7 @@ import { IconWarning } from '@/shared/components/icons';
 import { initials } from '@/shared/format';
 
 import { WavePlayer } from './Player';
+import { SlideTabs } from './SlideTabs';
 import { IconPerson, IconVolume } from './voiceIcons';
 import classes from './Voices.module.css';
 import {
@@ -82,7 +83,11 @@ export function VoiceCard({
             <h4 id={titleId} className={classes.voiceName}>
               {voice.name}
             </h4>
-            {isNew ? <ToneBadge tone="success">Mới</ToneBadge> : null}
+            {isNew ? (
+              <ToneBadge tone="success" className="vd-pop">
+                Mới
+              </ToneBadge>
+            ) : null}
           </div>
           <div className={classes.voiceMeta}>{voiceMeta(voice)}</div>
         </div>
@@ -116,7 +121,7 @@ export function VoiceCard({
             <span>Quyền dùng giọng: {voice.consent_note}</span>
           </div>
           <div className={classes.voiceActions}>
-            <Button variant="subtle" size="sm" onClick={onTry}>
+            <Button variant="subtle" size="sm" className={classes.tryBtn} onClick={onTry}>
               Nghe thử với câu của bạn<span className="vd-sr-only">: {voice.name}</span>
             </Button>
             <span aria-hidden="true" className={classes.spacer} />
@@ -136,7 +141,7 @@ export function VoiceCard({
 
       {editing ? (
         <form
-          className={classes.editBox}
+          className={`${classes.editBox} ${classes.dlg}`}
           onSubmit={(event) => {
             event.preventDefault();
             onEditSave();
@@ -158,14 +163,14 @@ export function VoiceCard({
             <span className={classes.fieldLabel} id={`${nameId}-loai`}>
               Loại giọng
             </span>
-            <SegmentedControl
-              aria-labelledby={`${nameId}-loai`}
-              className={classes.segmented}
+            <SlideTabs
+              kind="radio"
               size="sm"
+              aria-labelledby={`${nameId}-loai`}
               disabled={edit.saving}
               value={edit.gender === '' ? 'none' : edit.gender}
-              onChange={(value) => onEditChange({ gender: value === 'none' ? '' : (value as VoiceGender) })}
-              data={GENDER_OPTIONS.map((o) => ({ value: o.value === '' ? 'none' : o.value, label: o.label }))}
+              onChange={(value) => onEditChange({ gender: value === 'none' ? '' : value })}
+              options={GENDER_OPTIONS.map((o) => ({ value: o.value === '' ? ('none' as const) : o.value, label: o.label }))}
             />
           </div>
           {edit.error ? (

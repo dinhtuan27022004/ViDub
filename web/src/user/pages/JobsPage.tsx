@@ -9,9 +9,7 @@ import type { JobListItem, JobStatusCounts } from '@/api/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { HealthBanner } from '@/shared/components/HealthBanner';
-import { IconClose, IconFilm, IconPlus, IconSearch } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
-import { Notice } from '@/shared/components/Notice';
+import { IconFilm, IconPlus, IconSearch } from '@/shared/components/icons';
 import { Pager } from '@/shared/components/Pager';
 import { formatCredits } from '@/shared/format';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
@@ -30,12 +28,14 @@ import {
   writeJobsView,
   type JobsViewState,
 } from '../components/Jobs/jobsList';
+import { JobsSkeleton } from '../components/Jobs/JobsSkeleton';
+import { JobsToast } from '../components/Jobs/JobsToast';
 import { JobsToolbar } from '../components/Jobs/JobsToolbar';
 import { JobTable } from '../components/Jobs/JobTable';
 import { PageContainer, PageHeader } from '../components/PageContainer';
 
 const STEPS = [
-  { title: 'Tải video lên', text: 'MP4, MKV, MOV hoặc WEBM, tối đa 10 phút.' },
+  { title: 'Tải video lên', text: 'MP4, MKV, MOV hoặc WEBM, tối đa 30 phút.' },
   { title: 'Xem lại phụ đề', text: 'Sửa vài câu nếu cần, hệ thống gợi ý giúp bạn.' },
   { title: 'Tải video lồng tiếng', text: 'Video MP4 tiếng Việt và phụ đề đi kèm.' },
 ] as const;
@@ -45,9 +45,10 @@ function hasAnyVideo(counts: JobStatusCounts | undefined): boolean {
 }
 
 /**
- * /jobs — Dự án của tôi (F30–F33, F39; prototype Jobs.dc.html): lưới hoặc bảng video, tìm, lọc theo trạng thái
+ * /jobs — Dự án của tôi (F30–F33, F39; prototype JobsGold.dc.html): lưới hoặc bảng video, tìm, lọc theo trạng thái
  * (kèm số video), sắp xếp, phân trang; mỗi video có tải về, mở trang phù hợp, lồng lại, huỷ, xoá với hộp xác nhận;
- * banner báo kết quả và khi video đổi trạng thái (xong, chờ bạn duyệt, gặp sự cố kèm credit được hoàn).
+ * thông báo nổi (toast) báo kết quả và khi video đổi trạng thái (xong, chờ bạn duyệt, gặp sự cố kèm credit được
+ * hoàn).
  */
 export function JobsPage() {
   usePageTitle('Dự án của tôi');
@@ -80,7 +81,7 @@ export function JobsPage() {
   });
   const balance = useQuery(balanceQuery());
 
-  // Video đổi trạng thái giữa hai lần tải danh sách: báo bằng banner (xong, chờ bạn duyệt, gặp sự cố...).
+  // Video đổi trạng thái giữa hai lần tải danh sách: báo bằng toast (xong, chờ bạn duyệt, gặp sự cố...).
   // So sánh ngay khi vẽ (không qua effect) theo cách "điều chỉnh state khi dữ liệu đổi" của React.
   const [lastData, setLastData] = useState(list.data);
   const [known, setKnown] = useState<ReadonlyMap<string, JobListItem>>(() => new Map());
@@ -91,7 +92,7 @@ export function JobsPage() {
       let latest: JobMessage | null = null;
       for (const item of list.data.items) {
         const prev = known.get(item.id);
-        // Video vừa được thao tác đã có banner kết quả riêng; chỉ banner "đang làm" (info) mới được thay tiếp.
+        // Video vừa được thao tác đã có thông báo kết quả riêng; chỉ thông báo "đang làm" (info) mới được thay tiếp.
         const handled = message?.jobId === item.id && message.tone !== 'info';
         if (prev && !handled) latest = transitionMessage(prev, item) ?? latest;
         next.set(item.id, item);
@@ -119,7 +120,7 @@ export function JobsPage() {
 
   let content: ReactNode;
   if (list.isPending) {
-    content = <LoadingState />;
+    content = <JobsSkeleton layout={view.layout} />;
   } else if (list.isError && !list.data) {
     content = <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
   } else if (!hasVideos) {
@@ -130,7 +131,7 @@ export function JobsPage() {
         title="3 bước để có video lồng tiếng Việt"
         description="Bạn chưa có video nào. Tải lên một đoạn phim tiếng Anh hoặc tiếng Trung, hệ thống sẽ lồng tiếng Việt cho bạn."
         actions={
-          <Button component={Link} to={paths.jobNew}>
+          <Button component={Link} to={paths.jobNew} size="lg" leftSection={<IconPlus size={20} />}>
             Lồng tiếng video đầu tiên
           </Button>
         }
@@ -195,9 +196,10 @@ export function JobsPage() {
           />
         ) : (
           <div className={classes.grid}>
-            {items.map((job) => (
+            {items.map((job, index) => (
               <JobCard
                 key={job.id}
+                index={index}
                 job={job}
                 statusCounts={counts}
                 openAction={open?.jobId === job.id ? open.kind : null}
@@ -228,12 +230,14 @@ export function JobsPage() {
             <ActionIcon
               component={Link}
               to={paths.jobNew}
-              size={44}
+              size={58}
+              radius={14}
               variant="filled"
+              className={`${classes.newButton} vd-pop`}
               aria-label="Lồng tiếng video mới"
               title="Lồng tiếng video mới"
             >
-              <IconPlus />
+              <IconPlus size={24} strokeWidth={2.8} />
             </ActionIcon>
           ) : undefined
         }
@@ -254,29 +258,7 @@ export function JobsPage() {
           onLayoutChange={(layout) => update({ layout })}
         />
       ) : null}
-      <div role="status" aria-live="polite" className={classes.messageSlot}>
-        {message ? (
-          <Notice
-            tone={message.tone}
-            role="none"
-            title={message.title}
-            actions={
-              <>
-                {message.link ? (
-                  <Button component={Link} to={message.link.to} variant="default" size="sm">
-                    {message.link.label}
-                  </Button>
-                ) : null}
-                <ActionIcon variant="subtle" color="gray" aria-label="Đóng thông báo" onClick={() => setMessage(null)}>
-                  <IconClose size={16} />
-                </ActionIcon>
-              </>
-            }
-          >
-            {message.text}
-          </Notice>
-        ) : null}
-      </div>
+      <JobsToast message={message} onClose={() => setMessage(null)} />
       {list.isError && list.data ? (
         <ErrorState variant="inline" error={list.error} onRetry={() => void list.refetch()} />
       ) : null}

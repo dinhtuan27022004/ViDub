@@ -7,19 +7,18 @@ import { confirmPasswordReset, login, register, requestPasswordReset } from '@/a
 import { api, hasErrorCode } from '@/api/client';
 import { meQuery } from '@/api/queries';
 import { qk } from '@/api/queryKeys';
-import { AuthLayout, AuthLead, AuthTitle } from '@/shared/components/AuthLayout';
 import {
-  IconCheckCircle,
-  IconChevronLeft,
-  IconClock,
-  IconEye,
-  IconEyeOff,
-  IconLock,
-  IconRefresh,
-  IconWarning,
-} from '@/shared/components/icons';
-import { Logo } from '@/shared/components/Logo';
-import { Notice } from '@/shared/components/Notice';
+  AuthClockIcon,
+  AuthLayout,
+  AuthLead,
+  AuthLeadMark,
+  AuthLockBar,
+  AuthNotice,
+  AuthSpinner,
+  AuthSub,
+  AuthTitle,
+  BrandLogo,
+} from '@/shared/components/AuthLayout';
 import { friendlyError, type FriendlyError } from '@/shared/errors';
 import { useNow } from '@/shared/hooks/useNow';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
@@ -63,10 +62,16 @@ const LOGIN_ERRORS = {
   },
 } satisfies Record<string, FriendlyError>;
 
+/** Đổi a/b mỗi lần bấm gửi: lỗi hiện ra rung nhẹ lại từ đầu (AuthLayout.module.css). */
+function shakeKey(attempt: number): 'a' | 'b' | undefined {
+  return attempt === 0 ? undefined : attempt % 2 === 1 ? 'a' : 'b';
+}
+
 /**
  * /login — Đăng nhập và tạo tài khoản (F41, F48, F58): một thẻ có hai tab Đăng nhập / Tạo tài khoản, quên mật
  * khẩu và đặt mật khẩu mới (link trong thư mở /login?reset=<token>). Đăng nhập hoặc tạo tài khoản xong thì làm
- * mới phiên và quay lại safeNextPath(?next=) hoặc Trang chủ (prototype Login.dc.html).
+ * mới phiên và quay lại safeNextPath(?next=) hoặc Trang chủ. Giao diện theo prototype LoginGold.dc.html: tường
+ * poster phim phủ cả trang, thẻ kính mờ, luôn nền tối.
  */
 export function LoginPage() {
   usePageTitle('Đăng nhập');
@@ -119,13 +124,22 @@ export function LoginPage() {
       labelledBy="auth-title"
       aside={
         <>
-          <Logo to={paths.landing} />
-          <AuthLead>Lồng tiếng Việt cho video tiếng Anh và tiếng Trung, giữ giọng từng nhân vật.</AuthLead>
+          <BrandLogo to={paths.landing} />
+          <AuthLead>
+            Phim Tây, phim Trung giờ <AuthLeadMark>nói tiếng Việt</AuthLeadMark> ngon ơ 🎬
+          </AuthLead>
+          <AuthSub>Thả video vào là có bản lồng tiếng, giọng từng nhân vật vẫn giữ nguyên vibe. Xem phim thôi, khỏi dò phụ đề!</AuthSub>
         </>
       }
     >
       {showTabs ? (
-        <div role="group" aria-label="Đăng nhập hoặc tạo tài khoản" className={classes.tabs}>
+        <div
+          role="group"
+          aria-label="Đăng nhập hoặc tạo tài khoản"
+          className={classes.tabs}
+          data-active={view === 'signup' ? 'signup' : 'login'}
+        >
+          <span aria-hidden="true" className={classes.tabIndicator} />
           <button
             type="button"
             className={classes.tab}
@@ -146,7 +160,7 @@ export function LoginPage() {
       ) : null}
       {view === 'forgot' || view === 'reset' ? (
         <UnstyledButton className={classes.back} onClick={backToLogin}>
-          <IconChevronLeft />
+          <ChevronLeft />
           Quay lại đăng nhập
         </UnstyledButton>
       ) : null}
@@ -202,6 +216,67 @@ export function LoginPage() {
   );
 }
 
+/* ------------------------------------------------------------------ Biểu tượng riêng của trang */
+
+function ChevronLeft() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+function EyeIcon({ off }: { off: boolean }) {
+  return off ? (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M3 3l18 18" />
+      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </svg>
+  ) : (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function WarningIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3l9.5 17h-19z" />
+      <path d="M12 10v4M12 17v.5" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+      <path d="M20 4v7h-7" />
+    </svg>
+  );
+}
+
+function ExpiredIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
+}
+
 /* ------------------------------------------------------------------ Ô mật khẩu */
 
 interface PasswordFieldProps {
@@ -249,6 +324,7 @@ function PasswordField({
       </div>
       <TextInput
         id={id}
+        size="lg"
         type={shown ? 'text' : 'password'}
         autoComplete={autoComplete}
         value={value}
@@ -259,7 +335,7 @@ function PasswordField({
         error={error}
         errorProps={{ role: 'alert' }}
         aria-describedby={describedBy || undefined}
-        rightSectionWidth={44}
+        rightSectionWidth={56}
         rightSectionPointerEvents="all"
         rightSection={
           <UnstyledButton
@@ -269,7 +345,7 @@ function PasswordField({
             aria-controls={id}
             onClick={() => setShown((value) => !value)}
           >
-            {shown ? <IconEyeOff size={20} /> : <IconEye size={20} />}
+            <EyeIcon off={shown} />
           </UnstyledButton>
         }
         inputWrapperOrder={['input', 'error']}
@@ -277,7 +353,7 @@ function PasswordField({
       {below}
       {caps ? (
         <span id={capsId} className={classes.caps}>
-          <IconWarning size={16} />
+          <WarningIcon />
           Phím viết hoa (Caps Lock) đang bật.
         </span>
       ) : null}
@@ -294,7 +370,9 @@ function StrengthMeter({ id, password }: { id: string; password: string }) {
           <span className={classes.meterLabel}>{strength.label}</span>
           <span aria-hidden="true" className={classes.meterBars}>
             {[1, 2, 3].map((bar) => (
-              <span key={bar} className={classes.meterBar} data-on={bar <= strength.level || undefined} />
+              <span key={bar} className={classes.meterBar} data-on={bar <= strength.level || undefined}>
+                <i />
+              </span>
             ))}
           </span>
         </>
@@ -304,7 +382,7 @@ function StrengthMeter({ id, password }: { id: string; password: string }) {
   );
 }
 
-/** Nút chính của form: bình thường, đang chờ máy chủ (nền xanh đậm, đồng hồ) hoặc đang tạm dừng (ổ khoá). */
+/** Nút chính của form: bình thường, đang chờ máy chủ (vòng xoay) hoặc đang tạm dừng (ổ khoá). */
 function SubmitButton({
   state,
   busyLabel,
@@ -319,10 +397,9 @@ function SubmitButton({
       type="submit"
       size="lg"
       fullWidth
-      className={classes.submit}
       data-state={state}
       disabled={state !== 'idle'}
-      leftSection={state === 'busy' ? <IconClock /> : state === 'locked' ? <IconLock /> : undefined}
+      leftSection={state === 'busy' ? <AuthSpinner /> : state === 'locked' ? <LockIcon /> : undefined}
     >
       {state === 'busy' ? busyLabel : children}
     </Button>
@@ -332,9 +409,9 @@ function SubmitButton({
 function FormError({ error }: { error: FriendlyError | null }) {
   if (!error) return null;
   return (
-    <Notice tone="danger" role="alert" title={error.title}>
+    <AuthNotice tone="danger" role="alert" title={error.title}>
       {error.text}
-    </Notice>
+    </AuthNotice>
   );
 }
 
@@ -365,6 +442,7 @@ function LoginForm({ email, onEmailChange, bonus, resetDone, nextPath, onForgot,
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const [lock, setLock] = useState<LockState | null>(null);
   const [lockEnded, setLockEnded] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const now = useNow(1000, lock !== null);
   const left = lock ? Math.min(lock.total, secondsLeft(lock.until, now)) : 0;
   const locked = lock !== null && left > 0;
@@ -398,6 +476,7 @@ function LoginForm({ email, onEmailChange, bonus, resetDone, nextPath, onForgot,
     if (locked || checking) return;
     const nextEmailErr = emailError(email, 'Bạn nhập email để đăng nhập nhé.');
     const nextPasswordErr = password === '' ? 'empty' : '';
+    setAttempt((n) => n + 1);
     setEmailErr(nextEmailErr);
     setPasswordErr(nextPasswordErr);
     setFormError(null);
@@ -426,42 +505,35 @@ function LoginForm({ email, onEmailChange, bonus, resetDone, nextPath, onForgot,
       : '';
 
   return (
-    <>
-      <form className={classes.form} onSubmit={submit} noValidate>
-        {locked ? (
-          <Notice
-            tone="warning"
-            role="alert"
-            icon={<IconClock size={20} />}
-            title="Bạn đợi một chút rồi thử lại nhé"
-          >
-            Mật khẩu chưa đúng 3 lần liên tiếp nên hệ thống tạm dừng đăng nhập {wait} để giữ an toàn cho tài khoản
-            của bạn.
-            <span aria-hidden="true" className={classes.lockRow}>
-              <span className={classes.lockTrack}>
-                <span className={classes.lockFill} style={{ width: `${Math.round((left / lock.total) * 100)}%` }} />
-              </span>
-              <span className={`${classes.lockText} vd-num`}>Còn {left} giây</span>
+    <div className={classes.block}>
+      <form className={classes.form} onSubmit={submit} noValidate data-shake={shakeKey(attempt)}>
+        {lock && locked ? (
+          <AuthNotice tone="warning" role="alert" icon={<AuthClockIcon />} title="Bạn đợi một chút rồi thử lại nhé">
+            <span>
+              Mật khẩu chưa đúng 3 lần liên tiếp nên hệ thống tạm dừng đăng nhập {wait} để giữ an toàn cho tài khoản
+              của bạn.
             </span>
+            <AuthLockBar left={left} total={lock.total} />
             <UnstyledButton className={classes.lockForgot} onClick={onForgot}>
               Quên mật khẩu? Đặt lại bằng email
             </UnstyledButton>
-          </Notice>
+          </AuthNotice>
         ) : null}
         {lockEnded && !locked && !checking ? (
-          <Notice tone="success" title="Bạn có thể đăng nhập lại">
+          <AuthNotice tone="success" title="Bạn có thể đăng nhập lại">
             Nếu chưa nhớ ra mật khẩu, bạn bấm “Quên mật khẩu?” để đặt lại bằng email.
-          </Notice>
+          </AuthNotice>
         ) : null}
         {resetDone && !lockEnded && !locked ? (
-          <Notice tone="success" title="Đã đặt mật khẩu mới">
+          <AuthNotice tone="success" title="Đã đặt mật khẩu mới">
             Bạn đăng nhập bằng mật khẩu mới nhé.
-          </Notice>
+          </AuthNotice>
         ) : null}
         <FormError error={formError} />
 
         <TextInput
           id="login-email"
+          size="lg"
           label="Email"
           type="email"
           autoComplete="email"
@@ -499,6 +571,7 @@ function LoginForm({ email, onEmailChange, bonus, resetDone, nextPath, onForgot,
           label="Ghi nhớ tôi trên máy này trong 7 ngày"
           checked={remember}
           onChange={(event) => setRemember(event.currentTarget.checked)}
+          vars={() => ({ root: { '--checkbox-size': '22px' } })}
           description={
             remember
               ? undefined
@@ -524,7 +597,7 @@ function LoginForm({ email, onEmailChange, bonus, resetDone, nextPath, onForgot,
           <span className={classes.bonusBadge}>Tặng {bonus} credit</span>
         </UnstyledButton>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -545,6 +618,7 @@ function SignupForm({ bonus, nextPath, onLoginWithEmail }: SignupFormProps) {
   const [password, setPassword] = useState('');
   const [agree, setAgree] = useState(false);
   const [tried, setTried] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [taken, setTaken] = useState(false);
   const [serverPasswordErr, setServerPasswordErr] = useState('');
   const [serverNameErr, setServerNameErr] = useState('');
@@ -597,16 +671,18 @@ function SignupForm({ bonus, nextPath, onLoginWithEmail }: SignupFormProps) {
     event.preventDefault();
     if (checking) return;
     setTried(true);
+    setAttempt((n) => n + 1);
     setFormError(null);
     if (!formOk || taken) return;
     mutation.mutate({ email: email.trim(), password, display_name: trimmedName, accept_terms: true });
   };
 
   return (
-    <form className={`${classes.form} ${classes.signupForm}`} onSubmit={submit} noValidate>
+    <form className={`${classes.form} ${classes.signupForm}`} onSubmit={submit} noValidate data-shake={shakeKey(attempt)}>
       <FormError error={formError} />
       <TextInput
         id="su-name"
+        size="lg"
         label="Tên của bạn"
         autoComplete="name"
         placeholder="Ví dụ: Minh Anh"
@@ -622,6 +698,7 @@ function SignupForm({ bonus, nextPath, onLoginWithEmail }: SignupFormProps) {
       <div className={classes.field}>
         <TextInput
           id="su-email"
+          size="lg"
           label="Email"
           type="email"
           autoComplete="email"
@@ -668,7 +745,7 @@ function SignupForm({ bonus, nextPath, onLoginWithEmail }: SignupFormProps) {
           error={Boolean(agreeErr)}
           aria-invalid={agreeErr ? true : undefined}
           aria-describedby={agreeErr ? agreeErrorId : undefined}
-          classNames={{ label: classes.agreeLabel }}
+          vars={() => ({ root: { '--checkbox-size': '22px' } })}
         />
         {agreeErr ? (
           <span id={agreeErrorId} role="alert" className={classes.agreeError}>
@@ -698,6 +775,7 @@ interface ForgotFormProps {
 
 function ForgotForm({ email, onEmailChange, onSent }: ForgotFormProps) {
   const [tried, setTried] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const mutation = useMutation({
     mutationFn: requestPasswordReset,
@@ -710,16 +788,18 @@ function ForgotForm({ email, onEmailChange, onSent }: ForgotFormProps) {
     event.preventDefault();
     if (mutation.isPending) return;
     setTried(true);
+    setAttempt((n) => n + 1);
     setFormError(null);
     if (!isValidEmail(email)) return;
     mutation.mutate(email.trim());
   };
 
   return (
-    <form className={classes.form} onSubmit={submit} noValidate>
+    <form className={classes.form} onSubmit={submit} noValidate data-shake={shakeKey(attempt)}>
       <FormError error={formError} />
       <TextInput
         id="forgot-email"
+        size="lg"
         label="Email của bạn"
         type="email"
         autoComplete="email"
@@ -752,12 +832,14 @@ function ForgotSent({ email, onBack, onOtherEmail }: { email: string; onBack: ()
   });
   return (
     <div className={classes.form}>
-      <Notice tone="success" icon={<IconCheckCircle size={20} />} title={<span className={classes.anywhere}>Đã gửi link tới {email}</span>}>
-        Bạn mở email và bấm vào link trong vòng 30 phút nhé. Không thấy thư thì bạn xem thêm trong mục Thư rác.
+      <AuthNotice tone="success" title={`Đã gửi link tới ${email}`}>
+        <span>
+          Bạn mở email và bấm vào link trong vòng 30 phút nhé. Không thấy thư thì bạn xem thêm trong mục Thư rác.
+        </span>
         {resent && !mutation.isPending ? (
           <span className={classes.resent}>Đã gửi lại một link mới. Link cũ không còn dùng được.</span>
         ) : null}
-      </Notice>
+      </AuthNotice>
       <FormError error={formError} />
       <Button size="lg" fullWidth onClick={onBack}>
         Quay lại đăng nhập
@@ -765,9 +847,8 @@ function ForgotSent({ email, onBack, onOtherEmail }: { email: string; onBack: ()
       <div className={classes.sentLinks}>
         <Button
           variant="subtle"
-          className={classes.linkButton}
           disabled={mutation.isPending}
-          leftSection={mutation.isPending ? <IconClock /> : <IconRefresh />}
+          leftSection={mutation.isPending ? <AuthSpinner small /> : <RefreshIcon />}
           onClick={() => {
             setResent(false);
             setFormError(null);
@@ -776,7 +857,7 @@ function ForgotSent({ email, onBack, onOtherEmail }: { email: string; onBack: ()
         >
           {mutation.isPending ? 'Đang gửi lại…' : 'Gửi lại link'}
         </Button>
-        <Button variant="subtle" className={classes.linkButton} onClick={onOtherEmail}>
+        <Button variant="subtle" onClick={onOtherEmail}>
           Dùng email khác
         </Button>
       </div>
@@ -797,6 +878,7 @@ function ResetForm({
 }) {
   const [password, setPassword] = useState('');
   const [tried, setTried] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [serverErr, setServerErr] = useState('');
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const [expired, setExpired] = useState(false);
@@ -814,9 +896,9 @@ function ResetForm({
   if (expired) {
     return (
       <div className={classes.form}>
-        <Notice tone="danger" role="alert" title="Link đặt lại mật khẩu đã hết hạn">
+        <AuthNotice tone="danger" role="alert" shake icon={<ExpiredIcon />} title="Link đặt lại mật khẩu đã hết hạn">
           Mỗi link chỉ dùng được một lần trong 30 phút. Bạn gửi link mới nhé.
-        </Notice>
+        </AuthNotice>
         <Button size="lg" fullWidth onClick={onRequestNew}>
           Gửi link mới
         </Button>
@@ -828,13 +910,14 @@ function ResetForm({
     event.preventDefault();
     if (mutation.isPending) return;
     setTried(true);
+    setAttempt((n) => n + 1);
     setFormError(null);
     if (newPasswordError(password)) return;
     mutation.mutate(password);
   };
 
   return (
-    <form className={classes.form} onSubmit={submit} noValidate>
+    <form className={classes.form} onSubmit={submit} noValidate data-shake={shakeKey(attempt)}>
       <FormError error={formError} />
       <PasswordField
         id="reset-pass"

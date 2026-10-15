@@ -29,14 +29,14 @@ function saved(stale = 0) {
     status: 'ready',
     approved_version: null,
     self_terms: m.self_terms,
-    cells: m.cells.map((c) =>
-      c.from === 'spk_2' && c.to === 'spk_1' ? { ...c, term: 'anh', edited: true } : c,
-    ),
+    cells: m.cells.map((c) => (c.from === 'spk_2' && c.to === 'spk_1' ? { ...c, term: 'anh', edited: true } : c)),
     stale_segments: stale,
   };
 }
 
-test('bảng người nói × người nghe: số câu, Gợi ý, Tự xưng và "—" cho cặp không nói với nhau', async ({ page }) => {
+test('bảng người nói × người nghe gọn: số câu, Gợi ý, Tự xưng trong title và chữ ẩn, "—" cho cặp không nói với nhau', async ({
+  page,
+}) => {
   const api = await mockApi(page, routes());
   await page.goto(PAGE);
   await expect(page).toHaveTitle('Ma trận xưng hô · Lồng Tiếng Việt');
@@ -50,19 +50,23 @@ test('bảng người nói × người nghe: số câu, Gợi ý, Tự xưng và
     /Nhân vật 3/,
     /Cả nhóm/,
   ]);
+  // Mô tả quan hệ không hiện dưới tên: nằm trong title của ô tiêu đề hàng và chữ ẩn.
   await expect(table.getByRole('rowheader')).toHaveText([
-    /Lão Trương\s*Nam · lớn tuổi/,
-    /Nhân vật 2\s*Nam · trẻ hơn/,
-    /Nhân vật 3\s*Chưa rõ · cấp trên/,
+    /Lão Trương, Nam · lớn tuổi/,
+    /Nhân vật 2, Nam · trẻ hơn/,
+    /Nhân vật 3, Chưa rõ · cấp trên/,
   ]);
+  await expect(table.getByRole('rowheader').first()).toHaveAttribute('title', 'Lão Trương · Nam · lớn tuổi');
   const ltToN2 = table.getByRole('textbox', { name: 'Lão Trương gọi Nhân vật 2 là' });
   await expect(ltToN2).toHaveValue('anh');
-  const firstRow = table.getByRole('row').nth(1);
-  await expect(firstRow.getByText('31 câu')).toBeVisible();
-  await expect(firstRow.getByText('Gợi ý').first()).toBeVisible();
+  // Số câu và "Gợi ý" không hiện chữ nhỏ dưới ô: là mô tả của ô nhập và title của ô.
+  await expect(ltToN2).toHaveAccessibleDescription('31 câu · Gợi ý');
+  await expect(page.locator('[title="Lão Trương gọi Nhân vật 2 · 31 câu · Gợi ý"]')).toHaveCount(1);
   await expect(table.getByRole('textbox', { name: 'Nhân vật 2 gọi Lão Trương là' })).toHaveValue('ông');
-  await expect(table.getByRole('textbox', { name: 'Lão Trương tự xưng là' })).toHaveValue('tôi');
-  await expect(firstRow.getByText('Tự xưng', { exact: true })).toBeVisible();
+  const ltSelf = table.getByRole('textbox', { name: 'Lão Trương tự xưng là' });
+  await expect(ltSelf).toHaveValue('tôi');
+  await expect(ltSelf).toHaveAccessibleDescription('Tự xưng · Gợi ý');
+  const firstRow = table.getByRole('row').nth(1);
   await expect(firstRow.getByText('Lão Trương và Cả nhóm: hai nhân vật này không nói chuyện trực tiếp')).toBeAttached();
   await expect(table.getByRole('textbox', { name: 'Lão Trương gọi Cả nhóm là' })).toHaveCount(0);
 
@@ -98,6 +102,8 @@ test('sửa ô rồi rời ô thì PUT kèm version; ô hiện "Về gợi ý", 
 
   const reset = page.getByRole('button', { name: 'Về gợi ý cho cách Nhân vật 3 gọi Nhân vật 2' });
   await expect(reset).toBeVisible();
+  await expect(reset).toHaveAttribute('title', 'Về gợi ý');
+  await expect(cell).toHaveAccessibleDescription(/^\d+ câu$/);
   await reset.click();
   await expect.poll(() => bodies.length).toBe(2);
   expect(bodies[1]).toEqual({ version: 4, cells: [{ from: 'spk_2', to: 'spk_1', term: null }] });
@@ -146,13 +152,18 @@ test('Tiếp tục: lưu ô còn sửa dở, duyệt, hộp "Đang dịch phụ 
     page,
     routes({
       [`GET ${JOB_PATH}`]: () => ({
-        body: approved ? reviewed : job('awaiting_speakers', { address_matrix: { status: 'ready', version: 3, approved_version: null } }),
+        body: approved
+          ? reviewed
+          : job('awaiting_speakers', { address_matrix: { status: 'ready', version: 3, approved_version: null } }),
       }),
       // Trình duyệt nối lại SSE sau 300 ms; sau khi duyệt, ảnh chụp mới báo job đã dịch xong.
       [`GET ${JOB_PATH}/events`]: () =>
         approved
           ? sse(reviewed, 300)
-          : sse(job('awaiting_speakers', { address_matrix: { status: 'ready', version: 3, approved_version: null } }), 300),
+          : sse(
+              job('awaiting_speakers', { address_matrix: { status: 'ready', version: 3, approved_version: null } }),
+              300,
+            ),
       [`PUT ${JOB_PATH}/address-matrix`]: (request) => {
         putBody = json(request);
         return { body: saved() };
@@ -235,7 +246,10 @@ test('chưa xác nhận nhân vật (404) thì mời quay lại Thông tin nhân
 });
 
 test('đang gợi ý (status suggesting) thì chờ, không cho Tiếp tục', async ({ page }) => {
-  await mockApi(page, routes({ [`GET ${JOB_PATH}/address-matrix`]: { body: matrix({ status: 'suggesting', cells: [] }) } }));
+  await mockApi(
+    page,
+    routes({ [`GET ${JOB_PATH}/address-matrix`]: { body: matrix({ status: 'suggesting', cells: [] }) } }),
+  );
   await page.goto(PAGE);
   await expect(page.getByText('Hệ thống đang gợi ý cách xưng hô')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);

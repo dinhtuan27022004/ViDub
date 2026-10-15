@@ -8,7 +8,7 @@ export interface EmptyStateProps {
   description?: ReactNode;
   /** Biểu tượng trong vòng tròn. */
   icon?: ReactNode;
-  /** primary: vòng xanh 56px (chưa có dữ liệu); neutral: vòng xám 48px (lọc không ra kết quả). */
+  /** primary: vòng đỏ nhạt 72px (chưa có dữ liệu); neutral: vòng xám 60px (lọc không ra kết quả); danger: lỗi. */
   iconTone?: 'primary' | 'neutral' | 'danger';
   /** Nút hành động (một nút chính hoặc một nút phụ). */
   actions?: ReactNode;
@@ -22,7 +22,10 @@ export interface EmptyStateProps {
   className?: string;
 }
 
-/** Khung trống nét đứt theo prototype ("3 bước để có video lồng tiếng Việt", "Không tìm thấy video nào"). */
+/**
+ * Khung trống nét đứt theo prototype "Đỏ nhung" ("3 bước để có video lồng tiếng Việt", "Không tìm thấy video
+ * nào", "Mất kết nối"): biểu tượng trong vòng tròn nảy ra, khung hiện dần; khung lỗi (role="alert") rung nhẹ.
+ */
 export function EmptyState({
   title,
   description,
@@ -37,7 +40,12 @@ export function EmptyState({
 }: EmptyStateProps) {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   return (
-    <section role={role} className={className ? `${classes.box} ${className}` : classes.box} data-tone={iconTone}>
+    <section
+      role={role}
+      className={className ? `${classes.box} ${className}` : classes.box}
+      data-tone={iconTone}
+      data-motion={role === 'alert' ? 'shake' : 'fade'}
+    >
       {icon ? (
         <span aria-hidden="true" className={classes.icon} data-tone={iconTone}>
           {icon}

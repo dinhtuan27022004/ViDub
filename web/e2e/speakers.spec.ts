@@ -49,8 +49,25 @@ test('mỗi nhân vật một tab, phím mũi tên chuyển tab, Tóm tắt cộ
   const panel = page.getByRole('tabpanel', { name: 'Nhân vật 1' });
   await expect(panel.getByRole('heading', { level: 2, name: 'Nhân vật 1' })).toBeVisible();
   await expect(panel.getByText('41 câu thoại · nói tổng cộng 1:36')).toBeVisible();
-  await expect(panel.getByText('Đoạn mẫu 8 giây, ghép từ câu lúc 1:23 và 1:35. Chỉ có lời của Nhân vật 1.')).toBeVisible();
+  // Chú thích đoạn mẫu không hiện dưới trình phát: nằm trong title và chữ ẩn cho trình đọc màn hình.
+  const caption = 'Đoạn mẫu 8 giây, ghép từ câu lúc 1:23 và 1:35. Chỉ có lời của Nhân vật 1.';
+  await expect(panel.getByText(caption)).toBeAttached();
+  await expect(panel.locator(`[title="${caption}"]`)).toHaveCount(1);
   await expect(panel.getByRole('button', { name: 'Nghe giọng gốc của Nhân vật 1' })).toBeVisible();
+  // Ô tên: gợi ý chỉ cho trình đọc màn hình; ba chế độ giọng là nhóm radio, mô tả ở title.
+  await expect(panel.getByLabel('Tên nhân vật')).toHaveAccessibleDescription(
+    'Tên hiện trong phụ đề và danh sách câu thoại.',
+  );
+  const modes = panel.getByRole('radiogroup', { name: 'Giọng Việt' });
+  await expect(modes.getByRole('radio')).toHaveCount(3);
+  await expect(modes.getByRole('radio', { name: /Giữ giọng gốc của nhân vật/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(modes.getByRole('radio', { name: /Giữ giọng gốc của nhân vật/ })).toHaveAttribute(
+    'title',
+    'Giọng Việt giống chất giọng nhân vật trong phim.',
+  );
 
   await tabs.nth(0).focus();
   await page.keyboard.press('ArrowRight');
@@ -99,9 +116,10 @@ test('nhân vật chọn giọng có sẵn mà chưa chọn giọng thì Tiếp 
   await page.goto(PAGE);
   await page.getByRole('tab', { name: 'Nhân vật 3' }).click();
   const panel = page.getByRole('tabpanel', { name: 'Nhân vật 3' });
-  await panel.getByRole('textbox', { name: 'Giọng Việt' }).click();
-  await page.getByRole('option', { name: 'Chọn một giọng có sẵn' }).click();
-  await expect(panel.getByText('Bạn chọn một giọng bên dưới cho Nhân vật 3 nhé. Nghe thử trước khi chọn cũng được.')).toBeVisible();
+  await panel.getByRole('radio', { name: /Chọn một giọng có sẵn/ }).click();
+  await expect(
+    panel.getByText('Bạn chọn một giọng bên dưới cho Nhân vật 3 nhé. Nghe thử trước khi chọn cũng được.'),
+  ).toBeVisible();
 
   await page.getByRole('tab', { name: /Nhân vật 1/ }).click();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
@@ -163,14 +181,16 @@ test('Tiếp tục gửi speakers/confirm, theo task address_suggest rồi mở 
   await page.getByRole('tabpanel', { name: 'Nhân vật 1' }).getByLabel('Tên nhân vật').fill('Lão Trương');
   await page.getByRole('tab', { name: /Nhân vật 2/ }).click();
   const second = page.getByRole('tabpanel', { name: 'Nhân vật 2' });
-  await second.getByRole('textbox', { name: 'Giọng Việt' }).click();
-  await page.getByRole('option', { name: 'Giọng gốc theo từng câu' }).click();
-  await expect(second.getByText('Mỗi câu lấy chính đoạn âm thanh gốc của câu đó làm giọng mẫu', { exact: false })).toBeVisible();
+  // Phím mũi tên trong nhóm radio chọn chế độ kế bên.
+  await second.getByRole('radio', { name: /Giữ giọng gốc của nhân vật/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(second.getByRole('radio', { name: /Giọng gốc theo từng câu/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(second.getByRole('radio', { name: /Giọng gốc theo từng câu/ })).toBeFocused();
+  await expect(second.getByText('Câu quá ngắn hoặc ồn sẽ dùng đoạn mẫu chung bên dưới.')).toBeVisible();
 
   await page.getByRole('tab', { name: /Nhân vật 3/ }).click();
   const third = page.getByRole('tabpanel', { name: 'Nhân vật 3' });
-  await third.getByRole('textbox', { name: 'Giọng Việt' }).click();
-  await page.getByRole('option', { name: 'Chọn một giọng có sẵn' }).click();
+  await third.getByRole('radio', { name: /Chọn một giọng có sẵn/ }).click();
   await third.getByRole('button', { name: /^Nữ miền Bắc trầm/ }).click();
   await expect(third.getByRole('button', { name: /^Nữ miền Bắc trầm/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(third.getByText('Quyền dùng giọng Nữ miền Bắc trầm:', { exact: false })).toBeVisible();
@@ -179,7 +199,7 @@ test('Tiếp tục gửi speakers/confirm, theo task address_suggest rồi mở 
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   const dialog = page.getByRole('dialog', { name: 'Đang chuẩn bị ma trận xưng hô' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Lưu tên và giọng nhân vật')).toBeVisible();
+  await expect(dialog.getByText('Lưu tên và giọng nhân vật', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`/jobs/${JOB_ID}/address`, { timeout: 15_000 });
 
   expect(confirmBody).toEqual({
@@ -294,8 +314,12 @@ test('chọn lại đoạn mẫu bằng các câu của nhân vật (PUT ref-aud
   await expect(panel.getByText('Độ dài vừa đẹp.')).toBeVisible();
   await panel.getByRole('button', { name: 'Dùng làm đoạn mẫu' }).click();
 
-  await expect(panel.getByText('Đã đổi đoạn mẫu. Giọng Việt của Nhân vật 3 sẽ theo đoạn mẫu mới khi lồng tiếng.')).toBeVisible();
-  await expect(panel.getByText('Đoạn mẫu bạn chọn: 7 giây, ghép từ câu lúc 3:21 và 3:52. Chỉ có lời của Nhân vật 3.')).toBeVisible();
+  await expect(
+    panel.getByText('Đã đổi đoạn mẫu. Giọng Việt của Nhân vật 3 sẽ theo đoạn mẫu mới khi lồng tiếng.'),
+  ).toBeVisible();
+  await expect(
+    panel.getByText('Đoạn mẫu bạn chọn: 7 giây, ghép từ câu lúc 3:21 và 3:52. Chỉ có lời của Nhân vật 3.'),
+  ).toBeVisible();
   await expect(panel.getByText('Đoạn mẫu có tiếng ồn, lời chưa rõ')).toHaveCount(0);
   expect(putBody).toEqual({ segment_ids: ['seg_00031', 'seg_00047'] });
 });
@@ -356,7 +380,7 @@ test('video đã dịch: Tiếp tục lưu bằng PATCH từng nhân vật rồi
   expect(patchBody).toEqual({ name: 'Lão Trương' });
 });
 
-test('video dùng Giọng đọc chuẩn: báo bằng lời và khoá ô Giọng Việt', async ({ page }) => {
+test('video dùng Giọng đọc chuẩn: báo bằng lời và khoá các chế độ Giọng Việt', async ({ page }) => {
   const std = job('awaiting_speakers', {
     options: { ...job().options, tts: { adapter: 'mms_tts_vie', duration_mode: 1, default_voice: 'clone' } },
   });
@@ -369,7 +393,15 @@ test('video dùng Giọng đọc chuẩn: báo bằng lời và khoá ô Giọng
   );
   await page.goto(PAGE);
   await expect(page.getByText('Video này dùng “Giọng đọc chuẩn”: mọi nhân vật đọc chung một giọng')).toBeVisible();
-  await expect(page.getByRole('tabpanel', { name: 'Nhân vật 1' }).getByRole('textbox', { name: 'Giọng Việt' })).toBeDisabled();
+  const radios = page
+    .getByRole('tabpanel', { name: 'Nhân vật 1' })
+    .getByRole('radiogroup', { name: 'Giọng Việt' })
+    .getByRole('radio');
+  await expect(radios).toHaveCount(3);
+  for (const radio of await radios.all()) await expect(radio).toBeDisabled();
+  await expect(
+    page.getByRole('tabpanel', { name: 'Nhân vật 1' }).getByText('Đọc bằng Giọng đọc chuẩn · chỉ để nghe thử.'),
+  ).toBeVisible();
   await expect(page.getByRole('complementary').getByText('Giọng đọc chuẩn').first()).toBeVisible();
 });
 

@@ -27,8 +27,11 @@ export interface MixerConfig {
   segmentsBySpeaker: ReadonlyMap<string, readonly MixerSegment[]>;
   /** Audio của một câu; null khi câu không có tiếng để phát (chưa có giọng Việt). */
   clipUrl: (segment: MixerSegment) => string | null;
-  /** Clip có độ dài khớp câu (lời gốc) nên được chỉnh lệch; giọng Việt thì chỉ phát từ đầu. */
-  clipFollowsTimeline: boolean;
+  /**
+   * Clip có độ dài khớp câu (lời gốc) nên được chỉnh lệch; giọng Việt thì chỉ phát từ đầu. Hàm thì quyết theo từng câu
+   * (video lồng tiếng: câu giữ tiếng gốc phát stem giọng gốc, ADR 0997).
+   */
+  clipFollowsTimeline: boolean | ((segment: MixerSegment) => boolean);
   /** Người dùng bấm "Tắt tiếng" cho cả trình phát. */
   muted: boolean;
 }
@@ -95,13 +98,15 @@ export class TrackMixer {
         continue;
       }
       const offset = Math.max(0, t - segment.start);
+      const follows =
+        typeof config.clipFollowsTimeline === 'function' ? config.clipFollowsTimeline(segment) : config.clipFollowsTimeline;
       clip.el.muted = config.muted;
       if (clip.segmentId !== segment.id || clip.url !== url) {
         clip.segmentId = segment.id;
         clip.url = url;
         clip.el.src = url;
-        clip.el.currentTime = config.clipFollowsTimeline ? offset : 0;
-      } else if (config.clipFollowsTimeline && Math.abs(clip.el.currentTime - offset) > DRIFT) {
+        clip.el.currentTime = follows ? offset : 0;
+      } else if (follows && Math.abs(clip.el.currentTime - offset) > DRIFT) {
         clip.el.currentTime = offset;
       }
       if (playing) {

@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiPath, apiUrl } from '@/api/client';
 import type { Voice } from '@/api/speakers';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconInfo, IconWarning } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
+import { IconArrowRight, IconInfo, IconWarning } from '@/shared/components/icons';
 import { ToneBadge } from '@/shared/components/ToneBadge';
 import { paths } from '@/shared/routes';
 
@@ -31,7 +30,10 @@ function voiceAudioUrl(voiceId: string): string {
   return apiUrl(apiPath`/voices/${voiceId}/audio`);
 }
 
-/** "Chọn một giọng có sẵn": thẻ giọng có nút "Nghe thử" (F20, GET /voices, GET /voices/{id}/audio). */
+/**
+ * "Chọn một giọng có sẵn": lưới thẻ giọng nổi lên khi rê chuột, thẻ đang chọn viền đỏ; nút "Nghe thử" có vạch nhún khi
+ * đang phát (F20, GET /voices, GET /voices/{id}/audio).
+ */
 export function VoiceGallery({
   speakerId,
   name,
@@ -53,24 +55,31 @@ export function VoiceGallery({
   return (
     <div className={classes.stack}>
       <div className={classes.galleryHead}>
-        <h3 id={headId} className={classes.subhead}>
+        <h3 id={headId} className={classes.h3}>
           Chọn giọng cho {name}
         </h3>
-        <Link to={paths.voices} className={classes.manageLink}>
+        <Link to={paths.voices} className={classes.linkAction}>
           Quản lý giọng đọc
+          <IconArrowRight size={16} />
         </Link>
       </div>
       {!selectedId ? (
         <p className={classes.hintWarn}>
-          <IconWarning size={18} />
+          <IconWarning size={20} />
           <span>Bạn chọn một giọng bên dưới cho {name} nhé. Nghe thử trước khi chọn cũng được.</span>
         </p>
       ) : null}
-      {loading ? <LoadingState variant="inline" /> : null}
+      {loading ? (
+        <div role="status" aria-label="Đang tải…" className={classes.gallery}>
+          <span className={`vd-skeleton ${classes.gallerySkeleton}`} />
+          <span className={`vd-skeleton ${classes.gallerySkeleton}`} />
+          <span className={`vd-skeleton ${classes.gallerySkeleton}`} />
+        </div>
+      ) : null}
       {error ? <ErrorState variant="inline" error={error} onRetry={onRetry} /> : null}
       {voices?.length === 0 ? (
         <p className={classes.hintMuted}>
-          <IconInfo size={18} />
+          <IconInfo size={20} />
           <span>Chưa có giọng nào trong Giọng đọc. Bạn thêm giọng ở mục Quản lý giọng đọc nhé.</span>
         </p>
       ) : null}
@@ -93,16 +102,14 @@ export function VoiceGallery({
                   disabled={disabled || (unusable && !selected)}
                   onClick={() => onSelect(voice.id)}
                 >
-                  <span aria-hidden="true" className={classes.radioDot} />
+                  <span aria-hidden="true" className={classes.radio} />
                   <span className={classes.voiceText}>
                     <span className={classes.voiceTitleRow}>
                       <span className={classes.voiceTitle}>{voice.name}</span>
                       {!voice.is_builtin ? <ToneBadge tone="info">Giọng của bạn</ToneBadge> : null}
                     </span>
                     <span className={classes.voiceDesc}>
-                      {unusable
-                        ? 'Chưa dùng được với bản nhanh vì thiếu lời của đoạn mẫu'
-                        : voiceDescription(voice)}
+                      {unusable ? 'Chưa dùng được với bản nhanh vì thiếu lời của đoạn mẫu' : voiceDescription(voice)}
                     </span>
                     <span className={classes.voiceMeta}>Đoạn mẫu {secondsLabel(voice.duration)}</span>
                   </span>
@@ -124,7 +131,7 @@ export function VoiceGallery({
       ) : null}
       {chosen ? (
         <p className={classes.hintMuted}>
-          <IconInfo size={18} />
+          <IconInfo size={20} />
           <span>
             Quyền dùng giọng {chosen.name}: {chosen.consent_note}
           </span>

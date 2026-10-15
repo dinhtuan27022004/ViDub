@@ -4,9 +4,11 @@ import { useState } from 'react';
 
 import { adjustUserCredits, newIdempotencyKey, type AdminUserDetail } from '@/api/admin';
 import { qk } from '@/api/queryKeys';
-import { IconCheck, IconCheckCircle, IconClose, IconMinus, IconPlus } from '@/shared/components/icons';
+import { IconCheck, IconCheckCircle, IconMinus, IconPlus } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
-import { formatTime } from '@/shared/format';
+import { formatNumber, formatTime } from '@/shared/format';
+
+import { kit } from '../Dashboard/kitStyle';
 
 import classes from './Users.module.css';
 import {
@@ -48,6 +50,8 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
   const [review, setReview] = useState<{ key: string } | null>(null);
   const [serverError, setServerError] = useState<{ amountError?: string; reasonError?: string; notice?: string }>({});
   const [done, setDone] = useState<Done | null>(null);
+  /** Viên "+5 credit" bay lên trên khung số dư sau khi lưu (tự ẩn khi hết hiệu ứng). */
+  const [gain, setGain] = useState<string | null>(null);
 
   const check = checkAdjust(op, amount, reason, balance);
   const preview = adjustPreview(op, check, balance);
@@ -58,6 +62,7 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
       adjustUserCredits(userId, { amount: vars.amount, reason: vars.reason }, vars.key),
     onSuccess: async (res) => {
       setDone({ text: doneText(res.entry.amount, name, res.balance), at: formatTime(new Date()) });
+      setGain(`${res.entry.amount > 0 ? '+' : '−'}${formatNumber(Math.abs(res.entry.amount))} credit`);
       setAmount('');
       setReason('');
       setTried(false);
@@ -105,11 +110,11 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
 
   if (detail.user.role === 'admin') {
     return (
-      <section aria-labelledby="adjust-title" className={classes.card}>
-        <h3 id="adjust-title" className={classes.cardTitle}>
+      <section aria-labelledby="adjust-title" className={`${kit.card} ${kit.pad} vd-fade-up`}>
+        <h3 id="adjust-title" className={kit.title}>
           Điều chỉnh credit
         </h3>
-        <Notice tone="neutral" className={classes.adminOnly}>
+        <Notice tone="neutral">
           Đây là tài khoản quản trị viên nên không cộng hoặc trừ credit ở đây.
         </Notice>
       </section>
@@ -117,24 +122,15 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
   }
 
   return (
-    <section aria-labelledby="adjust-title" className={classes.card}>
-      <h3 id="adjust-title" className={classes.cardTitle}>
+    <section aria-labelledby="adjust-title" className={`${kit.card} ${kit.pad} vd-fade-up`}>
+      <h3 id="adjust-title" className={kit.title}>
         Điều chỉnh credit
       </h3>
       <p className={classes.muted}>
         Cộng hoặc trừ credit cho {name}. Người dùng sẽ thấy lý do trong lịch sử credit của họ.
       </p>
       {done ? (
-        <Notice
-          tone="success"
-          icon={<IconCheckCircle size={20} />}
-          title={done.text}
-          actions={
-            <Button variant="subtle" size="sm" aria-label="Đóng thông báo" onClick={() => setDone(null)}>
-              <IconClose size={16} />
-            </Button>
-          }
-        >
+        <Notice tone="success" icon={<IconCheckCircle size={20} />} title={done.text} onClose={() => setDone(null)}>
           Đã ghi vào lịch sử credit lúc {done.at}, kèm tên quản trị viên.
         </Notice>
       ) : null}
@@ -143,14 +139,15 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
           <div role="group" aria-label="Cộng hay trừ credit" className={classes.opGroup}>
             {(
               [
-                { key: 'add', label: 'Cộng credit', icon: <IconPlus size={16} /> },
-                { key: 'subtract', label: 'Trừ credit', icon: <IconMinus size={16} /> },
+                { key: 'add', label: 'Cộng credit', icon: <IconPlus size={20} strokeWidth={2.2} /> },
+                { key: 'subtract', label: 'Trừ credit', icon: <IconMinus size={20} strokeWidth={2.2} /> },
               ] as const
             ).map((o) => (
               <button
                 key={o.key}
                 type="button"
                 className={classes.opButton}
+                data-op={o.key}
                 aria-pressed={op === o.key}
                 onClick={() => {
                   setOp(o.key);
@@ -183,7 +180,7 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
               id="adj-reason"
               label={
                 <>
-                  Lý do <span className={classes.muted}>(bắt buộc)</span>
+                  Lý do <span className={classes.optional}>(bắt buộc)</span>
                 </>
               }
               placeholder="Ví dụ: Bù cho video gặp sự cố"
@@ -213,7 +210,7 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
                       reset();
                     }}
                   >
-                    {on ? <IconCheck size={14} /> : null}
+                    {on ? <IconCheck size={16} strokeWidth={2.4} /> : null}
                     {r}
                   </button>
                 );
@@ -230,6 +227,11 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
             >
               {preview.text}
             </span>
+            {gain ? (
+              <span aria-hidden="true" className={classes.gain} onAnimationEnd={() => setGain(null)}>
+                {gain}
+              </span>
+            ) : null}
           </div>
           {review && check.ok ? (
             <div
@@ -260,7 +262,9 @@ export function AdjustPanel({ detail }: { detail: AdminUserDetail }) {
               </div>
             </div>
           ) : (
-            <Button onClick={startReview}>Xem lại trước khi lưu</Button>
+            <Button size="lg" onClick={startReview}>
+              Xem lại trước khi lưu
+            </Button>
           )}
         </div>
       </div>

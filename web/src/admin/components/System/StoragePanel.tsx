@@ -5,14 +5,20 @@ import { useEffect, useRef, useState } from 'react';
 import { runCleanup, type CleanupReport, type SystemStatus } from '@/api/adminSystem';
 import { qk } from '@/api/queryKeys';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconArrowRight, IconCheck, IconCheckCircle, IconClose, IconTrash, IconWarning } from '@/shared/components/icons';
+import {
+  IconArrowRight,
+  IconCheck,
+  IconCheckCircle,
+  IconClose,
+  IconTrash,
+  IconWarning,
+} from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { formatFileSize, formatNumber } from '@/shared/format';
 
 import { TechDetails } from '../TechDetails';
 
-import { Pill } from './MachinePanel';
+import { Pill } from './StatusParts';
 import classes from './System.module.css';
 import {
   CLEAN_DAY_OPTIONS,
@@ -57,7 +63,11 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
   const [deep, setDeep] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [toast, setToast] = useState<LastClean | null>(null);
-  const [freed, setFreed] = useState<{ bytes: number; count: number; at: string } | null>(null);
+  const [freed, setFreed] = useState<{
+    bytes: number;
+    count: number;
+    at: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | null>(null);
   const scanId = useRef(0);
@@ -98,8 +108,17 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
     setPhase('running');
     setError(null);
     try {
-      const done = await runCleanup({ older_than_days: Number(preview.days), dry_run: false, archive: deep });
-      setToast({ jobs: done.jobs, freedBytes: done.freed_bytes, deep, days: preview.days });
+      const done = await runCleanup({
+        older_than_days: Number(preview.days),
+        dry_run: false,
+        archive: deep,
+      });
+      setToast({
+        jobs: done.jobs,
+        freedBytes: done.freed_bytes,
+        deep,
+        days: preview.days,
+      });
       setFreed((f) => ({
         bytes: (f?.bytes ?? 0) + done.freed_bytes,
         count: (f?.count ?? 0) + 1,
@@ -141,8 +160,12 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
   return (
     <div className={classes.stack}>
       {!showPreview ? (
-        <div className={classes.row}>
-          <section aria-labelledby="storage-title" className={classes.card} data-tone={low ? 'warn' : undefined}>
+        <div className={classes.row2}>
+          <section
+            aria-labelledby="storage-title"
+            className={`${classes.card} ${classes.fade}`}
+            data-tone={low ? 'warn' : undefined}
+          >
             <div className={classes.cardHead}>
               <h2 id="storage-title" className={classes.h2}>
                 Ổ lưu trữ
@@ -150,7 +173,7 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
               <Pill tone={low ? 'warn' : 'ok'} label={low ? 'Sắp đầy' : 'Còn nhiều chỗ'} />
             </div>
             <div className={classes.diskValue}>
-              <span>{freeText}</span>
+              <b>{freeText}</b>
               <span>còn trống</span>
             </div>
             <dl className={classes.dl}>
@@ -178,7 +201,11 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
               ]}
             />
           </section>
-          <section aria-labelledby="version-title" className={classes.card}>
+          <section
+            aria-labelledby="version-title"
+            className={`${classes.card} ${classes.fade}`}
+            style={{ animationDelay: 'calc(var(--vd-motion-k) * 80ms)' }}
+          >
             <h2 id="version-title" className={classes.h2}>
               Phiên bản phần mềm
             </h2>
@@ -186,9 +213,8 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
               Phiên bản {status.version}, cấu hình {status.profile}. Gửi thông tin này cho nhóm kỹ thuật khi cần hỗ trợ.
             </p>
             <Button
-              mt={12}
-              variant={copied ? 'light' : 'default'}
-              size="sm"
+              variant="default"
+              className={`${classes.copyBtn} ${classes.btnStrong}${copied ? ` ${classes.btnOn}` : ''}`}
               leftSection={copied ? <IconCheck size={16} /> : null}
               aria-label={copied ? 'Đã chép thông tin phiên bản' : 'Sao chép thông tin phiên bản'}
               onClick={copyVersions}
@@ -200,7 +226,12 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
         </div>
       ) : null}
 
-      <section id="don-video" aria-labelledby="clean-title" className={classes.card}>
+      <section
+        id="don-video"
+        aria-labelledby="clean-title"
+        className={`${classes.card} ${classes.fade}`}
+        style={{ animationDelay: 'calc(var(--vd-motion-k) * 140ms)' }}
+      >
         <h2 id="clean-title" className={classes.h2}>
           Dọn video cũ
         </h2>
@@ -224,8 +255,12 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
         <div className={classes.cleanControls}>
           <Select
             className={classes.cleanSelect}
+            size="lg"
             label="Dọn video cũ hơn"
-            data={CLEAN_DAY_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+            data={CLEAN_DAY_OPTIONS.map((o) => ({
+              value: o.value,
+              label: o.label,
+            }))}
             value={days}
             disabled={busy}
             onChange={(v) => {
@@ -236,7 +271,9 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
           />
           <Button
             variant="default"
-            leftSection={<IconTrash size={16} />}
+            size="lg"
+            className={classes.btnStrong}
+            leftSection={<IconTrash size={18} />}
             loading={phase === 'scanning'}
             disabled={busy}
             onClick={() => void scan(days)}
@@ -245,7 +282,7 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
           </Button>
         </div>
         {error ? (
-          <div className={classes.details}>
+          <div className={classes.cleanError}>
             <ErrorState variant="inline" error={error} />
           </div>
         ) : null}
@@ -259,10 +296,10 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
             onConfirm={() => void confirm()}
           />
         ) : null}
-        <details className={classes.details}>
+        <details className={classes.how}>
           <summary>Hệ thống dọn những gì?</summary>
           <div className={classes.howCols}>
-            <div className={classes.howCol}>
+            <div>
               <strong>Dọn thường xoá</strong>
               <ul>
                 {CLEAN_NORMAL.map((c) => (
@@ -271,7 +308,7 @@ export function StoragePanel({ status, low }: StoragePanelProps) {
               </ul>
               <span className={classes.muted}>Người dùng vẫn sửa phụ đề và tạo lại video được.</span>
             </div>
-            <div className={classes.howCol}>
+            <div>
               <strong>Dọn sâu xoá thêm</strong>
               <ul>
                 {CLEAN_DEEP.map((c) => (
@@ -319,7 +356,7 @@ function CleanupPreview({ preview, deep, running, onDeep, onCancel, onConfirm }:
 
   return (
     <div role="region" aria-labelledby="dry-title" aria-live="polite" className={classes.preview}>
-      <h3 id="dry-title" className={classes.h2}>
+      <h3 id="dry-title" className={`${classes.h2} vd-num`}>
         {hasJobs
           ? `${report.jobs} video cũ hơn ${preview.days} ngày, tổng ${sizeLabel(report.freed_bytes)}`
           : 'Không có gì cần dọn'}
@@ -332,18 +369,21 @@ function CleanupPreview({ preview, deep, running, onDeep, onCancel, onConfirm }:
       <div className={classes.previewCols}>
         {hasJobs ? (
           <div className={classes.previewCol}>
-            <ul aria-label="Những phần sẽ xoá" className={classes.cleanList}>
-              {items.map((label) => (
-                <li key={label} className={classes.cleanItem}>
-                  <span>
-                    {label}
-                    {(CLEAN_DEEP as readonly string[]).includes(label) ? (
-                      <>
-                        {' '}
-                        <ToneBadge tone="warning">Dọn sâu</ToneBadge>
-                      </>
-                    ) : null}
-                  </span>
+            <ul aria-label="Những phần sẽ xoá" className={`${classes.list} ${classes.cleanList}`}>
+              {items.map((label, index) => (
+                <li
+                  key={label}
+                  className={classes.cleanItem}
+                  style={{
+                    animationDelay: `calc(var(--vd-motion-k) * ${index * 40}ms)`,
+                  }}
+                >
+                  <span>{label}</span>
+                  {(CLEAN_DEEP as readonly string[]).includes(label) ? (
+                    <span className={classes.pill} data-tone="warn">
+                      Dọn sâu
+                    </span>
+                  ) : null}
                 </li>
               ))}
               <li className={`${classes.cleanItem} ${classes.cleanTotal}`}>
@@ -361,34 +401,36 @@ function CleanupPreview({ preview, deep, running, onDeep, onCancel, onConfirm }:
             </Notice>
           ) : null}
           {canDeep || deep ? (
-            <Checkbox
-              checked={deep}
-              disabled={running}
-              onChange={(e) => onDeep(e.currentTarget.checked)}
-              label="Dọn sâu: xoá luôn các file âm thanh tách riêng và các bản lồng cũ"
-              description={
-                deep
-                  ? `Đã tính thêm ${sizeLabel(extra)} vào tổng ở trên.`
-                  : `Lấy thêm khoảng ${sizeLabel(extra)}, nhưng các video này sẽ chuyển sang lưu trữ và không sửa được nữa.`
-              }
-            />
+            <div className={classes.deepBox}>
+              <Checkbox
+                checked={deep}
+                disabled={running}
+                onChange={(e) => onDeep(e.currentTarget.checked)}
+                label="Dọn sâu: xoá luôn các file âm thanh tách riêng và các bản lồng cũ"
+                description={
+                  deep
+                    ? `Đã tính thêm ${sizeLabel(extra)} vào tổng ở trên.`
+                    : `Lấy thêm khoảng ${sizeLabel(extra)}, nhưng các video này sẽ chuyển sang lưu trữ và không sửa được nữa.`
+                }
+              />
+            </div>
           ) : null}
           {deep && hasJobs ? (
             <Notice tone="danger" role="alert" title={`${report.jobs} video sẽ chuyển sang lưu trữ`}>
-              Người dùng vẫn xem và tải được video đã xong, nhưng không sửa phụ đề, đổi giọng hay tạo lại video được nữa.
-              Không thể hoàn tác.
+              Người dùng vẫn xem và tải được video đã xong, nhưng không sửa phụ đề, đổi giọng hay tạo lại video được
+              nữa. Không thể hoàn tác.
             </Notice>
           ) : null}
         </div>
       </div>
       {hasJobs ? (
-        <div className={classes.details}>
+        <div className={classes.keepBlock}>
           <strong id="keep-title">Luôn giữ lại</strong>
           <ul aria-labelledby="keep-title" className={classes.keep}>
             {cleanupKeep(deep).map((k) => (
               <li key={k} className={classes.keepItem}>
                 <span aria-hidden="true" className={classes.keepIcon}>
-                  <IconCheck size={16} />
+                  <IconCheck size={14} />
                 </span>
                 <span>{k}</span>
               </li>
@@ -397,7 +439,7 @@ function CleanupPreview({ preview, deep, running, onDeep, onCancel, onConfirm }:
         </div>
       ) : null}
       <div className={classes.cleanActions}>
-        <Button variant="default" onClick={onCancel} disabled={running}>
+        <Button variant="default" className={classes.btnStrong} onClick={onCancel} disabled={running}>
           {hasJobs ? 'Huỷ' : 'Đóng'}
         </Button>
         {hasJobs ? (

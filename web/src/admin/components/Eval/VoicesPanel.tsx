@@ -7,11 +7,11 @@ import { qk } from '@/api/queryKeys';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { IconTrash } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { friendlyError, type FriendlyError } from '@/shared/errors';
 
 import { TechDetails } from '../TechDetails';
 
+import { Badge } from './Badge';
 import classes from './Eval.module.css';
 import { BADGE_LABEL, voiceInfo } from './evalModel';
 
@@ -32,8 +32,8 @@ export function VoicesPanel({ set }: { set: MosSet }) {
   const hasRef = voices.some((v) => v.ref);
   return (
     <div className={classes.row}>
-      <section aria-labelledby="voices-title" className={`${classes.card} ${classes.wide}`}>
-        <h2 id="voices-title" className={classes.h2}>
+      <section aria-labelledby="voices-title" className={`${classes.card} ${classes.fade}`}>
+        <h2 id="voices-title" className={classes.h2Big}>
           Các giọng trong khảo sát
         </h2>
         <p className={classes.sub}>
@@ -41,9 +41,13 @@ export function VoicesPanel({ set }: { set: MosSet }) {
             ? `${voices.length} giọng, gồm một bản đọc của người thật để làm mốc. Người nghe không biết đoạn nào là giọng nào.`
             : `${voices.length} giọng lồng tiếng tự động. Người nghe không biết đoạn nào là giọng nào.`}
         </p>
-        <ol className={classes.voices}>
+        <ol className={`${classes.list} ${classes.voices}`}>
           {voices.map((v, i) => (
-            <li key={v.key} className={classes.voice}>
+            <li
+              key={v.key}
+              className={`${classes.voice} ${classes.fade}`}
+              style={{ animationDelay: `calc(var(--vd-motion-k) * ${60 + i * 50}ms)` }}
+            >
               <span aria-hidden="true" className={classes.voiceNo}>
                 {i + 1}
               </span>
@@ -51,9 +55,9 @@ export function VoicesPanel({ set }: { set: MosSet }) {
                 <span className={classes.voiceTitle}>
                   <span>{v.name}</span>
                   {v.badges.map((b) => (
-                    <ToneBadge key={b} tone={BADGE_LABEL[b].tone}>
+                    <Badge key={b} tone={BADGE_LABEL[b].tone}>
                       {BADGE_LABEL[b].label}
-                    </ToneBadge>
+                    </Badge>
                   ))}
                 </span>
                 <span className={classes.muted}>{v.desc}</span>
@@ -104,14 +108,18 @@ function ParticipantData() {
   const error = remove.error ? friendlyError(remove.error, DELETE_ERRORS) : null;
 
   return (
-    <section aria-labelledby="privacy-title" className={classes.card}>
+    <section
+      aria-labelledby="privacy-title"
+      className={`${classes.card} ${classes.fade}`}
+      style={{ animationDelay: 'calc(var(--vd-motion-k) * 90ms)' }}
+    >
       <h2 id="privacy-title" className={classes.h2}>
         Dữ liệu người tham gia
       </h2>
       <p className={classes.sub}>Chỉ lưu biệt danh người nghe tự nhập. Không lưu tên thật hay email.</p>
       <p className={classes.sub}>
-        Cuối khảo sát, mỗi người nghe nhận một mã lượt trả lời, ví dụ 5Q8W-2E3R. Khi có người muốn rút lại câu trả lời, họ
-        gửi mã này cho bạn. Bạn nhập mã vào ô dưới đây, toàn bộ điểm của lượt đó sẽ được bỏ khỏi kết quả.
+        Cuối khảo sát, mỗi người nghe nhận một mã lượt trả lời, ví dụ 5Q8W-2E3R. Khi có người muốn rút lại câu trả lời,
+        họ gửi mã này cho bạn. Bạn nhập mã vào ô dưới đây, toàn bộ điểm của lượt đó sẽ được bỏ khỏi kết quả.
       </p>
       <form
         className={classes.deleteForm}
@@ -121,7 +129,8 @@ function ParticipantData() {
         }}
       >
         <TextInput
-          className={classes.deleteInput}
+          className={classes.field}
+          size="lg"
           label="Mã lượt trả lời"
           placeholder="Ví dụ: 5Q8W-2E3R"
           autoComplete="off"
@@ -136,8 +145,8 @@ function ParticipantData() {
           type="submit"
           variant="outline"
           color="red"
-          className={classes.deleteButton}
-          leftSection={<IconTrash size={16} />}
+          className={`${classes.deleteButton} ${classes.btnStrong}`}
+          leftSection={<IconTrash size={18} />}
           disabled={code !== null}
         >
           Xoá lượt trả lời
@@ -166,7 +175,7 @@ function ParticipantData() {
         ) : null}
       </ConfirmDialog>
       {done ? (
-        <Notice tone="success" className={classes.gapTop}>
+        <Notice tone="success" className={`${classes.gapTop} ${classes.pop}`}>
           Đã xoá lượt trả lời {done}. Kết quả đã tính lại không có lượt này.
         </Notice>
       ) : null}

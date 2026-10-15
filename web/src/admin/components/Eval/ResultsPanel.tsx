@@ -1,18 +1,17 @@
-import { Button, Select } from '@mantine/core';
+import { Button, Loader, Select } from '@mantine/core';
 import { useState } from 'react';
 
 import { downloadMosCsv, type MosResults, type MosSet } from '@/api/adminEval';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconCheck, IconCheckCircle, IconClose, IconDownload } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { friendlyError } from '@/shared/errors';
 import { formatNumber } from '@/shared/format';
 
 import { saveFile } from '../Billing/saveFile';
 import { TechDetails } from '../TechDetails';
 
+import { Badge } from './Badge';
 import classes from './Eval.module.css';
 import {
   BADGE_LABEL,
@@ -44,11 +43,7 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
   const [exp, setExp] = useState<ExportState>({ kind: 'idle' });
 
   if (!results) {
-    return error ? (
-      <ErrorState error={error} onRetry={onRetry} />
-    ) : (
-      <LoadingState label="Đang tính kết quả khảo sát…" />
-    );
+    return error ? <ErrorState error={error} onRetry={onRetry} /> : <ResultsLoading />;
   }
 
   const systems = results.systems;
@@ -78,20 +73,22 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
   };
 
   return (
-    <section aria-labelledby="res-title" className={classes.card}>
+    <section aria-labelledby="res-title" className={`${classes.card} ${classes.fade}`}>
       <div className={classes.cardHead}>
-        <div>
+        <div className={classes.cardHeadMain}>
           <div className={classes.titleRow}>
-            <h2 id="res-title" className={classes.h2}>
+            <h2 id="res-title" className={classes.h2Big}>
               Kết quả
             </h2>
-            {!results.enough_raters ? <ToneBadge tone="warning">Chỉ để tham khảo</ToneBadge> : null}
+            {!results.enough_raters ? <Badge tone="warning">Chỉ để tham khảo</Badge> : null}
           </div>
-          <p className={classes.sub}>{sub}</p>
+          <p className={`${classes.sub} vd-num`}>{sub}</p>
         </div>
         <Button
           variant="default"
-          leftSection={<IconDownload size={16} />}
+          size="lg"
+          className={classes.btnStrong}
+          leftSection={<IconDownload size={18} />}
           loading={exp.kind === 'working'}
           onClick={() => void exportCsv()}
         >
@@ -103,6 +100,7 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
           <Notice
             tone="success"
             role="none"
+            className={`${classes.gapTop} ${classes.pop}`}
             icon={<IconCheckCircle size={20} />}
             title="Đã tạo file kết quả"
             actions={
@@ -116,11 +114,11 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
               </Button>
             }
           >
-            File CSV của {set.name} có điểm trung bình và số lượt chấm của {systems.length} giọng theo 3 câu hỏi, mở được
-            bằng phần mềm bảng tính để vẽ biểu đồ cho báo cáo.
+            File CSV của {set.name} có điểm trung bình và số lượt chấm của {systems.length} giọng theo 3 câu hỏi, mở
+            được bằng phần mềm bảng tính để vẽ biểu đồ cho báo cáo.
           </Notice>
         ) : exp.kind === 'error' ? (
-          <Notice tone="danger" role="none" title="Chưa tạo được file kết quả">
+          <Notice tone="danger" role="none" className={classes.gapTop} title="Chưa tạo được file kết quả">
             {exp.text}
           </Notice>
         ) : null}
@@ -140,7 +138,8 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
           ))}
         </div>
         <Select
-          className={classes.sortSelect}
+          className={`${classes.sortSelect} ${classes.field}`}
+          size="lg"
           label="Sắp xếp"
           value={sort}
           data={[
@@ -156,28 +155,35 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
       {systems.length === 0 ? (
         <p className={classes.sub}>Chưa có lượt chấm nào. Kết quả hiện ở đây khi có người làm khảo sát.</p>
       ) : (
-        <ul aria-label={`${crit?.label ?? ''}: điểm của ${systems.length} giọng`} className={classes.bars}>
-          {ordered.map((r) => {
+        <ul
+          aria-label={`${crit?.label ?? ''}: điểm của ${systems.length} giọng`}
+          className={`${classes.list} ${classes.bars}`}
+        >
+          {ordered.map((r, index) => {
             const v = voiceInfo(r.system);
             const s = scoreOf(r, criterion);
             const word = s ? scaleWord(s.mean) : null;
             const low = s ? Math.max(1, s.mean - s.ci95) : 0;
             const high = s ? Math.min(5, s.mean + s.ci95) : 0;
             return (
-              <li key={r.system} className={classes.barRow}>
+              <li
+                key={`${criterion}-${sort}-${r.system}`}
+                className={`${classes.barRow} ${classes.fade}`}
+                style={{ animationDelay: `calc(var(--vd-motion-k) * ${index * 50}ms)` }}
+              >
                 <span className={classes.barName}>
                   <span className={classes.barTitle}>{v.name}</span>
                   <span className={classes.badges}>
                     {v.badges.map((b) => (
-                      <ToneBadge key={b} tone={BADGE_LABEL[b].tone}>
+                      <Badge key={b} tone={BADGE_LABEL[b].tone}>
                         {BADGE_LABEL[b].label}
-                      </ToneBadge>
+                      </Badge>
                     ))}
                     {s && best === r.system ? (
-                      <ToneBadge tone="success">
-                        <IconCheck size={12} />
+                      <Badge tone="success" className={classes.pop}>
+                        <IconCheck size={13} />
                         Cao nhất
-                      </ToneBadge>
+                      </Badge>
                     ) : null}
                   </span>
                 </span>
@@ -187,6 +193,7 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
                       role="img"
                       aria-label={`${v.name}: ${score2(s.mean)} trên 5 điểm, ${word}; khoảng tin cậy 95% từ ${score2(low)} đến ${score2(high)}`}
                       className={classes.scale}
+                      data-tip={`${score2(s.mean)} điểm · khoảng tin cậy ${score2(low)} đến ${score2(high)}`}
                     >
                       <span
                         className={classes.scaleFill}
@@ -194,7 +201,12 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
                         style={{ width: `${(s.mean / 5) * 100}%` }}
                       />
                       {[1, 2, 3, 4].map((t) => (
-                        <span key={t} aria-hidden="true" className={classes.tick} style={{ left: `${(t / 5) * 100}%` }} />
+                        <span
+                          key={t}
+                          aria-hidden="true"
+                          className={classes.tick}
+                          style={{ left: `${(t / 5) * 100}%` }}
+                        />
                       ))}
                       <span
                         aria-hidden="true"
@@ -205,13 +217,15 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
                     <span aria-hidden="true" className={classes.score}>
                       {score2(s.mean)}
                     </span>
-                    <ToneBadge tone={SCALE_TONE[word]}>{word}</ToneBadge>
+                    <Badge tone={SCALE_TONE[word]} className={classes.word}>
+                      {word}
+                    </Badge>
                     <span aria-hidden="true" className={classes.ciText}>
                       ± {score2(s.ci95)}
                     </span>
                   </span>
                 ) : (
-                  <span className={`${classes.barValue} ${classes.nullValue}`}>
+                  <span className={classes.nullValue}>
                     <span className={classes.nullLabel}>{nullInfo(criterion).label}</span>
                     <span className={classes.muted}>{nullInfo(criterion).why}</span>
                   </span>
@@ -222,11 +236,11 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
         </ul>
       )}
       <p className={classes.legend}>
-        Thanh đầy là 5 điểm, mỗi khúc là 1 điểm: 1 Rất kém · 2 Kém · 3 Tạm được · 4 Tốt · 5 Rất tốt. Vạch đen là khoảng tin
-        cậy 95%: hai vạch chồng nhau thì chưa đủ chắc để xếp hơn kém.
+        Thanh đầy là 5 điểm, mỗi khúc là 1 điểm: 1 Rất kém · 2 Kém · 3 Tạm được · 4 Tốt · 5 Rất tốt. Vạch đen là khoảng
+        tin cậy 95%: hai vạch chồng nhau thì chưa đủ chắc để xếp hơn kém.
         {hasRef ? ' Thanh xám là giọng người thật, dùng làm mốc so sánh.' : ''}
       </p>
-      <details className={classes.details}>
+      <details className={classes.how}>
         <summary>Xem cả 3 câu hỏi dạng bảng</summary>
         <div className={classes.tableWrap}>
           <table className={classes.table} aria-label={`Điểm của ${systems.length} giọng theo 3 câu hỏi, ${set.name}`}>
@@ -262,7 +276,9 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
             </tbody>
           </table>
         </div>
-        <p className={classes.muted}>Số in đậm là điểm cao nhất của mỗi câu hỏi, không tính giọng người thật.</p>
+        <p className={`${classes.muted} ${classes.tableNote}`}>
+          Số in đậm là điểm cao nhất của mỗi câu hỏi, không tính giọng người thật.
+        </p>
       </details>
       <TechDetails
         lines={[
@@ -282,5 +298,20 @@ export function ResultsPanel({ set, results, error, onRetry }: ResultsPanelProps
         ]}
       />
     </section>
+  );
+}
+
+export function ResultsLoading() {
+  return (
+    <div role="status" className={`${classes.card} ${classes.loading}`}>
+      <span className={classes.loadingLabel}>
+        <Loader size={22} />
+        Đang tính kết quả khảo sát…
+      </span>
+      <span aria-hidden="true" className="vd-skeleton" style={{ height: 26, width: 320, maxWidth: '100%' }} />
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} aria-hidden="true" className="vd-skeleton" style={{ height: 40 }} />
+      ))}
+    </div>
   );
 }

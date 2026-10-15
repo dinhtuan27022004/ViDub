@@ -238,3 +238,19 @@ export function gpuActivity(stage: StageName | null, title: string | null, owner
   if (!title) return `${what}.`;
   return owner ? `${what} cho “${title}” của ${owner}.` : `${what} cho “${title}”.`;
 }
+
+/* ------------------------------------------------------------------ ảnh đại diện */
+
+/** 8 sắc độ (độ oklch) cho ảnh đại diện chữ cái, như bảng màu COLORS của prototype (cam, xanh, lục, hồng…). */
+const AVATAR_HUES = [45, 260, 170, 350, 290, 20, 210, 25] as const;
+
+/**
+ * Màu nền ảnh đại diện theo tên, cố định cho mỗi người (băm tên như colorOf() của prototype). oklch độ sáng 52%
+ * nên chữ trắng đọc được ở cả giao diện sáng và tối.
+ */
+export function avatarColor(name: string): string {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  const hue = AVATAR_HUES[h % AVATAR_HUES.length] ?? 260;
+  return `oklch(52% 0.15 ${hue})`;
+}

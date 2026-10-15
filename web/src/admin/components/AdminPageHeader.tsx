@@ -8,7 +8,7 @@ export interface AdminPageHeaderProps {
   actions?: ReactNode;
 }
 
-/** Tiêu đề trang khu quản trị (h1) theo prototype, cách nội dung 24px. */
+/** Tiêu đề trang khu quản trị (h1, 32–44px) theo prototype, cách nội dung 28px. */
 export function AdminPageHeader({ title, actions }: AdminPageHeaderProps) {
   return (
     <div className={classes.header}>

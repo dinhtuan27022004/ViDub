@@ -10,6 +10,7 @@ import { Pager } from '@/shared/components/Pager';
 import { formatNumber } from '@/shared/format';
 import { LEDGER_CATEGORY_META } from '@/shared/ledger';
 
+import { kit } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Users.module.css';
@@ -57,9 +58,9 @@ export function LedgerPanel({ detail }: { detail: AdminUserDetail }) {
   const c = detail.credits;
 
   return (
-    <section aria-labelledby="ledger-title" className={classes.card}>
-      <div className={classes.ledgerTools}>
-        <h3 id="ledger-title" className={classes.cardTitle}>
+    <section aria-labelledby="ledger-title" className={`${kit.card} ${kit.pad} vd-fade-up`}>
+      <div className={kit.headRow}>
+        <h3 id="ledger-title" className={kit.title}>
           Lịch sử credit
         </h3>
         <div className={classes.segScroll}>
@@ -90,7 +91,7 @@ export function LedgerPanel({ detail }: { detail: AdminUserDetail }) {
         />
       )}
       {data && data.total > 0 ? (
-        <div className={classes.pagerWrap}>
+        <div className={classes.pagerWrap} data-align="split">
           <Pager
             page={page}
             pageCount={pageCount}

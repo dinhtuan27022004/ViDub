@@ -1,4 +1,4 @@
-import { Button, Progress } from '@mantine/core';
+import { Button } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
 
 import { IconChevronRight, IconInfo, IconPlay } from '@/shared/components/icons';
@@ -90,7 +90,8 @@ export function HeadphoneStep({ total, onContinue }: HeadphoneStepProps) {
   const checkOk = answered && ear === side;
   const checkWrong = answered && ear !== side;
   const earsLocked = plays === 0 || toneOn || checkWrong;
-  const pct = toneStart === null ? (plays > 0 ? 100 : 0) : Math.min(100, ((now - toneStart) / (TONE_SECONDS * 1000)) * 100);
+  const pct =
+    toneStart === null ? (plays > 0 ? 100 : 0) : Math.min(100, ((now - toneStart) / (TONE_SECONDS * 1000)) * 100);
   const cup = (which: Ear): 'off' | 'soft' | 'on' => {
     if (answered) return side === which ? 'on' : 'off';
     return toneOn ? 'soft' : 'off';
@@ -110,11 +111,11 @@ export function HeadphoneStep({ total, onContinue }: HeadphoneStepProps) {
         Kiểm tra tai nghe
       </h1>
       <p className={classes.lead}>
-        Đeo tai nghe, chỉnh âm lượng ở mức nghe thoải mái rồi giữ nguyên mức đó đến hết khảo sát. Tiếng bíp chỉ phát ở một
-        bên tai.
+        Đeo tai nghe, chỉnh âm lượng ở mức nghe thoải mái rồi giữ nguyên mức đó đến hết khảo sát. Tiếng bíp chỉ phát ở
+        một bên tai.
       </p>
 
-      <div className={`${classes.cols} ${classes.mt16}`}>
+      <div className={`${classes.cols} ${classes.cols2} ${classes.mt16}`}>
         <div className={classes.col}>
           <div className={classes.toneBox}>
             <HeadphonesArt left={cup('left')} right={cup('right')} waves={toneOn} />
@@ -128,7 +129,16 @@ export function HeadphoneStep({ total, onContinue }: HeadphoneStepProps) {
               >
                 {toneOn ? 'Đang phát…' : plays === 0 ? 'Phát tiếng bíp' : 'Phát lại'}
               </Button>
-              <Progress size={6} value={pct} aria-label="Tiếng bíp thử" transitionDuration={0} />
+              <div
+                role="progressbar"
+                aria-label="Tiếng bíp thử"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(pct)}
+                className={classes.toneBar}
+              >
+                <div className={classes.toneFill} style={{ width: `${pct}%` }} />
+              </div>
               <div className={classes.progressFoot}>
                 <span>Tiếng bíp dài 1,5 giây</span>
                 <span>{plays === 0 ? 'Chưa phát lần nào' : `Đã phát ${plays} lần`}</span>
@@ -156,6 +166,7 @@ export function HeadphoneStep({ total, onContinue }: HeadphoneStepProps) {
                 type="button"
                 className={classes.ear}
                 aria-pressed={ear === key}
+                data-wrong={checkWrong && ear === key ? true : undefined}
                 disabled={earsLocked && ear !== key}
                 onClick={() => {
                   if (!earsLocked) setEar(key);

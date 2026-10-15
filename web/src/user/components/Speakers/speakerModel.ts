@@ -82,6 +82,19 @@ export function dirtyParts(draft: SpeakerDraft, speaker: Speaker): string[] {
   return parts;
 }
 
+/**
+ * Màu nhận diện nhân vật theo artboard (SpeakersGold, AddressGold): cố ý giữ nguyên ở cả hai giao diện vì chữ trên
+ * vòng tròn luôn trắng. Cột "Cả nhóm" dùng xám.
+ */
+export const SPEAKER_COLORS = ['#C2410C', '#2563EB', '#0E7C66', '#B4237A', '#6741D9', '#870313', '#0B7285', '#C92A2A'];
+const GROUP_COLOR = '#71717A';
+
+/** Màu của nhân vật thứ `index` (0 trở đi); "group" là cột Cả nhóm. */
+export function speakerColor(index: number | 'group'): string {
+  if (index === 'group') return GROUP_COLOR;
+  return SPEAKER_COLORS[index % SPEAKER_COLORS.length] ?? GROUP_COLOR;
+}
+
 /** Chữ viết tắt cho vòng tròn của nhân vật; tên trống thì lấy từ tên mặc định ("Nhân vật 2" → "N2"). */
 export function speakerInitials(name: string): string {
   const match = /^Nhân vật (\d+)$/.exec(name.trim());
@@ -324,15 +337,34 @@ export function voiceDescription(voice: Voice): string {
   return voice.source.type === 'speaker' ? `${gender}, lưu từ một video của bạn.` : `${gender}.`;
 }
 
-/** Lời ở ô "Thử nghe câu" (dưới ô nhập) theo giọng đang dùng. */
-export function previewHelp(use: VoiceUse, name: string, mode: VoiceMode): string {
-  if (use.badge === 'Giọng đọc chuẩn') {
-    return 'Nghe câu này bằng Giọng đọc chuẩn của cả video. Chỉ để nghe thử, không ảnh hưởng tới video.';
-  }
+/** Lời ngắn dưới ô "Nghe Thử" theo giọng đang dùng (artboard rút gọn). */
+export function previewHelp(use: VoiceUse, mode: VoiceMode): string {
+  if (use.badge === 'Giọng đọc chuẩn') return 'Đọc bằng Giọng đọc chuẩn · chỉ để nghe thử.';
   if (mode === 'voice' && !use.missing) {
-    return `Nghe câu này bằng ${use.who.charAt(0).toLowerCase()}${use.who.slice(1)}. Chỉ để nghe thử, không ảnh hưởng tới video.`;
+    return `Đọc bằng ${use.who.charAt(0).toLowerCase()}${use.who.slice(1)} · chỉ để nghe thử.`;
   }
-  return `Nghe ${name} đọc câu này bằng giọng Việt giữ chất giọng gốc. Chỉ để nghe thử, không ảnh hưởng tới video.`;
+  return 'Chỉ để nghe thử, không đổi video.';
+}
+
+/** Số vạch của sóng âm trong trình phát. */
+export const WAVE_BARS = 48;
+
+/**
+ * Chiều cao (phần trăm, 18–100) của các vạch sóng âm trang trí, cố định theo khoá nguồn để mỗi đoạn có một hình
+ * riêng mà không phải giải mã file âm thanh.
+ */
+export function waveBars(key: string, count = WAVE_BARS): number[] {
+  let seed = 0;
+  for (const ch of key) seed = (seed * 31 + (ch.codePointAt(0) ?? 0)) % 9973;
+  let x = seed * 7919 + 17;
+  const out: number[] = [];
+  for (let i = 0; i < count; i += 1) {
+    x = (x * 9301 + 49297) % 233280;
+    const r = x / 233280;
+    const env = 0.35 + 0.65 * Math.abs(Math.sin(i / 4.3 + seed));
+    out.push(Math.round(18 + r * 82 * env));
+  }
+  return out;
 }
 
 /** Lý do chưa nghe thử được, null khi được. bad=true là lỗi cần báo đỏ. */

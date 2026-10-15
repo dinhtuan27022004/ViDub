@@ -1,0 +1,36 @@
+.toggle {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--vd-color-border);
+  background: var(--vd-color-surface);
+  color: var(--vd-color-neutral);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    border-color calc(var(--vd-motion-k) * 160ms),
+    background calc(var(--vd-motion-k) * 160ms);
+}
+
+.toggle:hover {
+  border-color: var(--vd-color-primary);
+}
+
+.icon {
+  display: grid;
+  animation: spin-in calc(var(--vd-motion-k) * 520ms) var(--vd-motion-spring) both;
+}
+
+@keyframes spin-in {
+  from {
+    transform: rotate(-90deg) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

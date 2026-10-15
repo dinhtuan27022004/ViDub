@@ -5,35 +5,42 @@
  */
 import type { JobStatus, JobStatusCounts } from '@/api/types';
 
-import { color } from './theme/tokens';
+import { color, tone, type Tone } from './theme/tokens';
 
 export interface JobStatusMeta {
   /** Nhãn cho người dùng. */
   label: string;
   /** Nhãn ở khu quản trị (bước của người dùng ghi rõ "người dùng"). */
   adminLabel: string;
+  /** Sắc thái của huy hiệu (ToneBadge, Notice dùng cùng bộ màu). */
+  tone: Tone;
   /** Chữ của huy hiệu. */
   color: string;
   /** Nền của huy hiệu. */
   bg: string;
+  /** Viền của huy hiệu. */
+  border: string;
   /** Chấm trạng thái trên thẻ dự án. */
   dot: string;
+  /** Đang chạy: chấm nhấp nháy. */
+  live: boolean;
 }
 
-const AWAITING: Omit<JobStatusMeta, 'label' | 'adminLabel'> = {
-  color: color.warning,
-  bg: color.warningSoft,
-  dot: color.warningChart,
-};
+/** Màu lấy theo sắc thái (biến CSS, tự đổi theo giao diện sáng/tối). */
+function statusMeta(label: string, adminLabel: string, t: Tone, live = false): JobStatusMeta {
+  const c = tone[t];
+  return { label, adminLabel, tone: t, color: c.color, bg: c.bg, border: c.border, dot: c.dot, live };
+}
 
+/** "Đang xử lý" và "Đang xếp hàng" màu xanh dương (info) để không lẫn với đỏ thương hiệu và màu lỗi. */
 export const JOB_STATUS_META: Record<JobStatus, JobStatusMeta> = {
-  queued: { label: 'Đang xếp hàng', adminLabel: 'Đang xếp hàng', color: color.neutral, bg: color.neutralSoft, dot: '#8A909C' },
-  running: { label: 'Đang xử lý', adminLabel: 'Đang xử lý', color: color.primary, bg: color.primarySoft, dot: color.primary },
-  awaiting_speakers: { label: 'Chờ bạn duyệt', adminLabel: 'Chờ người dùng duyệt', ...AWAITING },
-  awaiting_review: { label: 'Chờ bạn duyệt', adminLabel: 'Chờ người dùng duyệt', ...AWAITING },
-  completed: { label: 'Đã xong', adminLabel: 'Đã xong', color: color.success, bg: color.successSoft, dot: '#1F8A4C' },
-  failed: { label: 'Gặp sự cố', adminLabel: 'Gặp sự cố', color: color.danger, bg: color.dangerSoft, dot: color.dangerDot },
-  cancelled: { label: 'Đã huỷ', adminLabel: 'Đã huỷ', color: color.neutral, bg: color.neutralSoft, dot: '#8A909C' },
+  queued: statusMeta('Đang xếp hàng', 'Đang xếp hàng', 'info'),
+  running: statusMeta('Đang xử lý', 'Đang xử lý', 'info', true),
+  awaiting_speakers: statusMeta('Chờ bạn duyệt', 'Chờ người dùng duyệt', 'warning'),
+  awaiting_review: statusMeta('Chờ bạn duyệt', 'Chờ người dùng duyệt', 'warning'),
+  completed: statusMeta('Đã xong', 'Đã xong', 'success'),
+  failed: statusMeta('Gặp sự cố', 'Gặp sự cố', 'danger'),
+  cancelled: statusMeta('Đã huỷ', 'Đã huỷ', 'neutral'),
 };
 
 export function jobStatusLabel(status: JobStatus, audience: 'user' | 'admin' = 'user'): string {
@@ -69,11 +76,11 @@ export interface JobStatusGroup {
 
 /** Thứ tự như ô Lọc của Dự án của tôi (sau mục "Tất cả"). */
 export const JOB_STATUS_GROUPS: readonly JobStatusGroup[] = [
-  { key: 'running', label: 'Đang xử lý', statuses: ['queued', 'running'], chart: color.primary },
-  { key: 'awaiting', label: 'Chờ bạn duyệt', statuses: ['awaiting_speakers', 'awaiting_review'], chart: color.warningChart },
+  { key: 'running', label: 'Đang xử lý', statuses: ['queued', 'running'], chart: color.infoDot },
+  { key: 'awaiting', label: 'Chờ bạn duyệt', statuses: ['awaiting_speakers', 'awaiting_review'], chart: color.warning },
   { key: 'completed', label: 'Đã xong', statuses: ['completed'], chart: color.success },
   { key: 'failed', label: 'Gặp sự cố', statuses: ['failed'], chart: color.danger },
-  { key: 'cancelled', label: 'Đã huỷ', statuses: ['cancelled'], chart: color.borderStrong },
+  { key: 'cancelled', label: 'Đã huỷ', statuses: ['cancelled'], chart: color.placeholder },
 ];
 
 /** Số video của một nhóm từ status_counts của API. */

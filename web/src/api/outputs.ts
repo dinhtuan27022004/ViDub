@@ -4,6 +4,9 @@
  *
  * Trang Xem và tải về chỉ dùng bản mới nhất (không có chip chọn bản); trang Duyệt phụ đề dùng `source` làm video
  * gốc, `video` làm video đã lồng và `background` cho track Âm thanh nền trên dòng thời gian (F70).
+ *
+ * Trình phát của hai trang dùng bản xem trước 480p (`preview` của video đã lồng, `source_preview` của video gốc) khi
+ * đã có, để xem mượt qua đường truyền chậm; nút tải về vẫn là `video` đầy đủ (xem playbackUrl).
  */
 import { queryOptions } from '@tanstack/react-query';
 
@@ -48,4 +51,23 @@ export function latestOutput(list: OutputList | null | undefined, kind: OutputKi
 /** Có file của kind này chưa (ví dụ background chỉ có sau khâu separate). */
 export function hasOutput(list: OutputList | null | undefined, kind: OutputKind): boolean {
   return latestOutput(list, kind) !== null;
+}
+
+/**
+ * Đường dẫn cho trình phát (không dùng cho nút tải về):
+ * - `video`: bản xem trước `preview` cùng lượt với video mới nhất nếu có, không thì video đầy đủ; chưa có video thì
+ *   null.
+ * - `source`: `source_preview` nếu danh sách có, không thì video gốc đầy đủ. Danh sách chưa về thì dùng luôn
+ *   `source_preview` (máy chủ trả video gốc khi job chưa có bản xem trước) để khỏi tải video gốc rồi đổi nguồn.
+ */
+export function playbackUrl(list: OutputList | null | undefined, jobId: string, kind: 'video' | 'source'): string | null {
+  if (kind === 'video') {
+    const video = latestOutput(list, 'video');
+    if (!video) return null;
+    const preview = latestOutput(list, 'preview');
+    return preview?.run_no === video.run_no ? preview.url : video.url;
+  }
+  if (!list) return outputUrl(jobId, 'source_preview');
+  const preview = latestOutput(list, 'source_preview');
+  return preview ? preview.url : (latestOutput(list, 'source')?.url ?? outputUrl(jobId, 'source'));
 }

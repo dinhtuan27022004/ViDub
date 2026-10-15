@@ -3,12 +3,14 @@ import { useState } from 'react';
 
 import { adminJobsQuery, type AdminUserDetail } from '@/api/admin';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { LoadingState } from '@/shared/components/LoadingState';
+import { IconFilm } from '@/shared/components/icons';
 import { Pager } from '@/shared/components/Pager';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { formatDateTime, formatDuration, formatNumber } from '@/shared/format';
 
+import { Bone, SkeletonBlocks } from '../Dashboard/AdminKit';
 import { incidentProblem } from '../Dashboard/dashboardModel';
+import { delay, kit } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Users.module.css';
@@ -35,26 +37,31 @@ export function VideosPanel({ detail }: { detail: AdminUserDetail }) {
   const name = detail.user.display_name;
 
   return (
-    <section aria-labelledby="videos-title" className={classes.card}>
-      <div className={classes.sectionHead}>
-        <h3 id="videos-title" className={classes.cardTitle}>
+    <section aria-labelledby="videos-title" className={`${kit.card} ${kit.pad} vd-fade-up`}>
+      <div className={kit.headRow}>
+        <h3 id="videos-title" className={kit.title}>
           Video gần đây
         </h3>
-        <span className={classes.muted}>{formatNumber(data?.total ?? detail.jobs.total)} video</span>
+        <span className={classes.hint}>{formatNumber(data?.total ?? detail.jobs.total)} video</span>
       </div>
       <p className={classes.muted}>Danh sách chỉ để xem. Video là của người dùng nên bạn không mở hay sửa được từ đây.</p>
       {jobs.isError && !data ? (
         <ErrorState variant="inline" error={jobs.error} onRetry={() => void jobs.refetch()} />
       ) : !data ? (
-        <LoadingState variant="inline" />
+        <SkeletonBlocks
+          rows={[0, 1, 2].map((i) => (
+            <Bone key={i} height={110} radius={16} />
+          ))}
+        />
       ) : data.items.length === 0 ? (
         <p className={classes.foot}>{name} chưa có video nào.</p>
       ) : (
         <ul aria-label={`Video của ${name}`} className={classes.videos} aria-busy={jobs.isFetching || undefined}>
-          {data.items.map((job) => (
-            <li key={job.id} className={classes.video}>
+          {data.items.map((job, i) => (
+            <li key={job.id} className={`${classes.video} vd-fade-up`} style={delay(i * 60)}>
               <span className={classes.videoMain}>
                 <span aria-hidden="true" className={classes.thumb}>
+                  <IconFilm size={28} />
                   <span className={classes.thumbDuration}>{formatDuration(job.duration)}</span>
                 </span>
                 <span className={classes.videoText}>
@@ -76,7 +83,7 @@ export function VideosPanel({ detail }: { detail: AdminUserDetail }) {
         </ul>
       )}
       {data && data.total > 0 ? (
-        <div className={classes.pagerWrap}>
+        <div className={classes.pagerWrap} data-align="split">
           <Pager
             page={page}
             pageCount={pageCount}

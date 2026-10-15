@@ -26,6 +26,8 @@ export default defineConfig({
     baseURL: BASE_URL,
     locale: 'vi-VN',
     timezoneId: 'Asia/Ho_Chi_Minh',
+    // public/sw.js trả trang điều hướng thay trình duyệt, page.route không thấy request đó: tắt trong test.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

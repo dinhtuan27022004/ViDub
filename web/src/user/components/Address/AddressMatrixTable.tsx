@@ -38,10 +38,36 @@ function inputId(from: string, to: string): string {
   return `mx-${from}-${to}`;
 }
 
+/** Bề rộng tối thiểu của bảng: cột tên 200px, mỗi cột người nghe ít nhất 128px (bảng gọn ở artboard là 960px). */
+function tableMinWidth(columns: number): number {
+  return Math.max(960, 200 + columns * 128);
+}
+
+/** Biểu tượng ↺ của nút "Về gợi ý". */
+function ResetIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+      <path d="M4 4v4.5h4.5" />
+    </svg>
+  );
+}
+
 /**
- * Bảng "Người ở hàng gọi người ở cột như thế nào": hàng là người nói (kèm dòng mô tả quan hệ), cột là người nghe
- * cộng "Cả nhóm"; mỗi ô một từ gọi kèm số câu và nhãn "Gợi ý" hoặc nút "Về gợi ý"; đường chéo là cách tự xưng;
- * cặp không nói với nhau hiện "—".
+ * Bảng "Người ở hàng gọi người ở cột như thế nào" (ma trận gọn của artboard): hàng là người nói, cột là người nghe
+ * cộng "Cả nhóm"; mỗi ô một từ gọi, đường chéo là cách tự xưng; cặp không nói với nhau hiện gạch mờ. Mô tả quan hệ
+ * của người nói, số câu và nhãn "Gợi ý"/"Tự xưng" không hiện chữ nhỏ mà nằm trong title và chữ cho trình đọc màn
+ * hình; ô đã sửa có nút ↺ "Về gợi ý" ngay trong ô.
  */
 export function AddressMatrixTable({
   matrix,
@@ -65,137 +91,154 @@ export function AddressMatrixTable({
 
   return (
     <div className={classes.scroll}>
-      <table className={classes.table}>
+      <table className={classes.table} style={{ minWidth: tableMinWidth(columns.length) }}>
         <caption className="vd-sr-only">Người ở hàng gọi người ở cột như thế nào</caption>
+        <colgroup>
+          <col className={classes.cornerCol} />
+          {columns.map((col) => (
+            <col key={col.id} />
+          ))}
+        </colgroup>
         <thead>
           <tr>
             <th scope="col" className={classes.corner}>
               Người nói ↓ · Người nghe →
             </th>
             {columns.map((col) => (
-              <th key={col.id} scope="col" className={classes.colHead}>
+              <th key={col.id} scope="col" className={classes.colHead} title={col.name}>
                 <span className={classes.person}>
                   <SpeakerAvatar
                     text={col.id === GROUP_ID ? '··' : speakerInitials(col.name)}
                     colorIndex={col.colorIndex}
                     size={24}
                   />
-                  {col.name}
+                  <span className={classes.personName}>{col.name}</span>
                 </span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {matrix.speakers.map((row, rowIndex) => (
-            <tr key={row.id}>
-              <th scope="row" className={classes.rowHead}>
-                <span className={classes.person}>
-                  <SpeakerAvatar text={speakerInitials(row.name)} colorIndex={rowIndex} size={24} />
-                  {row.name}
-                </span>
-                <span className={classes.rowMeta}>{relationMeta(row.relation)}</span>
-              </th>
-              {columns.map((col) => {
-                if (col.id === row.id) {
-                  const edited = selfEdited(matrix, row.id, edits);
+          {matrix.speakers.map((row, rowIndex) => {
+            const meta = relationMeta(row.relation);
+            return (
+              <tr key={row.id}>
+                <th scope="row" className={classes.rowHead} title={`${row.name} · ${meta}`}>
+                  <span className={classes.person}>
+                    <SpeakerAvatar text={speakerInitials(row.name)} colorIndex={rowIndex} size={28} />
+                    <span className={classes.personName}>{row.name}</span>
+                  </span>
+                  <span className="vd-sr-only">, {meta}</span>
+                </th>
+                {columns.map((col) => {
                   const id = inputId(row.id, col.id);
+                  const descId = `${id}-mo-ta`;
+                  if (col.id === row.id) {
+                    const edited = selfEdited(matrix, row.id, edits);
+                    return (
+                      <td key={col.id} className={classes.cell}>
+                        <div
+                          className={classes.cellBox}
+                          data-self="true"
+                          data-edited={edited}
+                          title={`Tự xưng · cách ${row.name} tự gọi mình khi nói chung${edited ? '' : ' · Gợi ý'}`}
+                        >
+                          <label className="vd-sr-only" htmlFor={id}>
+                            {row.name} tự xưng là
+                          </label>
+                          <input
+                            id={id}
+                            type="text"
+                            className={classes.input}
+                            value={selfValue(matrix, row.id, edits)}
+                            placeholder={matrix.suggested_self_terms[row.id] ?? 'tôi'}
+                            maxLength={ADDRESS_TERM_MAX}
+                            disabled={disabled}
+                            aria-describedby={descId}
+                            onChange={(e) => onSelfChange(row.id, e.currentTarget.value)}
+                            onFocus={() => onFocusKey(selfKey(row.id))}
+                            onBlur={onLeave}
+                          />
+                          <span id={descId} className="vd-sr-only">
+                            Tự xưng{edited ? '' : ' · Gợi ý'}
+                          </span>
+                          {edited ? (
+                            <button
+                              type="button"
+                              className={classes.reset}
+                              title="Về gợi ý"
+                              aria-label={`Về gợi ý cho cách ${row.name} tự xưng`}
+                              disabled={disabled}
+                              onClick={() => onSelfReset(row.id)}
+                            >
+                              <ResetIcon />
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                    );
+                  }
+                  const cell = findCell(matrix, row.id, col.id);
+                  if (!cell || cell.line_count === 0) {
+                    return (
+                      <td key={col.id} className={classes.cell}>
+                        <div className={classes.none} title="Hai nhân vật này không nói chuyện trực tiếp">
+                          <span aria-hidden="true">—</span>
+                          <span className="vd-sr-only">
+                            {row.name} và {col.name}: hai nhân vật này không nói chuyện trực tiếp
+                          </span>
+                        </div>
+                      </td>
+                    );
+                  }
+                  const edited = cellEdited(cell, edits);
+                  const lines = `${formatNumber(cell.line_count)} câu`;
                   return (
                     <td key={col.id} className={classes.cell}>
-                      <div className={classes.cellBox}>
+                      <div
+                        className={classes.cellBox}
+                        data-edited={edited}
+                        title={`${row.name} gọi ${col.name} · ${lines}${edited ? '' : ' · Gợi ý'}`}
+                      >
                         <label className="vd-sr-only" htmlFor={id}>
-                          {row.name} tự xưng là
+                          {row.name} gọi {col.name} là
                         </label>
                         <input
                           id={id}
                           type="text"
                           className={classes.input}
-                          data-edited={edited}
-                          value={selfValue(matrix, row.id, edits)}
-                          placeholder={matrix.suggested_self_terms[row.id] ?? 'tôi'}
+                          value={cellValue(cell, edits)}
+                          placeholder={cell.suggested_term ?? ''}
                           maxLength={ADDRESS_TERM_MAX}
                           disabled={disabled}
-                          title="Cách tự xưng khi nói chung"
-                          onChange={(e) => onSelfChange(row.id, e.currentTarget.value)}
-                          onFocus={() => onFocusKey(selfKey(row.id))}
+                          aria-describedby={descId}
+                          onChange={(e) => onCellChange(row.id, col.id, e.currentTarget.value)}
+                          onFocus={() => onFocusKey(cellKey(row.id, col.id))}
                           onBlur={onLeave}
                         />
-                        <span className={classes.cellFoot}>
-                          <span>Tự xưng</span>
-                          {edited ? (
-                            <button
-                              type="button"
-                              className={classes.reset}
-                              aria-label={`Về gợi ý cho cách ${row.name} tự xưng`}
-                              disabled={disabled}
-                              onClick={() => onSelfReset(row.id)}
-                            >
-                              Về gợi ý
-                            </button>
-                          ) : (
-                            <span className={classes.suggested}>Gợi ý</span>
-                          )}
+                        <span id={descId} className="vd-sr-only">
+                          {lines}
+                          {edited ? '' : ' · Gợi ý'}
                         </span>
-                      </div>
-                    </td>
-                  );
-                }
-                const cell = findCell(matrix, row.id, col.id);
-                if (!cell || cell.line_count === 0) {
-                  return (
-                    <td key={col.id} className={classes.cell}>
-                      <div className={classes.none} title="Hai nhân vật này không nói chuyện trực tiếp">
-                        <span aria-hidden="true">—</span>
-                        <span className="vd-sr-only">
-                          {row.name} và {col.name}: hai nhân vật này không nói chuyện trực tiếp
-                        </span>
-                      </div>
-                    </td>
-                  );
-                }
-                const edited = cellEdited(cell, edits);
-                const id = inputId(row.id, col.id);
-                return (
-                  <td key={col.id} className={classes.cell}>
-                    <div className={classes.cellBox}>
-                      <label className="vd-sr-only" htmlFor={id}>
-                        {row.name} gọi {col.name} là
-                      </label>
-                      <input
-                        id={id}
-                        type="text"
-                        className={classes.input}
-                        data-edited={edited}
-                        value={cellValue(cell, edits)}
-                        placeholder={cell.suggested_term ?? ''}
-                        maxLength={ADDRESS_TERM_MAX}
-                        disabled={disabled}
-                        onChange={(e) => onCellChange(row.id, col.id, e.currentTarget.value)}
-                        onFocus={() => onFocusKey(cellKey(row.id, col.id))}
-                        onBlur={onLeave}
-                      />
-                      <span className={classes.cellFoot}>
-                        <span className="vd-num">{formatNumber(cell.line_count)} câu</span>
                         {edited ? (
                           <button
                             type="button"
                             className={classes.reset}
+                            title="Về gợi ý"
                             aria-label={`Về gợi ý cho cách ${row.name} gọi ${col.name}`}
                             disabled={disabled}
                             onClick={() => onCellReset(row.id, col.id)}
                           >
-                            Về gợi ý
+                            <ResetIcon />
                           </button>
-                        ) : (
-                          <span className={classes.suggested}>Gợi ý</span>
-                        )}
-                      </span>
-                    </div>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+                        ) : null}
+                      </div>
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

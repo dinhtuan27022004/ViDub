@@ -4,6 +4,7 @@ import { formatNumber } from '@/shared/format';
 
 import { TechDetails } from '../TechDetails';
 
+import { Dot, Pill } from './StatusParts';
 import classes from './System.module.css';
 import {
   formatClock,
@@ -12,7 +13,6 @@ import {
   STAGE_ACTIVITY,
   STAGE_STEP,
   WORKER_PILL,
-  type SysTone,
   type WorkerState,
 } from './systemModel';
 
@@ -59,7 +59,14 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
         ? `Máy chưa kết nối lại. Số liệu dưới đây lấy từ lần báo cáo cuối lúc ${last ?? '—'}.`
         : 'Máy xử lý chính chưa báo cáo lần nào nên chưa có số liệu.';
 
-  const workers: { name: string; does: string; state: WorkerState; detail: string; waiting: string | null; beat: string }[] = [
+  const workers: {
+    name: string;
+    does: string;
+    state: WorkerState;
+    detail: string;
+    waiting: string | null;
+    beat: string;
+  }[] = [
     {
       name: 'Việc nhẹ',
       does: 'Tách âm thanh khỏi video và ghép thành video.',
@@ -107,7 +114,7 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
 
   return (
     <div className={classes.row}>
-      <section aria-labelledby="machine-title" className={`${classes.card} ${classes.wide}`}>
+      <section aria-labelledby="machine-title" className={`${classes.card} ${classes.fade}`}>
         <div className={classes.cardHead}>
           <div>
             <h2 id="machine-title" className={classes.h2}>
@@ -119,7 +126,7 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
         </div>
         {stale ? (
           <div role="status" className={classes.stale} data-tone={gpu === 'slow' ? 'warn' : 'down'}>
-            <IconWarning size={18} />
+            <IconWarning size={20} />
             <span>{staleNote}</span>
           </div>
         ) : null}
@@ -140,7 +147,10 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
                   // Cột theo vị trí trên trục thời gian.
                   key={i}
                   className={classes.barCol}
-                  style={{ height: v === null ? 0 : Math.max(3, Math.round(v * 0.28)) }}
+                  data-v={v === null ? undefined : `${v}%`}
+                  data-empty={v === null ? '' : undefined}
+                  data-last={i === slots.length - 1 && v !== null ? '' : undefined}
+                  style={{ height: v === null ? '10%' : `${Math.max(8, v)}%` }}
                 />
               ))}
             </div>
@@ -163,6 +173,7 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
                   <div
                     className={classes.meterFill}
                     data-tone={memPct !== null && memPct >= 90 ? 'warn' : undefined}
+                    data-stale={stale ? '' : undefined}
                     style={{ width: `${memPct ?? 0}%` }}
                   />
                 </div>
@@ -188,7 +199,7 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
           </div>
           <div className={classes.tile}>
             <div className={classes.tileLabel}>Lần báo cáo cuối</div>
-            <div className={classes.tileValue}>
+            <div className={classes.tileValue} data-stale={gpu === 'down' || gpu === 'never' ? '' : undefined}>
               {gpu === 'down' ? 'Mất kết nối' : age === null ? 'Chưa có' : `${age} giây trước`}
             </div>
             <div className={classes.tileNote}>
@@ -203,7 +214,7 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
         <h3 className={classes.h3}>{stale ? 'Lần báo cáo cuối, máy đang làm' : 'Máy đang làm gì'}</h3>
         <ul className={classes.list}>
           <li className={classes.doing}>
-            <span aria-hidden="true" className={classes.dot} data-tone={g.current_job_id ? 'busy' : 'off'} />
+            <Dot tone={g.current_job_id ? (stale ? 'off' : 'busy') : 'off'} />
             <span className={classes.doingText}>
               {g.current_job_id && stage ? (
                 <>
@@ -233,11 +244,15 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
         />
       </section>
 
-      <section aria-labelledby="workers-title" className={classes.card}>
+      <section
+        aria-labelledby="workers-title"
+        className={`${classes.card} ${classes.fade}`}
+        style={{ animationDelay: 'calc(var(--vd-motion-k) * 90ms)' }}
+      >
         <h2 id="workers-title" className={classes.h2}>
           Máy chạy việc
         </h2>
-        <ul className={classes.list}>
+        <ul className={`${classes.list} ${classes.workers}`}>
           {workers.map((w) => {
             const p = WORKER_PILL[w.state];
             return (
@@ -247,8 +262,8 @@ export function MachinePanel({ status, now, history, gpu, cpu }: MachinePanelPro
                   <Pill tone={p.tone} label={w.state === 'idle' ? 'Sẵn sàng' : p.label} />
                 </div>
                 <span className={classes.muted}>{w.does}</span>
-                <span>{w.detail}</span>
-                <span className={classes.muted}>{[w.waiting, w.beat].filter(Boolean).join(' · ')}</span>
+                <span className={classes.workerDetail}>{w.detail}</span>
+                <span className={`${classes.muted} vd-num`}>{[w.waiting, w.beat].filter(Boolean).join(' · ')}</span>
               </li>
             );
           })}
@@ -271,12 +286,4 @@ function beatText(state: WorkerState, lastHeartbeat: string | null, now: number)
   if (state === 'down') return lastHeartbeat ? `Lần cuối lúc ${formatClock(lastHeartbeat)}` : 'Mất kết nối';
   const age = heartbeatAge(lastHeartbeat, now);
   return age === null ? 'Đang báo cáo' : `Báo cáo ${age} giây trước`;
-}
-
-export function Pill({ tone, label }: { tone: SysTone; label: string }) {
-  return (
-    <span className={classes.pill} data-tone={tone}>
-      {label}
-    </span>
-  );
 }

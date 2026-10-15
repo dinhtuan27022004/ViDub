@@ -1,18 +1,13 @@
-import { Anchor, Button, Progress } from '@mantine/core';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 import type { PacksResponse, PaymentMethod } from '@/api/billing';
-import { ErrorState } from '@/shared/components/ErrorState';
-import { IconAlertCircle, IconCheck, IconCheckCircle, IconChevronRight, IconDownload, IconInfo, IconLock, IconWarning } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
-import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
+import { IconAlertCircle, IconChevronRight, IconCredit, IconDownload, IconInfo, IconLock, IconWarning } from '@/shared/components/icons';
 import { formatDateTime, formatMoney, formatNumber } from '@/shared/format';
 import { useNow } from '@/shared/hooks/useNow';
 import { paths } from '@/shared/routes';
 
-import { IconCard, IconQr, IconReceipt, IconWallet } from './creditIcons';
+import { IconCard, IconQr, IconReceipt, IconTick, IconWallet } from './creditIcons';
 import classes from './Credits.module.css';
 import {
   CHECKOUT_STEP_LABELS,
@@ -27,16 +22,21 @@ import {
   perCreditLabel,
   STEP_MARK_SR,
 } from './creditsLogic';
+import { Banner, LoadError, Spinner } from './CreditsUi';
 import type { Checkout } from './useCheckout';
 import type { InvoiceDownloadState } from './useInvoiceDownload';
 
 const METHOD_ICON: Record<PaymentMethod, ReactNode> = {
-  bank_qr: <IconQr />,
-  e_wallet: <IconWallet />,
-  card: <IconCard />,
+  bank_qr: <IconQr size={22} strokeWidth={1.9} />,
+  e_wallet: <IconWallet size={22} strokeWidth={1.9} />,
+  card: <IconCard size={22} strokeWidth={1.9} />,
 };
 
 const SIM_NOTE = 'Thanh toán thử: đây là bản mẫu, không có tiền thật được chuyển.';
+
+const delay = (ms: number): CSSProperties => ({ animationDelay: `calc(var(--vd-motion-k) * ${ms}ms)` });
+
+const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 
 export interface TopupTabProps {
   packs: PacksResponse | undefined;
@@ -45,6 +45,10 @@ export interface TopupTabProps {
   onRetryPacks: () => void;
   checkout: Checkout;
   balance: number;
+  /** Số dư đang hiện (đếm lên sau khi nạp). */
+  shownBalance: number;
+  /** Số credit vừa nạp: hiện "+N credit" bay lên ở màn "Xong"; 0 khi không có. */
+  gain: number;
   /** Video để quy đổi "Khoảng N video như …" (video gần đây dài nhất của bạn). */
   reference: { title: string; duration: number } | null;
   invoice: InvoiceDownloadState;
@@ -53,7 +57,7 @@ export interface TopupTabProps {
 function SimNote() {
   return (
     <p className={classes.simNote}>
-      <IconInfo size={16} />
+      <IconInfo size={18} strokeWidth={2} />
       <span>{SIM_NOTE}</span>
     </p>
   );
@@ -67,6 +71,8 @@ export function TopupTab({
   onRetryPacks,
   checkout,
   balance,
+  shownBalance,
+  gain,
   reference,
   invoice,
 }: TopupTabProps) {
@@ -95,66 +101,68 @@ export function TopupTab({
   let main: ReactNode = null;
   if (step === 'pick' || (step !== 'done' && !pack)) {
     main = (
-      <>
-        <div className={classes.emptyPick}>
-          <span aria-hidden="true" className={classes.emptyIcon}>
-            <IconReceipt size={24} />
+      <div className={`${classes.flow} ${classes.fadeUp}`}>
+        <div className={classes.empty}>
+          <span aria-hidden="true" className={classes.eico}>
+            <IconReceipt size={26} strokeWidth={1.9} />
           </span>
-          <span className={classes.orderName}>Bạn chưa chọn gói nào</span>
-          <span className={classes.muted13}>
+          <strong>Bạn chưa chọn gói nào</strong>
+          <span className={classes.hint}>
             Chọn một gói credit để bắt đầu. Bạn sẽ xem lại số tiền trước khi thanh toán.
           </span>
         </div>
         <h4 className={classes.subHeading}>Bạn có thể thanh toán bằng</h4>
-        <ul className={classes.methodList}>
+        <ul className={classes.mlist}>
           {methods.map((m) => (
-            <li key={m} className={classes.methodItem}>
-              <span aria-hidden="true" className={classes.methodIcon}>
+            <li key={m}>
+              <span aria-hidden="true" className={classes.mico}>
                 {METHOD_ICON[m]}
               </span>
               <span>
-                <span className={classes.methodTitle}>{METHOD_META[m].label}</span>
-                <span className={classes.methodDesc}>{METHOD_META[m].desc}</span>
+                <span className={classes.mt}>{METHOD_META[m].label}</span>
+                <span className={classes.md}>{METHOD_META[m].desc}</span>
               </span>
             </li>
           ))}
         </ul>
-      </>
+      </div>
     );
   } else if (step === 'method' && pack) {
     main = (
-      <>
-        <h4 id="method-label" className={classes.payTitle}>
+      <div className={`${classes.flow} ${classes.fadeUp}`}>
+        <h4 id="method-label" className={classes.stepTitle}>
           Chọn cách thanh toán
         </h4>
-        <div role="group" aria-labelledby="method-label" className={`${classes.methodGrid} ${classes.mt12}`}>
+        <div role="group" aria-labelledby="method-label" className={classes.mgrid}>
           {methods.map((m) => (
             <button
               key={m}
               type="button"
-              className={classes.methodOpt}
+              className={classes.mopt}
               aria-pressed={checkout.method === m}
               onClick={() => checkout.pickMethod(m)}
             >
               <span aria-hidden="true" className={classes.radio} />
               <span>
-                <span className={classes.methodTitle}>{METHOD_META[m].label}</span>
-                <span className={classes.methodDesc}>{METHOD_META[m].desc}</span>
+                <span className={classes.mt}>{METHOD_META[m].label}</span>
+                <span className={classes.md}>{METHOD_META[m].desc}</span>
               </span>
             </button>
           ))}
         </div>
-        <Button
-          fullWidth
-          className={classes.mt16}
-          rightSection={<IconChevronRight size={18} />}
-          loading={checkout.working}
+        <button
+          type="button"
+          className={cx(classes.btn, classes.btnFull)}
+          disabled={checkout.working}
+          aria-busy={checkout.working || undefined}
           onClick={() => void checkout.toPay()}
         >
+          {checkout.working ? <Spinner onBrand /> : null}
           Tiếp tục thanh toán {price}
-        </Button>
+          <IconChevronRight size={20} strokeWidth={2.6} />
+        </button>
         <SimNote />
-      </>
+      </div>
     );
   } else if (step === 'pay' && pack && order) {
     const isCard = order.method === 'card';
@@ -163,64 +171,62 @@ export function TopupTab({
     const amount = formatMoney(order.amount_vnd);
     const validMinutes = Math.max(1, Math.round((Date.parse(order.expires_at) - Date.parse(order.created_at)) / 60000));
     main = (
-      <>
+      <div className={`${classes.flow} ${classes.fadeUp}`}>
         <div className={classes.payHead}>
-          <h4 className={classes.payTitle}>{methodLabel(order.method)}</h4>
-          <span className={classes.muted13}>{isCard ? 'Bảo mật qua đơn vị thanh toán' : 'Quét bằng điện thoại'}</span>
+          <h4 className={classes.stepTitle}>{methodLabel(order.method)}</h4>
+          <span className={classes.hint}>{isCard ? 'Bảo mật qua đơn vị thanh toán' : 'Quét bằng điện thoại'}</span>
         </div>
         {isCard || redirect ? (
           <div className={classes.cardSim}>
-            <span aria-hidden="true" className={classes.cardSimIcon}>
-              <IconLock size={20} />
+            <span aria-hidden="true" className={classes.mico}>
+              <IconLock size={22} strokeWidth={1.9} />
             </span>
-            <span>
-              <span className={classes.orderName}>Trang nhập thẻ (bản mẫu)</span>
-              <span className={classes.block}>
+            <span className={classes.cardSimBody}>
+              <strong>Trang nhập thẻ (bản mẫu)</strong>
+              <span>
                 Khi dùng thật, bạn nhập thông tin thẻ trên trang bảo mật của đơn vị thanh toán. Ứng dụng không lưu số thẻ
                 của bạn.
               </span>
               {redirect ? (
-                <Anchor href={redirect} target="_blank" rel="noopener noreferrer">
+                <a className={classes.link} href={redirect} target="_blank" rel="noopener noreferrer">
                   Mở trang thanh toán
-                </Anchor>
+                </a>
               ) : (
-                <span className={`${classes.block} ${classes.muted13}`}>
-                  Bản mẫu này không có ô nhập thẻ. Bạn bấm nút bên dưới để xem kết quả.
-                </span>
+                <span className={classes.hint}>Bản mẫu này không có ô nhập thẻ. Bạn bấm nút bên dưới để xem kết quả.</span>
               )}
             </span>
           </div>
         ) : (
-          <div className={classes.qrBox}>
-            <div className={classes.qrCol}>
+          <div className={classes.qrbox}>
+            <div className={classes.qrcol}>
               <div
                 role="img"
                 aria-label={`Mã QR minh hoạ để thanh toán ${amount} cho đơn ${order.code}`}
-                className={classes.qrFrame}
+                className={cx(classes.qrframe, classes.pop)}
               >
-                <div className={classes.qrGrid}>
+                <div className={classes.qrgrid}>
                   {illustrativeQr(order.next_action?.qr_payload ?? order.code).map((on, i) => (
                     <span key={i} className={classes.qrCell} data-on={on || undefined} />
                   ))}
                 </div>
+                <span aria-hidden="true" className={classes.scan} />
               </div>
-              <span className={classes.qrCaption}>Mã QR minh hoạ · có hiệu lực trong {validMinutes} phút</span>
+              <span className={classes.qrcap}>Mã QR minh hoạ · có hiệu lực trong {validMinutes} phút</span>
             </div>
-            <div className={classes.payInfo}>
-              <dl className={classes.payRows}>
-                <div className={classes.payRow}>
+            <div className={classes.pinfo}>
+              <dl className={classes.prows}>
+                <div>
                   <dt>Số tiền</dt>
-                  <dd>{amount}</dd>
+                  <dd className={classes.amount}>{amount}</dd>
                 </div>
                 {transferNote ? (
-                  <div className={classes.payRow}>
+                  <div>
                     <dt>Nội dung chuyển khoản</dt>
                     <dd>
-                      {transferNote}
-                      <Button
-                        variant="default"
-                        size="xs"
-                        h={36}
+                      <span className={classes.mono}>{transferNote}</span>
+                      <button
+                        type="button"
+                        className={cx(classes.btn2, classes.btn2Xs)}
                         aria-label={
                           copied
                             ? `Đã sao chép nội dung chuyển khoản ${transferNote}`
@@ -228,14 +234,15 @@ export function TopupTab({
                         }
                         onClick={() => void copyNote(transferNote)}
                       >
+                        {copied ? <IconTick size={16} className={cx(classes.tick, classes.copyTick)} /> : null}
                         {copied ? 'Đã sao chép' : 'Sao chép'}
-                      </Button>
+                      </button>
                     </dd>
                   </div>
                 ) : null}
-                <div className={classes.payRow}>
+                <div>
                   <dt>Mã đơn hàng</dt>
-                  <dd>{order.code}</dd>
+                  <dd className={classes.mono}>{order.code}</dd>
                 </div>
               </dl>
               <ol className={classes.howto}>
@@ -246,56 +253,77 @@ export function TopupTab({
             </div>
           </div>
         )}
-        <div className={classes.payButtons}>
-          <Button className={classes.grow2} onClick={() => void checkout.confirm('succeeded')}>
+        <div className={classes.pbtns}>
+          <button
+            type="button"
+            className={cx(classes.btn, classes.btnSm, classes.grow2)}
+            onClick={() => void checkout.confirm('succeeded')}
+          >
             {isCard ? `Thanh toán thử ${amount}` : 'Tôi đã thanh toán'}
-          </Button>
-          <Button variant="default" className={classes.grow1} onClick={checkout.backToMethod}>
+          </button>
+          <button type="button" className={classes.btn2} onClick={checkout.backToMethod}>
             Đổi cách thanh toán
-          </Button>
+          </button>
         </div>
-        <Button variant="subtle" size="sm" className={classes.mt12} onClick={() => void checkout.confirm('failed')}>
-          Giả lập thanh toán thất bại
-        </Button>
+        <div>
+          <button
+            type="button"
+            className={cx(classes.link, classes.linkMuted)}
+            onClick={() => void checkout.confirm('failed')}
+          >
+            Giả lập thanh toán thất bại
+          </button>
+        </div>
         <SimNote />
-      </>
+      </div>
     );
   } else if (step === 'checking' && pack) {
     const pct = Math.min(96, 8 + Math.round(((now - (checkout.checkingSince ?? now)) / 160) * 12));
     main = (
-      <div role="status" className={classes.checking}>
-        <div className={classes.checkingHead}>
-          <span className={classes.orderName}>Đang chờ xác nhận thanh toán</span>
-          <span className={`${classes.muted13} vd-num`}>{pct}%</span>
+      <div role="status" className={cx(classes.checking, classes.fadeUp)}>
+        <div className={classes.checkHead}>
+          <Spinner size="lg" />
+          <strong>Đang chờ xác nhận thanh toán</strong>
+          <span className={cx(classes.hint, classes.checkPct)}>{pct}%</span>
         </div>
-        <Progress size={10} value={pct} aria-label="Đang xác nhận thanh toán" />
+        <div
+          className={classes.prog}
+          role="progressbar"
+          aria-label="Đang xác nhận thanh toán"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={pct}
+        >
+          <div className={classes.pfill} style={{ width: `${pct}%` }} />
+        </div>
       </div>
     );
   } else if (step === 'failed' && pack) {
     main = (
-      <section role="alert" aria-labelledby="pay-err-title" className={classes.card}>
-        <div className={classes.doneHead}>
-          <span aria-hidden="true" className={`${classes.doneIcon} ${classes.dangerIcon}`}>
-            <IconWarning size={20} />
-          </span>
-          <div>
-            <h4 id="pay-err-title" className={classes.cardTitle}>
-              Thanh toán chưa thành công
-            </h4>
-            <p className={classes.line}>
-              Ngân hàng chưa xác nhận khoản thanh toán. Bạn chưa bị trừ tiền, hãy thử lại hoặc chọn cách khác.
-            </p>
-            <p className={classes.subLine}>
-              {pack.name} · {formatMoney(pack.price_vnd)}. Số dư của bạn vẫn là {formatNumber(balance)} credit.
-            </p>
-            <div className={classes.payButtons}>
-              <Button loading={checkout.working} onClick={() => void checkout.retry()}>
-                Thử lại
-              </Button>
-              <Button variant="default" onClick={checkout.backToMethod}>
-                Chọn cách thanh toán khác
-              </Button>
-            </div>
+      <section role="alert" aria-labelledby="pay-err-title" className={cx(classes.failed, classes.shake)}>
+        <span aria-hidden="true" className={classes.errIco}>
+          <IconWarning size={24} strokeWidth={2} />
+        </span>
+        <div className={classes.failedBody}>
+          <h4 id="pay-err-title">Thanh toán chưa thành công</h4>
+          <p>Ngân hàng chưa xác nhận khoản thanh toán. Bạn chưa bị trừ tiền, hãy thử lại hoặc chọn cách khác.</p>
+          <p className={classes.hint}>
+            {pack.name} · {formatMoney(pack.price_vnd)}. Số dư của bạn vẫn là {formatNumber(balance)} credit.
+          </p>
+          <div className={classes.pbtns}>
+            <button
+              type="button"
+              className={cx(classes.btn, classes.btnSm)}
+              disabled={checkout.working}
+              aria-busy={checkout.working || undefined}
+              onClick={() => void checkout.retry()}
+            >
+              {checkout.working ? <Spinner onBrand /> : null}
+              Thử lại
+            </button>
+            <button type="button" className={classes.btn2} onClick={checkout.backToMethod}>
+              Chọn cách thanh toán khác
+            </button>
           </div>
         </div>
       </section>
@@ -303,6 +331,7 @@ export function TopupTab({
   } else if (step === 'done' && checkout.succeeded) {
     const done = checkout.succeeded;
     const dlMsg = invoice.message?.where === 'panel' ? invoice.message : null;
+    const busy = invoice.busyOrderId === done.id;
     const rows: [string, string][] = [
       ['Gói', `${done.pack.name} · ${formatNumber(done.credits)} credit`],
       ['Số tiền', formatMoney(done.amount_vnd)],
@@ -312,70 +341,97 @@ export function TopupTab({
       ['Thời gian', done.paid_at ? formatDateTime(done.paid_at) : '—'],
     ];
     main = (
-      <>
-        <div role="status" className={classes.doneHead}>
-          <span aria-hidden="true" className={classes.doneIcon}>
-            <IconCheckCircle size={22} />
+      <div className={cx(classes.done, classes.fadeUp)}>
+        <div className={classes.doneHead}>
+          <span aria-hidden="true" className={cx(classes.doneIco, classes.pop)}>
+            <IconTick size={30} strokeWidth={2.8} className={classes.tick} />
+            {gain > 0 ? <span className={cx(classes.gain, classes.doneGain)}>+{formatNumber(gain)} credit</span> : null}
           </span>
-          <span>
-            <span className={classes.doneTitle}>Đã cộng {formatNumber(done.credits)} credit</span>
+          <span className={classes.minw0}>
+            <span role="status" className={classes.dtitle}>
+              Đã cộng {formatNumber(done.credits)} credit
+            </span>
             <span className={classes.block}>
-              Số dư mới của bạn là {formatNumber(done.balance_after ?? balance)} credit. Bạn tải hoá đơn minh hoạ bên dưới.
+              Số dư mới của bạn là{' '}
+              <strong className={cx(classes.dnum, gain > 0 && classes.bump)}>{formatNumber(shownBalance)}</strong> credit.
+              Bạn tải hoá đơn minh hoạ bên dưới.
             </span>
           </span>
         </div>
-        <dl className={classes.doneRows}>
+        <dl className={classes.drows}>
           {rows.map(([label, value]) => (
-            <div key={label} className={classes.doneRow}>
+            <div key={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}
         </dl>
-        <Button component={Link} to={paths.jobs} fullWidth className={classes.mt16}>
+        <Link to={paths.jobs} className={cx(classes.btn, classes.btnFull)}>
           Về Dự án của tôi
-        </Button>
-        <div className={classes.doneActions}>
-          <Button
-            variant="default"
-            className={classes.grow1}
-            leftSection={<IconDownload size={18} />}
+        </Link>
+        <div className={classes.pbtns}>
+          <button
+            type="button"
+            className={classes.btn2}
             aria-label={done.invoice_no ? `Tải hoá đơn ${done.invoice_no}` : 'Tải hoá đơn'}
-            loading={invoice.busyOrderId === done.id}
+            disabled={busy}
+            aria-busy={busy || undefined}
             onClick={() => void invoice.download(done.id, 'panel')}
           >
+            {busy ? <Spinner /> : <IconDownload size={18} strokeWidth={2.2} />}
             Tải hoá đơn
-          </Button>
-          <Button variant="subtle" className={classes.grow1} onClick={checkout.newOrder}>
+          </button>
+          <button type="button" className={cx(classes.link, classes.linkCenter)} onClick={checkout.newOrder}>
             Mua thêm gói khác
-          </Button>
+          </button>
         </div>
         {dlMsg ? (
-          <p role="status" className={dlMsg.ok ? classes.okMsg : classes.errMsg}>
+          <p role="status" className={dlMsg.ok ? classes.msgOk : classes.msgErr}>
             {dlMsg.text}
           </p>
         ) : null}
-      </>
+      </div>
     );
   }
 
   return (
-    <section aria-labelledby="topup-title" className={classes.card}>
-      <h2 id="topup-title" className={classes.cardTitle}>
-        Nạp thêm credit
-      </h2>
+    <section
+      aria-labelledby="topup-title"
+      className={cx(classes.card, classes.sectionCard, classes.fadeUp)}
+      style={delay(120)}
+    >
+      <div className={classes.sectionHead}>
+        <h2 id="topup-title" className={classes.sectionTitle}>
+          Nạp thêm credit
+        </h2>
+        <span className={classes.badge} data-tone="warning">
+          <IconInfo size={16} strokeWidth={2.2} />
+          Thanh toán thử
+        </span>
+      </div>
 
       <ol aria-label="Các bước nạp credit" className={classes.steps}>
         {CHECKOUT_STEP_LABELS.map((label, i) => {
           const mark = marks[i] ?? 'todo';
           return (
-            <li key={label} className={classes.stepItem} data-mark={mark} aria-current={mark === 'current' || mark === 'failed' ? 'step' : undefined}>
-              <span aria-hidden="true" className={classes.stepBar} />
-              <span className={classes.stepLabelRow}>
-                <span aria-hidden="true" className={classes.stepDot}>
-                  {mark === 'done' ? <IconCheck size={14} strokeWidth={2.5} /> : mark === 'failed' ? '!' : i + 1}
+            <li
+              key={label}
+              className={classes.step}
+              data-mark={mark}
+              aria-current={mark === 'current' || mark === 'failed' ? 'step' : undefined}
+            >
+              <span aria-hidden="true" className={classes.sbar} />
+              <span className={classes.srow}>
+                <span aria-hidden="true" className={classes.sdot}>
+                  {mark === 'done' ? (
+                    <IconTick size={16} className={classes.tick} />
+                  ) : mark === 'failed' ? (
+                    '!'
+                  ) : (
+                    i + 1
+                  )}
                 </span>
-                <span className={classes.stepLabel}>
+                <span>
                   {label}
                   <span className="vd-sr-only">{STEP_MARK_SR[mark]}</span>
                 </span>
@@ -386,62 +442,79 @@ export function TopupTab({
       </ol>
 
       {checkout.error ? (
-        <Notice
-          tone="danger"
-          role="alert"
-          icon={<IconAlertCircle size={20} />}
-          title={checkout.error.title}
-          className={classes.mt16}
-        >
+        <Banner tone="danger" role="alert" icon={<IconAlertCircle size={24} strokeWidth={2} />} title={checkout.error.title}>
           {checkout.error.text}
-        </Notice>
+        </Banner>
       ) : null}
 
-      <div className={classes.topupLayout}>
+      <div className={classes.tlay}>
         {showPacks ? (
-          <div className={classes.packsCol}>
-            {packsLoading && !packs ? <LoadingState label="Đang tải các gói credit…" /> : null}
-            {packsError && !packs ? <ErrorState error={packsError} onRetry={onRetryPacks} /> : null}
+          <div className={classes.pcol}>
+            {packsLoading && !packs ? (
+              <div role="status" aria-busy="true" className={classes.flow}>
+                <p className={classes.loadRow}>
+                  <Spinner />
+                  Đang tải các gói credit…
+                </p>
+                <div className={classes.packs}>
+                  <span className={cx(classes.packsSkel, 'vd-skeleton')} />
+                  <span className={cx(classes.packsSkel, 'vd-skeleton')} />
+                  <span className={cx(classes.packsSkel, 'vd-skeleton')} />
+                </div>
+              </div>
+            ) : null}
+            {packsError && !packs ? <LoadError error={packsError} onRetry={onRetryPacks} /> : null}
             {packs ? (
               <div role="group" aria-label="Các gói credit" className={classes.packs}>
-                {packs.packs.map((p) => {
+                {packs.packs.map((p, i) => {
                   const selected = inOrder && pack.id === p.id;
                   return (
-                    <div key={p.id} className={classes.pack} data-selected={selected || undefined}>
+                    <div
+                      key={p.id}
+                      className={cx(classes.pack, classes.fadeUp)}
+                      style={delay(160 + i * 80)}
+                      data-selected={selected || undefined}
+                    >
                       <div className={classes.packHead}>
-                        <h3 className={classes.packName}>{p.name}</h3>
-                        {p.badge ? <ToneBadge tone="success">{p.badge}</ToneBadge> : null}
+                        <span aria-hidden="true" className={classes.coins}>
+                          <IconCredit size={26} strokeWidth={1.9} />
+                        </span>
+                        {p.badge ? (
+                          <span className={classes.badge} data-tone="success">
+                            {p.badge}
+                          </span>
+                        ) : null}
                       </div>
-                      <div className={classes.packCredits}>
-                        <span className={classes.packNum}>{formatNumber(p.credits)}</span>
-                        <span className={classes.packUnit}>credit</span>
+                      <h3 className={classes.pname}>{p.name}</h3>
+                      <div className={classes.pcredits}>
+                        <span className={classes.pnum}>{formatNumber(p.credits)}</span>
+                        <span className={classes.punit}>credit</span>
                       </div>
-                      <div className={classes.packPrice}>{formatMoney(p.price_vnd)}</div>
-                      <div className={classes.muted13}>
+                      <div className={classes.pprice}>{formatMoney(p.price_vnd)}</div>
+                      <div className={classes.hint}>
                         {perCreditLabel(p.price_vnd, p.credits)} · {packMinutesLabel(p.credits, cpm)}
                       </div>
                       {reference && refCost > 0 ? (
-                        <div className={classes.muted13}>
+                        <div className={classes.hint}>
                           Khoảng {Math.floor(p.credits / refCost)} video như “{reference.title}”
                         </div>
                       ) : null}
-                      <Button
-                        variant={selected ? 'light' : 'outline'}
-                        fullWidth
-                        className={classes.packBtn}
+                      <button
+                        type="button"
+                        className={cx(selected ? cx(classes.btn, classes.btnSm) : classes.btn2, classes.packBtn)}
                         aria-pressed={selected}
                         disabled={step === 'checking'}
                         onClick={() => checkout.pickPack(p)}
                       >
                         {selected ? 'Đã chọn' : 'Chọn gói này'}
                         <span className="vd-sr-only">: {p.name}</span>
-                      </Button>
+                      </button>
                     </div>
                   );
                 })}
               </div>
             ) : null}
-            <p aria-live="polite" className={classes.packNote}>
+            <p aria-live="polite" className={cx(classes.hint, classes.packNote)}>
               {inOrder
                 ? `Bạn đã chọn ${pack.name} (${formatNumber(pack.credits)} credit, ${formatMoney(pack.price_vnd)}).`
                 : 'Gói càng lớn, mỗi credit càng rẻ. Credit dùng được cho mọi video và không hết hạn.'}
@@ -449,34 +522,36 @@ export function TopupTab({
           </div>
         ) : null}
 
-        <div id="don-nap" className={classes.orderPanel}>
-          <h3 className={classes.panelTitle}>{panelTitle(step)}</h3>
-          <div className={classes.orderRow}>
+        <div id="don-nap" className={classes.panel}>
+          <h3 className={classes.ptitle}>{panelTitle(step)}</h3>
+          <div className={classes.orow}>
             {inOrder ? (
-              <div className={classes.orderSummaryCol}>
-                <div className={classes.orderBox}>
-                  <div className={classes.orderHead}>
-                    <span>
-                      <span className={classes.orderName}>{pack.name}</span>
-                      <span className={`${classes.block} ${classes.muted13}`}>
+              <div className={classes.ocol}>
+                <div className={cx(classes.obox, classes.fadeUp)}>
+                  <div className={classes.oHead}>
+                    <span className={classes.minw0}>
+                      <span className={classes.oName}>{pack.name}</span>
+                      <span className={cx(classes.hint, classes.block)}>
                         {formatNumber(pack.credits)} credit · {packMinutesLabel(pack.credits, cpm)}
                       </span>
                     </span>
-                    <span className={classes.orderPrice}>{formatMoney(pack.price_vnd)}</span>
+                    <span className={classes.oPrice}>{formatMoney(pack.price_vnd)}</span>
                   </div>
-                  <div className={classes.orderAfter}>
-                    <span className={classes.muted13}>Số dư sau khi nạp</span>
-                    <span className={`${classes.orderName} vd-num`}>{formatNumber(balance + pack.credits)} credit</span>
+                  <div className={classes.oAfter}>
+                    <span className={classes.hint}>Số dư sau khi nạp</span>
+                    <span className={classes.oAfterValue}>{formatNumber(balance + pack.credits)} credit</span>
                   </div>
                   {step === 'method' || step === 'pay' ? (
-                    <Button variant="subtle" size="sm" className={classes.mt12} onClick={checkout.changePack}>
-                      Đổi gói khác
-                    </Button>
+                    <div>
+                      <button type="button" className={cx(classes.link, classes.linkFlush)} onClick={checkout.changePack}>
+                        Đổi gói khác
+                      </button>
+                    </div>
                   ) : null}
                 </div>
               </div>
             ) : null}
-            <div className={classes.orderMainCol}>{main}</div>
+            <div className={classes.mcol}>{main}</div>
           </div>
         </div>
       </div>

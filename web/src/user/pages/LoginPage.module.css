@@ -1,73 +1,136 @@
-/* Trang /login theo prototype Login.dc.html; khung hai cột do AuthLayout lo. */
+/*
+ * Trang /login theo prototype LoginGold.dc.html. Khung trang (tường poster, thẻ kính, bảng màu tối cố định, kiểu ô
+ * nhập và nút Mantine) do AuthLayout lo; file này chỉ thêm phần riêng của form đăng nhập. Các biến --a, --a2,
+ * --ga, --ink, --k, --ease, --spring đặt ở AuthLayout.module.css.
+ */
 
-/* ---------- Hai tab Đăng nhập / Tạo tài khoản ---------- */
+/* ---------- Hai tab Đăng nhập / Tạo tài khoản, nền đỏ trượt theo tab đang chọn ---------- */
 .tabs {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 16px;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tabIndicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
   border-radius: 10px;
-  background: var(--vd-color-divider);
+  background: var(--ga);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--a) 30%, transparent);
+  transition: transform calc(var(--k) * 360ms) var(--spring);
+}
+
+.tabs[data-active='signup'] .tabIndicator {
+  transform: translateX(100%);
 }
 
 .tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
+  position: relative;
+  z-index: 1;
+  min-height: 50px;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
-  color: var(--vd-color-muted);
-  font-size: 15px;
-  font-weight: 500;
+  color: #bdb6a9;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
   cursor: pointer;
+  transition: color calc(var(--k) * 240ms);
+}
+
+.tab:hover {
+  color: #fff;
 }
 
 .tab[aria-pressed='true'] {
-  background: var(--vd-color-surface);
-  color: var(--vd-color-primary);
-  font-weight: 600;
-  box-shadow: var(--vd-shadow-raised);
+  color: #fff;
 }
 
 .back {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  margin: -8px 0 12px -12px;
-  padding: 0 12px;
-  border-radius: 8px;
-  color: var(--vd-color-primary);
-  font-size: 15px;
-  font-weight: 600;
+  margin: 0 0 0 -6px;
+  padding: 0 12px 0 6px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.2;
+  transition: background calc(var(--k) * 160ms);
+}
+
+.back svg {
+  transition: transform calc(var(--k) * 200ms) var(--ease);
 }
 
 .back:hover {
-  color: var(--vd-color-primary-dark);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.back:hover svg {
+  transform: translateX(-3px);
 }
 
 /* ---------- Form ---------- */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fade-up calc(var(--k) * 420ms) var(--ease) both;
+}
+
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 20px;
+  gap: 18px;
 }
 
 .signupForm {
-  gap: 12px;
-  margin-top: 16px;
+  gap: 16px;
+}
+
+/* Các ô hiện lần lượt khi mở form. */
+.form > * {
+  animation: fade-up calc(var(--k) * 420ms) var(--ease) both;
+}
+
+.form > :nth-child(2) {
+  animation-delay: calc(var(--k) * 60ms);
+}
+
+.form > :nth-child(3) {
+  animation-delay: calc(var(--k) * 120ms);
+}
+
+.form > :nth-child(4) {
+  animation-delay: calc(var(--k) * 180ms);
+}
+
+.form > :nth-child(5) {
+  animation-delay: calc(var(--k) * 240ms);
+}
+
+.form > :nth-child(n + 6) {
+  animation-delay: calc(var(--k) * 300ms);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -80,37 +143,67 @@
 }
 
 .label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--vd-color-text);
+  font-size: 16px;
+  font-weight: 600;
+  color: #e4dddc;
 }
 
-.forgotLink {
+/* Liên kết dạng nút (Quên mật khẩu?, Đăng nhập bằng email này). */
+.forgotLink,
+.inlineLink,
+.lockForgot {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  margin: -6px -8px -6px 0;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--vd-color-primary);
-  font-size: 14px;
-  font-weight: 600;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  transition:
+    background calc(var(--k) * 160ms),
+    color calc(var(--k) * 160ms);
 }
 
 .forgotLink:hover,
 .inlineLink:hover,
-.switchLink:hover {
-  color: var(--vd-color-primary-dark);
+.lockForgot:hover {
+  color: #eed6d3;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.forgotLink {
+  margin: -8px -10px -8px 0;
+}
+
+.inlineLink {
+  margin-left: -4px;
+}
+
+.lockForgot {
+  margin: 6px 0 0 -10px;
 }
 
 .eye {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  color: var(--vd-color-muted);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: #bdb6a9;
+  transition:
+    background calc(var(--k) * 160ms),
+    color calc(var(--k) * 160ms);
+}
+
+.eye:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.eye[aria-pressed='true'] {
+  color: var(--a);
 }
 
 .errorStack {
@@ -120,200 +213,142 @@
 }
 
 .tip {
-  color: var(--vd-color-muted);
+  color: #a7a29a;
 }
 
 .caps {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--vd-color-warning);
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fc7d8c;
+  animation: fade-up calc(var(--k) * 240ms) var(--ease) both;
 }
 
 .caps svg {
   flex: none;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 /* Thanh độ mạnh mật khẩu: 3 vạch, luôn có chữ. */
 .meter {
+  --meter-bar: rgba(255, 255, 255, 0.2);
+  --meter-ink: #a7a29a;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  font-size: 13px;
-  --meter-ink: var(--vd-color-muted);
-  --meter-bar: var(--vd-color-border);
+  gap: 6px 12px;
+  font-size: 15px;
 }
 
 .meter[data-level='1'] {
-  --meter-ink: var(--vd-color-warning);
-  --meter-bar: var(--vd-color-warning-chart);
+  --meter-bar: #f08c2e;
+  --meter-ink: #ffc27a;
 }
 
 .meter[data-level='2'] {
-  --meter-ink: var(--vd-color-primary-dark);
-  --meter-bar: var(--vd-color-primary);
+  --meter-bar: var(--a);
+  --meter-ink: #fc8d9a;
 }
 
 .meter[data-level='3'] {
-  --meter-ink: var(--vd-color-success);
-  --meter-bar: var(--vd-color-success-dot);
+  --meter-bar: #2bc48a;
+  --meter-ink: #8fe3b5;
 }
 
 .meterLabel {
-  font-weight: 600;
+  font-weight: 800;
   color: var(--meter-ink);
 }
 
 .meterBars {
   display: inline-flex;
-  gap: 3px;
+  gap: 5px;
 }
 
 .meterBar {
+  position: relative;
   display: block;
-  width: 28px;
-  height: 6px;
+  width: 38px;
+  height: 7px;
   border-radius: 999px;
-  background: var(--vd-color-border);
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
 }
 
-.meterBar[data-on] {
+.meterBar i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--meter-bar);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform calc(var(--k) * 320ms) var(--ease),
+    background calc(var(--k) * 240ms);
+}
+
+.meterBar[data-on] i {
+  transform: scaleX(1);
 }
 
 .meterHint {
-  color: var(--vd-color-muted);
+  color: #a7a29a;
 }
 
-/* "Ghi nhớ tôi…": ô 18px, nhãn 15px, gợi ý khi bỏ chọn. */
+/* "Ghi nhớ tôi…" và "Tôi đồng ý…": ô 22px, nhãn 16px. */
 .remember {
-  margin-top: -6px;
-  padding: 10px 0;
+  margin-top: -4px;
 }
 
 .agree {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  margin-top: -6px;
-  padding: 4px 0;
-}
-
-.agreeLabel {
-  font-size: 14px;
 }
 
 .agreeError {
-  margin: 4px 0 4px 28px;
-  font-size: 13px;
-  color: var(--vd-color-danger);
+  margin-left: 34px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #ff9c95;
 }
 
 .takenRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  font-size: 13px;
-  color: var(--vd-color-muted);
-}
-
-.inlineLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  margin-left: -8px;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--vd-color-primary);
-  font-size: 14px;
-  font-weight: 600;
+  gap: 0 6px;
+  font-size: 15px;
+  color: #a7a29a;
+  animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
 }
 
 /* ---------- Nút chính ---------- */
 .actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.submit[data-state='busy']:disabled {
-  background-color: var(--vd-color-primary-dark);
-  border-color: var(--vd-color-primary-dark);
-  color: var(--vd-color-surface);
-  cursor: progress;
-}
-
-.submit[data-state='locked']:disabled {
-  background-color: var(--vd-color-divider);
-  border-color: var(--vd-color-border);
-  color: var(--vd-color-subtle);
+  gap: 10px;
 }
 
 .note {
   margin: 0;
-  font-size: 13px;
-  color: var(--vd-color-muted);
+  font-size: 15px;
+  color: #a7a29a;
   text-align: center;
+  animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
 }
 
 .note:empty {
   display: none;
 }
 
-/* ---------- Tạm dừng đăng nhập (429) ---------- */
-.lockRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.lockTrack {
-  flex: 1 1 auto;
-  display: block;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--vd-color-warning-border);
-  overflow: hidden;
-}
-
-.lockFill {
-  display: block;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--vd-color-warning);
-  transition: width 1s linear;
-}
-
-.lockText {
-  flex: none;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--vd-color-warning);
-}
-
-.lockForgot {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  margin: 8px 0 0 -8px;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--vd-color-primary-dark);
-  font-size: 14px;
-  font-weight: 600;
-}
-
 /* ---------- Chân thẻ: Chưa có tài khoản? ---------- */
 .separator {
   height: 1px;
-  margin: 16px 0 12px;
-  background: var(--vd-color-border);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .switchRow {
@@ -321,9 +356,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0 4px;
-  font-size: 14px;
-  color: var(--vd-color-muted);
+  gap: 4px 6px;
+  font-size: 16px;
+  color: #a7a29a;
   text-align: center;
 }
 
@@ -331,48 +366,80 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--vd-color-primary);
-  font-size: 15px;
-  font-weight: 600;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
   line-height: 1.2;
+  transition: background calc(var(--k) * 160ms);
 }
 
+.switchLink:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Chip "Tặng 10 credit" có vệt sáng lướt qua. */
 .bonusBadge {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  padding: 1px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--ga);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
   white-space: nowrap;
-  color: var(--vd-color-success);
-  background: var(--vd-color-success-soft);
+}
+
+.bonusBadge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: sheen calc(var(--k) * 3.2s) var(--ease) calc(var(--k) * 1.2s) infinite;
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  35%,
+  100% {
+    transform: translateX(120%);
+  }
 }
 
 /* ---------- Đã gửi link ---------- */
-.anywhere {
-  overflow-wrap: anywhere;
-}
-
 .resent {
   display: block;
   margin-top: 4px;
-  font-size: 13px;
-  color: var(--vd-color-muted);
+  font-size: 15px;
+  color: #a7a29a;
+  animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
 }
 
 .sentLinks {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 8px;
+  gap: 4px 10px;
 }
 
-.linkButton {
-  padding: 0 12px;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

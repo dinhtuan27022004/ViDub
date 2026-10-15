@@ -2,7 +2,14 @@ import { Button, CloseButton, TextInput } from '@mantine/core';
 import { useState } from 'react';
 
 import { MOS_RATER_NAME_MAX } from '@/api/mos';
-import { IconCheckCircle, IconChevronLeft, IconChevronRight, IconClock, IconEyeOff, IconInfo } from '@/shared/components/icons';
+import {
+  IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClock,
+  IconEyeOff,
+  IconInfo,
+} from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 
 import classes from '../MosPage.module.css';
@@ -67,8 +74,8 @@ export function WelcomeStep({
           Bạn sẽ được hỏi gì
         </h2>
         <p className={classes.muted14}>
-          Mỗi câu thoại có {questions.length} câu hỏi (câu nào không kèm đoạn phim thì chỉ có {questions.length - 1}). Bạn
-          chọn một mức từ 1 (Rất kém) đến 5 (Rất tốt).
+          Mỗi câu thoại có {questions.length} câu hỏi (câu nào không kèm đoạn phim thì chỉ có {questions.length - 1}).
+          Bạn chọn một mức từ 1 (Rất kém) đến 5 (Rất tốt).
         </p>
         <ol className={classes.guideList}>
           {questions.map((q, i) => (
@@ -96,7 +103,12 @@ export function WelcomeStep({
           </span>
         </div>
         <div className={classes.footerRow}>
-          <Button variant="default" size="lg" leftSection={<IconChevronLeft size={18} />} onClick={() => setGuideOpen(false)}>
+          <Button
+            variant="default"
+            size="lg"
+            leftSection={<IconChevronLeft size={18} />}
+            onClick={() => setGuideOpen(false)}
+          >
             Quay lại
           </Button>
         </div>
@@ -112,8 +124,8 @@ export function WelcomeStep({
           title="Không tìm thấy phần bạn làm dở"
           actions={<CloseButton size="lg" aria-label="Đóng thông báo" onClick={onDismissLost} />}
         >
-          Máy này còn nhớ lần trả lời trước của bạn, nhưng phần đó không còn trên hệ thống, có thể đã được xoá theo yêu cầu.
-          Bạn bấm Bắt đầu để làm lại từ câu 1 nhé.
+          Máy này còn nhớ lần trả lời trước của bạn, nhưng phần đó không còn trên hệ thống, có thể đã được xoá theo yêu
+          cầu. Bạn bấm Bắt đầu để làm lại từ câu 1 nhé.
         </Notice>
       ) : null}
 
@@ -124,26 +136,33 @@ export function WelcomeStep({
               Khảo sát giọng lồng tiếng
             </h1>
             <p className={classes.lead}>
-              Nhóm Lồng Tiếng Việt đang thử các cách lồng tiếng Việt tự động cho phim và rất cần đôi tai của bạn. Bạn nghe
-              từng câu thoại ngắn rồi trả lời {questions.length} câu hỏi, mỗi câu hỏi chọn một mức từ Rất kém đến Rất tốt.
+              Nhóm Lồng Tiếng Việt đang thử các cách lồng tiếng Việt tự động cho phim và rất cần đôi tai của bạn. Bạn
+              nghe từng câu thoại ngắn rồi trả lời {questions.length} câu hỏi, mỗi câu hỏi chọn một mức từ Rất kém đến
+              Rất tốt.
             </p>
             <div className={classes.facts}>
               <div className={classes.fact}>
-                <IconVolume />
+                <span aria-hidden="true" className={classes.factIcon}>
+                  <IconVolume size={22} />
+                </span>
                 <span className={classes.factText}>
                   <span className={classes.factMain}>{total} câu thoại</span>
                   <span className={classes.factSub}>mỗi câu vài giây</span>
                 </span>
               </div>
               <div className={classes.fact}>
-                <IconClock size={20} />
+                <span aria-hidden="true" className={classes.factIcon}>
+                  <IconClock size={22} />
+                </span>
                 <span className={classes.factText}>
                   <span className={classes.factMain}>Khoảng {minutesLeft(total)} phút</span>
                   <span className={classes.factSub}>chia làm nhiều lần cũng được</span>
                 </span>
               </div>
               <div className={classes.fact}>
-                <IconSliders />
+                <span aria-hidden="true" className={classes.factIcon}>
+                  <IconSliders size={22} />
+                </span>
                 <span className={classes.factText}>
                   <span className={classes.factMain}>{questions.length} câu hỏi</span>
                   <span className={classes.factSub}>chọn mức từ 1 đến 5</span>
@@ -154,22 +173,28 @@ export function WelcomeStep({
             <h2 className={`${classes.h2} ${classes.beforeTitle}`}>Trước khi bắt đầu</h2>
             <ul className={classes.checklist}>
               <li>
-                <IconCheckCircle size={18} />
+                <span aria-hidden="true" className={classes.checkIcon}>
+                  <IconCheck size={14} strokeWidth={2.5} />
+                </span>
                 <span>Tiếng Việt là tiếng mẹ đẻ của bạn.</span>
               </li>
               <li>
-                <IconCheckCircle size={18} />
+                <span aria-hidden="true" className={classes.checkIcon}>
+                  <IconCheck size={14} strokeWidth={2.5} />
+                </span>
                 <span>Đeo tai nghe và ngồi ở chỗ yên tĩnh, không dùng loa ngoài.</span>
               </li>
               <li>
-                <IconCheckCircle size={18} />
+                <span aria-hidden="true" className={classes.checkIcon}>
+                  <IconCheck size={14} strokeWidth={2.5} />
+                </span>
                 <span>Cứ trả lời theo cảm nhận của bạn, không có đúng hay sai.</span>
               </li>
             </ul>
             <Button
               variant="subtle"
               size="md"
-              className={classes.mt12}
+              className={classes.textBtn}
               rightSection={<IconChevronRight size={16} />}
               onClick={() => setGuideOpen(true)}
             >
@@ -216,7 +241,8 @@ export function WelcomeStep({
               >
                 {leftOldCount !== null ? (
                   <Notice tone="info" icon={<IconInfo size={18} />} className={classes.mt12}>
-                    {leftOldCount} câu bạn trả lời lần trước vẫn được giữ và tính vào kết quả. Lần này bạn làm lại từ câu 1.
+                    {leftOldCount} câu bạn trả lời lần trước vẫn được giữ và tính vào kết quả. Lần này bạn làm lại từ
+                    câu 1.
                   </Notice>
                 ) : null}
                 <TextInput
@@ -258,7 +284,10 @@ export function WelcomeStep({
                   >
                     {creating ? 'Đang chuẩn bị…' : 'Bắt đầu'}
                   </Button>
-                  <p id="start-note" className={`${classes.note13} ${classes.center} ${nickTooLong ? classes.errorText : ''}`}>
+                  <p
+                    id="start-note"
+                    className={`${classes.note13} ${classes.center} ${nickTooLong ? classes.errorText : ''}`}
+                  >
                     {startNote}
                   </p>
                 </div>
@@ -270,4 +299,3 @@ export function WelcomeStep({
     </div>
   );
 }
-

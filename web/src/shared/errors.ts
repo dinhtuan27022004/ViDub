@@ -143,7 +143,7 @@ const MESSAGES: Record<string, FriendlyResolver> = {
   },
   FILE_TOO_LARGE: { title: 'File lớn hơn mức cho phép', text: 'Bạn chọn file nhỏ hơn nhé.' },
   UNSUPPORTED_MEDIA_TYPE: { title: 'Chưa đọc được file này', text: 'Bạn chọn file đúng định dạng nhé.' },
-  MEDIA_TOO_LONG: { title: 'Video dài quá 10 phút', text: 'Bạn cắt video ngắn hơn rồi tải lên lại nhé.' },
+  MEDIA_TOO_LONG: { title: 'Video dài quá 30 phút', text: 'Bạn cắt video ngắn hơn rồi tải lên lại nhé.' },
   MEDIA_PROBE_FAILED: (error) => ({
     title: 'Hệ thống không đọc được video này',
     text:

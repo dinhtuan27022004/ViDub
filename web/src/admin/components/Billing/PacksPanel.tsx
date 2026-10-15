@@ -9,13 +9,15 @@ import { ErrorState } from '@/shared/components/ErrorState';
 import { IconPlus } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { friendlyError } from '@/shared/errors';
 import { formatMoney, formatNumber } from '@/shared/format';
 
+import { KitBadge } from '../Dashboard/AdminKit';
+import { delay } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Billing.module.css';
+import { switchClassNames } from './switchStyle';
 import { PACK_ERRORS, perCreditLabel, type MonthRange } from './billingModel';
 import { PackEditor } from './PackEditor';
 
@@ -83,7 +85,7 @@ export function PacksPanel({ month, packsQuery, soldThisMonth }: PacksPanelProps
   const toggleError = toggle.error ? friendlyError(toggle.error, PACK_ERRORS) : null;
 
   return (
-    <section aria-labelledby="packs-title" className={classes.card}>
+    <section aria-labelledby="packs-title" className={`${classes.card} vd-fade-up`}>
       <div className={classes.cardHead}>
         <div>
           <h2 id="packs-title" className={classes.h2}>
@@ -95,7 +97,7 @@ export function PacksPanel({ month, packsQuery, soldThisMonth }: PacksPanelProps
           </p>
         </div>
         <Button
-          leftSection={<IconPlus size={16} />}
+          leftSection={<IconPlus size={18} strokeWidth={2.2} />}
           onClick={() => {
             setNote(null);
             setWarn(null);
@@ -136,12 +138,22 @@ export function PacksPanel({ month, packsQuery, soldThisMonth }: PacksPanelProps
                 </tr>
               </thead>
               <tbody>
-                {packs.map((p) => (
-                  <tr key={p.id} data-selected={offAsk?.id === p.id ? '' : undefined}>
+                {packs.map((p, i) => (
+                  <tr
+                    key={p.id}
+                    className="vd-fade-up"
+                    style={delay(i * 50)}
+                    data-selected={offAsk?.id === p.id ? '' : undefined}
+                    data-off={p.is_active ? undefined : ''}
+                  >
                     <td>
                       <span className={classes.packName}>
                         <span>{p.name}</span>
-                        {p.badge ? <ToneBadge tone="success">{p.badge}</ToneBadge> : null}
+                        {p.badge ? (
+                          <KitBadge tone="success" size="sm">
+                            {p.badge}
+                          </KitBadge>
+                        ) : null}
                       </span>
                       {!p.is_active ? <span className={classes.packOff}>Người dùng không thấy gói này</span> : null}
                     </td>
@@ -153,9 +165,15 @@ export function PacksPanel({ month, packsQuery, soldThisMonth }: PacksPanelProps
                     </td>
                     <td>
                       <Switch
+                        classNames={switchClassNames}
+                        withThumbIndicator={false}
                         checked={p.is_active}
                         aria-label={`Đang bán ${p.name}`}
-                        label={<span aria-hidden="true">{p.is_active ? 'Đang bán' : 'Đã ngừng bán'}</span>}
+                        label={
+                          <span aria-hidden="true" className={classes.switchText}>
+                            {p.is_active ? 'Đang bán' : 'Đã ngừng bán'}
+                          </span>
+                        }
                         disabled={toggle.isPending}
                         onChange={() => askToggle(p)}
                       />
@@ -163,7 +181,7 @@ export function PacksPanel({ month, packsQuery, soldThisMonth }: PacksPanelProps
                     <td>
                       <Button
                         variant="default"
-                        size="xs"
+                        size="sm"
                         aria-label={`Sửa ${p.name}`}
                         onClick={() => {
                           setNote(null);
@@ -182,23 +200,23 @@ export function PacksPanel({ month, packsQuery, soldThisMonth }: PacksPanelProps
           </div>
           {packs.length === 0 ? <p className={classes.sub}>Chưa có gói nào. Bạn bấm “Thêm gói” để tạo gói đầu tiên.</p> : null}
           {note ? (
-            <Notice tone="success" className={classes.noticeTop}>
+            <Notice tone="success">
               {note}
             </Notice>
           ) : null}
           {warn ? (
-            <Notice tone="warning" role="alert" className={classes.noticeTop}>
+            <Notice tone="warning" role="alert">
               {warn}
             </Notice>
           ) : null}
           {toggleError ? (
-            <Notice tone="danger" role="alert" className={classes.noticeTop} title={toggleError.title}>
+            <Notice tone="danger" role="alert" title={toggleError.title}>
               {toggleError.text}
             </Notice>
           ) : null}
           <ConfirmDialog
             opened={offAsk !== null}
-            className={classes.noticeTop}
+           
             icon="stop"
             title={offAsk ? `Ngừng bán ${offAsk.name}?` : ''}
             description="Người dùng sẽ không thấy gói này ở trang Credit nữa. Ai đã mua vẫn giữ nguyên credit. Bạn bật lại được bất cứ lúc nào."

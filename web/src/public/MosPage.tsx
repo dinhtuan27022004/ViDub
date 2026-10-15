@@ -1,4 +1,4 @@
-import { Button } from '@mantine/core';
+import { Button, Loader } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -7,7 +7,6 @@ import { ApiError, hasErrorCode } from '@/api/client';
 import { createMosSession, getMosSession, type MosSession } from '@/api/mos';
 import { qk } from '@/api/queryKeys';
 import { IconRefresh } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Logo } from '@/shared/components/Logo';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError, type FriendlyError } from '@/shared/errors';
@@ -18,13 +17,7 @@ import classes from './MosPage.module.css';
 import { DoneStep } from './mos/DoneStep';
 import { HeadphoneStep } from './mos/HeadphoneStep';
 import { IconMonitor } from './mos/mosIcons';
-import {
-  firstUnratedIndex,
-  questionsFor,
-  ratedCount,
-  readStoredSession,
-  writeStoredSession,
-} from './mos/mosLogic';
+import { firstUnratedIndex, questionsFor, ratedCount, readStoredSession, writeStoredSession } from './mos/mosLogic';
 import { RateStep } from './mos/RateStep';
 import { WelcomeStep, type ResumeInfo } from './mos/WelcomeStep';
 
@@ -62,7 +55,7 @@ function isNotFound(error: unknown): boolean {
 /**
  * /eval/:setId — Khảo sát giọng lồng tiếng (F37): trang công khai, ưu tiên điện thoại, không thuộc khung nào;
  * 4 bước Bắt đầu, Kiểm tra tai nghe, Nghe và trả lời 30 câu, Hoàn tất; làm dở thì làm tiếp được
- * (prototype MosRate.dc.html).
+ * (artboard MosGold.dc.html, luôn nền tối điện ảnh).
  */
 export function MosPage() {
   usePageTitle('Khảo sát giọng lồng tiếng');
@@ -164,7 +157,17 @@ function MosSurvey({ setId }: { setId: string }) {
 
   let body;
   if (loadingStored) {
-    body = <LoadingState label="Đang mở phần bạn làm dở…" />;
+    body = (
+      <div role="status" className={`${classes.card} ${classes.loading}`}>
+        <span className={classes.loadingLabel}>
+          <Loader size={22} />
+          Đang mở phần bạn làm dở…
+        </span>
+        <span aria-hidden="true" className={classes.skel} style={{ height: 44, width: 360, maxWidth: '100%' }} />
+        <span aria-hidden="true" className={classes.skel} style={{ height: 120 }} />
+        <span aria-hidden="true" className={classes.skel} style={{ height: 60 }} />
+      </div>
+    );
   } else if (shownStep === 'welcome') {
     body = (
       <>
@@ -235,15 +238,21 @@ function MosSurvey({ setId }: { setId: string }) {
   }
 
   return (
-    <div className={classes.page}>
+    <div className={`${classes.page} vd-on-dark`}>
+      <div aria-hidden="true" className={classes.bg} />
       <main className={classes.main} data-step={shownStep}>
         <div className={classes.top}>
-          <Logo to={paths.login} />
+          <Logo to={paths.login} onDark />
           <ol aria-label="Các bước khảo sát" className={classes.steps}>
             {STEP_LIST.map((s, i) => {
               const mark = i < at ? 'done' : i === at ? 'current' : 'todo';
               return (
-                <li key={s.key} className={classes.stepItem} data-mark={mark} aria-current={mark === 'current' ? 'step' : undefined}>
+                <li
+                  key={s.key}
+                  className={classes.stepItem}
+                  data-mark={mark}
+                  aria-current={mark === 'current' ? 'step' : undefined}
+                >
                   <span aria-hidden="true" className={classes.stepBar} />
                   <span className={classes.stepLabel}>
                     {s.label}

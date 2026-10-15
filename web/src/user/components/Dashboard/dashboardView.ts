@@ -1,5 +1,5 @@
 /**
- * Số liệu hiển thị của Trang chủ dựng từ GET /api/v1/me/dashboard (prototype Dashboard.dc.html): cột biểu đồ
+ * Số liệu hiển thị của Trang chủ dựng từ GET /api/v1/me/dashboard (prototype DashboardGold.dc.html): cột biểu đồ
  * "Credit đã dùng 10 ngày qua", thanh "Dự án theo trạng thái" và danh sách "Cần bạn xem". Hàm thuần để unit test.
  */
 import type { Dashboard, JobStatus } from '@/api/types';
@@ -74,6 +74,8 @@ export interface TodoItem {
   text: string;
   action: string;
   to: string;
+  /** Bước hiện tại (1–4) khi video đang xử lý; 0 khi đang xếp hàng; null với việc khác (vẽ 4 vạch tiến độ). */
+  step: number | null;
 }
 
 /** Thứ tự ưu tiên của "Cần bạn xem": việc đang chờ bạn, rồi video gặp sự cố, rồi video đang chạy. */
@@ -91,7 +93,7 @@ export function todoItems(recent: Dashboard['recent_jobs']): TodoItem[] {
   for (const job of recent) {
     const order = TODO_ORDER[job.status];
     if (order === undefined) continue;
-    const base = { id: job.id, title: job.title, status: job.status, order };
+    const base = { id: job.id, title: job.title, status: job.status, order, step: null };
     switch (job.status) {
       case 'awaiting_speakers':
         items.push({
@@ -124,11 +126,18 @@ export function todoItems(recent: Dashboard['recent_jobs']): TodoItem[] {
           text: `Bước ${step.n} trên 4 · ${step.label}.`,
           action: 'Xem tiến độ',
           to: paths.job(job.id),
+          step: step.n,
         });
         break;
       }
       case 'queued':
-        items.push({ ...base, text: 'Đang xếp hàng, sắp bắt đầu.', action: 'Xem tiến độ', to: paths.job(job.id) });
+        items.push({
+          ...base,
+          text: 'Đang xếp hàng, sắp bắt đầu.',
+          action: 'Xem tiến độ',
+          to: paths.job(job.id),
+          step: 0,
+        });
         break;
       case 'completed':
       case 'cancelled':

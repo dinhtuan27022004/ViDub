@@ -1,17 +1,22 @@
 /**
- * Logic thuần của trang Duyệt phụ đề (prototype Editor.dc.html): độ dài câu so với vi_max_chars, nhãn thân thiện
+ * Logic thuần của trang Duyệt phụ đề (prototype Editor.dc.html): độ dài câu theo âm tiết so với
+ * [vi_min_syllables, vi_max_syllables] (ADR 0993, đếm như máy chủ bằng @/shared/syllables), nhãn thân thiện
  * của từng câu, câu đang phát theo thời điểm, cửa sổ dòng thời gian, trạng thái trang theo job. Không phụ thuộc
  * React để unit test.
  */
 import type { Job, Segment, Speaker } from '@/api/types';
 import type { Tone } from '@/shared/theme/tokens';
 import { formatDuration } from '@/shared/format';
+import { countSyllables } from '@/shared/syllables';
 
 /* ------------------------------------------------------------------ độ dài câu */
 
-/** Số ký tự của lời Việt, đếm theo điểm mã như máy chủ (len của Python). */
-export function viLength(vi: string | null | undefined): number {
-  return vi ? Array.from(vi).length : 0;
+/**
+ * Số âm tiết đọc ra của lời Việt, đếm như máy chủ: số, đơn vị, viết tắt đọc thành chữ ("19" là 2 âm tiết), dấu câu
+ * không tính.
+ */
+export function viSyllables(vi: string | null | undefined): number {
+  return countSyllables(vi);
 }
 
 /** Câu chưa có lời tiếng Việt (null hoặc chỉ có khoảng trắng). */
@@ -19,35 +24,94 @@ export function isMissingVi(vi: string | null | undefined): boolean {
   return !vi || vi.trim() === '';
 }
 
-export type FitLevel = 'fit' | 'long' | 'too_long';
+export type FitLevel = 'fit' | 'short' | 'too_long';
 
 export interface Fit {
   level: FitLevel;
-  /** "Vừa khít", "Hơi dài" (tới 120%), "Quá dài". */
+  /** "Vừa khít", "Hơi ngắn" (ít hơn số âm tiết nên có), "Quá dài" (vượt số âm tiết tối đa). */
   label: string;
   over: boolean;
-  /** "24 / 46 ký tự". */
+  short: boolean;
+  /** "9 / 11 âm tiết". */
   text: string;
 }
 
-/** Độ dài câu so với số ký tự vừa thời gian nhân vật nói (prototype: fit). */
-export function fitOf(length: number, max: number): Fit {
-  const ratio = max > 0 ? length / max : length > 0 ? Number.POSITIVE_INFINITY : 0;
-  const level: FitLevel = ratio <= 1 ? 'fit' : ratio <= 1.2 ? 'long' : 'too_long';
-  const label = level === 'fit' ? 'Vừa khít' : level === 'long' ? 'Hơi dài' : 'Quá dài';
-  return { level, label, over: ratio > 1, text: `${length} / ${max} ký tự` };
+/**
+ * Ngân sách âm tiết của câu (máy chủ tính theo thời gian nhân vật nói, nhịp nói của câu gốc và tốc độ đọc của giọng
+ * TTS, ADR 0998).
+ */
+export type SyllableBudget = Pick<Segment, 'vi_min_syllables' | 'vi_max_syllables'>;
+
+/** Độ dài câu (số âm tiết) so với khoảng âm tiết vừa thời gian nhân vật nói (prototype: fit). */
+export function fitOf(length: number, budget: SyllableBudget): Fit {
+  const max = budget.vi_max_syllables;
+  const min = Math.min(budget.vi_min_syllables, max);
+  const over = length > max;
+  const short = !over && length < min;
+  const level: FitLevel = over ? 'too_long' : short ? 'short' : 'fit';
+  const label = over ? 'Quá dài' : short ? 'Hơi ngắn' : 'Vừa khít';
+  return { level, label, over, short, text: `${length} / ${max} âm tiết` };
 }
 
-/** Câu dài hơn số ký tự cho phép, theo lời đang hiện (bản nháp nếu đang gõ). */
-export function isTooLong(vi: string | null | undefined, max: number): boolean {
-  return !isMissingVi(vi) && viLength(vi) > max;
+/** Khoảng lặng giữa hai từ từ 1 giây trở lên không phải thời gian nói (dubcore.translate.budget.LONG_PAUSE_S). */
+const LONG_PAUSE_S = 1;
+
+/**
+ * Thời gian nói thật của câu gốc (như dubcore.translate.budget.speech_seconds): các từ cách nhau dưới 1 giây gộp
+ * một đoạn, cộng độ dài các đoạn, mốc từ cắt trong khe; không có mốc từ thì là cả khe.
+ */
+export function speechSeconds(segment: Pick<Segment, 'start' | 'end' | 'words'>): number {
+  const slot = Math.max(0, Math.round((segment.end - segment.start) * 100) / 100);
+  const spans = segment.words
+    .map((w) => [Math.max(segment.start, w.start), Math.min(segment.end, w.end)] as const)
+    .filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b) && b > a)
+    .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const first = spans[0];
+  if (!first) return slot;
+  let total = 0;
+  let [curA, curB] = first;
+  for (const [a, b] of spans.slice(1)) {
+    if (a - curB < LONG_PAUSE_S) {
+      curB = Math.max(curB, b);
+    } else {
+      total += curB - curA;
+      [curA, curB] = [a, b];
+    }
+  }
+  total += curB - curA;
+  return Math.min(slot, Math.round(total * 100) / 100);
+}
+
+export interface SpeechRates {
+  /** Thời gian nhân vật nói (giây). */
+  seconds: number;
+  /** Nhịp câu gốc: âm tiết câu gốc / thời gian nói. */
+  source: number;
+  /** Nhịp lời Việt nếu đọc hết trong cùng thời gian đó. */
+  vi: number;
+}
+
+/**
+ * Nhịp nói (âm tiết/giây) của hai ngôn ngữ trên cùng thời gian nhân vật nói (ADR 0998): lời Việt nhanh hơn hẳn
+ * câu gốc là dịch dài, giọng sẽ đọc tràn khẩu hình. Câu gốc đếm bằng cùng bộ đếm (từ Latin theo cụm nguyên âm,
+ * chữ Hán mỗi chữ một âm tiết).
+ */
+export function speechRates(segment: Pick<Segment, 'start' | 'end' | 'words' | 'text'>, viLength: number): SpeechRates | null {
+  const seconds = speechSeconds(segment);
+  if (seconds <= 0) return null;
+  return { seconds, source: countSyllables(segment.text) / seconds, vi: viLength / seconds };
+}
+
+/** Câu nhiều âm tiết hơn mức tối đa, theo lời đang hiện (bản nháp nếu đang gõ). */
+export function isTooLong(vi: string | null | undefined, budget: SyllableBudget): boolean {
+  return !isMissingVi(vi) && viSyllables(vi) > budget.vi_max_syllables;
 }
 
 /* ------------------------------------------------------------------ nhãn của câu */
 
 /**
- * Nhãn thân thiện (5.11 của prototype). `check` gộp address_mismatch (lệch xưng hô) và low_confidence (có thể nghe
- * nhầm) thành một nhãn "Cần kiểm tra" (ADR 0920).
+ * Nhãn thân thiện (5.11 của prototype), lời nhắc rút gọn một dòng như EditorGold (flagView). `check` gộp
+ * address_mismatch (lệch xưng hô) và low_confidence (có thể nghe nhầm) thành một nhãn "Cần kiểm tra" (ADR 0920).
  */
 export type FlagKey = 'missing' | 'too_long' | 'check' | 'overlap' | 'edited' | 'needs_voice' | 'new_voice';
 
@@ -85,18 +149,18 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         key,
         label: 'Chưa có lời Việt',
         tone: 'danger',
-        tip: 'Câu này chưa có lời tiếng Việt nên chưa lồng giọng được.',
+        tip: 'Chưa lồng giọng được khi chưa có lời.',
         action: 'Dịch giúp tôi',
         action2: null,
       };
     case 'too_long': {
-      const fit = fitOf(viLength(ctx.vi), segment.vi_max_chars);
+      const fit = fitOf(viSyllables(ctx.vi), segment);
       return {
         key,
-        // "Hơi dài" thành "Quá dài" khi vượt 120%, khớp thanh độ dài.
+        // Lời vượt số âm tiết tối đa thì "Quá dài" như thanh độ dài; chỉ giọng vượt khe thời gian thì "Hơi dài".
         label: fit.over ? fit.label : 'Hơi dài',
         tone: 'danger',
-        tip: 'Câu này hơi dài so với thời gian nhân vật nói, giọng đọc sẽ bị nhanh.',
+        tip: 'Dài so với lúc nhân vật nói, giọng sẽ đọc nhanh.',
         action: 'Rút gọn giúp tôi',
         action2: null,
       };
@@ -107,8 +171,8 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         label: 'Cần kiểm tra',
         tone: 'warning',
         tip: segment.flags.address_mismatch
-          ? 'Cách xưng hô trong câu này có thể chưa khớp ma trận xưng hô. Bạn nghe đoạn gốc; nếu chưa đúng thì sửa thẳng lời tiếng Việt ở ô phía trên.'
-          : 'Có thể nghe nhầm. Bạn nghe đoạn gốc; nếu lời dịch chưa đúng ý thì sửa thẳng lời tiếng Việt ở ô phía trên.',
+          ? 'Xưng hô có thể chưa khớp ma trận.'
+          : 'Có thể nghe nhầm, nghe lại đoạn gốc.',
         action: 'Nghe đoạn gốc',
         action2: 'Đã kiểm tra xong',
       };
@@ -117,7 +181,7 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         key,
         label: 'Hai người nói cùng lúc',
         tone: 'violet',
-        tip: 'Ở đoạn này hai nhân vật nói chồng lên nhau, bạn nghe lại đoạn gốc để chắc lời dịch đúng.',
+        tip: 'Hai nhân vật nói chồng lên nhau, nghe lại cho chắc.',
         action: 'Nghe đoạn gốc',
         action2: null,
       };
@@ -126,7 +190,7 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         key,
         label: 'Đã sửa',
         tone: 'info',
-        tip: 'Bạn đã sửa câu này. Hệ thống đã tự lưu và sẽ dùng bản mới khi lồng tiếng.',
+        tip: 'Đã lưu, dùng bản mới khi lồng tiếng.',
         action: null,
         action2: null,
       };
@@ -144,7 +208,7 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         key,
         label: 'Đã có giọng mới',
         tone: 'success',
-        tip: 'Giọng mới của câu này đã sẵn sàng. Video chỉ đổi sau khi bạn tạo lại video.',
+        tip: 'Giọng mới đã sẵn sàng, video đổi sau khi tạo lại.',
         action: 'Nghe lại',
         action2: null,
       };
@@ -157,7 +221,7 @@ export function segmentFlagKeys(segment: Segment, ctx: FlagContext): FlagKey[] {
   const missing = isMissingVi(ctx.vi);
   if (missing) keys.push('missing');
   // Lời đang sửa thì đo lại theo bản nháp; còn lại tin cờ của máy chủ (dài cả khi giọng vượt khe thời gian).
-  const tooLong = !missing && (isTooLong(ctx.vi, segment.vi_max_chars) || (!ctx.dirty && segment.flags.too_long));
+  const tooLong = !missing && (isTooLong(ctx.vi, segment) || (!ctx.dirty && segment.flags.too_long));
   if (tooLong) keys.push('too_long');
   if (!ctx.checked && (segment.flags.address_mismatch || segment.flags.low_confidence)) keys.push('check');
   if (segment.flags.overlap) keys.push('overlap');
@@ -335,11 +399,12 @@ export function isEditable(phase: EditorPhase): boolean {
 
 export interface SegmentIssue {
   segment: Segment;
+  /** Số âm tiết của lời đang hiện. */
   length: number;
   missing: boolean;
 }
 
-/** Câu thiếu lời và câu quá dài, theo lời đang hiện (`viOf` trả bản nháp nếu có). */
+/** Câu thiếu lời và câu quá dài (theo số âm tiết), theo lời đang hiện (`viOf` trả bản nháp nếu có). */
 export function collectIssues(
   segments: readonly Segment[],
   viOf: (segment: Segment) => string | null,
@@ -348,14 +413,14 @@ export function collectIssues(
   const tooLong: SegmentIssue[] = [];
   for (const segment of segments) {
     const vi = viOf(segment);
-    const length = viLength(vi);
+    const length = viSyllables(vi);
     if (isMissingVi(vi)) missing.push({ segment, length, missing: true });
-    else if (length > segment.vi_max_chars) tooLong.push({ segment, length, missing: false });
+    else if (length > segment.vi_max_syllables) tooLong.push({ segment, length, missing: false });
   }
   return { missing, tooLong };
 }
 
-/** Nút nhảy tới câu trong lời báo: "1:23 · Lão Trương" kèm ghi chú "chưa có lời" hoặc "52 / 46 ký tự". */
+/** Nút nhảy tới câu trong lời báo: "1:23 · Lão Trương" kèm ghi chú "chưa có lời" hoặc "14 / 11 âm tiết". */
 export function jumpNote(issue: SegmentIssue): string {
-  return issue.missing ? 'chưa có lời' : `${issue.length} / ${issue.segment.vi_max_chars} ký tự`;
+  return issue.missing ? 'chưa có lời' : `${issue.length} / ${issue.segment.vi_max_syllables} âm tiết`;
 }

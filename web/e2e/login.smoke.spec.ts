@@ -19,14 +19,16 @@ test('trang /login hiện đúng khung của prototype, không gọi API lạ', 
   const logo = page.getByRole('link', { name: 'Lồng Tiếng Việt' });
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('href', '/');
-  await expect(
-    page.getByText('Lồng tiếng Việt cho video tiếng Anh và tiếng Trung, giữ giọng từng nhân vật.'),
-  ).toBeVisible();
-  // Thẻ đăng nhập dùng đúng màu và font của prototype.
+  await expect(page.getByText('Phim Tây, phim Trung giờ nói tiếng Việt ngon ơ 🎬')).toBeVisible();
+  // Trang điện ảnh luôn nền tối (prototype LoginGold), kể cả khi máy đang ở giao diện sáng: nền trang, thẻ kính mờ
+  // và ô nhập tối.
+  await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', 'light');
+  await expect(page.locator('[data-variant="user"]')).toHaveCSS('background-color', 'rgb(11, 11, 15)');
   const card = page.locator('section[aria-labelledby="auth-title"]');
-  await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(card).toHaveCSS('border-top-color', 'rgb(221, 225, 231)');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(245, 246, 248)');
+  await expect(card).toBeVisible();
+  await expect(card.locator('> div')).toHaveCSS('backdrop-filter', /blur\(30px\)/);
+  await expect(page.getByLabel('Email')).toHaveCSS('background-color', 'rgba(8, 8, 12, 0.45)');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('color', 'rgb(242, 236, 235)');
   await expect(page.locator('body')).toHaveCSS('font-family', /Be Vietnam Pro/);
   // Trang đăng nhập không có liên kết vào khu quản trị.
   await expect(page.locator('a[href^="/admin"]')).toHaveCount(0);

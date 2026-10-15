@@ -19,7 +19,6 @@ import type { Job, Speaker, Task } from '@/api/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconArrowRight, IconClose, IconUsers } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError } from '@/shared/errors';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
@@ -61,6 +60,31 @@ function CloseButton({ label, onClick }: { label: string; onClick: () => void })
     <button type="button" className={classes.closeButton} aria-label={label} onClick={onClick}>
       <IconClose size={18} />
     </button>
+  );
+}
+
+const SKELETON_TABS = [190, 170, 170, 150];
+
+/** Khung xương khi đang tải: dải tab, ba khối của thẻ nhân vật và thẻ Tóm tắt. */
+function SpeakersSkeleton() {
+  return (
+    <div role="status" aria-label="Đang tải…" className={classes.layout}>
+      <div className={classes.skeletonMain}>
+        <div className={classes.skeletonTabs}>
+          {SKELETON_TABS.map((w, i) => (
+            // Danh sách cố định nên khoá theo vị trí.
+            <span key={i} className="vd-skeleton" style={{ flex: 'none', width: w, height: 58, borderRadius: 12 }} />
+          ))}
+        </div>
+        <span className="vd-skeleton" style={{ height: 120, borderRadius: 20 }} />
+        <span className="vd-skeleton" style={{ height: 220, borderRadius: 20 }} />
+        <span className="vd-skeleton" style={{ height: 360, borderRadius: 20 }} />
+      </div>
+      <div className={classes.skeletonAside}>
+        <span className="vd-skeleton" style={{ display: 'block', height: 420, borderRadius: 20 }} />
+      </div>
+      <span className="vd-sr-only">Đang tải…</span>
+    </div>
   );
 }
 
@@ -132,7 +156,12 @@ function SpeakersContent() {
   }, [hasDirty]);
 
   const selectTab = (id: string, focus = false) => {
-    if (id !== active?.id) stop(items.filter((s) => s.id !== id).flatMap((s) => [`goc:${s.id}`, `clip:${s.id}:`, `voice:${s.id}:`, `thu:${s.id}`]));
+    if (id !== active?.id)
+      stop(
+        items
+          .filter((s) => s.id !== id)
+          .flatMap((s) => [`goc:${s.id}`, `clip:${s.id}:`, `voice:${s.id}:`, `thu:${s.id}`]),
+      );
     setActiveId(id);
     if (focus) setFocusToken((t) => t + 1);
   };
@@ -230,7 +259,10 @@ function SpeakersContent() {
   };
 
   const task = useQuery({ ...taskPollingQuery(proc?.taskId ?? ''), enabled: Boolean(proc?.taskId) });
-  const procState = addressProcessing(proc?.taskId ? task.data : null, proc?.taskId ? jobData?.address_matrix?.status : null);
+  const procState = addressProcessing(
+    proc?.taskId ? task.data : null,
+    proc?.taskId ? jobData?.address_matrix?.status : null,
+  );
   const procError = proc
     ? procState.failed
       ? {
@@ -344,7 +376,7 @@ function SpeakersContent() {
         </div>
 
         {speakers.isPending || job.isPending ? (
-          <LoadingState />
+          <SpeakersSkeleton />
         ) : speakers.isError ? (
           <ErrorState error={speakers.error} onRetry={() => void speakers.refetch()} />
         ) : items.length === 0 || !active ? (
@@ -370,7 +402,7 @@ function SpeakersContent() {
                   {mergeNote.text}
                 </Notice>
               ) : null}
-              <div className={classes.card}>
+              <div className={`${classes.card} ${classes.panelCard}`}>
                 <SpeakerTabs
                   items={items.map((s, index) => ({
                     id: s.id,
@@ -382,7 +414,7 @@ function SpeakersContent() {
                   onSelect={(id) => selectTab(id)}
                   focusToken={focusToken}
                 />
-                {items.map((s) => {
+                {items.map((s, index) => {
                   const draft = draftFor(s);
                   const name = nameFor(s);
                   return (
@@ -392,6 +424,7 @@ function SpeakersContent() {
                       jobTitle={jobData?.title ?? ''}
                       sourceLang={jobData?.detected_lang ?? null}
                       speaker={s}
+                      colorIndex={index}
                       name={name}
                       draft={draft}
                       dirty={dirtyIds.includes(s.id)}
@@ -399,7 +432,9 @@ function SpeakersContent() {
                       hidden={s.id !== active.id}
                       onDraft={(patch) => updateDraft(s, patch)}
                       onRevert={() => revert(s.id)}
-                      clips={segments.data?.items.filter((seg) => seg.speaker === s.id).sort((a, b) => a.start - b.start)}
+                      clips={segments.data?.items
+                        .filter((seg) => seg.speaker === s.id)
+                        .sort((a, b) => a.start - b.start)}
                       voices={voiceItems}
                       voicesLoading={voices.isPending}
                       voicesError={voices.error}
@@ -413,7 +448,8 @@ function SpeakersContent() {
                         .filter((o) => o.speaker.id !== s.id)}
                       savedVoice={
                         voiceItems?.find(
-                          (v) => v.source.type === 'speaker' && v.source.job_id === jobId && v.source.speaker_id === s.id,
+                          (v) =>
+                            v.source.type === 'speaker' && v.source.job_id === jobId && v.source.speaker_id === s.id,
                         ) ?? null
                       }
                       onMerged={onMerged}

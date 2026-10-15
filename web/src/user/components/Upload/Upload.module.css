@@ -1,72 +1,553 @@
-/* Tải lên và xử lý (prototype JobProgress.dc.html). */
+/*
+ * Tải lên và xử lý (artboard UploadGold.dc.html, giao diện "Đỏ nhung"). Chỉ dùng biến --vd-*, nên đúng cả giao diện
+ * sáng và tối; mọi thời lượng nhân --vd-motion-k, prefers-reduced-motion (global.css) tắt chuyển động.
+ *
+ * Nút trên trang là phần tử thường (button, a) với class riêng thay cho Button của Mantine để giống artboard (nút
+ * chính nền gradient 58px, nút phụ viền 50px). Phần nào phải vượt style của theme (hộp xác nhận, ô chọn) dùng bộ
+ * chọn có độ ưu tiên cao hơn, ghi chú ngay chỗ đó.
+ */
+
+/* ------------------------------------------------------------------ khung trang */
+
+/* main.page thắng .main của PageContainer (24px trên, 32px dưới) bất kể thứ tự nạp CSS. */
+main.page {
+  padding-top: 32px;
+  padding-bottom: 80px;
+}
+
+.stage {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Đang gửi file, kiểm tra, lỗi gửi, đã huỷ: khung tiến trình nằm giữa theo chiều dọc. */
+.stage[data-center='true'] {
+  min-height: 640px;
+  justify-content: center;
+}
 
 .card {
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   background: var(--vd-color-surface);
   border: 1px solid var(--vd-color-border);
-  border-radius: 12px;
+  border-radius: 20px;
   box-shadow: var(--vd-shadow-card);
-  padding: clamp(16px, 2vw, 24px);
+}
+
+.fadeUp {
+  animation: up-fade calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) both;
+  animation-delay: calc(var(--vd-motion-k) * var(--delay, 0ms));
+}
+
+@keyframes up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes up-pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes up-shake {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes up-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes up-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes up-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Nét tick tự vẽ ra (banner thành công, bước đã xong). */
+.drawIcon [data-draw='true'] {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: up-draw calc(var(--vd-motion-k) * 380ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 100ms) forwards;
+}
+
+.spin {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  flex: none;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: up-spin calc(var(--vd-motion-k) * 700ms) linear infinite;
+}
+
+/* ------------------------------------------------------------------ nút */
+
+.btnMain,
+.btnSecondary,
+.btnDangerOutline {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btnMain {
+  min-height: 58px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  background: var(--vd-gradient-brand);
+  background-size: 180% 180%;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 5px 13px -4px color-mix(in oklab, var(--vd-color-primary) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition:
+    transform calc(var(--vd-motion-k) * 160ms) var(--vd-motion-ease),
+    box-shadow calc(var(--vd-motion-k) * 240ms),
+    background-position calc(var(--vd-motion-k) * 400ms) var(--vd-motion-ease);
+}
+
+.btnMain:hover {
+  color: #ffffff;
+  background-position: 100% 100%;
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 8px 18px -6px color-mix(in oklab, var(--vd-color-primary) 34%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.btnMain:active {
+  transform: scale(0.98);
+}
+
+.btnMain:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btnMain[aria-busy='true'] {
+  cursor: progress;
+}
+
+.btnMain[data-size='sm'] {
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 17px;
+}
+
+.btnSecondary {
+  min-height: 50px;
+  padding: 0 20px;
+  border: 1px solid var(--vd-color-border-strong);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--vd-color-text);
+  background: var(--vd-color-surface);
+  transition:
+    border-color calc(var(--vd-motion-k) * 200ms),
+    background calc(var(--vd-motion-k) * 200ms),
+    transform calc(var(--vd-motion-k) * 160ms);
+}
+
+.btnSecondary:hover {
+  color: var(--vd-color-text);
+  border-color: var(--vd-color-subtle);
+  background: var(--vd-color-surface-alt);
+}
+
+.btnSecondary:active {
+  transform: scale(0.98);
+}
+
+.btnSecondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btnSecondary[data-size='xs'] {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.btnSecondary[data-size='tall'] {
+  min-height: 56px;
+}
+
+.btnDangerOutline {
+  min-height: 50px;
+  padding: 0 20px;
+  border: 1px solid var(--vd-color-danger-outline);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--vd-color-danger);
+  background: var(--vd-color-surface);
+  transition:
+    background calc(var(--vd-motion-k) * 160ms),
+    border-color calc(var(--vd-motion-k) * 160ms),
+    transform calc(var(--vd-motion-k) * 160ms);
+}
+
+.btnDangerOutline:hover {
+  background: var(--vd-color-danger-soft);
+  border-color: var(--vd-color-danger-dot);
+}
+
+.btnDangerOutline:active {
+  transform: scale(0.98);
+}
+
+.btnDangerOutline[data-size='lg'] {
+  min-height: 58px;
+  padding: 0 24px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------------ hộp xác nhận (ConfirmDialog dùng chung) */
+
+/*
+ * Bộ chọn .confirm.confirm và [data-variant] để thắng .dialog / .button[data-variant] của ConfirmDialog và theme
+ * dù CSS nạp theo thứ tự nào: hộp rộng 460px, bo 20px, tiêu đề 20px, nút như artboard.
+ */
+.confirm.confirm {
+  box-sizing: border-box;
+  width: min(460px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 20px;
+  background: var(--vd-color-surface);
+  box-shadow: var(--vd-shadow-dialog);
+  text-align: left;
+  animation: up-dialog calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring) both;
+}
+
+.confirm.confirm[data-variant='floating'] {
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 30;
+}
+
+.confirm.confirm h3 {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.confirm.confirm p {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--vd-color-neutral);
+}
+
+/* Biểu tượng X trong ô vuông bo 12px (span duy nhất có data-tone trong hộp). */
+.confirm.confirm span[data-tone] {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.confirm.confirm button[data-variant] {
+  min-height: 50px;
+  height: auto;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.confirm.confirm button[data-variant='filled'] {
+  background: var(--vd-color-danger);
+  color: var(--vd-color-surface);
+}
+
+.confirm.confirm button[data-variant='filled']:hover {
+  background: color-mix(in oklab, var(--vd-color-danger) 86%, var(--vd-color-text));
+}
+
+/* ------------------------------------------------------------------ banner */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--vd-color-border-strong);
+  border-radius: 16px;
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-text);
+  font-size: 16px;
+  line-height: 1.5;
+  --banner-ink: var(--vd-color-neutral);
+}
+
+.banner[data-tone='success'] {
+  border-color: var(--vd-color-success-border);
+  background: var(--vd-color-success-soft);
+  --banner-ink: var(--vd-color-success);
+}
+
+.banner[data-tone='warning'] {
+  border-color: var(--vd-color-warning-border);
+  background: var(--vd-color-warning-soft);
+  --banner-ink: var(--vd-color-warning);
+}
+
+.banner[data-tone='danger'] {
+  border-color: var(--vd-color-danger-border);
+  background: var(--vd-color-danger-soft);
+  --banner-ink: var(--vd-color-danger);
+}
+
+.bannerIcon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  color: var(--banner-ink);
+}
+
+.bannerBody {
+  flex: 1 1 220px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 2px;
 }
 
-.card[data-gap='lg'] {
-  gap: 20px;
-}
-
-.cardTitle {
-  margin: 0;
+.bannerTitle {
   font-size: 17px;
-  line-height: 28px;
-  font-weight: 600;
+  font-weight: 800;
+  color: var(--banner-ink);
 }
 
-.fieldLabel {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--vd-color-text);
+.bannerClose {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -10px -8px -10px 0;
+  border: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--vd-color-neutral);
+  cursor: pointer;
+  transition: background calc(var(--vd-motion-k) * 160ms);
+}
+
+.bannerClose:hover {
+  background: color-mix(in oklab, var(--vd-color-text) 6%, transparent);
 }
 
 /* ------------------------------------------------------------------ chọn video */
 
+.formCard {
+  padding: clamp(20px, 2.6vw, 32px);
+  gap: 24px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vd-color-text);
+}
+
 .drop {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 380px;
+  padding: 36px 20px;
+  border-radius: 20px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 360px;
-  box-sizing: border-box;
-  padding: 28px 16px;
-  border: 2px dashed var(--vd-color-border-strong);
-  border-radius: 12px;
-  background: var(--vd-color-bg);
+  gap: 14px;
   text-align: center;
-  font-size: 15px;
+  background: var(--vd-color-surface-alt);
+  transition:
+    background calc(var(--vd-motion-k) * 320ms) var(--vd-motion-ease),
+    transform calc(var(--vd-motion-k) * 320ms) var(--vd-motion-ease);
 }
 
-.drop[data-dragging='true'] {
-  border-color: var(--vd-color-primary);
-  background: var(--vd-color-primary-soft);
+/* Viền nét đứt vẽ bằng SVG để chạy được (stroke-dashoffset) khi rê chuột và khi kéo file vào. */
+.edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
 }
 
-.dropIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 999px;
+.edge rect {
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  fill: none;
+  stroke: var(--vd-color-placeholder);
+  stroke-width: 2;
+  stroke-dasharray: 12 9;
+  transition: stroke calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease);
+}
+
+.drop:hover {
+  background: var(--vd-color-divider);
+}
+
+.drop:hover .edge rect {
+  stroke: color-mix(in oklab, var(--vd-color-primary) 60%, var(--vd-color-placeholder));
+  animation: up-march calc(var(--vd-motion-k) * 1.2s) linear infinite;
+}
+
+.drop[data-over='true'] {
+  background: radial-gradient(70% 90% at 50% 40%, var(--vd-color-primary-soft) 0%, var(--vd-color-surface-alt) 100%);
+  transform: scale(1.01);
+}
+
+.drop[data-over='true'] .edge rect {
+  stroke: var(--vd-color-primary);
+  stroke-width: 3;
+  animation: up-march calc(var(--vd-motion-k) * 0.6s) linear infinite;
+}
+
+@keyframes up-march {
+  to {
+    stroke-dashoffset: -42;
+  }
+}
+
+.upIcon {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--vd-color-primary-dark);
   background: var(--vd-color-primary-soft);
-  color: var(--vd-color-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  transition:
+    transform calc(var(--vd-motion-k) * 320ms) var(--vd-motion-spring),
+    background calc(var(--vd-motion-k) * 200ms),
+    color calc(var(--vd-motion-k) * 200ms);
+}
+
+.drop:hover .upIcon {
+  transform: translateY(-4px);
+}
+
+.drop[data-over='true'] .upIcon {
+  background: var(--vd-gradient-brand);
+  color: #ffffff;
+  animation: up-hop calc(var(--vd-motion-k) * 700ms) var(--vd-motion-ease) infinite alternate;
+}
+
+@keyframes up-hop {
+  from {
+    transform: translateY(0) scale(1.05);
+  }
+  to {
+    transform: translateY(-10px) scale(1.1);
+  }
+}
+
+.dropText {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.dropText[data-over='true'] {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--vd-color-primary-dark);
 }
 
 .dropHint {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
@@ -74,32 +555,48 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--vd-tone-warning-border);
-  background: var(--vd-tone-warning-bg);
+  gap: 12px 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--vd-color-warning-border);
+  border-radius: 16px;
+  background: var(--vd-color-warning-soft);
+  animation: up-shake calc(var(--vd-motion-k) * 440ms) var(--vd-motion-ease);
+}
+
+.badFileIcon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  color: var(--vd-color-warning);
 }
 
 .badFileText {
-  flex: 1 1 260px;
+  flex: 1 1 280px;
   min-width: 0;
-  font-size: 14px;
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
 
 .badFileTitle {
   display: block;
-  font-weight: 600;
-  color: var(--vd-tone-warning-color);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--vd-color-warning);
 }
 
+/* Khung xem trước luôn tối như khung video. */
 .preview {
   position: relative;
-  height: 360px;
-  border-radius: 12px;
+  height: 400px;
+  border-radius: 20px;
   overflow: hidden;
-  background: linear-gradient(135deg, #2a3142, #1f2430);
+  /* clip-path cắt cả lớp video đã tách lớp (overflow + bo góc để lộ viền mảnh ở góc trong Chrome). */
+  clip-path: inset(0 round 20px);
+  /* Hằng số tối cố ý (#18181B ở tâm), không đổi theo giao diện. */
+  background: radial-gradient(70% 90% at 30% 35%, #18181b 0%, var(--vd-color-video-bg) 70%);
+  animation: up-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
 }
 
 .previewVideo {
@@ -107,7 +604,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   pointer-events: none;
 }
 
@@ -115,31 +612,40 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  background: var(--vd-gradient-brand);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
 }
 
 .previewRemove {
+  appearance: none;
   position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
+  top: 14px;
+  right: 14px;
+  width: 48px;
+  height: 48px;
   border: 0;
-  border-radius: 999px;
-  background: rgba(17, 19, 23, 0.6);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   color: #ffffff;
+  background: rgba(20, 17, 10, 0.7);
+  backdrop-filter: blur(6px);
   cursor: pointer;
+  transition:
+    background calc(var(--vd-motion-k) * 160ms),
+    transform calc(var(--vd-motion-k) * 240ms) var(--vd-motion-spring);
+}
+
+.previewRemove:hover {
+  background: var(--vd-color-primary-dark);
+  transform: rotate(90deg);
 }
 
 .previewInfo {
@@ -150,48 +656,51 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  padding: 32px 16px 12px;
-  background: linear-gradient(to top, rgba(17, 19, 23, 0.85), rgba(17, 19, 23, 0));
+  gap: 14px;
+  padding: 60px 24px 20px;
   color: #ffffff;
+  background: linear-gradient(to top, rgba(14, 11, 6, 0.92), rgba(14, 11, 6, 0));
 }
 
 .previewText {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .previewName {
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .previewMeta {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .previewBadge {
   flex: none;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(17, 19, 23, 0.8);
-  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(20, 17, 10, 0.8);
+  font-size: 15px;
+  font-weight: 700;
+  animation: up-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
 }
 
 .langGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-@media (max-width: 560px) {
-  .langGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 18px;
 }
 
 .langField {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .formFoot {
@@ -201,18 +710,87 @@
 
 /* ------------------------------------------------------------------ tracker */
 
+.trackerCard {
+  padding: clamp(22px, 2.8vw, 36px);
+  gap: 26px;
+  --delay: 70ms;
+}
+
 .trackerHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 12px 20px;
+}
+
+.trackerHeading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trackerTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--vd-color-info-border);
+  border-radius: 999px;
+  background: var(--vd-color-info-soft);
+  color: var(--vd-color-info);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge[data-tone='success'] {
+  border-color: var(--vd-color-success-border);
+  background: var(--vd-color-success-soft);
+  color: var(--vd-color-success);
+}
+
+.badge[data-tone='danger'] {
+  border-color: var(--vd-color-danger-border);
+  background: var(--vd-color-danger-soft);
+  color: var(--vd-color-danger);
+}
+
+.badge[data-tone='neutral'] {
+  border-color: var(--vd-color-border-strong);
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-neutral);
+}
+
+.badgeDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge[data-tone='primary'] .badgeDot {
+  animation: vd-live calc(var(--vd-motion-k) * 1.6s) var(--vd-motion-ease) infinite;
 }
 
 .percent {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--vd-color-primary);
+  font-size: clamp(44px, 4vw, 60px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--vd-color-primary-dark);
 }
 
 .percent[data-tone='success'] {
@@ -224,106 +802,187 @@
 }
 
 .percent[data-tone='neutral'] {
-  color: var(--vd-color-muted);
+  color: var(--vd-color-neutral);
+}
+
+.bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--vd-color-neutral-soft);
+  overflow: hidden;
+}
+
+/* Thanh sọc chạy khi đang làm; xong, sự cố, đã dừng thì tô một màu và đứng yên. */
+.barFill {
+  height: 100%;
+  border-radius: 999px;
+  background-image:
+    linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--vd-color-surface) 35%, transparent) 25%,
+      transparent 25%,
+      transparent 50%,
+      color-mix(in oklab, var(--vd-color-surface) 35%, transparent) 50%,
+      color-mix(in oklab, var(--vd-color-surface) 35%, transparent) 75%,
+      transparent 75%
+    ),
+    var(--vd-gradient-brand);
+  background-size:
+    20px 20px,
+    100% 100%;
+  animation: up-stripe calc(var(--vd-motion-k) * 700ms) linear infinite;
+  transition: width calc(var(--vd-motion-k) * 240ms) linear;
+}
+
+.barFill[data-tone='success'] {
+  background: var(--vd-color-success-dot);
+  animation: none;
+}
+
+.barFill[data-tone='danger'] {
+  background: var(--vd-color-danger-dot);
+  animation: none;
+}
+
+.barFill[data-tone='neutral'] {
+  background: var(--vd-color-placeholder);
+  animation: none;
+}
+
+@keyframes up-stripe {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      20px 0,
+      0 0;
+  }
 }
 
 .tracker {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .trackItem {
-  flex: 1 1 0;
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  position: relative;
+  gap: 10px;
   text-align: center;
 }
 
+/* Đường nối từ chấm trước tới chấm này, tô dần theo tiến độ của mục trước. */
 .trackLine {
   position: absolute;
-  top: 17px;
-  right: calc(50% + 22px);
-  left: calc(-50% + 22px);
-  height: 3px;
-  border-radius: 999px;
-  background: var(--vd-color-divider);
+  top: 23px;
+  right: calc(50% + 30px);
+  left: calc(-50% + 30px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--vd-color-border);
   overflow: hidden;
 }
 
 .trackLineFill {
   display: block;
-  height: 3px;
-  background: var(--vd-color-primary);
-  transition: width 0.2s;
+  height: 100%;
+  background: var(--vd-gradient-brand);
+  transition: width calc(var(--vd-motion-k) * 240ms) linear;
 }
 
 .trackDot {
-  width: 36px;
-  height: 36px;
+  position: relative;
+  z-index: 1;
+  width: 50px;
+  height: 50px;
   box-sizing: border-box;
-  border-radius: 999px;
-  border: 2px solid var(--vd-color-border);
-  background: var(--vd-color-surface);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 800;
+  background: var(--vd-color-neutral-soft);
   color: var(--vd-color-subtle);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 700;
+  transition:
+    background calc(var(--vd-motion-k) * 320ms) var(--vd-motion-ease),
+    color calc(var(--vd-motion-k) * 320ms),
+    box-shadow calc(var(--vd-motion-k) * 320ms);
+}
+
+.trackDot[data-state='running'] {
+  background: var(--vd-color-surface);
+  color: var(--vd-color-primary-dark);
+  box-shadow: inset 0 0 0 3px var(--vd-color-primary);
+  animation: up-pulse calc(var(--vd-motion-k) * 1.6s) var(--vd-motion-ease) infinite;
 }
 
 .trackDot[data-state='done'] {
-  border-color: var(--vd-color-primary);
-  background: var(--vd-color-primary-soft);
-  color: var(--vd-color-primary);
-}
-
-.trackDot[data-state='running'],
-.trackDot[data-state='next'] {
-  border-color: var(--vd-color-primary);
-  background: var(--vd-color-primary);
+  background: var(--vd-color-success-dot);
   color: #ffffff;
-  box-shadow: 0 0 0 4px var(--vd-color-primary-soft);
+  animation: up-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring);
 }
 
 .trackDot[data-state='failed'] {
-  border-color: var(--vd-color-danger);
-  background: var(--vd-color-danger-soft);
-  color: var(--vd-color-danger);
+  background: var(--vd-color-danger-dot);
+  color: #ffffff;
+  animation: up-shake calc(var(--vd-motion-k) * 440ms) var(--vd-motion-ease);
 }
 
 .trackDot[data-state='stopped'] {
-  border-color: var(--vd-color-border-strong);
-  background: var(--vd-tone-neutral-bg);
-  color: var(--vd-tone-neutral-color);
+  background: var(--vd-color-border-strong);
+  color: var(--vd-color-neutral);
+}
+
+.trackDot[data-state='next'] {
+  background: var(--vd-gradient-brand);
+  color: #ffffff;
+  box-shadow: 0 0 0 7px color-mix(in oklab, var(--vd-color-primary) 22%, transparent);
+  animation: up-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring);
+}
+
+@keyframes up-pulse {
+  0% {
+    box-shadow:
+      inset 0 0 0 3px var(--vd-color-primary),
+      0 0 0 0 color-mix(in oklab, var(--vd-color-primary) 55%, transparent);
+  }
+  70% {
+    box-shadow:
+      inset 0 0 0 3px var(--vd-color-primary),
+      0 0 0 12px transparent;
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 3px var(--vd-color-primary),
+      0 0 0 0 transparent;
+  }
 }
 
 .trackLabel {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
   color: var(--vd-color-text);
-  line-height: 1.3;
-  padding: 0 4px;
 }
 
 .trackLabel[data-state='pending'] {
-  color: var(--vd-color-muted);
-}
-
-.trackLabel[data-state='running'],
-.trackLabel[data-state='next'] {
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--vd-color-subtle);
 }
 
 .trackState {
-  font-size: 12px;
+  font-size: 15px;
+  font-weight: 700;
   color: var(--vd-color-subtle);
 }
 
@@ -333,24 +992,27 @@
 
 .trackState[data-state='running'],
 .trackState[data-state='next'] {
-  color: var(--vd-color-primary);
+  color: var(--vd-color-primary-dark);
 }
 
 .trackState[data-state='failed'] {
   color: var(--vd-color-danger);
 }
 
-@media (max-width: 640px) {
+.trackState[data-state='stopped'] {
+  color: var(--vd-color-neutral);
+}
+
+@media (max-width: 760px) {
   .tracker {
-    flex-direction: column;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
   }
 
   .trackItem {
     flex-direction: row;
-    width: 100%;
+    gap: 14px;
     text-align: left;
-    gap: 12px;
   }
 
   .trackLine {
@@ -359,15 +1021,89 @@
 
   .trackLabel {
     flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .trackDot {
+    flex: none;
+  }
+
+  .trackState {
+    flex: none;
+    white-space: nowrap;
   }
 }
 
-.readyText {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--vd-color-primary);
+.ready {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
   text-align: center;
+  color: var(--vd-color-primary-dark);
+}
+
+.readyLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Ba chấm nhịp khi đang tự chuyển sang Thông tin nhân vật. */
+.dots span {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: up-blink calc(var(--vd-motion-k) * 1s) ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: calc(var(--vd-motion-k) * 0.15s);
+}
+
+.dots span:nth-child(3) {
+  animation-delay: calc(var(--vd-motion-k) * 0.3s);
+}
+
+@keyframes up-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* Thanh đếm 1,5 giây trước khi tự mở Thông tin nhân vật (cùng thời gian với AUTO_CONTINUE_MS). */
+.countdown {
+  width: 220px;
+  max-width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--vd-color-neutral-soft);
+  overflow: hidden;
+}
+
+.countdown span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--vd-gradient-brand);
+  animation: up-countdown 1500ms linear forwards;
+}
+
+@keyframes up-countdown {
+  to {
+    width: 100%;
+  }
 }
 
 .subline {
@@ -375,14 +1111,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: 14px;
-  color: var(--vd-color-muted);
+  gap: 4px;
+  font-size: 16px;
   text-align: center;
+  color: var(--vd-color-muted);
 }
 
-.keepOpen {
-  font-size: 13px;
+.sublineMain {
+  font-weight: 600;
+  color: var(--vd-color-neutral);
+}
+
+.sublineNote {
+  font-size: 15px;
   color: var(--vd-color-subtle);
 }
 
@@ -391,88 +1132,174 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 14px;
+  background: var(--vd-color-bg);
+  font-size: 16px;
+  text-align: left;
   color: var(--vd-color-text);
 }
 
-.creditIcon {
+.coin {
   flex: none;
-  margin-top: 1px;
-  color: var(--vd-color-primary);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: var(--vd-gradient-brand);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+}
+
+/* Nút trong khung tiến trình (Huỷ tải lên): giữa, dưới dòng phụ; hộp xác nhận mở ngay dưới nút. */
+.trackerActions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pickOther {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* ------------------------------------------------------------------ thẻ sự cố */
 
 .incident {
-  padding: clamp(16px, 2vw, 20px);
-  border: 1px solid var(--vd-tone-danger-border);
-  border-radius: 12px;
-  background: var(--vd-color-surface);
-  box-shadow: var(--vd-shadow-card);
+  padding: clamp(20px, 2.4vw, 30px);
+  border-color: var(--vd-color-danger-border);
+  box-shadow:
+    var(--vd-shadow-card),
+    inset 5px 0 0 var(--vd-color-danger-dot);
 }
 
 .incidentRow {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 18px;
 }
 
 .incidentIcon {
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
   background: var(--vd-color-danger-soft);
   color: var(--vd-color-danger);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  animation: up-shake calc(var(--vd-motion-k) * 440ms) var(--vd-motion-ease);
 }
 
 .incidentBody {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .incidentTitle {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.4;
-  font-weight: 600;
-  color: var(--vd-color-text);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .incidentReason {
-  margin: 4px 0 0;
-  font-size: 15px;
-  color: var(--vd-color-text);
+  margin: 0;
+  font-size: 17px;
 }
 
 .incidentWhere {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--vd-color-muted);
+  margin: 0;
+  font-size: 16px;
+  color: var(--vd-color-neutral);
 }
 
-.incidentWhere :global(.vd-mono) {
-  font-size: 13px;
+.incidentTime {
+  font-weight: 700;
   color: var(--vd-color-text);
 }
 
 .incidentLang {
-  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Nhóm hai lựa chọn ngôn ngữ, ô trắng trượt sang lựa chọn đang chọn. */
+.seg {
+  position: relative;
+  align-self: flex-start;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  box-sizing: border-box;
+  min-width: min(380px, 100%);
+  max-width: 100%;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--vd-color-neutral-soft);
+}
+
+.segIndicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  border-radius: 10px;
+  background: var(--vd-color-surface);
+  box-shadow: var(--vd-shadow-raised);
+  transition:
+    transform calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring),
+    opacity calc(var(--vd-motion-k) * 200ms);
+}
+
+.segOption {
+  appearance: none;
+  position: relative;
+  z-index: 1;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vd-color-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color calc(var(--vd-motion-k) * 200ms);
+}
+
+@media (max-width: 520px) {
+  /* Điện thoại: biểu tượng lên trên để chữ của thẻ sự cố dùng hết bề ngang. */
+  .incidentRow {
+    flex-direction: column;
+    gap: 14px;
+  }
+}
+
+.segOption[aria-checked='true'] {
+  color: var(--vd-color-text);
 }
 
 .incidentActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 12px;
 }
 
 .chevron {
-  transition: transform 0.15s;
+  transition: transform calc(var(--vd-motion-k) * 240ms) var(--vd-motion-spring);
 }
 
 .chevron[data-open='true'] {
@@ -480,25 +1307,103 @@
 }
 
 .altPanel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 12px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 14px;
+  padding: 18px;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 16px;
+  background: var(--vd-color-bg);
+  animation: up-dialog calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring) both;
 }
 
 .altField {
-  flex: 1 1 260px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .altHelp {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
   margin: 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
 .altHelp[data-warn='true'] {
-  color: var(--vd-tone-warning-color);
+  font-weight: 600;
+  color: var(--vd-color-warning);
+}
+
+/* ------------------------------------------------------------------ đang tải / không tải được trang video */
+
+.loadingCard {
+  padding: 32px;
+  gap: 26px;
+}
+
+.loadingLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  color: var(--vd-color-muted);
+}
+
+.loadingLine .spin {
+  color: var(--vd-color-primary);
+}
+
+.skelRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.skelSteps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.loadError {
+  padding: clamp(28px, 4vw, 56px);
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.loadErrorIcon {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--vd-color-danger-soft);
+  color: var(--vd-color-danger);
+  animation: up-shake calc(var(--vd-motion-k) * 440ms) var(--vd-motion-ease);
+}
+
+.loadErrorText {
+  margin: 0;
+  max-width: 520px;
+  color: var(--vd-color-muted);
+}
+
+@media (max-width: 760px) {
+  .altPanel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Hộp xác nhận nổi dưới nút ở đầu trang: điện thoại thì ghim đáy màn hình. */
+  .confirm.confirm[data-variant='floating'] {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 16px;
+    width: auto;
+  }
 }

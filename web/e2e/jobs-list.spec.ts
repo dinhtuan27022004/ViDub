@@ -45,7 +45,7 @@ test('Dự án của tôi: thẻ dự án, lọc có số video, tìm, sắp x�
   await expect(cards).toHaveCount(8);
 
   const failedCard = cards.filter({ hasText: 'Trailer mới' });
-  await expect(failedCard.getByRole('img', { name: 'Gặp sự cố' })).toBeVisible();
+  await expect(failedCard.getByText('Gặp sự cố', { exact: true })).toBeVisible();
   await expect(failedCard.getByLabel('Đã hoàn 5 credit')).toBeVisible();
   await expect(failedCard.getByRole('link', { name: 'Trailer mới' })).toHaveAttribute('href', '/jobs/job_5r8t2w6y');
   const running = cards.filter({ hasText: 'Clip tiếng Anh 03' });
@@ -105,7 +105,7 @@ test('chưa có video: hướng dẫn 3 bước và nút Lồng tiếng video đ
   await page.goto('/jobs');
   await expect(page.getByRole('heading', { level: 2, name: '3 bước để có video lồng tiếng Việt' })).toBeVisible();
   await expect(page.getByRole('listitem')).toHaveText([
-    /Tải video lên\s*MP4, MKV, MOV hoặc WEBM, tối đa 10 phút\./,
+    /Tải video lên\s*MP4, MKV, MOV hoặc WEBM, tối đa 30 phút\./,
     /Xem lại phụ đề/,
     /Tải video lồng tiếng/,
   ]);

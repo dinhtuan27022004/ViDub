@@ -1,4 +1,4 @@
-/** Biểu tượng riêng của trang Credit (nét 1.75, chép từ Credits.dc.html). */
+/** Biểu tượng riêng của trang Credit (nét 1.75, chép từ artboard CreditsGold.dc.html). */
 import type { ReactNode, SVGProps } from 'react';
 
 type Props = Omit<SVGProps<SVGSVGElement>, 'children'> & { size?: number };
@@ -65,6 +65,15 @@ export function IconCard(props: Props) {
       <rect x="2.5" y="5" width="19" height="14" rx="2" />
       <path d="M2.5 10h19" />
       <path d="M6 15h4" />
+    </Svg>
+  );
+}
+
+/** Dấu tích của bước đã xong, nút "Đã sao chép", màn "Xong" (vẽ dần bằng class .tick). */
+export function IconTick(props: Props) {
+  return (
+    <Svg strokeWidth={3} {...props}>
+      <path d="M5 12l5 5 9-10" />
     </Svg>
   );
 }

@@ -15,27 +15,39 @@ export interface JobHeaderProps {
 }
 
 /**
- * Phần đầu trang của một video theo prototype: đường dẫn, h1 ẩn, rồi thanh hành trình kèm nút chính
- * (hoặc chỉ nút chính). Đặt ngay sau thanh trên cùng, trước <PageContainer>.
+ * Phần đầu trang của một video theo prototype "Đỏ nhung":
+ * - có thanh hành trình (SpeakersGold, EditorGold): đường dẫn, h1 ẩn, rồi thanh hành trình kèm nút chính, nằm trên
+ *   nền trang;
+ * - không có (UploadGold, trang Tải lên và xử lý): dải nền mặt thẻ có viền dưới, đường dẫn bên trái và nút chính bên
+ *   phải cùng hàng (điện thoại xuống dòng).
+ * Đặt ngay sau thanh trên cùng, trước <PageContainer> (data-job-header để PageContainer ngay sau thu lề trên lại).
  */
 export function JobHeader({ title, journey, actions }: JobHeaderProps) {
+  const showActions = !journey && Boolean(actions);
   return (
-    <section aria-labelledby="video-title" className={classes.section}>
+    <section
+      aria-labelledby="video-title"
+      className={classes.section}
+      data-job-header=""
+      data-variant={journey ? 'journey' : 'strip'}
+    >
       <div className={classes.inner}>
-        <nav aria-label="Vị trí" className={classes.crumbs}>
-          <Link to={paths.jobs} className={classes.crumbLink}>
-            Dự án của tôi
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page" className={classes.crumbCurrent}>
+        <div className={classes.lead}>
+          <nav aria-label="Vị trí" className={classes.crumbs}>
+            <Link to={paths.jobs} className={classes.crumbLink}>
+              Dự án của tôi
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className={classes.crumbCurrent}>
+              {title}
+            </span>
+          </nav>
+          <h1 id="video-title" className="vd-sr-only">
             {title}
-          </span>
-        </nav>
-        <h1 id="video-title" className="vd-sr-only">
-          {title}
-        </h1>
-        {journey}
-        {!journey && actions ? <div className={classes.actions}>{actions}</div> : null}
+          </h1>
+        </div>
+        {showActions ? <div className={classes.actions}>{actions}</div> : null}
+        {journey ? <div className={classes.journey}>{journey}</div> : null}
       </div>
     </section>
   );

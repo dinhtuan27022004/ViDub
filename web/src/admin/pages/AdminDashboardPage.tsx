@@ -6,16 +6,17 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { adminStatsQuery, adminSystemStatusQuery, type AdminStatsRange } from '@/api/admin';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconChevronRight } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { toZonedIsoDate } from '@/shared/format';
 import { useHealth } from '@/shared/hooks/useHealth';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { paths } from '@/shared/routes';
 
 import { IncidentsPanel, OrdersPanel } from '../components/Dashboard/ActivityPanels';
+import { Bone, KitTabsList, SkeletonBlocks } from '../components/Dashboard/AdminKit';
 import { CreditUsagePanel } from '../components/Dashboard/CreditUsagePanel';
 import classes from '../components/Dashboard/Dashboard.module.css';
 import { browserStorage, readSeen, writeSeen } from '../components/Dashboard/dashboardModel';
+import { kit } from '../components/Dashboard/kitStyle';
 import { QueueCard, Shortcuts, StatTiles } from '../components/Dashboard/OverviewPanel';
 import { AdminPageHeader } from '../components/AdminPageHeader';
 
@@ -39,8 +40,9 @@ function isTab(value: string | null): value is TabKey {
 }
 
 /**
- * /admin — Tổng quan (F65; prototype AdminDashboard.dc.html): bốn tab Tình hình chung (5 ô số liệu, hàng chờ,
- * lối tắt), Mức sử dụng credit (biểu đồ 7/14/30 ngày), Giao dịch mới và Sự cố cần xem. Dữ liệu từ
+ * /admin — Tổng quan (F65; prototype AdminDashboardGold.dc.html): bốn tab có nền trượt theo tab đang mở, gồm
+ * Tình hình chung (5 ô số liệu đếm lên, hàng chờ, lối tắt), Mức sử dụng credit (biểu đồ 7/14/30 ngày vẽ dần),
+ * Giao dịch mới và Sự cố cần xem. Dữ liệu từ
  * GET /api/v1/admin/stats (tự làm mới mỗi phút), máy xử lý chính từ GET /api/v1/system/status. Tab đang mở nằm
  * trên URL (?tab=su_co) để mở thẳng từ chỗ khác.
  */
@@ -89,48 +91,58 @@ export function AdminDashboardPage() {
       <AdminPageHeader
         title="Tổng quan"
         actions={
-          <Link to={paths.admin.system} className={classes.healthChip}>
+          <Link to={paths.admin.system} className={`${classes.healthChip} vd-fade-up`}>
             <span aria-hidden="true" className={classes.healthDot} data-status={health.status} />
             {HEALTH_TEXT[health.status]}
             <span className="vd-sr-only">. Mở trang Hệ thống</span>
-            <IconChevronRight size={16} />
+            <IconChevronRight size={16} strokeWidth={2} />
           </Link>
         }
       />
       {stats.isError && !data ? (
-        <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
+        <div className={`${kit.card} vd-fade-up`}>
+          <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />
+        </div>
       ) : !data ? (
-        <LoadingState />
+        <SkeletonBlocks
+          rows={
+            <>
+              <Bone height={56} width="min(620px, 100%)" radius={14} />
+              <div className={classes.tiles}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Bone key={i} height={150} />
+                ))}
+              </div>
+              <div className={classes.columns}>
+                <Bone height={420} />
+                <Bone height={420} />
+              </div>
+            </>
+          }
+        />
       ) : (
-        <Tabs value={tab} onChange={setTab} keepMounted={false} className={classes.tabs}>
-          <Tabs.List aria-label="Phần của trang Tổng quan">
-            {TABS.map((t) => (
-              <Tabs.Tab
-                key={t.value}
-                value={t.value}
-                rightSection={
-                  t.value === 'su_co' && unseen > 0 ? (
-                    <span className={classes.tabCount}>
-                      {unseen}
-                      <span className="vd-sr-only"> chưa xem</span>
-                    </span>
-                  ) : undefined
-                }
-              >
-                {t.label}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
+        <Tabs value={tab} onChange={setTab} keepMounted={false}>
+          <KitTabsList
+            label="Phần của trang Tổng quan"
+            className="vd-fade-up"
+            items={TABS.map((t) => ({
+              value: t.value,
+              label: t.label,
+              extra:
+                t.value === 'su_co' && unseen > 0 ? (
+                  <span key={unseen} className={`${kit.count} vd-pop`}>
+                    {unseen}
+                    <span className="vd-sr-only"> chưa xem</span>
+                  </span>
+                ) : undefined,
+            }))}
+          />
 
           <Tabs.Panel value="chung" className={classes.panel}>
             <StatTiles stats={data} today={today} onIncidents={() => setTab('su_co')} />
             <div className={classes.columns}>
-              <div className={classes.colMain}>
-                <QueueCard stats={data} system={system.data} />
-              </div>
-              <div className={classes.colSide}>
-                <Shortcuts />
-              </div>
+              <QueueCard stats={data} system={system.data} />
+              <Shortcuts />
             </div>
           </Tabs.Panel>
 

@@ -26,7 +26,7 @@ export function PlayButton({ trackKey, src, playLabel, pauseLabel }: PlayButtonP
       aria-label={track.playing ? pauseLabel : playLabel}
       onClick={() => player.toggle(trackKey, src)}
     >
-      {track.playing ? <IconPause size={16} /> : <IconPlay size={16} />}
+      {track.playing ? <IconPause size={18} /> : <IconPlay size={18} />}
     </button>
   );
 }
@@ -45,14 +45,14 @@ export function WavePlayer({ trackKey, src, playLabel, pauseLabel, duration, see
   const total = track.duration > 0 ? track.duration : duration;
   const pct = track.fraction * 100;
   return (
-    <div className={classes.player}>
+    <div className={classes.player} data-on={track.playing || undefined}>
       <PlayButton trackKey={trackKey} src={src} playLabel={playLabel} pauseLabel={pauseLabel} />
-      <span aria-hidden="true" className={classes.wave}>
+      <span aria-hidden="true" className={classes.wave} data-run={track.playing || undefined}>
         {bars.map((h, i) => (
           <span
             key={i}
             className={classes.bar}
-            style={{ height: h }}
+            style={{ height: h, animationDelay: `${-((i * 37) % 520)}ms` }}
             data-on={((i + 0.5) / bars.length) * 100 <= pct ? 'true' : undefined}
           />
         ))}
@@ -69,7 +69,7 @@ export function ListenedBar({ trackKey, label }: { trackKey: string; label: stri
   const track = useTrack(trackKey);
   return (
     <Progress
-      size={4}
+      size={5}
       value={Math.round(track.fraction * 100)}
       aria-label={label}
       className={classes.thinBar}

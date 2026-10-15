@@ -1,4 +1,4 @@
-import { Loader, TextInput } from '@mantine/core';
+import { TextInput } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
@@ -23,7 +23,6 @@ import classes from './Speakers.module.css';
 export interface TryListenProps {
   jobId: string;
   speakerId: string;
-  name: string;
   mode: VoiceMode;
   /** Giọng thư viện đang chọn (chế độ voice). */
   voiceId: string | null;
@@ -40,9 +39,10 @@ interface PreviewRun {
 
 /**
  * "Thử nghe câu" (F24): đọc một câu tiếng Việt tự gõ bằng giọng đang chọn của nhân vật qua POST /tts/preview,
- * hỏi task mỗi 2 giây rồi phát GET /tasks/{task_id}/audio. Chỉ để nghe thử, không ảnh hưởng tới video.
+ * hỏi task mỗi 2 giây rồi phát GET /tasks/{task_id}/audio. Chỉ để nghe thử, không ảnh hưởng tới video. Hộp nền đỏ
+ * nhạt, nút phát màu than cạnh ô nhập, lời gợi ý một dòng ngắn như artboard.
  */
-export function TryListen({ jobId, speakerId, name, mode, voiceId, use, initialText }: TryListenProps) {
+export function TryListen({ jobId, speakerId, mode, voiceId, use, initialText }: TryListenProps) {
   const { toggle, stop } = useAudioChannel();
   const [text, setText] = useState(initialText);
   const [run, setRun] = useState<PreviewRun | null>(null);
@@ -79,7 +79,7 @@ export function TryListen({ jobId, speakerId, name, mode, voiceId, use, initialT
 
   const reason = previewBlockReason(text, use);
   const tooLong = text.length > PREVIEW_MAX_CHARS;
-  const help = reason?.bad ? reason.text : previewHelp(use, name, mode);
+  const help = reason?.bad ? reason.text : previewHelp(use, mode);
 
   const submit = () => {
     if (reason || pending) return;
@@ -87,24 +87,26 @@ export function TryListen({ jobId, speakerId, name, mode, voiceId, use, initialT
     setRun(null);
     const trimmed = text.trim();
     const body: TtsPreviewRequest =
-      mode === 'voice' && voiceId ? { text: trimmed, voice_id: voiceId } : { text: trimmed, job_id: jobId, speaker_id: speakerId };
+      mode === 'voice' && voiceId
+        ? { text: trimmed, voice_id: voiceId }
+        : { text: trimmed, job_id: jobId, speaker_id: speakerId };
     start.mutate(body);
   };
 
   const failure =
     start.error ??
-    (status === 'failed' && task.data?.error
-      ? taskErrorAsApiError(task.data.error)
-      : null) ??
+    (status === 'failed' && task.data?.error ? taskErrorAsApiError(task.data.error) : null) ??
     (task.isError ? task.error : null);
-  const failureText = failure ? friendlyError(failure, { TTS_FAILED: { title: '', text: 'Bạn thử lại hoặc chọn giọng khác nhé.' } }).text : '';
+  const failureText = failure
+    ? friendlyError(failure, { TTS_FAILED: { title: '', text: 'Bạn thử lại hoặc chọn giọng khác nhé.' } }).text
+    : '';
 
   const inputId = `thu-${speakerId}`;
   const helpId = `thu-help-${speakerId}`;
   return (
     <section aria-label="Thử nghe câu" className={classes.tryBox}>
       <div className={classes.tryHead}>
-        <label htmlFor={inputId} className={classes.tryLabel}>
+        <label htmlFor={inputId} className={classes.h3}>
           Nghe Thử
         </label>
         <span className={`${classes.tryCount} vd-num`} data-bad={tooLong}>
@@ -120,6 +122,7 @@ export function TryListen({ jobId, speakerId, name, mode, voiceId, use, initialT
       >
         <TextInput
           id={inputId}
+          size="lg"
           className={classes.tryInput}
           value={text}
           onChange={(e) => {
@@ -140,15 +143,20 @@ export function TryListen({ jobId, speakerId, name, mode, voiceId, use, initialT
           aria-label="Nghe thử câu này"
           title="Nghe thử"
         >
-          {pending ? <Loader size={16} color="currentColor" /> : <IconPlay size={18} />}
+          {pending ? <span className={classes.spin} aria-hidden="true" /> : <IconPlay size={22} />}
         </button>
       </form>
-      <span id={helpId} role={reason?.bad ? 'alert' : undefined} className={classes.tryHelp} data-bad={Boolean(reason?.bad)}>
+      <span
+        id={helpId}
+        role={reason?.bad ? 'alert' : undefined}
+        className={classes.tryHelp}
+        data-bad={Boolean(reason?.bad)}
+      >
         {help}
       </span>
       {pending ? (
         <div role="status" className={classes.pending}>
-          <Loader size={16} />
+          <span className={classes.spin} aria-hidden="true" />
           <span>Đang tạo giọng nghe thử, chờ khoảng 2 giây.</span>
         </div>
       ) : null}
@@ -160,6 +168,7 @@ export function TryListen({ jobId, speakerId, name, mode, voiceId, use, initialT
           title={`${run.who}: “${run.text}”`}
           playLabel="Phát câu nghe thử"
           pauseLabel="Dừng câu nghe thử"
+          onSurface
         />
       ) : null}
       {failure && !pending ? (

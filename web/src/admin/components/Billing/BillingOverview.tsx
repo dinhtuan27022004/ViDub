@@ -2,10 +2,13 @@ import { Link } from 'react-router-dom';
 
 import type { AdminPack, TransactionsSummary } from '@/api/adminBilling';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconArrowRight } from '@/shared/components/icons';
+import { IconChevronRight } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { formatMoney, formatNumber, formatPercent } from '@/shared/format';
 import { paths } from '@/shared/routes';
+
+import { Bone, CountUp, SkeletonBlocks, StatTile } from '../Dashboard/AdminKit';
+import { delay, kit } from '../Dashboard/kitStyle';
 
 import classes from './Billing.module.css';
 import type { MonthRange } from './billingModel';
@@ -30,7 +33,7 @@ export interface BillingOverviewProps {
   creditsUsed: number | null;
 }
 
-/** Tab Tổng quan: bốn ô số liệu tháng này, doanh thu theo gói và credit của tháng. */
+/** Tab Tổng quan: bốn ô số liệu tháng này (số đếm lên), doanh thu theo gói (thanh chạy dần) và credit của tháng. */
 export function BillingOverview({
   month,
   simulated,
@@ -43,22 +46,37 @@ export function BillingOverview({
 }: BillingOverviewProps) {
   if (!summary) {
     return summaryError ? (
-      <ErrorState error={summaryError} onRetry={onRetry} />
+      <div className={kit.card}>
+        <ErrorState error={summaryError} onRetry={onRetry} />
+      </div>
     ) : (
-      <LoadingState label="Đang tải số liệu tháng này…" />
+      <SkeletonBlocks
+        label="Đang tải số liệu tháng này…"
+        rows={
+          <>
+            <div className={classes.tiles}>
+              {[0, 1, 2, 3].map((i) => (
+                <Bone key={i} height={140} />
+              ))}
+            </div>
+            <Bone height={380} />
+          </>
+        }
+      />
     );
   }
   const m = month.month;
   const creditsSold = packStats?.reduce((sum, s) => sum + s.succeeded * s.pack.credits, 0) ?? null;
+  const count = (n: number, format: (x: number) => string = formatNumber) => <CountUp value={n} format={format} />;
   const tiles = [
     {
       label: `Doanh thu tháng ${m}`,
-      value: formatMoney(summary.revenue_vnd),
+      value: count(summary.revenue_vnd, formatMoney),
       note: `${formatNumber(summary.succeeded)} giao dịch thành công`,
     },
     {
       label: `Giao dịch tháng ${m}`,
-      value: formatNumber(summary.total),
+      value: count(summary.total),
       note: `${summary.succeeded} thành công · ${summary.failed} thất bại · ${summary.pending} đang chờ · ${summary.refunded} đã hoàn tiền${summary.expired ? ` · ${summary.expired} hết hạn` : ''}`,
     },
     {
@@ -70,7 +88,7 @@ export function BillingOverview({
     },
     {
       label: `Credit đã bán tháng ${m}`,
-      value: creditsSold === null ? '—' : formatNumber(creditsSold),
+      value: creditsSold === null ? '—' : count(creditsSold),
       note: 'Tính theo số credit của gói ở các giao dịch thành công',
     },
   ];
@@ -79,40 +97,36 @@ export function BillingOverview({
     <div className={classes.stack}>
       {simulated ? <SimulatedNotice /> : null}
       <div className={classes.tiles}>
-        {tiles.map((t) => (
-          <div key={t.label} className={classes.tile}>
-            <div className={classes.tileLabel}>{t.label}</div>
-            <div className={classes.tileValue}>{t.value}</div>
-            <div className={classes.tileNote}>{t.note}</div>
-          </div>
+        {tiles.map((t, i) => (
+          <StatTile key={t.label} label={t.label} value={t.value} note={t.note} wait={i * 70} />
         ))}
       </div>
-      <section aria-labelledby="rev-title" className={classes.card}>
+      <section aria-labelledby="rev-title" className={`${classes.card} vd-fade-up`} style={delay(320)}>
         <div className={classes.revenue}>
           <div className={classes.revenueMain}>
             <h2 id="rev-title" className={classes.h2}>
               Doanh thu tháng {m} theo gói
             </h2>
-            <div className={classes.revenueTotal}>{formatMoney(summary.revenue_vnd)}</div>
+            <div className={classes.revenueTotal}>{count(summary.revenue_vnd, formatMoney)}</div>
             <RevenueByPack month={m} total={summary.revenue_vnd} stats={packStats} error={packStatsError} />
           </div>
           <div className={classes.revenueSide}>
             <h3 className={classes.h3}>Credit tháng {m}</h3>
             <div className={classes.creditStats}>
               <div className={classes.creditStat}>
-                <div className={classes.tileLabel}>Đã bán</div>
+                <div className={classes.creditStatLabel}>Đã bán</div>
                 <div className={classes.creditStatValue}>{creditsSold === null ? '—' : formatNumber(creditsSold)}</div>
-                <div className={classes.tileLabel}>credit</div>
+                <div className={classes.creditStatLabel}>credit</div>
               </div>
               <div className={classes.creditStat}>
-                <div className={classes.tileLabel}>Đã dùng</div>
+                <div className={classes.creditStatLabel}>Đã dùng</div>
                 <div className={classes.creditStatValue}>{creditsUsed === null ? '—' : formatNumber(creditsUsed)}</div>
-                <div className={classes.tileLabel}>credit</div>
+                <div className={classes.creditStatLabel}>credit</div>
               </div>
             </div>
-            <Link to={paths.admin.dashboard} className={classes.link}>
+            <Link to={paths.admin.dashboard} className={classes.darkLink}>
               Xem mức dùng từng ngày ở Tổng quan
-              <IconArrowRight size={16} />
+              <IconChevronRight size={16} strokeWidth={2} />
             </Link>
           </div>
         </div>
@@ -144,7 +158,7 @@ function RevenueByPack({
   return (
     <>
       <ul aria-label="Doanh thu từng gói" className={classes.revenueList}>
-        {shown.map((s) => {
+        {shown.map((s, i) => {
           const share = total ? Math.round((s.revenue / total) * 100) : 0;
           return (
             <li key={s.pack.id}>
@@ -153,9 +167,9 @@ function RevenueByPack({
                 <span className="vd-num">{formatMoney(s.revenue)}</span>
               </div>
               <div aria-hidden="true" className={classes.bar}>
-                <div className={classes.barFill} style={{ width: `${share}%` }} />
+                <div className={classes.barFill} style={{ width: `${share}%`, ...delay(400 + i * 120) }} />
               </div>
-              <div className={classes.muted}>
+              <div className={classes.hint}>
                 {s.succeeded} lượt mua · {share}% doanh thu
               </div>
             </li>

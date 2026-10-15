@@ -39,7 +39,16 @@ function clipAudio(jobId: string, segmentId: string, kind: 'vocals' | 'source'):
  * "Chọn giọng mẫu" (F22): chọn các câu rõ lời của chính nhân vật, tổng 3 đến 15 giây, rồi dùng làm đoạn mẫu
  * mới (PUT ref-audio với segment_ids). Mỗi câu nghe được từ giọng đã tách nhạc (vocals), thiếu thì audio gốc.
  */
-export function SamplePicker({ jobId, speaker, name, clips, sourceLang, disabled, onReplaced, headingRef }: SamplePickerProps) {
+export function SamplePicker({
+  jobId,
+  speaker,
+  name,
+  clips,
+  sourceLang,
+  disabled,
+  onReplaced,
+  headingRef,
+}: SamplePickerProps) {
   const client = useQueryClient();
   const { stop } = useAudioChannel();
   const [picked, setPicked] = useState<readonly string[]>([]);
@@ -49,7 +58,12 @@ export function SamplePicker({ jobId, speaker, name, clips, sourceLang, disabled
   const state = pickState(pickedClips, speaker.ref);
 
   const replace = useMutation({
-    mutationFn: () => replaceRefAudioBySegments(jobId, speaker.id, pickedClips.map((c) => c.id)),
+    mutationFn: () =>
+      replaceRefAudioBySegments(
+        jobId,
+        speaker.id,
+        pickedClips.map((c) => c.id),
+      ),
     onSuccess: (updated) => {
       putSpeakerInCache(client, jobId, updated);
       if (updated.affected_segments > 0) {
@@ -84,13 +98,10 @@ export function SamplePicker({ jobId, speaker, name, clips, sourceLang, disabled
 
   return (
     <div className={classes.stack}>
-      <h3 className={classes.subhead} ref={headingRef} tabIndex={-1}>
+      <h3 className={classes.h3} ref={headingRef} tabIndex={-1}>
         Chọn giọng mẫu
       </h3>
-      <p className={classes.caption}>
-        Chọn những câu {name} nói rõ, không có nhạc hay người khác chen vào. Tổng cộng từ 3 đến 15 giây, đẹp nhất là 5
-        đến 10 giây.
-      </p>
+      <p className={classes.caption}>Chọn câu nói rõ, không lẫn nhạc · tổng 3–15 giây.</p>
       {clips.length === 0 ? (
         <p className={classes.plain}>Chưa có câu nào của {name} để chọn.</p>
       ) : (
@@ -109,8 +120,8 @@ export function SamplePicker({ jobId, speaker, name, clips, sourceLang, disabled
                   pauseLabel={`Dừng câu lúc ${time}`}
                 />
                 <span className={classes.clipTime}>
-                  <span className={`${classes.clipStart} vd-mono`}>{time}</span>
-                  <span className={classes.clipLen}>{secondsLabel(clip.end - clip.start)}</span>
+                  <span className={`${classes.clipStart} vd-mono vd-num`}>{time}</span>
+                  <span className={`${classes.clipLen} vd-num`}>{secondsLabel(clip.end - clip.start)}</span>
                 </span>
                 <span className={classes.clipText}>
                   <span lang={sourceLang ?? undefined}>{clip.text}</span>
@@ -126,7 +137,7 @@ export function SamplePicker({ jobId, speaker, name, clips, sourceLang, disabled
                   disabled={disabled || replace.isPending}
                   onClick={() => toggle(clip.id)}
                 >
-                  {isPicked ? <IconCheck size={16} /> : null}
+                  {isPicked ? <IconCheck size={16} strokeWidth={3} /> : null}
                   {isPicked ? 'Đã chọn' : 'Chọn'}
                 </button>
               </li>
@@ -137,7 +148,7 @@ export function SamplePicker({ jobId, speaker, name, clips, sourceLang, disabled
       {picked.length > 0 ? (
         <div className={classes.pickFooter}>
           <span className={classes.pickSummary}>
-            <span>{state.summary}</span>
+            <strong className="vd-num">{state.summary}</strong>
             <span className={classes.pickNote} data-tone={state.tone}>
               {state.note}
             </span>

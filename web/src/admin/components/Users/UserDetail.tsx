@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Tabs } from '@mantine/core';
+import { Button, Tabs } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 
 import { adminUserQuery } from '@/api/admin';
@@ -6,9 +6,12 @@ import { isApiError } from '@/api/client';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconChevronLeft, IconClose, IconLock, IconMail, IconSearch } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { formatDate, formatDateTime, formatDayTime, initials } from '@/shared/format';
+
+import { Avatar, Bone, KitBadge, KitTabsList, SkeletonBlocks } from '../Dashboard/AdminKit';
+import { avatarColor } from '../Dashboard/dashboardModel';
+import { kit } from '../Dashboard/kitStyle';
 
 import { AdjustPanel } from './AdjustPanel';
 import { BalancePanel } from './BalancePanel';
@@ -37,45 +40,55 @@ export function UserDetail({ userId, tab, onTab, onBack }: UserDetailProps) {
     if (query.isError) {
       if (isApiError(query.error) && query.error.status === 404) {
         return (
-          <EmptyState
-            iconTone="neutral"
-            icon={<IconSearch size={24} />}
-            title="Không tìm thấy người dùng này"
-            description="Tài khoản có thể đã bị xoá hoặc đường dẫn đã cũ."
-            actions={<Button onClick={onBack}>Về danh sách</Button>}
-          />
+          <section role="alert" className={`${kit.card} vd-fade-up`}>
+            <EmptyState
+              iconTone="neutral"
+              icon={<IconSearch size={24} />}
+              title="Không tìm thấy người dùng này"
+              description="Tài khoản có thể đã bị xoá hoặc đường dẫn đã cũ."
+              actions={<Button onClick={onBack}>Về danh sách</Button>}
+            />
+          </section>
         );
       }
       return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
     }
-    return <LoadingState />;
+    return (
+      <SkeletonBlocks
+        rows={
+          <>
+            <Bone height={150} />
+            <Bone height={56} width="min(760px, 100%)" radius={14} />
+            <Bone height={420} />
+          </>
+        }
+      />
+    );
   }
 
   const user = detail.user;
   const status = USER_STATUS_META[user.status];
   return (
     <section id="chi-tiet" aria-label="Chi tiết người dùng" className={classes.detail}>
-      <section aria-labelledby="detail-name" className={classes.card}>
+      <section aria-labelledby="detail-name" className={`${kit.card} ${kit.pad} vd-fade-up`}>
         <div className={classes.profile}>
           <div className={classes.profileMain}>
-            <span aria-hidden="true" className={`${classes.avatar} ${classes.avatarLarge}`}>
-              {initials(user.display_name)}
-            </span>
+            <Avatar
+              text={initials(user.display_name)}
+              color={avatarColor(user.display_name)}
+              className={classes.avatarLarge}
+            />
             <div>
               <div className={classes.profileName}>
                 <h2 id="detail-name" className={classes.profileTitle}>
                   {user.display_name}
                 </h2>
-                <span className={classes.pill} data-tone={status.tone}>
+                <KitBadge tone={status.tone} dot>
                   {status.label}
-                </span>
-                {user.role === 'admin' ? (
-                  <span className={classes.pill} data-tone="warning">
-                    Quản trị viên
-                  </span>
-                ) : null}
+                </KitBadge>
+                {user.role === 'admin' ? <KitBadge tone="warning">Quản trị viên</KitBadge> : null}
               </div>
-              <div className={classes.email}>{user.email}</div>
+              <div className={classes.profileEmail}>{user.email}</div>
               <p className={classes.profileMeta}>
                 <span>Tham gia {formatDate(user.created_at)}</span>
                 <span aria-hidden="true">·</span>
@@ -98,24 +111,18 @@ export function UserDetail({ userId, tab, onTab, onBack }: UserDetailProps) {
             <Button variant="default" size="sm" leftSection={<IconChevronLeft size={16} />} onClick={onBack}>
               Về danh sách
             </Button>
-            <ActionIcon
-              variant="subtle"
-              color="gray"
-              size={36}
+            <button
+              type="button"
+              className={classes.iconButton}
               aria-label={`Đóng chi tiết ${user.display_name}`}
               onClick={onBack}
             >
               <IconClose size={18} />
-            </ActionIcon>
+            </button>
           </div>
         </div>
         {user.status === 'locked' ? (
-          <Notice
-            tone="danger"
-            icon={<IconLock size={20} />}
-            title="Tài khoản này đang bị khoá"
-            className={classes.lockBanner}
-          >
+          <Notice tone="danger" icon={<IconLock size={20} />} title="Tài khoản này đang bị khoá">
             Lý do: {user.lock?.reason ?? 'Không ghi lý do'}.
             {user.lock ? (
               <>
@@ -130,23 +137,21 @@ export function UserDetail({ userId, tab, onTab, onBack }: UserDetailProps) {
       </section>
 
       <Tabs value={tab} onChange={(value) => isDetailTab(value) && onTab(value)} keepMounted={false}>
-        <Tabs.List aria-label="Chi tiết người dùng">
-          {DETAIL_TABS.map((t) => (
-            <Tabs.Tab
-              key={t.value}
-              value={t.value}
-              rightSection={
-                t.value === 'trang_thai' && user.status === 'locked' ? (
-                  <span className={classes.pill} data-tone="danger">
-                    Đã khoá
-                  </span>
-                ) : undefined
-              }
-            >
-              {t.label}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
+        <KitTabsList
+          label="Chi tiết người dùng"
+          variant="line"
+          className="vd-fade-up"
+          items={DETAIL_TABS.map((t) => ({
+            value: t.value,
+            label: t.label,
+            extra:
+              t.value === 'trang_thai' && user.status === 'locked' ? (
+                <KitBadge tone="danger" size="sm">
+                  Đã khoá
+                </KitBadge>
+              ) : undefined,
+          }))}
+        />
         <Tabs.Panel value="so_du" className={classes.panel}>
           <BalancePanel detail={detail} />
         </Tabs.Panel>

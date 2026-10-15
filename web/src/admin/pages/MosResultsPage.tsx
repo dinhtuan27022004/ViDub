@@ -1,17 +1,16 @@
-import { Button, Tabs } from '@mantine/core';
+import { Button, Loader, Tabs } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { mosResultsQuery, mosSetsQuery } from '@/api/adminEval';
-import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconHeadphones, IconRefresh } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { formatTime } from '@/shared/format';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 
 import { AdminPageHeader } from '../components/AdminPageHeader';
+import { Badge } from '../components/Eval/Badge';
 import classes from '../components/Eval/Eval.module.css';
 import { defaultSet } from '../components/Eval/evalModel';
 import { ReadingPanel } from '../components/Eval/ReadingPanel';
@@ -41,7 +40,7 @@ const STEPS = [
 ];
 
 /**
- * /admin/eval — Khảo sát chất lượng (F36, F38, F64): các bộ khảo sát, chia sẻ link, kết quả theo câu hỏi, tải CSV, xoá lượt trả lời theo mã (prototype Eval.dc.html).
+ * /admin/eval — Khảo sát chất lượng (F36, F38, F64): các bộ khảo sát, chia sẻ link, kết quả theo câu hỏi, tải CSV, xoá lượt trả lời theo mã (artboard AdminEvalGold.dc.html).
  */
 export function MosResultsPage() {
   usePageTitle('Khảo sát chất lượng');
@@ -77,9 +76,9 @@ export function MosResultsPage() {
       title="Khảo sát chất lượng"
       actions={
         list.length > 0 ? (
-          <span className={classes.pill} data-tone="info">
+          <Badge tone="info" className={`${classes.headPill} vd-num`}>
             {list.length} khảo sát · {openCount} đang mở
-          </span>
+          </Badge>
         ) : null
       }
     />
@@ -92,7 +91,17 @@ export function MosResultsPage() {
         {sets.error ? (
           <ErrorState error={sets.error} onRetry={() => void sets.refetch()} />
         ) : (
-          <LoadingState label="Đang tải các khảo sát…" />
+          <div role="status" className={`${classes.card} ${classes.loading}`}>
+            <span className={classes.loadingLabel}>
+              <Loader size={22} />
+              Đang tải các khảo sát…
+            </span>
+            <span aria-hidden="true" className="vd-skeleton" style={{ height: 50, width: 640, maxWidth: '100%' }} />
+            <div aria-hidden="true" className={classes.erow}>
+              <span className="vd-skeleton" style={{ height: 360, borderRadius: 20 }} />
+              <span className="vd-skeleton" style={{ height: 460, borderRadius: 20 }} />
+            </div>
+          </div>
         )}
       </>
     );
@@ -102,41 +111,49 @@ export function MosResultsPage() {
     return (
       <>
         {header}
-        <EmptyState
-          icon={<IconHeadphones size={24} />}
-          title="Chưa có khảo sát nào"
-          description="Nhóm phát triển chuẩn bị khảo sát từ các đoạn lồng tiếng mẫu của từng giọng. Khi có khảo sát mới, nó sẽ hiện ở đây để bạn gửi link cho người nghe."
-          actions={
-            <Button
-              variant="default"
-              leftSection={<IconRefresh size={16} />}
-              loading={sets.isFetching}
-              onClick={() => {
-                void sets.refetch().then(() => setRecheckedAt(formatTime(new Date())));
-              }}
-            >
-              Kiểm tra lại
-            </Button>
-          }
-          footnote={
-            <span role="status">
-              {recheckedAt ? `Đã kiểm tra lại lúc ${recheckedAt}, vẫn chưa có khảo sát nào.` : ''}
-            </span>
-          }
-        >
+        <section aria-labelledby="empty-title" className={`${classes.card} ${classes.empty} ${classes.fade}`}>
+          <span aria-hidden="true" className={classes.emptyIcon}>
+            <IconHeadphones size={34} />
+          </span>
+          <h2 id="empty-title" className={classes.h2Big}>
+            Chưa có khảo sát nào
+          </h2>
+          <p className={`${classes.sub} ${classes.emptyText}`}>
+            Nhóm phát triển chuẩn bị khảo sát từ các đoạn lồng tiếng mẫu của từng giọng. Khi có khảo sát mới, nó sẽ hiện
+            ở đây để bạn gửi link cho người nghe.
+          </p>
           <ol className={classes.steps}>
             {STEPS.map((s, i) => (
-              <li key={s.title} className={classes.step}>
+              <li
+                key={s.title}
+                className={`${classes.step} ${classes.fade}`}
+                style={{ animationDelay: `calc(var(--vd-motion-k) * ${120 + i * 80}ms)` }}
+              >
                 <span aria-hidden="true" className={classes.stepNo}>
                   {i + 1}
                 </span>
                 <span className={classes.stepText}>
                   <span className={classes.stepTitle}>{s.title}</span>
-                  <span>{s.text}</span>
+                  <span className={classes.muted}>{s.text}</span>
                 </span>
               </li>
             ))}
           </ol>
+          <Button
+            variant="default"
+            className={classes.btnStrong}
+            mt={8}
+            leftSection={<IconRefresh size={16} />}
+            loading={sets.isFetching}
+            onClick={() => {
+              void sets.refetch().then(() => setRecheckedAt(formatTime(new Date())));
+            }}
+          >
+            Kiểm tra lại
+          </Button>
+          <span role="status" className={classes.muted}>
+            {recheckedAt ? `Đã kiểm tra lại lúc ${recheckedAt}, vẫn chưa có khảo sát nào.` : ''}
+          </span>
           <TechDetails
             lines={[
               'GET /api/v1/eval/mos/sets → []',
@@ -145,7 +162,7 @@ export function MosResultsPage() {
               'Audio chuẩn hoá −16 LUFS, chép sang /data/eval/mos/{set_id}/ · web không có API tạo bộ',
             ]}
           />
-        </EmptyState>
+        </section>
       </>
     );
   }
@@ -155,7 +172,10 @@ export function MosResultsPage() {
     <>
       {header}
       <Tabs value={tab} onChange={(v) => isTab(v) && update({ tab: v })} keepMounted={false}>
-        <div className={classes.tabsBar}>
+        <div
+          className={`${classes.tabsBar} ${classes.fade}`}
+          style={{ animationDelay: 'calc(var(--vd-motion-k) * 60ms)' }}
+        >
           <Tabs.List aria-label="Các phần của khảo sát">
             {TABS.map((t) => (
               <Tabs.Tab key={t.key} value={t.key}>
@@ -168,7 +188,7 @@ export function MosResultsPage() {
             <SurveyStatus set={selected} />
           </span>
         </div>
-        <Tabs.Panel value="overview" pt={16}>
+        <Tabs.Panel value="overview">
           <SurveyOverview
             sets={list}
             selected={selected}
@@ -176,16 +196,16 @@ export function MosResultsPage() {
             onShare={() => update({ tab: 'share' })}
           />
         </Tabs.Panel>
-        <Tabs.Panel value="share" pt={16}>
+        <Tabs.Panel value="share">
           <SharePanel set={selected} />
         </Tabs.Panel>
-        <Tabs.Panel value="results" pt={16}>
+        <Tabs.Panel value="results">
           <ResultsPanel set={selected} results={results.data} error={results.error} onRetry={retryResults} />
         </Tabs.Panel>
-        <Tabs.Panel value="reading" pt={16}>
+        <Tabs.Panel value="reading">
           <ReadingPanel results={results.data} error={results.error} onRetry={retryResults} />
         </Tabs.Panel>
-        <Tabs.Panel value="voices" pt={16}>
+        <Tabs.Panel value="voices">
           <VoicesPanel set={selected} />
         </Tabs.Panel>
       </Tabs>

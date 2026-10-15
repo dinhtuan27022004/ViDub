@@ -1,38 +1,64 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 18px;
-  font-weight: 600;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--vd-color-border-strong);
+  border-radius: var(--vd-radius-pill);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
   white-space: nowrap;
   color: var(--vd-tone-neutral-color);
   background: var(--vd-tone-neutral-bg);
 }
 
+.badge[data-size='md'] {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
 .badge[data-tone='info'] {
   color: var(--vd-tone-info-color);
   background: var(--vd-tone-info-bg);
+  border-color: var(--vd-tone-info-border);
 }
 
 .badge[data-tone='success'] {
   color: var(--vd-tone-success-color);
   background: var(--vd-tone-success-bg);
+  border-color: var(--vd-tone-success-border);
 }
 
 .badge[data-tone='warning'] {
   color: var(--vd-tone-warning-color);
   background: var(--vd-tone-warning-bg);
+  border-color: var(--vd-tone-warning-border);
 }
 
 .badge[data-tone='danger'] {
   color: var(--vd-tone-danger-color);
   background: var(--vd-tone-danger-bg);
+  border-color: var(--vd-tone-danger-border);
 }
 
 .badge[data-tone='violet'] {
   color: var(--vd-tone-violet-color);
   background: var(--vd-tone-violet-bg);
+  border-color: var(--vd-tone-violet-border);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dot[data-live] {
+  animation: vd-live calc(var(--vd-motion-k) * 1.6s) var(--vd-motion-ease) infinite;
 }

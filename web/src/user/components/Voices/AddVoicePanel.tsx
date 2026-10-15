@@ -1,4 +1,4 @@
-import { Button, CloseButton, Progress, SegmentedControl, Textarea, TextInput } from '@mantine/core';
+import { Button, CloseButton, Progress, Textarea, TextInput } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -12,6 +12,7 @@ import { formatDuration, formatFileSize } from '@/shared/format';
 
 import { useAudioPlayer } from './audioPlayer';
 import { ListenedBar, PlayButton } from './Player';
+import { SlideTabs } from './SlideTabs';
 import { IconUpload } from './voiceIcons';
 import classes from './Voices.module.css';
 import {
@@ -56,7 +57,7 @@ function StepHead({ num, done, title }: { num: number; done: boolean; title: str
   return (
     <div className={classes.stepHead}>
       <span aria-hidden="true" className={classes.stepNum} data-done={done || undefined}>
-        {done ? <IconCheck size={16} strokeWidth={2.5} /> : num}
+        {done ? <IconCheck size={20} strokeWidth={3.2} className={classes.tickDraw} /> : num}
       </span>
       <h3 className={classes.stepTitle}>
         {title}
@@ -244,8 +245,8 @@ export function AddVoicePanel({
             variant="default"
             size="sm"
             px={0}
-            w={40}
-            h={40}
+            w={44}
+            h={44}
             aria-label={`Bỏ file ${chosen.file.name}`}
             onClick={removeFile}
             disabled={busy}
@@ -273,8 +274,8 @@ export function AddVoicePanel({
   }
 
   return (
-    <section aria-labelledby="them-giong-title" className={classes.card}>
-      <h2 id="them-giong-title" className={classes.cardTitle}>
+    <section aria-labelledby="them-giong-title" className={`${classes.card} ${classes.addCard} vd-fade-up`}>
+      <h2 id="them-giong-title" className={classes.bigTitle}>
         Thêm giọng của bạn
       </h2>
 
@@ -282,7 +283,7 @@ export function AddVoicePanel({
         <Notice
           tone="success"
           title={`Đã thêm giọng “${done.name}”`}
-          className={`${classes.notice} ${classes.mt12}`}
+          className={`${classes.notice} ${classes.dlg}`}
           actions={
             <>
               <Button variant="subtle" size="sm" onClick={onOpenOwnList}>
@@ -291,7 +292,7 @@ export function AddVoicePanel({
               <Button variant="default" size="sm" onClick={() => onTryVoice(done.voiceId)}>
                 Nghe thử giọng này
               </Button>
-              <CloseButton aria-label="Đóng thông báo" onClick={() => setDone(null)} />
+              <CloseButton aria-label="Đóng thông báo" size="lg" onClick={() => setDone(null)} />
             </>
           }
         >
@@ -326,8 +327,8 @@ export function AddVoicePanel({
         }}
       />
 
-      <ol className={`${classes.steps} ${classes.mt12}`}>
-        <li className={classes.step}>
+      <ol className={classes.steps}>
+        <li className={classes.step} data-done={fileOk || undefined}>
           <StepHead num={1} done={fileOk} title="Chọn đoạn ghi âm" />
           {fileBlock}
           <Textarea
@@ -344,9 +345,10 @@ export function AddVoicePanel({
           />
         </li>
 
-        <li className={classes.step}>
+        <li className={classes.step} data-done={name.trim() !== '' || undefined}>
           <StepHead num={2} done={name.trim() !== ''} title="Đặt tên giọng" />
           <TextInput
+            className={classes.nameField}
             label="Tên giọng"
             placeholder="Ví dụ: Giọng của tôi"
             description="Tên này hiện khi bạn chọn giọng cho nhân vật."
@@ -360,19 +362,19 @@ export function AddVoicePanel({
             <span id="loai-giong" className={classes.fieldLabel}>
               Loại giọng
             </span>
-            <SegmentedControl
+            <SlideTabs
+              kind="radio"
               aria-labelledby="loai-giong"
-              className={classes.segmented}
               value={gender === '' ? 'none' : gender}
               disabled={busy}
-              onChange={(value) => setGender(value === 'none' ? '' : (value as VoiceGender))}
-              data={GENDER_OPTIONS.map((o) => ({ value: o.value === '' ? 'none' : o.value, label: o.label }))}
+              onChange={(value) => setGender(value === 'none' ? '' : value)}
+              options={GENDER_OPTIONS.map((o) => ({ value: o.value === '' ? ('none' as const) : o.value, label: o.label }))}
             />
             <span className={classes.help}>Giúp bạn lọc giọng nhanh hơn. Không bắt buộc.</span>
           </div>
         </li>
 
-        <li className={classes.step}>
+        <li className={classes.step} data-done={consent || undefined}>
           <StepHead num={3} done={consent} title="Xác nhận quyền dùng giọng" />
           <label className={classes.consent} data-checked={consent || undefined}>
             <input
@@ -412,7 +414,7 @@ export function AddVoicePanel({
             {readiness.reason}
           </p>
         )}
-        <Button onClick={() => void submit()} disabled={!readiness.can} loading={busy}>
+        <Button size="lg" onClick={() => void submit()} disabled={!readiness.can} loading={busy}>
           Lưu giọng
         </Button>
       </div>

@@ -3,12 +3,12 @@ import { Button } from '@mantine/core';
 import type { HealthResponse, StatsIncident, SystemStatus } from '@/api/adminSystem';
 import { ApiError } from '@/api/client';
 import { IconAlertCircle, IconCheckCircle, IconWarning } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { friendlyError } from '@/shared/errors';
 import { formatCredits } from '@/shared/format';
 
 import { TechDetails } from '../TechDetails';
 
+import { Dot } from './StatusParts';
 import classes from './System.module.css';
 import { formatClock, type Overall } from './systemModel';
 
@@ -37,11 +37,23 @@ export function OverviewPanel({
 }: OverviewPanelProps) {
   const icon =
     overall.tone === 'ok' ? (
-      <IconCheckCircle size={24} />
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={classes.tick}
+      >
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
     ) : overall.tone === 'warn' ? (
-      <IconWarning size={24} />
+      <IconWarning size={28} />
     ) : (
-      <IconAlertCircle size={24} />
+      <IconAlertCircle size={28} />
     );
   const tech: string[] = [];
   if (health) {
@@ -63,12 +75,17 @@ export function OverviewPanel({
 
   return (
     <div className={classes.row}>
-      <section aria-labelledby="overall-title" className={`${classes.card} ${classes.wide}`} data-tone={overall.tone}>
+      <section
+        aria-labelledby="overall-title"
+        className={`${classes.card} ${classes.fade}`}
+        data-tone={overall.tone === 'ok' ? undefined : overall.tone}
+        style={{ animationDelay: 'calc(var(--vd-motion-k) * 90ms)' }}
+      >
         <div className={classes.overallHead}>
           <span aria-hidden="true" className={classes.overallIcon} data-tone={overall.tone}>
             {icon}
           </span>
-          <div>
+          <div className={classes.overallText}>
             <h2 id="overall-title" className={classes.h2Big}>
               {overall.title}
             </h2>
@@ -79,35 +96,46 @@ export function OverviewPanel({
                   <span className={classes.todoLabel}>Việc cần làm</span>
                   {overall.todo}
                 </span>
-                <Button size="sm" onClick={onRecheck} loading={checking}>
+                <Button onClick={onRecheck} loading={checking}>
                   Kiểm tra lại ngay
                 </Button>
-                {checkedNote ? <span role="status">{checkedNote}</span> : null}
+                {checkedNote ? (
+                  <span role="status" className={`${classes.checkedNote} ${classes.fade}`}>
+                    {checkedNote}
+                  </span>
+                ) : null}
               </div>
             ) : null}
           </div>
         </div>
         <h3 className={classes.h3}>Ảnh hưởng tới người dùng</h3>
-        <ul className={classes.list}>
+        <ul className={`${classes.list} ${classes.impact}`}>
           {overall.impact.map((m) => (
-            <li key={m.label} className={classes.impact}>
-              <span aria-hidden="true" className={classes.dot} data-tone={m.tone} />
+            <li key={m.label} className={classes.impactItem}>
+              <Dot tone={m.tone} />
               <span className={classes.impactText}>
-                <span>{m.label}</span>
-                <span className={classes.impactWord} data-tone={m.tone}>
+                <span className={classes.impactLabel}>{m.label}</span>
+                <b className={`${classes.impactWord} ${classes.word}`} data-tone={m.tone}>
                   {m.word}
-                </span>
+                </b>
               </span>
             </li>
           ))}
         </ul>
         <h3 className={classes.h3}>Từng phần của hệ thống</h3>
-        <ul aria-label="Từng phần của hệ thống" className={`${classes.list} ${classes.checks}`}>
-          {overall.checks.map((c) => (
-            <li key={c.name} className={classes.check} data-tone={c.tone}>
+        <ul aria-label="Từng phần của hệ thống" className={classes.list}>
+          {overall.checks.map((c, i) => (
+            <li
+              key={c.name}
+              className={`${classes.check} ${classes.fade}`}
+              data-tone={c.tone}
+              style={{
+                animationDelay: `calc(var(--vd-motion-k) * ${120 + i * 50}ms)`,
+              }}
+            >
               <span className={classes.checkName}>{c.name}</span>
-              <span className={classes.checkWord}>
-                <span aria-hidden="true" className={classes.dot} data-tone={c.tone} />
+              <span className={`${classes.checkWord} ${classes.word}`} data-tone={c.tone}>
+                <Dot tone={c.tone} />
                 {c.word}
               </span>
               <span className={classes.muted}>{c.note}</span>
@@ -117,10 +145,21 @@ export function OverviewPanel({
         <TechDetails lines={tech} />
       </section>
 
-      <section aria-labelledby="incident-title" className={classes.card}>
-        <h2 id="incident-title" className={classes.h2}>
-          Sự cố gần đây
-        </h2>
+      <section
+        aria-labelledby="incident-title"
+        className={`${classes.card} ${classes.fade}`}
+        style={{ animationDelay: 'calc(var(--vd-motion-k) * 160ms)' }}
+      >
+        <div className={classes.incidentHead}>
+          <h2 id="incident-title" className={classes.h2}>
+            Sự cố gần đây
+          </h2>
+          {incidents && incidents.length > 0 ? (
+            <span className={`${classes.pill} vd-num`} data-tone="down">
+              {incidents.length} trong 24 giờ
+            </span>
+          ) : null}
+        </div>
         <IncidentList incidents={incidents} error={incidentsError} />
       </section>
     </div>
@@ -130,36 +169,59 @@ export function OverviewPanel({
 function IncidentList({ incidents, error }: { incidents: StatsIncident[] | null; error: boolean }) {
   if (!incidents) {
     return error ? (
-      <p className={classes.sub}>Chưa tải được danh sách sự cố. Trang sẽ thử lại ở lần cập nhật sau.</p>
+      <p className={classes.sub} style={{ marginTop: 14 }}>
+        Chưa tải được danh sách sự cố. Trang sẽ thử lại ở lần cập nhật sau.
+      </p>
     ) : (
-      <LoadingState variant="inline" label="Đang tải sự cố…" />
+      <div role="status" className={classes.skelCol}>
+        <span className={classes.muted}>Đang tải sự cố…</span>
+        <span aria-hidden="true" className="vd-skeleton" style={{ height: 96 }} />
+        <span aria-hidden="true" className="vd-skeleton" style={{ height: 96 }} />
+      </div>
     );
   }
   if (incidents.length === 0) {
-    return <p className={classes.sub}>Không có video nào gặp sự cố trong 24 giờ qua.</p>;
+    return (
+      <div className={classes.allClear}>
+        <IconCheckCircle size={22} />
+        <span>Không có video nào gặp sự cố trong 24 giờ qua.</span>
+      </div>
+    );
   }
   return (
     <>
-      <ul aria-label="Danh sách sự cố" className={classes.list}>
-        {incidents.map((i) => {
+      <ul aria-label="Danh sách sự cố" className={`${classes.list} ${classes.incidents}`}>
+        {incidents.map((i, index) => {
           // Câu dễ hiểu theo mã lỗi của khâu, giống câu người dùng thấy trên trang của họ.
           const f = friendlyError(new ApiError({ status: 500, code: i.error_code, message: '' }));
           return (
-            <li key={i.job_id} className={classes.incident}>
+            <li
+              key={i.job_id}
+              className={`${classes.incident} ${classes.fade}`}
+              style={{
+                animationDelay: `calc(var(--vd-motion-k) * ${200 + index * 70}ms)`,
+              }}
+            >
               <span aria-hidden="true" className={classes.incidentIcon}>
                 <IconAlertCircle size={18} />
               </span>
-              <div>
-                <div className={classes.incidentWhat}>
+              <div className={classes.incidentBody}>
+                <strong className={classes.incidentWhat}>
                   “{i.title}” của {i.user}
-                </div>
-                <div className={classes.incidentProblem}>{f.title}</div>
-                <div className={classes.muted}>{f.text}</div>
-                <div className={classes.incidentMeta}>
-                  <span>
-                    {i.refunded_credits > 0 ? `Đã hoàn ${formatCredits(i.refunded_credits)}` : 'Không có credit cần hoàn'}
-                  </span>
-                </div>
+                </strong>
+                <span className={classes.incidentProblem}>{f.title}</span>
+                <span className={classes.muted}>{f.text}</span>
+                <span className={classes.incidentRefund}>
+                  {i.refunded_credits > 0 ? (
+                    <span className={classes.pill} data-tone="ok">
+                      Đã hoàn {formatCredits(i.refunded_credits)}
+                    </span>
+                  ) : (
+                    <span className={classes.pill} data-tone="off">
+                      Không có credit cần hoàn
+                    </span>
+                  )}
+                </span>
               </div>
             </li>
           );

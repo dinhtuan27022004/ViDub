@@ -1,10 +1,10 @@
-import { Button } from '@mantine/core';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { applyMergeToCache, mergeSpeakers, type SpeakerMergeResponse } from '@/api/speakers';
 import type { Speaker } from '@/api/types';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
+import { IconArrowRight } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError } from '@/shared/errors';
 import { formatNumber } from '@/shared/format';
@@ -23,6 +23,8 @@ export interface MergeToolProps {
   jobId: string;
   speaker: Speaker;
   name: string;
+  /** Vị trí của nhân vật này trên trang (màu vòng tròn trong hộp xác nhận). */
+  colorIndex: number;
   /** Nhân vật này đang có thay đổi chưa lưu (sẽ bị bỏ khi gộp). */
   dirty: boolean;
   /** Các nhân vật khác còn trên trang. */
@@ -31,11 +33,31 @@ export interface MergeToolProps {
   onMerged: (result: SpeakerMergeResponse, info: { source: string; target: string; moved: number }) => void;
 }
 
+/** Biểu tượng gộp (hai nhánh nhập về một) của nút "Gộp nhân vật". */
+function IconMerge() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 4v5a5 5 0 0 0 5 5h0a5 5 0 0 0 5-5V4" />
+      <path d="M12 14v6M9 17l3 3 3-3" />
+    </svg>
+  );
+}
+
 /**
  * "Gộp nhân vật" (F25): khi hệ thống tách nhầm một người thành hai nhân vật, chuyển mọi câu của nhân vật này
  * sang nhân vật được chọn (POST speakers/merge). Nhân vật giữ lại giữ nguyên tên, đoạn mẫu và giọng.
  */
-export function MergeTool({ jobId, speaker, name, dirty, others, disabled, onMerged }: MergeToolProps) {
+export function MergeTool({ jobId, speaker, name, colorIndex, dirty, others, disabled, onMerged }: MergeToolProps) {
   const client = useQueryClient();
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -52,15 +74,12 @@ export function MergeTool({ jobId, speaker, name, dirty, others, disabled, onMer
 
   return (
     <div className={classes.stack}>
-      <h3 className={classes.subhead}>Gộp nhân vật</h3>
+      <h3 className={classes.h3}>Gộp nhân vật</h3>
       {others.length === 0 ? (
         <p className={classes.plain}>Chỉ còn một nhân vật nên không có ai để gộp.</p>
       ) : (
         <>
-          <p className={classes.caption}>
-            Dùng khi hệ thống tách nhầm một người thành hai nhân vật. Mọi câu thoại của {name} sẽ chuyển sang nhân vật
-            bạn chọn.
-          </p>
+          <p className={classes.caption}>Khi một người bị tách thành hai nhân vật.</p>
           <div role="group" aria-label={`Gộp ${name} vào nhân vật nào?`} className={classes.mergeOptions}>
             {others.map((o) => (
               <button
@@ -74,24 +93,27 @@ export function MergeTool({ jobId, speaker, name, dirty, others, disabled, onMer
                   setConfirming(false);
                 }}
               >
-                <span aria-hidden="true" className={classes.radioDot} />
-                <SpeakerAvatar text={speakerInitials(o.name)} colorIndex={o.colorIndex} size={28} />
+                <span aria-hidden="true" className={classes.radio} />
+                <SpeakerAvatar text={speakerInitials(o.name)} colorIndex={o.colorIndex} size={34} />
                 <span className={classes.mergeName}>
-                  <span>{o.name}</span>
-                  <span className={classes.mergeLines}>{formatNumber(o.speaker.segment_count)} câu thoại</span>
+                  <strong>{o.name}</strong>
+                  <span className={`${classes.mergeLines} vd-num`}>
+                    {formatNumber(o.speaker.segment_count)} câu thoại
+                  </span>
                 </span>
               </button>
             ))}
           </div>
-          <div className={classes.mergeActions}>
-            <Button
-              variant="outline"
-              color="red"
+          <div>
+            <button
+              type="button"
+              className={classes.dangerOutline}
               disabled={!target || disabled}
               onClick={() => setConfirming(true)}
             >
+              <IconMerge />
               Gộp nhân vật
-            </Button>
+            </button>
           </div>
           {target ? (
             <ConfirmDialog
@@ -105,7 +127,16 @@ export function MergeTool({ jobId, speaker, name, dirty, others, disabled, onMer
               loading={merge.isPending}
               onConfirm={() => merge.mutate(target.speaker.id)}
               onCancel={() => setConfirming(false)}
-            />
+            >
+              <div className={classes.mergePreview}>
+                <SpeakerAvatar text={speakerInitials(name)} colorIndex={colorIndex} size={44} />
+                <IconArrowRight size={28} className={classes.mergeArrow} />
+                <SpeakerAvatar text={speakerInitials(target.name)} colorIndex={target.colorIndex} size={44} />
+                <strong className="vd-num">
+                  {target.name} · {formatNumber(speaker.segment_count + target.speaker.segment_count)} câu
+                </strong>
+              </div>
+            </ConfirmDialog>
           ) : null}
           {merge.error ? (
             <Notice tone="danger" role="alert" title="Chưa gộp được nhân vật">

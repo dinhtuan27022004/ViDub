@@ -16,9 +16,11 @@ import {
   sourceLangLabel,
   speakerDirectory,
   speakerOf,
+  speechRates,
+  speechSeconds,
   timelineWindow,
   UNKNOWN_SPEAKER,
-  viLength,
+  viSyllables,
   type FlagContext,
 } from './editorModel';
 
@@ -32,8 +34,10 @@ function seg(over: Partial<Segment> & Pick<Segment, 'id' | 'start' | 'end'>): Se
     words: [],
     vi: 'Sao giờ anh mới tới?',
     vi_max_chars: 46,
+    vi_max_syllables: 11,
+    vi_min_syllables: 8,
     asr_confidence: 0.87,
-    flags: { too_long: false, overlap: false, low_confidence: false, address_mismatch: false },
+    flags: { too_long: false, too_short: true, overlap: false, low_confidence: false, address_mismatch: false },
     vi_edited: false,
     timing_edited: false,
     translation: { stale: false },
@@ -102,19 +106,51 @@ function job(over: Partial<Job>): Job {
 }
 
 describe('độ dài câu', () => {
-  it('đếm ký tự theo điểm mã và nhận câu trống', () => {
-    expect(viLength('Sao giờ này anh mới tới?')).toBe(24);
-    expect(viLength(null)).toBe(0);
+  it('đếm âm tiết như máy chủ (số đọc thành chữ, dấu câu không tính) và nhận câu trống', () => {
+    expect(viSyllables('Sao giờ này anh mới tới?')).toBe(6);
+    expect(viSyllables('Có 19 người ở đó.')).toBe(6);
+    expect(viSyllables(null)).toBe(0);
     expect(isMissingVi('   ')).toBe(true);
     expect(isMissingVi(null)).toBe(true);
     expect(isMissingVi('Được thôi.')).toBe(false);
   });
 
-  it('Vừa khít, Hơi dài tới 120%, Quá dài', () => {
-    expect(fitOf(24, 46)).toMatchObject({ level: 'fit', label: 'Vừa khít', over: false, text: '24 / 46 ký tự' });
-    expect(fitOf(52, 46)).toMatchObject({ level: 'long', label: 'Hơi dài', over: true });
-    expect(fitOf(60, 46)).toMatchObject({ level: 'too_long', label: 'Quá dài', over: true });
-    expect(fitOf(3, 0).over).toBe(true);
+  it('Vừa khít trong khoảng, Hơi ngắn dưới mức nên có, Quá dài khi vượt tối đa', () => {
+    const budget = { vi_min_syllables: 8, vi_max_syllables: 11 };
+    expect(fitOf(9, budget)).toMatchObject({ level: 'fit', label: 'Vừa khít', over: false, short: false, text: '9 / 11 âm tiết' });
+    expect(fitOf(8, budget)).toMatchObject({ level: 'fit', label: 'Vừa khít' });
+    expect(fitOf(11, budget)).toMatchObject({ level: 'fit', label: 'Vừa khít' });
+    expect(fitOf(5, budget)).toMatchObject({ level: 'short', label: 'Hơi ngắn', over: false, short: true, text: '5 / 11 âm tiết' });
+    expect(fitOf(12, budget)).toMatchObject({ level: 'too_long', label: 'Quá dài', over: true, short: false });
+    expect(fitOf(3, { vi_min_syllables: 5, vi_max_syllables: 2 }).over).toBe(true);
+  });
+
+  it('nhịp nói của hai ngôn ngữ tính trên thời gian nhân vật nói, bỏ khoảng lặng dài', () => {
+    // Trailer: 9 âm tiết nói trong 2,18 giây rồi lặng tới hết khe 6,24 giây (ADR 0998).
+    const spans = [
+      [12.78, 13.16],
+      [13.2, 13.32],
+      [13.36, 13.68],
+      [13.7, 13.92],
+      [13.94, 14.12],
+      [14.22, 14.32],
+      [14.4, 14.96],
+    ] as const;
+    const seg = {
+      start: 12.5,
+      end: 18.74,
+      text: 'Something we fought this day is done.',
+      words: spans.map(([start, end]) => ({ w: 'x', start, end })),
+    };
+    expect(speechSeconds(seg)).toBeCloseTo(2.18, 2);
+    const rates = speechRates(seg, 13);
+    expect(rates?.source).toBeCloseTo(9 / 2.18, 2);
+    expect(rates?.vi).toBeCloseTo(13 / 2.18, 2);
+    // khoảng lặng từ 1 giây trở lên không tính; không có mốc từ thì là cả khe
+    const gap = { start: 0, end: 5, words: [{ w: 'a', start: 0.5, end: 1 }, { w: 'b', start: 3, end: 3.5 }] };
+    expect(speechSeconds(gap)).toBeCloseTo(1, 2);
+    expect(speechSeconds({ start: 0, end: 2.68, words: [] })).toBe(2.68);
+    expect(speechRates({ start: 1, end: 1, words: [], text: 'Hi' }, 2)).toBeNull();
   });
 });
 
@@ -126,12 +162,13 @@ describe('nhãn của câu', () => {
     expect(flagView('missing', s, ctx({ vi: null }))).toMatchObject({ label: 'Chưa có lời Việt', action: 'Dịch giúp tôi' });
   });
 
-  it('đo lại theo bản nháp: gõ dài hơn vi_max_chars thì Hơi dài, quá 120% thì Quá dài', () => {
+  it('đo lại theo bản nháp: gõ nhiều âm tiết hơn vi_max_syllables thì Quá dài, chỉ giọng vượt khe thì Hơi dài', () => {
     const s = seg({ id: 'seg_00031', start: 201.05, end: 204.7 });
-    const long = 'Chuyện này mai bàn tiếp đi, hôm nay ai cũng mệt rồi.'; // 52 ký tự
+    const long = 'Chuyện này mai bàn tiếp đi, hôm nay ai cũng mệt rồi.'; // 12 âm tiết > 11
     expect(segmentFlagKeys(s, ctx({ vi: long, dirty: true }))).toEqual(['too_long', 'edited']);
-    expect(flagView('too_long', s, ctx({ vi: long })).label).toBe('Hơi dài');
-    expect(flagView('too_long', s, ctx({ vi: long + long })).label).toBe('Quá dài');
+    expect(flagView('too_long', s, ctx({ vi: long })).label).toBe('Quá dài');
+    expect(segmentFlagKeys(s, ctx({ vi: 'Chuyện này mai bàn tiếp đi nhé.', dirty: true }))).toEqual(['edited']);
+    expect(flagView('too_long', s, ctx()).label).toBe('Hơi dài');
     // Cờ của máy chủ (giọng vượt khe) vẫn hiện khi không sửa.
     const serverLong = seg({ id: 'seg_1', start: 0, end: 1, flags: { ...s.flags, too_long: true } });
     expect(segmentFlagKeys(serverLong, ctx())).toContain('too_long');
@@ -139,11 +176,11 @@ describe('nhãn của câu', () => {
   });
 
   it('address_mismatch hiện Cần kiểm tra, bấm Đã kiểm tra xong thì mất', () => {
-    const s = seg({ id: 'seg_2', start: 0, end: 2, flags: { too_long: false, overlap: false, low_confidence: false, address_mismatch: true } });
+    const s = seg({ id: 'seg_2', start: 0, end: 2, flags: { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: true } });
     expect(segmentFlagKeys(s, ctx())).toEqual(['check']);
     const view = flagView('check', s, ctx());
     expect(view.label).toBe('Cần kiểm tra');
-    expect(view.tip).toContain('xưng hô');
+    expect(view.tip).toContain('Xưng hô');
     expect(view.action2).toBe('Đã kiểm tra xong');
     expect(segmentFlagKeys(s, ctx({ checked: true }))).toEqual([]);
   });
@@ -159,7 +196,7 @@ describe('nhãn của câu', () => {
   });
 
   it('hai người nói cùng lúc', () => {
-    const s = seg({ id: 'seg_4', start: 0, end: 2, flags: { too_long: false, overlap: true, low_confidence: false, address_mismatch: false } });
+    const s = seg({ id: 'seg_4', start: 0, end: 2, flags: { too_long: false, too_short: false, overlap: true, low_confidence: false, address_mismatch: false } });
     expect(flagView('overlap', s, ctx()).label).toBe('Hai người nói cùng lúc');
   });
 });
@@ -234,12 +271,12 @@ describe('trạng thái trang', () => {
 describe('câu cần xử lý', () => {
   it('gom câu thiếu lời và câu quá dài theo lời đang hiện', () => {
     const a = seg({ id: 'a', start: 0, end: 1, vi: null });
-    const b = seg({ id: 'b', start: 1, end: 2, vi: 'x'.repeat(50) });
+    const b = seg({ id: 'b', start: 1, end: 2, vi: 'Có 2024 người đang chờ anh ở ngoài.' }); // 14 âm tiết
     const c = seg({ id: 'c', start: 2, end: 3 });
     const { missing, tooLong } = collectIssues([a, b, c], (s) => (s.id === 'c' ? '' : s.vi));
     expect(missing.map((i) => i.segment.id)).toEqual(['a', 'c']);
     expect(tooLong.map((i) => i.segment.id)).toEqual(['b']);
     expect(jumpNote(missing[0]!)).toBe('chưa có lời');
-    expect(jumpNote(tooLong[0]!)).toBe('50 / 46 ký tự');
+    expect(jumpNote(tooLong[0]!)).toBe('14 / 11 âm tiết');
   });
 });

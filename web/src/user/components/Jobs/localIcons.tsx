@@ -69,3 +69,32 @@ export function IconChevronRightSmall(props: LocalIconProps) {
     </Svg>
   );
 }
+
+/** Dấu trên đồng xu credit (đồng xu tròn nền đỏ ở chân thẻ, hộp xác nhận). */
+export function IconCoinMark(props: LocalIconProps) {
+  return (
+    <Svg strokeWidth={3.4} {...props}>
+      <path d="M12 6v12M8 10h6a2 2 0 0 1 0 4H9" />
+    </Svg>
+  );
+}
+
+/** Ba vạch nhấp nhô (đang xử lý). */
+export function IconWave(props: LocalIconProps & { className?: string; barClassName?: string }) {
+  const { barClassName, ...rest } = props;
+  return (
+    <svg
+      width={props.size ?? 26}
+      height={props.size ?? 26}
+      viewBox="0 0 26 26"
+      aria-hidden="true"
+      focusable="false"
+      fill="currentColor"
+      {...rest}
+    >
+      <rect className={barClassName} x="3" y="3" width="4" height="20" rx="2" />
+      <rect className={barClassName} x="11" y="3" width="4" height="20" rx="2" style={{ animationDelay: '-0.3s' }} />
+      <rect className={barClassName} x="19" y="3" width="4" height="20" rx="2" style={{ animationDelay: '-0.6s' }} />
+    </svg>
+  );
+}

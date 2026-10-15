@@ -27,9 +27,31 @@ export interface JourneyBarProps {
   action?: ReactNode;
 }
 
+/** Dấu tick vẽ nét của bước đã xong. */
+function StepTick() {
+  return (
+    <svg
+      className={classes.tick}
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M5 12l5 5 9-10" />
+    </svg>
+  );
+}
+
 /**
- * Thanh hành trình 4 bước dạng mũi tên theo prototype: bước hiện tại nền xanh đậm, bước đã xong nền xanh nhạt,
- * bước chưa tới nền xám, bước gặp sự cố nền đỏ. Mọi bước là liên kết.
+ * Thanh hành trình 4 bước dạng mũi tên theo prototype "Đỏ nhung": bước hiện tại nền than chữ trắng (giao diện tối:
+ * gradient đỏ), bước đã xong nền đỏ nhạt có dấu tick, bước chưa tới nền xám, bước gặp sự cố nền đỏ đậm. Mọi bước là
+ * liên kết. Nút chính của trang (thường là "Tiếp tục") ở cuối hàng. Điện thoại: 4 bước xếp 2×2.
  */
 export function JourneyBar({ jobId, current, progress, action }: JourneyBarProps) {
   const effective: JourneyProgress = progress ?? { reached: current, failed: null };
@@ -56,10 +78,11 @@ export function JourneyBar({ jobId, current, progress, action }: JourneyBarProps
                   <span aria-hidden="true" className="vd-num">
                     {state === 'failed' ? '!' : `${index + 1}.`}
                   </span>
-                  <span>
+                  <span className={classes.label}>
                     {step.label}
                     <span className="vd-sr-only">{SR_SUFFIX[state]}</span>
                   </span>
+                  {state === 'done' ? <StepTick /> : null}
                 </Link>
               </li>
             );

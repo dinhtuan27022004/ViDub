@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type MutableRefObject } from 'react';
 
-import { IconPause, IconPlay, IconSubtitles } from '@/shared/components/icons';
+import { IconExpand, IconPause, IconPlay, IconShrink, IconSubtitles } from '@/shared/components/icons';
 
 import { clock } from './editorModel';
 import classes from './Editor.module.css';
@@ -14,6 +14,7 @@ export interface SubtitleView {
   start: number;
   orig: string;
   origLang: string;
+  /** Rỗng thì không có dòng tiếng Việt (câu giữ tiếng gốc, ADR 0997). */
   vi: string;
   /** Tiếng Việt là dòng chính (chữ trắng), câu gốc chữ xám; ngược lại khi đang nghe tiếng gốc. */
   viFirst: boolean;
@@ -35,6 +36,8 @@ export interface MediaFrameProps {
   /** Nguồn vừa nạp xong: đặt lại thời điểm đang xem; `resume` là đang phát trước khi đổi nguồn. */
   onLoaded: (video: HTMLVideoElement, resume: boolean) => void;
   onEnded?: () => void;
+  /** Lớp nổi trong khung hình (nút "Thoát phóng to" của trang Duyệt phụ đề). */
+  children?: ReactNode;
 }
 
 /**
@@ -53,6 +56,7 @@ export function MediaFrame({
   onTime,
   onLoaded,
   onEnded,
+  children,
 }: MediaFrameProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resumeRef = useRef(false);
@@ -94,8 +98,14 @@ export function MediaFrame({
             onPlayingChange(false);
             onEnded?.();
           }}
-          onTimeUpdate={(event) => onTime(event.currentTarget.currentTime)}
-          onSeeked={(event) => onTime(event.currentTarget.currentTime)}
+          // Đổi nguồn thì trình duyệt về giây 0 và báo timeupdate trước khi nạp xong (readyState 0): bỏ qua để
+          // onLoaded còn tua về đúng chỗ đang xem.
+          onTimeUpdate={(event) => {
+            if (event.currentTarget.readyState > 0) onTime(event.currentTarget.currentTime);
+          }}
+          onSeeked={(event) => {
+            if (event.currentTarget.readyState > 0) onTime(event.currentTarget.currentTime);
+          }}
           onError={() => {
             setFailedSrc(src);
             onPlayingChange(false);
@@ -106,17 +116,20 @@ export function MediaFrame({
           <span>{unavailableText}</span>
         </div>
       )}
+      {children}
       {tag ? <span className={classes.frameTag}>{tag}</span> : null}
       {showSub ? (
         <div className={classes.subtitles}>
           {subtitle.orig ? (
-            <span lang={subtitle.origLang} className={classes.subOrig} data-main={!subtitle.viFirst}>
+            <span lang={subtitle.origLang} className={classes.subOrig} data-main={!subtitle.viFirst || !subtitle.vi}>
               {subtitle.orig}
             </span>
           ) : null}
-          <span lang="vi" className={classes.subVi} data-main={subtitle.viFirst}>
-            {subtitle.vi}
-          </span>
+          {subtitle.vi ? (
+            <span lang="vi" className={classes.subVi} data-main={subtitle.viFirst}>
+              {subtitle.vi}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -150,7 +163,7 @@ export function PlayButton({ playing, disabled, onToggle, pauseLabel = 'Tạm d�
       onClick={onToggle}
       disabled={disabled}
     >
-      {playing ? <IconPause size={18} /> : <IconPlay size={18} />}
+      {playing ? <IconPause size={22} /> : <IconPlay size={22} />}
     </button>
   );
 }
@@ -174,7 +187,24 @@ export function MuteButton({
       title={muted ? 'Bật lại tiếng' : 'Tắt tiếng'}
       onClick={onToggle}
     >
-      {muted ? <IconVolumeOff size={18} /> : <IconVolume size={18} />}
+      {muted ? <IconVolumeOff size={20} /> : <IconVolume size={20} />}
+    </button>
+  );
+}
+
+/** Phóng to / thu nhỏ khung phim (chế độ phóng to của trang Duyệt phụ đề). */
+export function TheaterButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  const label = on ? 'Thu nhỏ khung phim' : 'Phóng to khung phim';
+  return (
+    <button
+      type="button"
+      className={`${classes.iconBtnDark} ${classes.theaterBtn}`}
+      aria-label={label}
+      title={label}
+      aria-pressed={on}
+      onClick={onToggle}
+    >
+      {on ? <IconShrink size={20} /> : <IconExpand size={20} />}
     </button>
   );
 }
@@ -182,7 +212,7 @@ export function MuteButton({
 export function SubtitlesButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
     <button type="button" className={classes.subsBtn} aria-pressed={on} onClick={onToggle}>
-      <IconSubtitles size={16} />
+      <IconSubtitles size={18} />
       Phụ đề
     </button>
   );

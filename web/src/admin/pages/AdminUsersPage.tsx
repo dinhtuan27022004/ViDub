@@ -12,7 +12,7 @@ import { isDetailTab, isSort, isStatusFilter, type DetailTab } from '../componen
 const P = { user: 'user', tab: 'tab', q: 'q', status: 'status', sort: 'sort', page: 'page' } as const;
 
 /**
- * /admin/users — Người dùng (F61–F63; prototype AdminUsers.dc.html): danh sách có tìm, lọc, sắp xếp; chi tiết một
+ * /admin/users — Người dùng (F61–F63; prototype AdminUsersGold.dc.html): danh sách có tìm, lọc, sắp xếp; chi tiết một
  * người mở ngay trên trang (kế hoạch không có route con, dùng ?user=) với số dư, điều chỉnh credit có lý do và
  * bước xem lại, lịch sử credit dùng chung, video chỉ đọc, khoá và mở khoá.
  */

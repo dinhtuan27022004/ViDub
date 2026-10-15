@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import type { AdminStats, SystemStatus } from '@/api/admin';
 import {
+  IconAlertCircle,
   IconChevronRight,
   IconCredit,
   IconHeadphones,
@@ -14,67 +15,106 @@ import { paths } from '@/shared/routes';
 
 import { TechDetails } from '../TechDetails';
 
+import { CountUp, KitBadge, StatTile } from './AdminKit';
 import classes from './Dashboard.module.css';
 import { gpuActivity, monthOf, queueView } from './dashboardModel';
+import { delay, kit } from './kitStyle';
 
-interface TileProps {
-  label: string;
-  value: ReactNode;
-  note?: ReactNode;
-  noteTone?: 'success';
-  children?: ReactNode;
-}
-
-export function StatTile({ label, value, note, noteTone, children }: TileProps) {
+/** Máy quay (ô "Video hôm nay"), nét như icons.tsx. */
+function IconVideo() {
   return (
-    <div className={classes.tile}>
-      <div className={classes.tileLabel}>{label}</div>
-      <div className={classes.tileValue}>{value}</div>
-      {note ? (
-        <div className={classes.tileNote} data-tone={noteTone}>
-          {note}
-        </div>
-      ) : null}
-      {children}
-    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M4 6h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" />
+      <path d="M17 10.5l5-3v9l-5-3" />
+    </svg>
   );
 }
 
-/** Năm ô số liệu đầu trang (tiles của GET /admin/stats). */
+/** Tờ tiền (ô "Doanh thu"). */
+function IconMoney() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3 6h18v12H3z" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M6.5 9v.01M17.5 15v.01" />
+    </svg>
+  );
+}
+
+/** Năm ô số liệu đầu trang (tiles của GET /admin/stats), số đếm lên khi hiện. */
 export function StatTiles({ stats, today, onIncidents }: { stats: AdminStats; today: string; onIncidents: () => void }) {
   const t = stats.tiles;
   const month = monthOf(today);
+  const tiles: {
+    label: string;
+    value: number;
+    format: (n: number) => string;
+    note: string;
+    noteTone?: 'success';
+    icon: ReactNode;
+    iconTone?: 'danger';
+    link?: boolean;
+  }[] = [
+    {
+      label: 'Người dùng',
+      value: t.users_total,
+      format: formatNumber,
+      note: `+${formatNumber(t.users_new_this_week)} người mới tuần này`,
+      noteTone: 'success',
+      icon: <IconUsers size={20} strokeWidth={1.9} />,
+    },
+    {
+      label: 'Video hôm nay',
+      value: t.jobs_today,
+      format: formatNumber,
+      note: `Tính đến ${formatTime(stats.generated_at)}`,
+      icon: <IconVideo />,
+    },
+    {
+      label: 'Credit đã dùng tháng này',
+      value: t.credits_used_this_month,
+      format: formatNumber,
+      note: `Từ 01/${String(month).padStart(2, '0')} đến hôm nay`,
+      icon: <IconCredit size={20} strokeWidth={1.9} />,
+    },
+    {
+      label: `Doanh thu tháng ${month}`,
+      value: t.revenue_this_month_vnd,
+      format: formatMoney,
+      note: 'Chỉ tính giao dịch thành công',
+      icon: <IconMoney />,
+    },
+    {
+      label: 'Video gặp sự cố 24 giờ qua',
+      value: t.jobs_failed_24h,
+      format: formatNumber,
+      note: t.jobs_failed_24h > 0 ? 'Đã hoàn credit tự động' : 'Không có sự cố nào',
+      icon: <IconAlertCircle size={20} strokeWidth={1.9} />,
+      iconTone: t.jobs_failed_24h > 0 ? 'danger' : undefined,
+      link: t.jobs_failed_24h > 0,
+    },
+  ];
   return (
     <div className={classes.tiles}>
-      <StatTile
-        label="Người dùng"
-        value={formatNumber(t.users_total)}
-        note={`+${formatNumber(t.users_new_this_week)} người mới tuần này`}
-        noteTone="success"
-      />
-      <StatTile label="Video hôm nay" value={formatNumber(t.jobs_today)} note={`Tính đến ${formatTime(stats.generated_at)}`} />
-      <StatTile
-        label="Credit đã dùng tháng này"
-        value={formatNumber(t.credits_used_this_month)}
-        note={`Từ 01/${String(month).padStart(2, '0')} đến hôm nay`}
-      />
-      <StatTile
-        label={`Doanh thu tháng ${month}`}
-        value={formatMoney(t.revenue_this_month_vnd)}
-        note="Chỉ tính giao dịch thành công"
-      />
-      <StatTile
-        label="Video gặp sự cố 24 giờ qua"
-        value={formatNumber(t.jobs_failed_24h)}
-        note={t.jobs_failed_24h > 0 ? 'Đã hoàn credit tự động' : 'Không có sự cố nào'}
-      >
-        {t.jobs_failed_24h > 0 ? (
-          <button type="button" className={classes.tileLink} onClick={onIncidents}>
-            Xem sự cố
-            <IconChevronRight size={16} />
-          </button>
-        ) : null}
-      </StatTile>
+      {tiles.map((tile, i) => (
+        <StatTile
+          key={tile.label}
+          label={tile.label}
+          value={<CountUp value={tile.value} format={tile.format} />}
+          note={tile.note}
+          noteTone={tile.noteTone}
+          icon={tile.icon}
+          iconTone={tile.iconTone}
+          wait={140 + i * 70}
+        >
+          {tile.link ? (
+            <button type="button" className={`${kit.link} ${classes.tileLink}`} onClick={onIncidents}>
+              Xem sự cố
+              <IconChevronRight size={16} strokeWidth={2} />
+            </button>
+          ) : null}
+        </StatTile>
+      ))}
     </div>
   );
 }
@@ -102,48 +142,48 @@ export function QueueCard({ stats, system }: { stats: AdminStats; system: System
     }
   }
   return (
-    <section aria-labelledby="queue-title" className={classes.card}>
-      <div className={classes.cardHead}>
-        <h2 id="queue-title" className={classes.cardTitle}>
+    <section aria-labelledby="queue-title" className={`${kit.card} ${kit.pad} vd-fade-up`} style={delay(420)}>
+      <div className={kit.headRow}>
+        <h2 id="queue-title" className={kit.title}>
           Hàng chờ xử lý
         </h2>
-        <span className={classes.pill} data-tone={view.badge.tone}>
+        <KitBadge tone={view.badge.tone} dot>
           {view.badge.label}
-        </span>
+        </KitBadge>
       </div>
       <p className={classes.headline}>{view.headline}</p>
-      <p className={classes.sub}>{view.detail}</p>
-      {view.waitingUsers ? <p className={classes.sub}>{view.waitingUsers}</p> : null}
+      <p className={kit.text}>{view.detail}</p>
+      {view.waitingUsers ? <p className={kit.text}>{view.waitingUsers}</p> : null}
       <div className={classes.slotsHead}>
-        <span className={classes.slotsUsed}>
+        <strong className={classes.slotsUsed}>
           Đang dùng {Math.min(view.used, view.limit)} trên {view.limit} chỗ
-        </span>
+        </strong>
         <span className={classes.slotsFree}>Còn trống {view.free} chỗ</span>
       </div>
       <div role="img" aria-label={slotsLabel} className={classes.slots}>
         {view.slots.map((kind, i) => (
           // Ô cố định theo vị trí.
-          <span key={i} className={classes.slot} data-kind={kind} />
+          <span key={i} className={`${classes.slot} vd-pop`} data-kind={kind} style={delay(520 + i * 80)} />
         ))}
       </div>
       <div aria-hidden="true" className={classes.legend}>
         <span className={classes.legendItem}>
-          <span className={classes.legendSwatch} data-kind="running" />
+          <span className={classes.swatch} data-kind="running" />
           Đang xử lý
         </span>
         <span className={classes.legendItem}>
-          <span className={classes.legendSwatch} data-kind="queued" />
+          <span className={classes.swatch} data-kind="queued" />
           Đang xếp hàng
         </span>
         <span className={classes.legendItem}>
-          <span className={classes.legendSwatch} />
+          <span className={classes.swatch} />
           Còn trống
         </span>
       </div>
       {gpu ? (
         <div className={classes.machine} data-tone={gpu.online ? undefined : 'warning'}>
           <span aria-hidden="true" className={classes.machineIcon}>
-            <IconServer size={18} />
+            <IconServer size={20} strokeWidth={1.9} />
           </span>
           <span>
             {!gpu.online ? (
@@ -153,7 +193,10 @@ export function QueueCard({ stats, system }: { stats: AdminStats; system: System
               </>
             ) : gpu.current_job_id ? (
               <>
-                <span className={classes.machineTitle}>Máy xử lý chính đang bận</span>
+                <span className={classes.machineTitle}>
+                  Máy xử lý chính đang bận
+                  <span aria-hidden="true" className={`${classes.machineDot} ${kit.live}`} />
+                </span>
                 {gpuActivity(gpu.current_stage, current?.title ?? null, current?.owner_name ?? null)}
               </>
             ) : (
@@ -165,9 +208,9 @@ export function QueueCard({ stats, system }: { stats: AdminStats; system: System
           </span>
         </div>
       ) : null}
-      <Link to={paths.admin.system} className={classes.moreLink}>
+      <Link to={paths.admin.system} className={kit.link}>
         Xem chi tiết ở trang Hệ thống
-        <IconChevronRight size={16} />
+        <IconChevronRight size={16} strokeWidth={2} />
       </Link>
       <TechDetails lines={tech} />
     </section>
@@ -179,32 +222,32 @@ const SHORTCUTS = [
     to: paths.admin.users,
     title: 'Điều chỉnh credit cho người dùng',
     note: 'Cộng hoặc trừ credit, kèm lý do',
-    icon: <IconUsers size={18} />,
+    icon: <IconUsers size={20} strokeWidth={1.9} />,
   },
   {
     to: paths.admin.billing,
     title: 'Sửa bảng giá và gói credit',
     note: 'Giá mỗi phút và các gói đang bán',
-    icon: <IconCredit size={18} />,
+    icon: <IconCredit size={20} strokeWidth={1.9} />,
   },
   {
     to: paths.admin.eval,
     title: 'Xem kết quả khảo sát',
     note: 'Điểm chấm giọng lồng tiếng theo từng hệ thống',
-    icon: <IconHeadphones size={18} />,
+    icon: <IconHeadphones size={20} strokeWidth={1.9} />,
   },
   {
     to: paths.admin.system,
     title: 'Tình trạng máy xử lý',
     note: 'Máy xử lý, hàng chờ và ổ lưu trữ',
-    icon: <IconServer size={18} />,
+    icon: <IconServer size={20} strokeWidth={1.9} />,
   },
 ] as const;
 
 export function Shortcuts() {
   return (
-    <section aria-labelledby="links-title" className={classes.card}>
-      <h2 id="links-title" className={classes.cardTitle}>
+    <section aria-labelledby="links-title" className={`${kit.card} ${kit.pad} vd-fade-up`} style={delay(500)}>
+      <h2 id="links-title" className={kit.title}>
         Lối tắt
       </h2>
       <ul className={classes.shortcuts}>
@@ -218,7 +261,7 @@ export function Shortcuts() {
                 <span className={classes.shortcutTitle}>{s.title}</span>
                 <span className={classes.shortcutNote}>{s.note}</span>
               </span>
-              <IconChevronRight size={18} className={classes.shortcutChevron} />
+              <IconChevronRight size={18} strokeWidth={2} className={classes.shortcutChevron} />
             </Link>
           </li>
         ))}

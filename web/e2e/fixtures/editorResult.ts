@@ -71,7 +71,7 @@ export function makeJob(status: JobStatus, over: Record<string, unknown> = {}) {
   };
 }
 
-const NO_FLAGS = { too_long: false, overlap: false, low_confidence: false, address_mismatch: false };
+const NO_FLAGS = { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false };
 
 /** Câu thoại theo schema Segment của hợp đồng. */
 export interface SegmentFixture {
@@ -86,6 +86,8 @@ export interface SegmentFixture {
   words: unknown[];
   vi: string | null;
   vi_max_chars: number;
+  vi_max_syllables: number;
+  vi_min_syllables: number;
   asr_confidence: number | null;
   flags: typeof NO_FLAGS;
   vi_edited: boolean;
@@ -93,6 +95,9 @@ export interface SegmentFixture {
   translation: { stale: boolean };
   version: number;
   tts: Record<string, unknown> | null;
+  /** Câu không lời giữ tiếng gốc (ADR 0997). */
+  keep_original?: boolean;
+  keep_original_by?: 'rule' | 'llm' | 'user' | null;
 }
 
 export function makeSegment(idx: number, over: Partial<SegmentFixture> = {}): SegmentFixture {
@@ -110,6 +115,9 @@ export function makeSegment(idx: number, over: Partial<SegmentFixture> = {}): Se
     words: [],
     vi: 'Sao giờ anh mới tới?',
     vi_max_chars: 46,
+    // ngân sách âm tiết (ADR 0993): "Sao giờ anh mới tới?" 5 âm tiết là Hơi ngắn so với 6–10
+    vi_max_syllables: 10,
+    vi_min_syllables: 6,
     asr_confidence: 0.9,
     flags: NO_FLAGS,
     vi_edited: false,
@@ -117,6 +125,8 @@ export function makeSegment(idx: number, over: Partial<SegmentFixture> = {}): Se
     translation: { stale: false },
     version: 2,
     tts: null,
+    keep_original: false,
+    keep_original_by: null,
     ...over,
   };
 }
@@ -130,8 +140,10 @@ export function reviewSegments(): SegmentFixture[] {
       start: 7,
       end: 9.4,
       text: '这件事我们明天再说，今天大家都累了。',
-      vi: 'Chuyện này mai bàn tiếp đi, hôm nay ai cũng mệt rồi.',
+      vi: 'Chuyện này mai bàn tiếp đi, hôm nay ai cũng mệt rồi.', // 12 âm tiết
       vi_max_chars: 40,
+      vi_max_syllables: 9,
+      vi_min_syllables: 6,
       flags: { ...NO_FLAGS, too_long: true },
     }),
     makeSegment(4, {
@@ -175,7 +187,11 @@ export const SPEAKERS = {
   ],
 };
 
-export function outputsList(withVideo: boolean, outputsStale = false) {
+/**
+ * Danh sách file kết quả. `previews`: có thêm bản xem trước 480p (source_preview của video gốc, preview của video đã
+ * lồng khi có video) như job tạo sau khi pipeline ghi bản xem trước.
+ */
+export function outputsList(withVideo: boolean, outputsStale = false, previews = false) {
   const items: unknown[] = [
     {
       kind: 'background',
@@ -198,6 +214,18 @@ export function outputsList(withVideo: boolean, outputsStale = false) {
       created_at: '2026-10-07T10:35:02Z',
     },
   ];
+  if (previews) {
+    items.push({
+      kind: 'source_preview',
+      run_no: null,
+      tts_adapter: null,
+      filename: 'phim_mau_01_480p.mp4',
+      content_type: 'video/mp4',
+      size: 8657385,
+      url: `${API}/outputs/source_preview`,
+      created_at: '2026-10-07T10:35:20Z',
+    });
+  }
   if (withVideo) {
     items.unshift({
       kind: 'video',
@@ -209,6 +237,18 @@ export function outputsList(withVideo: boolean, outputsStale = false) {
       url: `${API}/outputs/video?run_no=1`,
       created_at: '2026-10-07T11:06:49Z',
     });
+    if (previews) {
+      items.splice(1, 0, {
+        kind: 'preview',
+        run_no: 1,
+        tts_adapter: 'indextts2_vi',
+        filename: 'phim_mau_01_vi_480p.mp4',
+        content_type: 'video/mp4',
+        size: 8822731,
+        url: `${API}/outputs/preview?run_no=1`,
+        created_at: '2026-10-07T11:06:55Z',
+      });
+    }
   }
   return { job_id: JOB_ID, run_no: 1, outputs_stale: outputsStale, items };
 }
@@ -304,13 +344,13 @@ export function sampleVideo(): string | null {
 }
 
 /**
- * Phục vụ video mẫu cho outputs/source và outputs/video (đăng ký sau mockApi nên được ưu tiên); audio của câu
- * và âm thanh nền trả 204 để trình phát không báo lỗi mạng.
+ * Phục vụ video mẫu cho outputs/source, outputs/video và bản xem trước (source_preview, preview) (đăng ký sau mockApi
+ * nên được ưu tiên); audio của câu và âm thanh nền trả 204 để trình phát không báo lỗi mạng.
  */
 export async function serveMedia(page: Page, video: string | null): Promise<string[]> {
   const requested: string[] = [];
   await page.route(
-    (url) => /\/outputs\/(source|video)$/.test(url.pathname),
+    (url) => /\/outputs\/(source|video|preview|source_preview)$/.test(url.pathname),
     async (route) => {
       requested.push(new URL(route.request().url()).pathname);
       if (!video) {

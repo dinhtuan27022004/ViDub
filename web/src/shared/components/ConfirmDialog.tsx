@@ -16,8 +16,8 @@ export interface ConfirmDialogProps {
   kept?: ReactNode;
   /** Biểu tượng trong vòng tròn bên trái: tên có sẵn hoặc một biểu tượng từ icons.tsx. */
   icon?: ConfirmIcon | ReactElement;
-  /** danger: vòng đỏ, nút xác nhận đỏ; primary: vòng xanh, nút xanh. */
-  tone?: 'danger' | 'primary';
+  /** danger: vòng đỏ, nút xác nhận đỏ đậm; primary: vòng đỏ nhạt, nút chính; neutral: vòng xám, nút chính. */
+  tone?: 'danger' | 'primary' | 'neutral';
   confirmLabel: ReactNode;
   cancelLabel?: ReactNode;
   onConfirm: () => void;
@@ -56,8 +56,8 @@ function renderIcon(icon: ConfirmDialogProps['icon']): ReactNode {
 }
 
 /**
- * Hộp xác nhận ngay dưới nút bấm (mục 5.17 của prototype), không che trang. Mở ra thì focus nút "không",
- * Esc để đóng. Nút xác nhận khoá khi đang gửi.
+ * Hộp xác nhận ngay dưới nút bấm (mục 5.17 của prototype), không che trang; hiện ra bằng hiệu ứng nảy từ phía nút.
+ * Mở ra thì focus nút "không", Esc để đóng. Nút xác nhận khoá khi đang gửi.
  */
 export function ConfirmDialog({
   opened,

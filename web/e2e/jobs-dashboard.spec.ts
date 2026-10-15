@@ -17,7 +17,7 @@ test('Trang chủ: lời chào, số dư, số video, Cần bạn xem, biểu đ
   );
 
   const glance = page.getByRole('main').getByRole('list').first();
-  await expect(glance.getByRole('listitem')).toHaveText([/Số dư\s*12 credit\s*Nạp credit/, /Đang xử lý\s*1 video/, /Đã xong\s*4 video/]);
+  await expect(glance.getByRole('listitem')).toHaveText([/Số dư\s*12\s*credit\s*MINH ANH\s*Nạp credit/, /Đang xử lý\s*1 video/, /Đã xong\s*4 video/]);
 
   const todo = page.getByRole('region', { name: 'Cần bạn xem' });
   await expect(todo.getByRole('link')).toHaveText(['Chọn giọng nhân vật', 'Xem và chạy lại', 'Xem tiến độ']);

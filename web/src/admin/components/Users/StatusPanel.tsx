@@ -9,6 +9,8 @@ import { IconCheckCircle, IconLock, IconUnlock } from '@/shared/components/icons
 import { Notice } from '@/shared/components/Notice';
 import { formatDateTime } from '@/shared/format';
 
+import { KitBadge } from '../Dashboard/AdminKit';
+import { kit } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Users.module.css';
@@ -75,14 +77,14 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
   };
 
   return (
-    <section aria-labelledby="status-title" className={classes.card}>
-      <div className={classes.sectionHead}>
-        <h3 id="status-title" className={classes.cardTitle}>
+    <section aria-labelledby="status-title" className={`${kit.card} ${kit.pad} vd-fade-up`}>
+      <div className={kit.headRow}>
+        <h3 id="status-title" className={kit.title}>
           Trạng thái tài khoản
         </h3>
-        <span className={classes.pill} data-tone={status.tone}>
+        <KitBadge tone={status.tone} dot>
           {status.label}
-        </span>
+        </KitBadge>
       </div>
       {notice ? (
         <Notice tone="success" icon={<IconCheckCircle size={20} />}>
@@ -91,22 +93,22 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
       ) : null}
 
       {user.status === 'active' ? (
-        <div>
+        <div className={classes.statusBlock}>
           <p className={classes.statusText}>{name} đăng nhập và lồng tiếng bình thường.</p>
           <p className={classes.muted}>
             Khi bị khoá, người này không đăng nhập được nữa. Số dư và video vẫn được giữ nguyên, bạn mở khoá lại được
             bất cứ lúc nào.
           </p>
           {isAdmin ? (
-            <Notice tone="neutral" className={classes.adminOnly}>
+            <Notice tone="neutral">
               Đây là tài khoản quản trị viên nên không khoá được ở đây.
             </Notice>
           ) : !lockOpen ? (
             <Button
-              mt="md"
+              className={classes.actionRow}
               variant="outline"
               color="red"
-              leftSection={<IconLock size={16} />}
+              leftSection={<IconLock size={18} />}
               onClick={() => {
                 setLockOpen(true);
                 setNotice('');
@@ -122,9 +124,8 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
               role="alertdialog"
               aria-labelledby="lock-title"
               aria-describedby="lock-desc"
-              className={classes.confirm}
+              className={`${classes.confirm} ${classes.actionRow}`}
               data-tone="danger"
-              style={{ marginTop: 16 }}
             >
               <h4 id="lock-title" className={classes.confirmTitle}>
                 Khoá tài khoản của {name}?
@@ -134,11 +135,10 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
                 nguyên.
               </p>
               <Textarea
-                mt="sm"
                 id="lock-reason"
                 label={
                   <>
-                    Lý do khoá <span className={classes.muted}>(bắt buộc)</span>
+                    Lý do khoá <span className={classes.optional}>(bắt buộc)</span>
                   </>
                 }
                 placeholder="Ví dụ: Nghi dùng chung tài khoản"
@@ -165,7 +165,7 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
           )}
         </div>
       ) : (
-        <div>
+        <div className={classes.statusBlock}>
           <dl className={classes.lockFacts}>
             <dt>Lý do khoá</dt>
             <dd>{user.lock?.reason ?? 'Không ghi lý do'}</dd>
@@ -176,7 +176,8 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
           </dl>
           {!unlockOpen ? (
             <Button
-              leftSection={<IconUnlock size={16} />}
+              className={classes.actionRow}
+              leftSection={<IconUnlock size={18} />}
               onClick={() => {
                 setUnlockOpen(true);
                 setNotice('');
@@ -191,6 +192,7 @@ export function StatusPanel({ detail }: { detail: AdminUserDetail }) {
               aria-labelledby="unlock-title"
               aria-describedby="unlock-desc"
               className={classes.confirm}
+              data-tone="primary"
             >
               <h4 id="unlock-title" className={classes.confirmTitle}>
                 Mở khoá tài khoản của {name}?

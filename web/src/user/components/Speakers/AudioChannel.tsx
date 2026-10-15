@@ -16,6 +16,7 @@ import {
   type AudioChannel,
   type AudioState,
 } from './audioChannel';
+import { waveBars } from './speakerModel';
 import classes from './Speakers.module.css';
 
 export function AudioChannelProvider({ children }: { children: ReactNode }) {
@@ -114,28 +115,47 @@ export interface MiniPlayerProps {
   playLabel: string;
   pauseLabel: string;
   fallbackUrl?: string;
+  /** Chú thích khi rê chuột (title) cho cả trình phát, ví dụ "Đoạn mẫu 8 giây, ghép từ câu lúc …". */
+  tooltip?: string;
+  /** Nền trắng (trong hộp Nghe Thử) thay cho nền xám. */
+  onSurface?: boolean;
 }
 
-/** Trình phát nhỏ theo prototype: nút tròn xanh 40px, tiêu đề, "0:03 / 0:08", thanh đã nghe 4px. */
-export function MiniPlayer({ sourceKey, url, title, durationHint, playLabel, pauseLabel, fallbackUrl }: MiniPlayerProps) {
+/**
+ * Trình phát theo artboard: nút tròn đỏ 56px (nhấp nháy khi đang phát), tiêu đề, "0:03 / 0:08" và sóng âm 48 vạch,
+ * phần đã nghe tô đỏ; vạch nhún theo nhịp khi đang phát. Sóng âm là hình trang trí cố định theo khoá nguồn.
+ */
+export function MiniPlayer({
+  sourceKey,
+  url,
+  title,
+  durationHint,
+  playLabel,
+  pauseLabel,
+  fallbackUrl,
+  tooltip,
+  onSurface = false,
+}: MiniPlayerProps) {
   const { toggle } = useAudioChannel();
   const src = useAudioSource(sourceKey);
+  const bars = useMemo(() => waveBars(sourceKey), [sourceKey]);
   const total = src.duration > 0 ? src.duration : (durationHint ?? 0);
   const pct = total > 0 ? Math.min(100, Math.round((src.position / total) * 100)) : 0;
   return (
-    <div className={classes.player}>
+    <div className={classes.player} title={tooltip} data-surface={onSurface} data-pop={onSurface}>
       <button
         type="button"
         className={classes.playerButton}
+        data-playing={src.playing}
         aria-label={src.playing ? pauseLabel : playLabel}
         onClick={() => toggle(sourceKey, url, durationHint, fallbackUrl)}
       >
-        {src.playing ? <IconPause size={18} /> : <IconPlay size={18} />}
+        {src.playing ? <IconPause size={22} /> : <IconPlay size={22} />}
       </button>
       <div className={classes.playerBody}>
         <div className={classes.playerHead}>
           <span className={classes.playerTitle}>{title}</span>
-          <span className={`${classes.playerTime} vd-mono`}>
+          <span className={`${classes.playerTime} vd-mono vd-num`}>
             {formatDuration(src.position)} / {formatDuration(total)}
           </span>
         </div>
@@ -145,9 +165,18 @@ export function MiniPlayer({ sourceKey, url, title, durationHint, playLabel, pau
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
-          className={classes.playerTrack}
+          className={classes.wave}
+          data-playing={src.playing}
         >
-          <div className={classes.playerFill} style={{ width: `${pct}%` }} />
+          {bars.map((h, i) => (
+            <span
+              // Vạch cố định theo vị trí nên khoá theo chỉ số.
+              key={i}
+              className={classes.waveBar}
+              data-played={((i + 0.5) / bars.length) * 100 <= pct}
+              style={{ height: `${h}%`, animationDelay: `calc(var(--vd-motion-k) * -${(i * 137) % 900}ms)` }}
+            />
+          ))}
         </div>
         {src.failed ? (
           <span role="alert" className={classes.playerError}>
@@ -171,14 +200,15 @@ export interface PlayToggleProps {
   onPlay?: () => void;
 }
 
-/** Nút nghe tròn 36px (câu trong danh sách) hoặc nút phụ có chữ ("Nghe thử"). */
+/** Nút nghe tròn 44px (câu trong danh sách) hoặc nút phụ có chữ ("Nghe thử") kèm bốn vạch nhún khi đang phát. */
 export function PlayToggle({ sourceKey, url, durationHint, playLabel, pauseLabel, fallbackUrl, text, onPlay }: PlayToggleProps) {
   const { toggle } = useAudioChannel();
   const src = useAudioSource(sourceKey);
-  return (
+  const button = (
     <button
       type="button"
       className={text ? classes.listenButton : classes.roundButton}
+      data-playing={src.playing}
       aria-label={src.playing ? pauseLabel : playLabel}
       onClick={() => {
         if (!src.playing) onPlay?.();
@@ -188,5 +218,19 @@ export function PlayToggle({ sourceKey, url, durationHint, playLabel, pauseLabel
       {src.playing ? <IconPause size={16} /> : <IconPlay size={16} />}
       {text ? (src.playing ? text.pause : text.play) : null}
     </button>
+  );
+  if (!text) return button;
+  return (
+    <>
+      {button}
+      {src.playing ? (
+        <span aria-hidden="true" className={classes.listenBars}>
+          <span />
+          <span />
+          <span />
+          <span />
+        </span>
+      ) : null}
+    </>
   );
 }

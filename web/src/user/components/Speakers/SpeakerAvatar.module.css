@@ -1,51 +1,12 @@
-/* Màu nhân vật theo prototype (Speakers.dc.html, Address.dc.html): 3 màu đầu là token, 3 màu sau chỉ dùng ở đây. */
+/* Vòng tròn nhân vật theo artboard: chữ trắng đậm, bóng trong ở đáy; màu và cỡ đặt inline từ SpeakerAvatar.tsx. */
 .avatar {
   flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--vd-radius-pill);
-  background: var(--vd-color-primary);
-  color: var(--vd-color-surface);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   line-height: 1;
-}
-
-.avatar[data-size='28'] {
-  width: 28px;
-  height: 28px;
-  font-size: 11px;
-}
-
-.avatar[data-size='24'] {
-  width: 24px;
-  height: 24px;
-  font-size: 11px;
-}
-
-.avatar[data-color='1'] {
-  background: var(--vd-color-warning-dot);
-}
-
-.avatar[data-color='2'] {
-  background: var(--vd-color-success);
-}
-
-.avatar[data-color='3'] {
-  background: #9333ea;
-}
-
-.avatar[data-color='4'] {
-  background: #be185d;
-}
-
-.avatar[data-color='5'] {
-  background: #0f766e;
-}
-
-.avatar[data-color='group'] {
-  background: var(--vd-color-subtle);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 15%);
 }

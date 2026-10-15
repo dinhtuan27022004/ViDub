@@ -1,15 +1,16 @@
 import { Button } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import { ApiError, hasErrorCode } from '@/api/client';
-import { latestOutput, outputsQuery, outputUrl } from '@/api/outputs';
+import { ApiError, conflictCurrent, hasErrorCode } from '@/api/client';
+import { latestOutput, outputsQuery, playbackUrl } from '@/api/outputs';
 import { jobQuery, segmentsQuery, speakersQuery } from '@/api/queries';
 import { qk } from '@/api/queryKeys';
 import {
   approveReview,
   fetchSegment,
+  patchSegmentKeepOriginal,
   readShortenResult,
   rerunChangedSegments,
   rerunEstimateQuery,
@@ -22,7 +23,7 @@ import {
 } from '@/api/segments';
 import type { ErrorBody, Job, Segment, Task } from '@/api/types';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconArrowRight, IconClose, IconRefresh } from '@/shared/components/icons';
+import { IconArrowRight, IconClose, IconRefresh, IconShrink, IconWarning } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError, type FriendlyError } from '@/shared/errors';
@@ -48,7 +49,7 @@ import {
   speakerOf,
   timelineWindow,
   UNKNOWN_SPEAKER,
-  viLength,
+  viSyllables,
   type EditorMode,
   type EditorPhase,
   type SegmentIssue,
@@ -62,6 +63,7 @@ import {
   PlayButton,
   SpeakerTag,
   SubtitlesButton,
+  TheaterButton,
   TimeCode,
   type AudioChoice,
   type SubtitleView,
@@ -69,9 +71,10 @@ import {
 import { SegmentCard, type AutoPlay, type CardMessage, type PendingKind } from '../components/Editor/SegmentCard';
 import { SegmentList, type RowView } from '../components/Editor/SegmentList';
 import type { MixerConfig, MixerSegment } from '../components/Editor/trackMixer';
+import { dubbedClipKind, dubbedSegments, isKeptOriginal, subtitleVi } from '../components/Editor/keepOriginal';
 import { BACKGROUND_TRACK, TrackTimeline } from '../components/Editor/TrackTimeline';
 import { usePlayback } from '../components/Editor/usePlayback';
-import { useSegmentDrafts } from '../components/Editor/useSegmentDrafts';
+import { cachedSegment, useSegmentDrafts } from '../components/Editor/useSegmentDrafts';
 import { useSegmentTasks, type PendingSegmentTask } from '../components/Editor/useSegmentTasks';
 import { JobHeader } from '../components/JobHeader';
 import { journeyProgress } from '../components/journey';
@@ -177,6 +180,8 @@ export function EditorPage() {
   const [audio, setAudio] = useState<AudioChoice>('vi');
   const [mutedTracks, setMutedTracks] = useState<ReadonlySet<string>>(() => new Set());
   const [wide, setWide] = useState(false);
+  /** Chế độ phóng to khung phim: lớp phủ tối toàn màn hình, vẫn sửa phụ đề ở cột phải. */
+  const [theater, setTheater] = useState(false);
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => loadChecked(jobId));
   const [freshVoices, setFreshVoices] = useState<ReadonlySet<string>>(() => new Set());
   const [messages, setMessages] = useState<Readonly<Record<string, CardMessage>>>({});
@@ -206,12 +211,13 @@ export function EditorPage() {
   const latestVideo = latestOutput(outputsQ.data, 'video');
   const background = latestOutput(outputsQ.data, 'background');
   const useDubbed = mode === 'after' && audio === 'vi' && latestVideo !== null;
+  // Trình phát dùng bản xem trước 480p khi đã có (preview, source_preview), không thì file đầy đủ.
   const videoSrc = !jobData
     ? null
     : useDubbed
-      ? latestVideo.url
+      ? playbackUrl(outputsQ.data, jobId, 'video')
       : jobData.has_video || outputsQ.data
-        ? outputUrl(jobId, 'source')
+        ? playbackUrl(outputsQ.data, jobId, 'source')
         : null;
 
   const segmentsBySpeaker = useMemo(() => {
@@ -235,11 +241,14 @@ export function EditorPage() {
       backgroundMuted: mutedTracks.has(BACKGROUND_TRACK),
       mutedSpeakers,
       segmentsBySpeaker,
-      clipFollowsTimeline: !useDubbed,
+      // Video lồng tiếng: câu giữ tiếng gốc (ADR 0997) phát stem giọng gốc theo thời điểm như video gốc.
+      clipFollowsTimeline: useDubbed ? (item) => isKeptOriginal(segmentById.get(item.id)) : true,
       clipUrl: (item) => {
         if (!useDubbed) return segmentAudioUrl(jobId, item.id, 'vocals');
         const segment = segmentById.get(item.id);
-        return segment?.tts?.status === 'done' ? segmentAudioUrl(jobId, item.id, 'tts', segment.version) : null;
+        const kind = dubbedClipKind(segment);
+        if (kind === 'vocals') return segmentAudioUrl(jobId, item.id, 'vocals');
+        return kind === 'tts' && segment ? segmentAudioUrl(jobId, item.id, 'tts', segment.version) : null;
       },
       muted,
     };
@@ -283,12 +292,14 @@ export function EditorPage() {
         }
         const vi = typeof task.result?.vi === 'string' ? task.result.vi : '';
         pushHistory({ label: `dịch ${label}`, segmentId: segment.id, changes: [{ segmentId: segment.id, vi: entry.previous[segment.id] ?? '' }] });
-        const fit = fitOf(viLength(vi), segment.vi_max_chars);
+        const fit = fitOf(viSyllables(vi), segment);
         setMessage(
           segment.id,
           fit.over
             ? { tone: 'warning', text: `Đã có bản dịch mới nhưng vẫn hơi dài (${fit.text}). Bạn bấm “Rút gọn giúp tôi” nhé.` }
-            : { tone: 'success', text: `Đã có bản dịch mới, vừa khít ${fit.text}. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.` },
+            : fit.short
+              ? { tone: 'success', text: `Đã có bản dịch mới (${fit.text}), hơi ngắn so với thời gian nhân vật nói. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.` }
+              : { tone: 'success', text: `Đã có bản dịch mới, vừa khít ${fit.text}. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.` },
         );
         return;
       }
@@ -310,12 +321,15 @@ export function EditorPage() {
           segmentId: segment.id,
           changes: [{ segmentId: segment.id, vi: item.previous_vi || (entry.previous[segment.id] ?? '') }],
         });
-        const fit = fitOf(viLength(item.vi), segment.vi_max_chars);
+        const fit = fitOf(viSyllables(item.vi), segment);
         setMessage(
           segment.id,
           item.still_too_long || fit.over
             ? { tone: 'warning', text: `Đã rút gọn nhưng vẫn hơi dài (${fit.text}). Bạn bỏ bớt vài chữ nhé.` }
-            : { tone: 'success', text: `Đã rút gọn: ${fit.text}, vừa khít. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.` },
+            : {
+                tone: 'success',
+                text: `Đã rút gọn: ${fit.text}, ${fit.short ? 'hơi ngắn so với thời gian nhân vật nói' : 'vừa khít'}. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.`,
+              },
         );
         return;
       }
@@ -351,8 +365,8 @@ export function EditorPage() {
           tone: 'success',
           text:
             mode === 'after'
-              ? 'Đã có giọng mới cho câu này. Video chỉ đổi sau khi bạn bấm “Tạo lại video với các thay đổi”.'
-              : 'Đã tạo giọng nghe thử cho câu này. Cả video được lồng giọng khi bạn bấm “Tiếp tục”.',
+              ? 'Đã có giọng mới · video đổi sau khi tạo lại.'
+              : 'Đã tạo giọng nghe thử.',
         });
       }
     },
@@ -383,8 +397,72 @@ export function EditorPage() {
     [drafts, hasDraft, jobId, setMessage, tasks, viOf],
   );
 
+  /* ---------------------------------------------------------------- giữ tiếng gốc (ADR 0997) */
+  const [keepBusy, setKeepBusy] = useState<ReadonlySet<string>>(() => new Set());
+
+  /** PATCH keep_original; lệch version thì gửi lại một lần với version trên máy chủ. Trả câu đã lưu hoặc null. */
+  const setKeepOriginal = useCallback(
+    async (segment: Segment, keep: boolean): Promise<Segment | null> => {
+      if (keepBusy.has(segment.id) || tasks.pendingFor(segment.id)) return null;
+      lastBurstRef.current = null;
+      setMessage(segment.id, null);
+      const previous = viOf(segment) ?? '';
+      if (keep) drafts.discard(segment.id);
+      else if (hasDraft(segment.id) && !(await drafts.saveNow(segment.id))) return null;
+      setKeepBusy((old) => new Set(old).add(segment.id));
+      try {
+        const current = cachedSegment(client, jobId, segment.id) ?? segment;
+        let saved: Segment;
+        try {
+          saved = await patchSegmentKeepOriginal(jobId, segment.id, keep, current.version);
+        } catch (error) {
+          const server = conflictCurrent<Segment>(error);
+          if (!server) throw error;
+          saved = await patchSegmentKeepOriginal(jobId, segment.id, keep, server.version);
+        }
+        storeSegment(client, jobId, saved);
+        void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+        if (keep) {
+          pushHistory({
+            label: `giữ tiếng gốc ${segmentLabel(segment)}`,
+            segmentId: segment.id,
+            changes: [{ segmentId: segment.id, vi: previous }],
+          });
+          setMessage(segment.id, {
+            tone: 'success',
+            text:
+              mode === 'after'
+                ? 'Đã giữ tiếng gốc cho câu này. Video chỉ đổi sau khi bạn bấm “Tạo lại video với các thay đổi”.'
+                : 'Đã giữ tiếng gốc cho câu này: câu không được lồng tiếng, video phát giọng gốc của diễn viên.',
+          });
+        }
+        return saved;
+      } catch (error) {
+        setMessage(segment.id, { tone: 'danger', text: `${friendlyError(error).title}. ${friendlyError(error).text}` });
+        return null;
+      } finally {
+        setKeepBusy((old) => {
+          const next = new Set(old);
+          next.delete(segment.id);
+          return next;
+        });
+      }
+    },
+    [client, drafts, hasDraft, jobId, keepBusy, mode, pushHistory, setMessage, tasks, viOf],
+  );
+
+  /** "Dịch câu này": bỏ giữ tiếng gốc rồi dịch lại câu như “Dịch giúp tôi”. */
+  const translateLine = useCallback(
+    async (segment: Segment) => {
+      const saved = await setKeepOriginal(segment, false);
+      if (saved) await runTask(saved, 'retranslate');
+    },
+    [runTask, setKeepOriginal],
+  );
+
   /* ---------------------------------------------------------------- vấn đề của cả video */
-  const issues = useMemo(() => collectIssues(segments, viOf), [segments, viOf]);
+  // Câu giữ tiếng gốc không cần lời tiếng Việt.
+  const issues = useMemo(() => collectIssues(dubbedSegments(segments), viOf), [segments, viOf]);
   const batchPending = tasks.pending.find((p) => p.kind === 'shorten_batch');
 
   const shortenAll = useCallback(async () => {
@@ -530,6 +608,21 @@ export function EditorPage() {
     }
   }, [client, drafts, estimate.data, issues.missing.length, jobData, jobId, phase, rerunning]);
 
+  // Phóng to khung phim: Esc thoát, trang phía sau không cuộn theo.
+  useEffect(() => {
+    if (!theater) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setTheater(false);
+    };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [theater]);
+
   /* ---------------------------------------------------------------- hiển thị */
   if (job.isError) {
     return (
@@ -586,7 +679,7 @@ export function EditorPage() {
         start: subRow.start,
         orig: subRow.text,
         origLang: lang,
-        vi: (viOf(subRow) ?? '').trim() === '' ? '[Chưa có lời tiếng Việt]' : (viOf(subRow) ?? ''),
+        vi: subtitleVi(subRow, viOf(subRow)),
         viFirst,
       }
     : null;
@@ -601,10 +694,12 @@ export function EditorPage() {
 
   const rowView = (segment: Segment): RowView => {
     const ctx = flagContext(segment);
+    const kept = isKeptOriginal(segment);
     return {
       who: speakerOf(directory, segment.speaker),
       vi: ctx.vi,
-      chips: segmentFlagKeys(segment, ctx).map((key) => flagView(key, segment, ctx)),
+      chips: kept ? [] : segmentFlagKeys(segment, ctx).map((key) => flagView(key, segment, ctx)),
+      kept,
     };
   };
 
@@ -623,6 +718,7 @@ export function EditorPage() {
         : pending.kind
       : null;
     const lastUndo = history[history.length - 1];
+    const kept = isKeptOriginal(segment);
     return (
       <SegmentCard
         jobId={jobId}
@@ -634,11 +730,12 @@ export function EditorPage() {
         locked={locked || !editable}
         lockText={locked ? lockText : 'Phụ đề chưa sửa được lúc này.'}
         saveState={drafts.saveState(segment.id)}
-        flags={segmentFlagKeys(segment, ctx).map((key) => flagView(key, segment, ctx))}
+        flags={kept ? [] : segmentFlagKeys(segment, ctx).map((key) => flagView(key, segment, ctx))}
         pending={pendingKind}
         message={messages[segment.id] ?? null}
         undoLabel={lastUndo ? lastUndo.label : null}
         autoPlay={autoPlay}
+        playingNow={playingSegment?.id === segment.id}
         onChangeVi={(text) => changeVi(segment, text)}
         onCollapse={() => setUserSelected(null)}
         onUndo={undo}
@@ -649,6 +746,10 @@ export function EditorPage() {
         onRetrySave={() => void drafts.saveNow(segment.id)}
         onKeepMine={() => void drafts.saveNow(segment.id)}
         onUseServer={() => drafts.discard(segment.id)}
+        kept={kept}
+        keepBusy={keepBusy.has(segment.id)}
+        onKeepOriginal={() => void setKeepOriginal(segment, true)}
+        onTranslateLine={() => void translateLine(segment)}
       />
     );
   };
@@ -666,7 +767,7 @@ export function EditorPage() {
   );
 
   const closeButton = (onClick: () => void) => (
-    <button type="button" aria-label="Đóng thông báo" className={classes.collapseBtn} onClick={onClick}>
+    <button type="button" aria-label="Đóng thông báo" className={classes.closeBtn} onClick={onClick}>
       <IconClose size={18} />
     </button>
   );
@@ -780,7 +881,10 @@ export function EditorPage() {
   const listHeader =
     editable && !locked && issues.tooLong.length > 0 ? (
       <div className={classes.listHeader}>
-        <span className={classes.listHeaderTitle}>Còn {issues.tooLong.length} câu hơi dài</span>
+        <span className={classes.listHeaderTitle}>
+          <IconWarning size={20} />
+          Còn {issues.tooLong.length} câu hơi dài
+        </span>
         <Button size="sm" variant="default" loading={Boolean(batchPending)} onClick={() => void shortenAll()}>
           {issues.tooLong.length <= SHORTEN_BATCH_MAX
             ? `Rút gọn giúp tôi cả ${issues.tooLong.length} câu`
@@ -796,6 +900,8 @@ export function EditorPage() {
       speakers={trackSpeakers}
       segments={segments}
       selectedId={selectedId}
+      playingId={playingSegment?.id ?? null}
+      viOf={viOf}
       mutedTracks={mutedTracks}
       onToggleTrack={(track) =>
         setMutedTracks((old) => {
@@ -830,59 +936,70 @@ export function EditorPage() {
             ) : segmentsQ.isPending ? (
               <LoadingState />
             ) : (
-              <>
-                <div className={classes.split}>
-                  <div className={classes.leftCol}>
-                    <section aria-label={mode === 'after' ? 'Video đã lồng tiếng' : 'Video gốc'} className={classes.player}>
-                      <MediaFrame
-                        videoRef={videoRef}
-                        src={videoSrc}
-                        unavailableText="Chưa phát được video này."
-                        tag={
-                          subWho && subRow ? <SpeakerTag who={subWho.name} palette={subWho.palette} start={subRow.start} /> : null
-                        }
-                        subtitle={subtitle}
-                        subtitlesOn={subsOn}
-                        muted={muted || mixerEnabled}
-                        onPlayingChange={playback.setPlaying}
-                        onTime={playback.onTime}
-                        onLoaded={playback.onLoaded}
-                      />
-                      <div
-                        role="progressbar"
-                        aria-label="Vị trí trong video"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={duration > 0 ? Math.round((t / duration) * 100) : 0}
-                        className={classes.scrub}
-                      >
-                        <div style={{ width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%` }} />
-                      </div>
-                      <div className={classes.transport}>
-                        <PlayButton playing={playing} onToggle={playback.toggle} disabled={!videoSrc} />
-                        <TimeCode t={t} duration={duration} />
-                        <span className={classes.grow} />
-                        {mode === 'after' ? <AudioSwitch value={audio} onChange={setAudio} /> : null}
-                        <SubtitlesButton on={subsOn} onToggle={() => setSubsOn((v) => !v)} />
-                        <MuteButton muted={muted} onToggle={() => setMuted((m) => !m)} />
-                      </div>
-                    </section>
-                    {!wide ? timeline : null}
+              <div className={classes.studio} data-wide={wide} data-theater={theater}>
+                <section aria-label={mode === 'after' ? 'Video đã lồng tiếng' : 'Video gốc'} className={classes.player}>
+                  <MediaFrame
+                    videoRef={videoRef}
+                    src={videoSrc}
+                    unavailableText="Chưa phát được video này."
+                    tag={subWho && subRow ? <SpeakerTag who={subWho.name} palette={subWho.palette} start={subRow.start} /> : null}
+                    subtitle={subtitle}
+                    subtitlesOn={subsOn}
+                    muted={muted || mixerEnabled}
+                    onPlayingChange={playback.setPlaying}
+                    onTime={playback.onTime}
+                    onLoaded={playback.onLoaded}
+                  >
+                    {theater ? (
+                      <button type="button" className={classes.theaterExit} onClick={() => setTheater(false)}>
+                        <IconShrink size={20} />
+                        <span>Thoát phóng to</span>
+                      </button>
+                    ) : null}
+                  </MediaFrame>
+                  <div
+                    role="progressbar"
+                    aria-label="Vị trí trong video"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={duration > 0 ? Math.round((t / duration) * 100) : 0}
+                    className={classes.scrub}
+                  >
+                    <div style={{ width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%` }} />
                   </div>
-                  <SegmentList
-                    segments={segments}
-                    selectedId={selectedId}
-                    playingId={playingSegment?.id ?? null}
-                    sourceLang={lang}
-                    rowView={rowView}
-                    onPick={pick}
-                    renderOpen={renderOpen}
-                    header={listHeader}
-                    tall={!wide}
-                  />
-                </div>
-                {wide ? <div className={classes.wideTimeline}>{timeline}</div> : null}
-              </>
+                  <div className={classes.transport}>
+                    <PlayButton playing={playing} onToggle={playback.toggle} disabled={!videoSrc} />
+                    <TimeCode t={t} duration={duration} />
+                    <span className={classes.grow} />
+                    {mode === 'after' ? <AudioSwitch value={audio} onChange={setAudio} /> : null}
+                    <SubtitlesButton on={subsOn} onToggle={() => setSubsOn((v) => !v)} />
+                    <MuteButton muted={muted} onToggle={() => setMuted((m) => !m)} />
+                    <TheaterButton on={theater} onToggle={() => setTheater((v) => !v)} />
+                  </div>
+                </section>
+                <section aria-label="Sửa câu đang chọn" className={classes.editPanel}>
+                  {selected ? (
+                    renderOpen(selected)
+                  ) : (
+                    <div className={classes.editEmpty}>
+                      <IconPencil />
+                      <span>Chọn một câu trong bảng hoặc trên dòng thời gian để sửa.</span>
+                    </div>
+                  )}
+                </section>
+                {timeline}
+                <SegmentList
+                  segments={segments}
+                  selectedId={selectedId}
+                  playingId={playingSegment?.id ?? null}
+                  sourceLang={lang}
+                  sourceLabel={langLabel}
+                  rowView={rowView}
+                  onPick={pick}
+                  header={listHeader}
+                  layoutKey={theater ? 'theater' : wide ? 'wide' : 'studio'}
+                />
+              </div>
             )}
           </>
         )}
@@ -903,6 +1020,27 @@ export function EditorPage() {
         }
       />
     </>
+  );
+}
+
+/** Bút chì của khung sửa khi chưa chọn câu. */
+function IconPencil() {
+  return (
+    <svg
+      width={22}
+      height={22}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13 7l4 4" />
+    </svg>
   );
 }
 

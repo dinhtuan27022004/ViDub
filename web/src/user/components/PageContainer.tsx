@@ -4,12 +4,12 @@ import classes from './PageContainer.module.css';
 
 export interface PageContainerProps {
   children: ReactNode;
-  /** stack: các khối cách nhau 24px (Trang chủ); flow: để trang tự xếp. */
+  /** stack: các khối cách nhau 32px (Trang chủ); flow: để trang tự xếp. */
   layout?: 'flow' | 'stack';
   className?: string;
 }
 
-/** Vùng nội dung chính của trang người dùng: rộng tối đa 1320px, lề 24px trên, 32px dưới. */
+/** Vùng nội dung chính của trang người dùng: rộng tối đa 1400px, lề 40px trên (28px sau JobHeader), 80px dưới. */
 export function PageContainer({ children, layout = 'flow', className }: PageContainerProps) {
   return (
     <main className={className ? `${classes.main} ${className}` : classes.main} data-layout={layout}>

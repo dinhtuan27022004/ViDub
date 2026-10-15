@@ -183,8 +183,8 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
 
   return (
     <div className={classes.testLayout}>
-      <section aria-labelledby="nghe-thu-title" className={`${classes.card} ${classes.testMain}`}>
-        <h2 id="nghe-thu-title" className={classes.cardTitle}>
+      <section aria-labelledby="nghe-thu-title" className={`${classes.card} ${classes.testMain} vd-fade-up`}>
+        <h2 id="nghe-thu-title" className={classes.bigTitle}>
           Nghe thử với câu của bạn
         </h2>
 
@@ -194,7 +194,7 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
             role="alert"
             icon={<IconWarning size={20} />}
             title="Chưa nghe thử được lúc này"
-            className={classes.mt12}
+            className={classes.dlg}
             actions={
               <Button onClick={() => void run()} disabled={!voice || busy}>
                 Thử lại
@@ -205,7 +205,7 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
           </Notice>
         ) : null}
 
-        <div className={`${classes.fieldGroup} ${classes.mt12}`}>
+        <div className={classes.fieldGroup}>
           <span id="pv-giong" className={classes.fieldLabel}>
             Giọng
           </span>
@@ -230,7 +230,7 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
           )}
         </div>
 
-        <div className={`${classes.fieldGroup} ${classes.mt16}`}>
+        <div className={classes.fieldGroup}>
           <Textarea
             id="cau-thu"
             label="Câu để nghe thử"
@@ -262,7 +262,7 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
             aria-controls="pv-nang-cao"
             onClick={() => setAdvOpen((o) => !o)}
           >
-            <IconChevronRight size={18} />
+            <IconChevronRight size={20} strokeWidth={2.6} className={classes.chev} />
             Tuỳ chọn nâng cao
             <span className={classes.advHint}>
               {readerKey !== 'giu_giong' ? `Đang đọc bằng: ${reader.title}` : 'Không bắt buộc, mặc định đã phù hợp'}
@@ -283,14 +283,14 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
         </div>
 
         {!clones && voice ? (
-          <Notice tone="warning" className={classes.mt12}>
+          <Notice tone="warning" className={classes.dlg}>
             Giọng đọc chuẩn dùng một giọng chung, nên câu sẽ không đọc bằng giọng “{voice.name}”.
           </Notice>
         ) : null}
         {check.needsFix && voice ? (
           <Notice
             tone="warning"
-            className={classes.mt12}
+            className={classes.dlg}
             actions={
               <Button variant="default" size="sm" onClick={() => setReaderKey('giu_giong')}>
                 Đọc bằng Giữ giọng nhân vật
@@ -301,16 +301,16 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
           </Notice>
         ) : null}
         {errorText ? (
-          <Notice tone="danger" role="alert" icon={<IconAlertCircle size={20} />} title={errorText.title} className={classes.mt12}>
+          <Notice tone="danger" role="alert" icon={<IconAlertCircle size={20} />} title={errorText.title} className={classes.dlg}>
             {errorText.text}
           </Notice>
         ) : null}
 
         <div className={classes.runRow}>
           <Button
-            variant="outline"
+            size="lg"
             fullWidth
-            leftSection={<IconPlay size={16} />}
+            leftSection={<IconPlay size={18} />}
             disabled={!check.can}
             onClick={() => void run()}
             aria-describedby="pv-ly-do"
@@ -323,12 +323,15 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
         </div>
 
         {pending ? (
-          <div role="status" className={classes.taskBox}>
+          <div role="status" className={`${classes.taskBox} ${classes.dlg}`}>
             <div className={classes.taskHead}>
-              <span className={classes.strong}>{taskLabel}</span>
+              <span className={classes.taskLabel}>
+                <span aria-hidden="true" className={classes.liveDot} />
+                {taskLabel}
+              </span>
               <span className={classes.reason}>Còn vài giây</span>
             </div>
-            <Progress value={taskPct} aria-label="Tiến độ nghe thử" />
+            <Progress value={taskPct} size={10} striped animated aria-label="Tiến độ nghe thử" />
             <div className={classes.taskSub}>
               “{pending.text}” · {pending.voiceName}
             </div>
@@ -338,8 +341,8 @@ export function VoicePreviewPanel({ voices, voiceId, onVoiceChange, capabilities
 
       <div className={classes.testSide}>
         {results.length ? (
-          <section aria-labelledby="vua-nghe-title" className={`${classes.card} ${classes.results}`}>
-            <h2 id="vua-nghe-title" className={classes.cardTitle}>
+          <section aria-labelledby="vua-nghe-title" className={`${classes.card} ${classes.results} ${classes.dlg}`}>
+            <h2 id="vua-nghe-title" className={classes.sideTitle}>
               Bạn vừa nghe
             </h2>
             {results.map((r) => (
@@ -402,8 +405,8 @@ function SavedSpeakerSection({ voices }: { voices: readonly Voice[] }) {
   const jobTitle = jobId !== null ? job.data?.title : undefined;
 
   return (
-    <section aria-labelledby="tu-nhan-vat" className={classes.card}>
-      <h2 id="tu-nhan-vat" className={classes.cardTitle}>
+    <section aria-labelledby="tu-nhan-vat" className={`${classes.card} ${classes.sideCard} vd-fade-up`}>
+      <h2 id="tu-nhan-vat" className={classes.sideTitle}>
         Lưu giọng nhân vật từ video
       </h2>
       <p className={classes.lead}>

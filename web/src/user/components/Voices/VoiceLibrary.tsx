@@ -1,4 +1,4 @@
-import { Button, CloseButton, NativeSelect, SegmentedControl, TextInput } from '@mantine/core';
+import { Button, CloseButton, NativeSelect, TextInput } from '@mantine/core';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,13 +18,13 @@ import {
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconSearch } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { Pager } from '@/shared/components/Pager';
 import { friendlyError } from '@/shared/errors';
 import { paths } from '@/shared/routes';
 
 import { useAudioPlayer } from './audioPlayer';
+import { SlideTabs } from './SlideTabs';
 import { VoiceCard, type VoiceEditState } from './VoiceCard';
 import { IconVolume } from './voiceIcons';
 import classes from './Voices.module.css';
@@ -37,9 +37,7 @@ import {
   sortVoices,
   VOICE_GROUPS,
   voiceGroup,
-  type GenderFilter,
   type LibraryView,
-  type VoiceGroup,
   type VoiceSort,
 } from './voiceLogic';
 
@@ -179,7 +177,21 @@ export function VoiceLibrary({
     },
   });
 
-  if (loading && voices.length === 0) return <LoadingState label="Đang tải danh sách giọng…" />;
+  if (loading && voices.length === 0) {
+    return (
+      <div role="status" aria-live="polite" aria-busy="true" className={`${classes.card} ${classes.loadingCard}`}>
+        <span className={classes.loadingLine}>
+          <span aria-hidden="true" className={classes.spin} />
+          Đang tải danh sách giọng…
+        </span>
+        <div className={classes.grid}>
+          <span className={`vd-skeleton ${classes.skelCard}`} />
+          <span className={`vd-skeleton ${classes.skelCard}`} />
+          <span className={`vd-skeleton ${classes.skelCard}`} />
+        </div>
+      </div>
+    );
+  }
   if (error && voices.length === 0) return <ErrorState error={error} onRetry={onRetry} />;
 
   const filter = { q: view.q, gender: view.gender };
@@ -245,12 +257,14 @@ export function VoiceLibrary({
   };
 
   return (
-    <section aria-labelledby="thu-vien" className={classes.card}>
+    <section aria-labelledby="thu-vien" className={`${classes.card} ${classes.libraryCard} vd-fade-up`}>
       <div className={classes.sectionHead}>
-        <h2 id="thu-vien" className={classes.cardTitle}>
-          Danh sách giọng
-        </h2>
-        <p className={classes.sectionSummary}>{librarySummary(builtinCount, ownCount)}</p>
+        <div className={classes.sectionTitleRow}>
+          <h2 id="thu-vien" className={classes.bigTitle}>
+            Danh sách giọng
+          </h2>
+          <p className={classes.sectionSummary}>{librarySummary(builtinCount, ownCount)}</p>
+        </div>
         <p className={classes.sectionDesc}>
           {group?.title}: {group?.desc}
         </p>
@@ -260,28 +274,23 @@ export function VoiceLibrary({
         <Notice
           tone="success"
           title={notice.title}
-          className={classes.notice}
-          actions={<CloseButton aria-label="Đóng thông báo" onClick={() => setNotice(null)} />}
+          className={`${classes.notice} vd-pop`}
+          actions={<CloseButton aria-label="Đóng thông báo" size="lg" onClick={() => setNotice(null)} />}
         >
           {notice.text}
         </Notice>
       ) : null}
 
       <div className={classes.toolbar}>
-        <SegmentedControl
+        <SlideTabs
+          kind="radio"
           aria-label="Nhóm giọng"
           value={view.group}
-          onChange={(value) => onViewChange({ group: value as VoiceGroup, page: 1 })}
-          data={VOICE_GROUPS.map((g) => ({
+          onChange={(value) => onViewChange({ group: value, page: 1 })}
+          options={VOICE_GROUPS.map((g) => ({
             value: g.key,
-            label: (
-              <span>
-                {g.title}
-                <span className={classes.segCount}>
-                  {voices.filter((v) => voiceGroup(v) === g.key && matchesVoice(v, filter)).length}
-                </span>
-              </span>
-            ),
+            label: g.title,
+            count: voices.filter((v) => voiceGroup(v) === g.key && matchesVoice(v, filter)).length,
           }))}
         />
         <div className={classes.search}>
@@ -294,20 +303,15 @@ export function VoiceLibrary({
             onChange={(event) => onViewChange({ q: event.currentTarget.value, page: 1 })}
           />
         </div>
-        <SegmentedControl
+        <SlideTabs
+          kind="radio"
           aria-label="Lọc theo loại giọng"
           value={view.gender}
-          onChange={(value) => onViewChange({ gender: value as GenderFilter, page: 1 })}
-          data={GENDER_FILTERS.map((f) => ({
+          onChange={(value) => onViewChange({ gender: value, page: 1 })}
+          options={GENDER_FILTERS.map((f) => ({
             value: f.key,
-            label: (
-              <span>
-                {f.label}
-                <span className={classes.segCount}>
-                  {voices.filter((v) => f.key === 'all' || v.gender === f.key).length}
-                </span>
-              </span>
-            ),
+            label: f.label,
+            count: voices.filter((v) => f.key === 'all' || v.gender === f.key).length,
           }))}
         />
         <div className={classes.sortWrap}>

@@ -139,7 +139,13 @@ export type SourceLang = 'auto' | 'en' | 'zh';
 export interface JobOptions {
   source_lang: SourceLang;
   diarize: { enabled: boolean; min_speakers: number | null; max_speakers: number | null };
-  translation: { adapter: string; max_chars_per_second: number; glossary: { src: string; vi: string }[] };
+  translation: {
+    adapter: string;
+    max_chars_per_second: number;
+    /** vi_min_syllables = ceil(min_fill × vi_max_syllables), mặc định 0,7 (ADR 0993). */
+    min_fill?: number;
+    glossary: { src: string; vi: string }[];
+  };
   tts: { adapter: string; duration_mode: 1 | 2 | 3; default_voice: string };
   mix: { ducking_db: number; max_atempo: number; burn_subtitles: boolean };
 }
@@ -259,7 +265,10 @@ export interface Dashboard {
 /* ------------------------------------------------------------------ câu thoại, nhân vật, xưng hô */
 
 export interface SegmentFlags {
+  /** Lời Việt nhiều âm tiết hơn vi_max_syllables, hoặc giọng vẫn dài hơn khe (ADR 0993). */
   too_long: boolean;
+  /** Lời Việt ít âm tiết hơn vi_min_syllables: ngắn hơn nhiều so với câu gốc. */
+  too_short: boolean;
   overlap: boolean;
   low_confidence: boolean;
   address_mismatch: boolean;
@@ -287,6 +296,13 @@ export interface Segment {
   words: { w: string; start: number; end: number }[];
   vi: string | null;
   vi_max_chars: number;
+  /**
+   * Số âm tiết tối đa: giọng TTS đọc hết trong thời gian nhân vật nói thật, theo nhịp câu gốc khi diễn viên nói
+   * nhanh hơn giọng; không vượt floor(độ dài khe / tốc độ nói của giọng) (ADR 0993, 0998).
+   */
+  vi_max_syllables: number;
+  /** Số âm tiết nên có tối thiểu: ceil(min_fill × số âm tiết đọc hết thời gian nói thật). */
+  vi_min_syllables: number;
   asr_confidence: number | null;
   flags: SegmentFlags;
   vi_edited: boolean;
@@ -294,6 +310,13 @@ export interface Segment {
   translation: { stale: boolean };
   version: number;
   tts: SegmentTts | null;
+  /**
+   * Câu không lời (tiếng hét, tiếng cười, cảm thán): không dịch, không lồng tiếng, video giữ giọng gốc ở khoảng này;
+   * vi là null (ADR 0997). Máy chủ luôn gửi; thiếu (dữ liệu cũ trong cache) coi như false.
+   */
+  keep_original?: boolean;
+  /** Ai quyết định giữ tiếng gốc: luật, mô hình dịch hay người dùng; null khi chưa ai quyết định. */
+  keep_original_by?: 'rule' | 'llm' | 'user' | null;
 }
 
 export type SegmentList = Paginated<Segment>;
@@ -301,7 +324,8 @@ export type SegmentList = Paginated<Segment>;
 /** Bộ lọc tuỳ chọn của GET /api/v1/jobs/{job_id}/segments. */
 export interface SegmentListParams {
   speaker?: string;
-  flag?: keyof SegmentFlags;
+  /** Cờ của câu, hoặc keep_original: câu giữ tiếng gốc. */
+  flag?: keyof SegmentFlags | 'keep_original';
   stale?: boolean;
 }
 

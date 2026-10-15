@@ -1,27 +1,95 @@
 .pill {
+  --badge-color: var(--vd-tone-neutral-color);
+  --badge-bg: var(--vd-tone-neutral-bg);
+  --badge-border: var(--vd-color-border-strong);
+  --badge-dot: var(--vd-tone-neutral-dot);
+
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  line-height: 1.5;
-  font-weight: 600;
+  height: 30px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--badge-border);
+  border-radius: var(--vd-radius-pill);
+  background: var(--badge-bg);
+  color: var(--badge-color);
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
   white-space: nowrap;
+  transition:
+    background-color calc(var(--vd-motion-k) * 240ms),
+    color calc(var(--vd-motion-k) * 240ms),
+    border-color calc(var(--vd-motion-k) * 240ms);
+}
+
+.pill[data-tone='info'],
+.dot[data-tone='info'] {
+  --badge-color: var(--vd-tone-info-color);
+  --badge-bg: var(--vd-tone-info-bg);
+  --badge-border: var(--vd-tone-info-border);
+  --badge-dot: var(--vd-tone-info-color);
+}
+
+.pill[data-tone='success'],
+.dot[data-tone='success'] {
+  --badge-color: var(--vd-tone-success-color);
+  --badge-bg: var(--vd-tone-success-bg);
+  --badge-border: var(--vd-tone-success-border);
+  --badge-dot: var(--vd-tone-success-dot);
+}
+
+.pill[data-tone='warning'],
+.dot[data-tone='warning'] {
+  --badge-color: var(--vd-tone-warning-color);
+  --badge-bg: var(--vd-tone-warning-bg);
+  --badge-border: var(--vd-tone-warning-border);
+  --badge-dot: var(--vd-tone-warning-dot);
+}
+
+.pill[data-tone='danger'],
+.dot[data-tone='danger'] {
+  --badge-color: var(--vd-tone-danger-color);
+  --badge-bg: var(--vd-tone-danger-bg);
+  --badge-border: var(--vd-tone-danger-border);
+  --badge-dot: var(--vd-tone-danger-dot);
+}
+
+.pill[data-tone='neutral'],
+.dot[data-tone='neutral'] {
+  --badge-dot: var(--vd-tone-neutral-dot);
 }
 
 .pillDot {
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: currentColor;
 }
 
+/* Đang chạy: chấm phát vòng sáng lặp lại (keyframes vd-live trong global.css). */
+.pillDot[data-live],
+.dot[data-live] {
+  animation: vd-live calc(var(--vd-motion-k) * 1.6s) var(--vd-motion-ease) infinite;
+}
+
 .dot {
+  --badge-bg: var(--vd-tone-neutral-bg);
+  --badge-dot: var(--vd-tone-neutral-dot);
+
   flex: none;
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: 50%;
+  background: var(--badge-dot);
+  box-shadow: 0 0 0 3px var(--badge-bg);
+  color: var(--badge-dot);
+}
+
+/* Chấm nhấp nháy dùng box-shadow nên bỏ vòng nền khi đang chạy. */
+.dot[data-live] {
+  box-shadow: none;
 }

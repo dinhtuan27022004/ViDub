@@ -1,8 +1,8 @@
 import { SegmentedControl, Select, TextInput } from '@mantine/core';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import type { JobSort, JobStatusCounts } from '@/api/types';
-import { IconCheck, IconGrid, IconList, IconSearch } from '@/shared/components/icons';
+import { IconCheck, IconChevronDown, IconGrid, IconList, IconSearch } from '@/shared/components/icons';
 import { formatNumber } from '@/shared/format';
 
 import classes from './Jobs.module.css';
@@ -27,14 +27,33 @@ export interface JobsToolbarProps {
   onLayoutChange: (layout: JobLayout) => void;
 }
 
-/** Hàng tìm, Lọc (kèm số video mỗi mục), Sắp xếp và Lưới/Danh sách (prototype Jobs.dc.html). */
+/** Mũi tên của ô thả xuống, xoay ngược khi danh sách đang mở. */
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <span aria-hidden="true" className={classes.chevron} data-open={open}>
+      <IconChevronDown size={18} />
+    </span>
+  );
+}
+
+const SELECT_CLASSES = {
+  input: classes.selectInput,
+  dropdown: classes.selectDropdown,
+  option: classes.selectOption,
+} as const;
+
+/**
+ * Hàng tìm, Lọc (kèm số video mỗi mục), Sắp xếp và Lưới/Danh sách (prototype JobsGold.dc.html): ô cao 56px, danh
+ * sách thả xuống bật ra, nút Lưới/Danh sách có vạch trượt.
+ */
 export function JobsToolbar(props: JobsToolbarProps) {
   const searchId = useId();
   const filterId = useId();
   const sortId = useId();
+  const [openSelect, setOpenSelect] = useState<'filter' | 'sort' | null>(null);
   const labels = new Map(JOB_FILTERS.map((f) => [f.key as string, f.label]));
   return (
-    <div className={classes.toolbar}>
+    <div className={`${classes.toolbar} vd-fade-up`}>
       <div className={classes.search}>
         <label htmlFor={searchId} className="vd-sr-only">
           Tìm theo tên video
@@ -45,7 +64,10 @@ export function JobsToolbar(props: JobsToolbarProps) {
           value={props.q}
           onChange={(event) => props.onQueryChange(event.currentTarget.value)}
           placeholder="Tìm theo tên video"
-          leftSection={<IconSearch />}
+          size="lg"
+          leftSection={<IconSearch size={20} />}
+          leftSectionWidth={50}
+          classNames={{ input: classes.searchInput }}
         />
       </div>
       <div className={classes.field}>
@@ -55,6 +77,13 @@ export function JobsToolbar(props: JobsToolbarProps) {
         <Select
           id={filterId}
           className={classes.select}
+          classNames={SELECT_CLASSES}
+          size="lg"
+          rightSection={<Chevron open={openSelect === 'filter'} />}
+          rightSectionPointerEvents="none"
+          onDropdownOpen={() => setOpenSelect('filter')}
+          onDropdownClose={() => setOpenSelect(null)}
+          comboboxProps={{ position: 'bottom-end', offset: 8, transitionProps: { transition: 'pop-top-right', duration: 220 } }}
           value={props.filter}
           allowDeselect={false}
           withCheckIcon={false}
@@ -72,7 +101,7 @@ export function JobsToolbar(props: JobsToolbarProps) {
                 {formatNumber(filterCount(props.counts, option.value as JobFilterKey))}
               </span>
               <span className={classes.optionCheck} aria-hidden="true">
-                {checked ? <IconCheck size={16} /> : null}
+                {checked ? <IconCheck size={16} strokeWidth={3} /> : null}
               </span>
             </span>
           )}
@@ -86,6 +115,13 @@ export function JobsToolbar(props: JobsToolbarProps) {
           <Select
             id={sortId}
             className={classes.select}
+            classNames={SELECT_CLASSES}
+            size="lg"
+            rightSection={<Chevron open={openSelect === 'sort'} />}
+            rightSectionPointerEvents="none"
+            onDropdownOpen={() => setOpenSelect('sort')}
+            onDropdownClose={() => setOpenSelect(null)}
+            comboboxProps={{ position: 'bottom-end', offset: 8, transitionProps: { transition: 'pop-top-right', duration: 220 } }}
             value={props.sort}
             allowDeselect={false}
             withCheckIcon={false}
@@ -97,7 +133,7 @@ export function JobsToolbar(props: JobsToolbarProps) {
               <span className={classes.option}>
                 <span className={classes.optionLabel}>{option.label}</span>
                 <span className={classes.optionCheck} aria-hidden="true">
-                  {checked ? <IconCheck size={16} /> : null}
+                  {checked ? <IconCheck size={16} strokeWidth={3} /> : null}
                 </span>
               </span>
             )}
@@ -105,13 +141,16 @@ export function JobsToolbar(props: JobsToolbarProps) {
         </div>
         <SegmentedControl
           aria-label="Kiểu hiển thị"
+          classNames={{ root: classes.layoutRoot, indicator: classes.layoutIndicator, label: classes.layoutLabel }}
+          transitionDuration={360}
+          transitionTimingFunction="cubic-bezier(0.34, 1.56, 0.64, 1)"
           value={props.layout}
           onChange={(value) => props.onLayoutChange(value as JobLayout)}
           data={JOB_LAYOUTS.map((layout) => ({
             value: layout.key,
             label: (
               <span className={classes.layoutOption}>
-                {layout.key === 'cards' ? <IconGrid size={16} /> : <IconList size={16} />}
+                {layout.key === 'cards' ? <IconGrid size={18} /> : <IconList size={18} />}
                 {layout.label}
               </span>
             ),

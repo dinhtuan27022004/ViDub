@@ -1,6 +1,10 @@
 /**
- * Dữ liệu tĩnh của trang giới thiệu (prototype Home.dc.html): 3 phim mẫu cho phần Video demo. Mỗi phim có một
- * đoạn trích 24 giây (4 câu, mỗi câu 6 giây) để phát minh hoạ khi file video demo chưa có trên máy chủ.
+ * Dữ liệu tĩnh của trang giới thiệu (prototype HomeGold.dc.html): 3 phim mẫu cho phần Video demo, ảnh nền phần
+ * giới thiệu và hai hàng băng phim trượt. Mỗi phim mẫu có một đoạn trích 24 giây (4 câu, mỗi câu 6 giây) để phát
+ * minh hoạ khi file video demo chưa có trên máy chủ.
+ *
+ * Ảnh là poster và khung hình phim mở của Blender Foundation (web/public/films/, ghi nguồn ở CREDITS.md và chân
+ * trang giới thiệu).
  */
 
 export type DemoMode = 'vi' | 'orig';
@@ -27,12 +31,58 @@ export interface Demo {
   /** Thời lượng phim mẫu, ví dụ "5:12". */
   length: string;
   kind: string;
-  /** Màu nền và mảng tường của khung hình minh hoạ. */
-  bg: string;
-  panel: string;
+  /** Khung hình minh hoạ (ảnh trong web/public/films/). */
+  image: string;
   who: DemoSpeaker[];
   lines: DemoLine[];
 }
+
+/** URL ảnh phim tĩnh theo tên file (không đuôi) trong web/public/films/. */
+export function filmUrl(name: string): string {
+  return `/films/${name}.jpg`;
+}
+
+export interface FilmImage {
+  src: string;
+  /** Tên phim, hiện khi rê chuột lên ảnh trong băng phim. */
+  title: string;
+}
+
+/** Ba khung hình chuyển dần ở nền phần giới thiệu. */
+export const HERO_SLIDES: readonly string[] = [
+  filmUrl('still-tos-9'),
+  filmUrl('still-sintel-4'),
+  filmUrl('still-tos-5'),
+];
+
+/** Hàng poster của băng phim trượt. */
+export const POSTERS: readonly FilmImage[] = [
+  { src: filmUrl('poster-tears-of-steel'), title: 'Tears of Steel' },
+  { src: filmUrl('poster-sintel'), title: 'Sintel' },
+  { src: filmUrl('poster-charge'), title: 'Charge' },
+  { src: filmUrl('poster-cosmos'), title: 'Cosmos Laundromat' },
+  { src: filmUrl('poster-sprite-fright'), title: 'Sprite Fright' },
+  { src: filmUrl('poster-spring'), title: 'Spring' },
+  { src: filmUrl('poster-bunny'), title: 'Big Buck Bunny' },
+  { src: filmUrl('poster-cosmos-victor'), title: 'Cosmos Laundromat' },
+];
+
+/** Hàng khung hình của băng phim trượt (chạy ngược chiều hàng poster). */
+export const STILLS: readonly FilmImage[] = [
+  { src: filmUrl('still-tos-1'), title: 'Tears of Steel' },
+  { src: filmUrl('still-caminandes'), title: 'Caminandes' },
+  { src: filmUrl('still-sintel-1'), title: 'Sintel' },
+  { src: filmUrl('still-charge'), title: 'Charge' },
+  { src: filmUrl('still-elephants-dream'), title: 'Elephants Dream' },
+  { src: filmUrl('still-spring'), title: 'Spring' },
+  { src: filmUrl('still-sprite-fright'), title: 'Sprite Fright' },
+  { src: filmUrl('still-tos-5'), title: 'Tears of Steel' },
+];
+
+/** Dòng ghi nguồn ảnh phim ở chân trang (đúng câu trong web/public/films/CREDITS.md). */
+export const FILM_CREDIT =
+  'Hình ảnh phim: Big Buck Bunny, Elephants Dream, Sintel, Tears of Steel, Cosmos Laundromat, Caminandes, Sprite ' +
+  'Fright, Charge © Blender Foundation (CC BY 2.5, 3.0, 4.0); Spring (CC0). Nguồn: Wikimedia Commons.';
 
 /** Độ dài đoạn trích minh hoạ (giây) và độ dài mỗi câu. */
 export const DEMO_CLIP_SECONDS = 24;
@@ -46,8 +96,7 @@ export const DEMOS: readonly Demo[] = [
     langCode: 'zh',
     length: '5:12',
     kind: 'Phim truyện, 2 nhân vật',
-    bg: '#1A1D23',
-    panel: '#232833',
+    image: filmUrl('still-tos-1'),
     who: [
       { name: 'Lão Trương', color: '#8EA6F5' },
       { name: 'Nhân vật 2', color: '#F2A66B' },
@@ -66,8 +115,7 @@ export const DEMOS: readonly Demo[] = [
     langCode: 'en',
     length: '3:40',
     kind: 'Phiêu lưu, 2 nhân vật',
-    bg: '#1C1F1A',
-    panel: '#2A2E25',
+    image: filmUrl('still-sintel-1'),
     who: [
       { name: 'Nhân vật 1', color: '#8EA6F5' },
       { name: 'Nhân vật 2', color: '#5CC8BA' },
@@ -86,8 +134,7 @@ export const DEMOS: readonly Demo[] = [
     langCode: 'zh',
     length: '1:58',
     kind: 'Văn phòng, 2 nhân vật',
-    bg: '#1F1B1D',
-    panel: '#2E272B',
+    image: filmUrl('still-elephants-dream'),
     who: [
       { name: 'Trưởng phòng', color: '#F2A66B' },
       { name: 'Tiểu Lý', color: '#8EA6F5' },

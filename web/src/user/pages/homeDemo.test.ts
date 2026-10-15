@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_CLIP_SECONDS, DEMOS, demoLineAt, demoVideoUrl } from './homeDemo';
+import { DEMO_CLIP_SECONDS, DEMOS, FILM_CREDIT, HERO_SLIDES, POSTERS, STILLS, demoLineAt, demoVideoUrl } from './homeDemo';
 
 const [first, second] = DEMOS;
 
@@ -23,5 +23,22 @@ describe('video demo của trang giới thiệu', () => {
     if (!second) throw new Error('thiếu phim mẫu');
     expect(demoVideoUrl(second, 'vi')).toBe('/demo/phim-mau-02.vi.mp4');
     expect(demoVideoUrl(second, 'orig')).toBe('/demo/phim-mau-02.orig.mp4');
+  });
+
+  it('ảnh phim đều có trong public/films và dòng ghi nguồn đúng câu của CREDITS.md', () => {
+    const files = Object.keys(import.meta.glob('../../../public/films/*.jpg')).map((key) =>
+      key.replace('../../../public', ''),
+    );
+    const images = [...HERO_SLIDES, ...POSTERS.map((p) => p.src), ...STILLS.map((s) => s.src), ...DEMOS.map((d) => d.image)];
+    for (const src of images) expect(files).toContain(src);
+    const [readme] = Object.values(
+      import.meta.glob<string>('../../../public/films/CREDITS.md', { query: '?raw', import: 'default', eager: true }),
+    );
+    const quote = (readme ?? '')
+      .split('\n')
+      .filter((line) => line.startsWith('>'))
+      .map((line) => line.replace(/^>\s?/, ''))
+      .join(' ');
+    expect(quote).toBe(FILM_CREDIT);
   });
 });

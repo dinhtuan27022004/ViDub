@@ -1,7 +1,6 @@
-import { Button, Modal, Progress } from '@mantine/core';
+import { Button, Modal } from '@mantine/core';
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import { IconCheck } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 
 import { PROCESSING_PRESETS, type ProcessingKind } from './processing';
@@ -33,9 +32,35 @@ export interface ProcessingDialogProps {
   onClose?: () => void;
 }
 
+type StepState = 'done' | 'running' | 'waiting';
+
+const STATE_LABEL: Record<StepState, string> = { done: 'Xong', running: 'Đang làm', waiting: 'Chờ' };
+
+/** Dấu tick vẽ nét trong vòng tròn của bước đã xong. */
+function DoneTick() {
+  return (
+    <svg
+      className={classes.tick}
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M5 12l5 5 9-10" />
+    </svg>
+  );
+}
+
 /**
- * Hộp xử lý giữa các bước: thanh phần trăm, câu bước đang làm và danh sách bước Xong/Đang làm/Chờ; xong thì tự
- * sang bước kế. Không đóng được khi đang chạy (không có nút đóng, Esc và bấm ra ngoài không có tác dụng).
+ * Hộp xử lý giữa các bước theo prototype "Đỏ nhung": câu bước đang làm và phần trăm lớn, thanh tiến độ sọc chạy,
+ * danh sách bước Xong/Đang làm/Chờ (tick vẽ nét, vòng xoay, số thứ tự); xong thì tự sang bước kế. Không đóng được
+ * khi đang chạy (không có nút đóng, Esc và bấm ra ngoài không có tác dụng).
  */
 export function ProcessingDialog({
   opened,
@@ -90,7 +115,7 @@ export function ProcessingDialog({
       closeOnEscape={Boolean(error)}
       closeOnClickOutside={false}
       trapFocus
-      size={520}
+      size={600}
       classNames={{ content: classes.content, header: classes.header, body: classes.modalBody }}
     >
       <div className={classes.body}>
@@ -111,26 +136,37 @@ export function ProcessingDialog({
           </>
         ) : (
           <>
-            <div>
+            <div className={classes.meter}>
               <div className={classes.now}>
                 <span className={classes.nowText} aria-live="polite">
                   {nowText}
                 </span>
-                <span className={classes.pct}>{pct}%</span>
+                <span className={`vd-num ${classes.pct}`}>{pct}%</span>
               </div>
-              <Progress value={pct} aria-label={heading} aria-valuetext={`${pct}%`} />
+              <div
+                className={classes.track}
+                role="progressbar"
+                aria-label={heading}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pct}
+                aria-valuetext={`${pct}%`}
+              >
+                <div className={classes.fill} style={{ width: `${pct}%` }} data-done={done || undefined} />
+              </div>
             </div>
             <ol className={classes.steps}>
               {list.map((label, index) => {
-                const state = done || index < current ? 'done' : index === current ? 'running' : 'waiting';
+                const state: StepState = done || index < current ? 'done' : index === current ? 'running' : 'waiting';
                 return (
                   <li key={label} className={classes.step} data-state={state}>
                     <span aria-hidden="true" className={classes.marker} data-state={state}>
-                      {state === 'done' ? <IconCheck size={14} strokeWidth={3} /> : index + 1}
+                      {state === 'done' ? <DoneTick /> : state === 'running' ? <span className={classes.spin} /> : index + 1}
                     </span>
                     <span className={classes.label}>{label}</span>
                     <span className={classes.state} data-state={state}>
-                      {state === 'done' ? 'Xong' : state === 'running' ? 'Đang làm' : 'Chờ'}
+                      {state === 'running' ? <span aria-hidden="true" className={classes.liveDot} /> : null}
+                      {STATE_LABEL[state]}
                     </span>
                   </li>
                 );

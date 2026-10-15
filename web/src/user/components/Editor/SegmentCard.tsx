@@ -1,10 +1,11 @@
 import { Button, Textarea } from '@mantine/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { segmentAudioUrl } from '@/api/segments';
 import type { Segment } from '@/api/types';
-import { IconPause, IconPlay, IconClose } from '@/shared/components/icons';
+import { IconCheck, IconClose, IconPause, IconPlay } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
+import { formatNumber } from '@/shared/format';
 import type { Tone } from '@/shared/theme/tokens';
 
 import {
@@ -12,12 +13,20 @@ import {
   fitOf,
   isMissingVi,
   rangeLabel,
-  viLength,
+  speechRates,
+  viSyllables,
   type FlagKey,
   type FlagView,
   type SpeakerInfo,
 } from './editorModel';
 import classes from './Editor.module.css';
+import {
+  KEEP_ORIGINAL_ACTION,
+  KEEP_ORIGINAL_ACTION_TIP,
+  KEEP_ORIGINAL_CHIP,
+  KEEP_ORIGINAL_HELP,
+  TRANSLATE_LINE_ACTION,
+} from './keepOriginal';
 import { IconChevronUp, IconLockSmall, IconSpinner, IconUndo } from './mediaIcons';
 
 export type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
@@ -51,6 +60,8 @@ export interface SegmentCardProps {
   message: CardMessage | null;
   undoLabel: string | null;
   autoPlay: AutoPlay | null;
+  /** Video đang phát tới câu này. */
+  playingNow?: boolean;
   onChangeVi: (text: string) => void;
   onCollapse: () => void;
   onUndo: () => void;
@@ -61,9 +72,19 @@ export interface SegmentCardProps {
   onRetrySave: () => void;
   onKeepMine: () => void;
   onUseServer: () => void;
+  /**
+   * Câu giữ tiếng gốc (ADR 0997): hiện câu gốc và nhãn mờ thay ô lời tiếng Việt, kèm nút "Dịch câu này"; câu thường
+   * có nút "Giữ tiếng gốc".
+   */
+  kept?: boolean;
+  /** Đang lưu thay đổi giữ tiếng gốc. */
+  keepBusy?: boolean;
+  onKeepOriginal?: () => void;
+  onTranslateLine?: () => void;
 }
 
-type Listening = { kind: 'source' | 'tts'; playing: boolean; time: number; total: number } | null;
+type ListenKind = 'source' | 'tts';
+type Listening = { kind: ListenKind; playing: boolean; time: number; total: number } | null;
 
 const SAVE_TEXT: Record<SaveState, string> = {
   saved: 'Đã lưu',
@@ -73,9 +94,23 @@ const SAVE_TEXT: Record<SaveState, string> = {
   conflict: 'Chưa lưu được',
 };
 
+function Spinner({ size = 16 }: { size?: number }) {
+  return <IconSpinner size={size} className={classes.spin} />;
+}
+
+/** Nhãn tròn theo sắc thái (Vừa khít, Cần kiểm tra, Đang phát). */
+function Badge({ tone, size, children }: { tone: Tone; size?: 'md'; children: ReactNode }) {
+  return (
+    <span className={classes.badge} data-tone={tone} data-size={size}>
+      {children}
+    </span>
+  );
+}
+
 /**
- * Câu đang mở tại chỗ trong danh sách: lời gốc chỉ đọc kèm nút nghe, ô lời tiếng Việt tự lưu, thanh độ dài, nhãn
- * thân thiện kèm nút gợi ý, trình nghe nhỏ cho lời gốc và giọng Việt (SynthesizePanel), trạng thái task.
+ * Khung sửa câu đang chọn (cột phải, dưới video): đầu thẻ một hàng (tên, thời gian, trạng thái lưu, Giữ tiếng gốc,
+ * Hoàn tác, thu gọn); hai dòng nghe cùng khuôn cho lời gốc và giọng Việt (nút phát tròn, nhãn, thanh âm thanh luôn
+ * hiện); ô lời tiếng Việt tự lưu kèm thanh độ dài theo âm tiết; nhãn cần xử lý một hàng kèm nút gợi ý; trạng thái task.
  */
 export function SegmentCard(props: SegmentCardProps) {
   const {
@@ -93,14 +128,18 @@ export function SegmentCard(props: SegmentCardProps) {
     message,
     undoLabel,
     autoPlay,
+    playingNow = false,
+    kept = false,
+    keepBusy = false,
   } = props;
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [listening, setListening] = useState<Listening>(null);
   const [src, setSrc] = useState<string | null>(null);
 
   const missing = isMissingVi(vi);
-  const length = viLength(vi);
-  const fit = fitOf(length, segment.vi_max_chars);
+  const length = viSyllables(vi);
+  const fit = fitOf(length, segment);
+  const rates = missing ? null : speechRates(segment, length);
   const dirty = saveState === 'dirty' || saveState === 'saving' || saveState === 'conflict' || saveState === 'error';
   const ttsReady = segment.tts?.status === 'done' && !segment.tts.stale && !dirty;
   const synthPending = pending === 'synthesize';
@@ -108,7 +147,7 @@ export function SegmentCard(props: SegmentCardProps) {
   const invalid = missing || fit.over;
   const range = rangeLabel(segment);
 
-  const play = (kind: 'source' | 'tts') => {
+  const play = (kind: ListenKind) => {
     const audio = audioRef.current;
     if (!audio) return;
     const url =
@@ -187,47 +226,86 @@ export function SegmentCard(props: SegmentCardProps) {
       : 'Tạo giọng mới và nghe thử';
   const sourcePlaying = listening?.kind === 'source' && listening.playing;
   const ttsPlaying = listening?.kind === 'tts' && listening.playing;
+  const sourceLabelBtn = sourcePlaying ? 'Tạm dừng lời gốc' : 'Nghe lời gốc';
 
-  let help = 'Mọi thay đổi được lưu tự động.';
+  // Lời nhắc ngắn dưới ô sửa (prototype: help); câu vừa khít thì không có.
+  let help = '';
   let helpDanger = false;
   if (missing) {
-    help = 'Câu này chưa có lời tiếng Việt. Bạn gõ lời, hoặc bấm “Dịch giúp tôi”.';
+    help = 'Chưa có lời — gõ lời hoặc bấm “Dịch giúp tôi”.';
     helpDanger = true;
   } else if (fit.over) {
-    help = `Dư ${length - segment.vi_max_chars} ký tự so với thời gian nhân vật nói. Bạn bấm “Rút gọn giúp tôi”, hoặc bỏ bớt vài chữ.`;
+    help = `Dư ${length - segment.vi_max_syllables} âm tiết — bấm “Rút gọn giúp tôi” hoặc bỏ bớt vài chữ.`;
     helpDanger = true;
+  } else if (fit.short) {
+    help = `Hơi ngắn, nên có khoảng ${segment.vi_min_syllables}–${segment.vi_max_syllables} âm tiết.`;
   }
 
-  const miniPlayer = (kind: 'source' | 'tts') =>
-    listening?.kind === kind ? (
-      <span
-        role="group"
-        aria-label={`${kind === 'source' ? 'Đoạn gốc' : 'Giọng Việt'} · ${who.name} · ${range}`}
-        className={classes.mini}
-      >
+  const rateText = rates
+    ? `Nhịp nói: gốc ${formatNumber(rates.source, 1)} · tiếng Việt ${formatNumber(rates.vi, 1)} âm tiết/giây`
+    : undefined;
+
+  // Thanh độ dài: thang 1,4 lần số âm tiết tối đa, vùng xanh là khoảng nên có.
+  const scale = Math.max(1, segment.vi_max_syllables * 1.4);
+  const zoneMin = Math.min(segment.vi_min_syllables, segment.vi_max_syllables);
+  const meter = {
+    zoneLeft: (zoneMin / scale) * 100,
+    zoneWidth: ((segment.vi_max_syllables - zoneMin) / scale) * 100,
+    fill: Math.min(100, (length / scale) * 100),
+  };
+
+  /** Dòng nghe: nút phát tròn, nhãn ngôn ngữ, thanh âm thanh luôn hiện (dài bằng nhau), nút đóng luôn giữ chỗ. */
+  const listenRow = (kind: ListenKind, label: ReactNode, button: ReactNode) => {
+    const on = listening?.kind === kind;
+    const hasAudio = kind === 'source' || ttsReady || on;
+    const total = on
+      ? listening.total
+      : kind === 'source'
+        ? segment.duration
+        : (segment.tts?.duration ?? segment.duration);
+    const time = on ? listening.time : 0;
+    const pct = on && total > 0 ? Math.min(100, (time / total) * 100) : 0;
+    return (
+      <div className={classes.fieldHead}>
+        {button}
+        {label}
         <span
-          role="progressbar"
-          aria-label="Đã nghe"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={listening.total > 0 ? Math.round((listening.time / listening.total) * 100) : 0}
-          className={classes.miniBar}
+          role="group"
+          aria-label={`${kind === 'source' ? 'Đoạn gốc' : 'Giọng Việt'} · ${who.name} · ${range}`}
+          className={classes.mini}
+          data-on={on}
+          data-empty={!hasAudio}
         >
           <span
-            style={{ width: `${listening.total > 0 ? Math.min(100, (listening.time / listening.total) * 100) : 0}%` }}
-          />
+            role="progressbar"
+            aria-label="Đã nghe"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(pct)}
+            className={classes.miniBar}
+          >
+            <span style={{ width: `${pct.toFixed(1)}%` }} />
+          </span>
+          <span className={classes.miniTime}>
+            {clock(time)} / {hasAudio ? clock(Math.max(1, Math.round(total))) : '–:––'}
+          </span>
+          <button
+            type="button"
+            aria-label="Đóng trình nghe"
+            className={classes.miniClose}
+            data-hidden={!on}
+            tabIndex={on ? 0 : -1}
+            onClick={closePlayer}
+          >
+            <IconClose size={14} />
+          </button>
         </span>
-        <span className={classes.miniTime}>
-          {clock(listening.time)} / {clock(Math.round(listening.total))}
-        </span>
-        <button type="button" aria-label="Đóng trình nghe" className={classes.miniClose} onClick={closePlayer}>
-          <IconClose size={16} />
-        </button>
-      </span>
-    ) : null;
+      </div>
+    );
+  };
 
   return (
-    <div className={classes.card} id="cau-dang-sua" aria-labelledby="ed-title">
+    <div className={classes.card} id="cau-dang-sua" aria-labelledby="ed-title" data-playing={playingNow}>
       <audio
         ref={audioRef}
         preload="none"
@@ -246,122 +324,207 @@ export function SegmentCard(props: SegmentCardProps) {
         onError={() => setListening(null)}
       />
       <div className={classes.cardHead}>
-        <h3 id="ed-title" className={classes.cardWho} data-spk={who.palette}>
-          {who.name}
-        </h3>
-        <span className={classes.cardRange}>{range}</span>
-        <span className={classes.spacer} />
-        {!locked ? (
-          <>
-            <span role="status" className={classes.saveText} data-state={saveState}>
-              {SAVE_TEXT[saveState]}
-            </span>
-            <Button
-              variant="subtle"
-              size="compact-sm"
-              leftSection={<IconUndo size={16} />}
-              disabled={!undoLabel}
-              aria-label={undoLabel ? `Hoàn tác: ${undoLabel}` : 'Hoàn tác (chưa có thay đổi)'}
-              onClick={props.onUndo}
-            >
-              Hoàn tác
-            </Button>
-          </>
-        ) : null}
-        <button
-          type="button"
-          aria-expanded="true"
-          aria-label={`Thu gọn câu ${range}`}
-          className={classes.collapseBtn}
-          onClick={props.onCollapse}
-        >
-          <IconChevronUp size={18} />
-        </button>
+        <div className={classes.cardHeadMain}>
+          <h3 id="ed-title" className={classes.cardWho} data-spk={who.palette}>
+            <span aria-hidden="true" className={classes.dot} />
+            <span className={classes.cardWhoName}>{who.name}</span>
+          </h3>
+          <span className={classes.cardRange}>{range}</span>
+          {playingNow ? (
+            <Badge tone="success">
+              <span aria-hidden="true" className={classes.badgeDot} data-live="true" />
+              Đang phát
+            </Badge>
+          ) : null}
+        </div>
+        <div className={classes.cardHeadActions}>
+          {!locked ? (
+            <>
+              <span role="status" className={classes.saveText} data-state={saveState}>
+                {saveState === 'saved' ? <IconCheck size={16} strokeWidth={2.8} /> : null}
+                {saveState === 'dirty' || saveState === 'saving' ? <Spinner size={15} /> : null}
+                {SAVE_TEXT[saveState]}
+              </span>
+              {!kept && props.onKeepOriginal ? (
+                <button
+                  type="button"
+                  className={classes.headBtn}
+                  title={KEEP_ORIGINAL_ACTION_TIP}
+                  disabled={busy || keepBusy}
+                  aria-busy={keepBusy}
+                  onClick={props.onKeepOriginal}
+                >
+                  {keepBusy ? <Spinner /> : null}
+                  {KEEP_ORIGINAL_ACTION}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={classes.headBtn}
+                data-icon="true"
+                title="Hoàn tác"
+                disabled={!undoLabel}
+                aria-label={undoLabel ? `Hoàn tác: ${undoLabel}` : 'Hoàn tác (chưa có thay đổi)'}
+                onClick={props.onUndo}
+              >
+                <IconUndo size={18} />
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            aria-expanded="true"
+            aria-label={`Thu gọn câu ${range}`}
+            className={classes.collapseBtn}
+            onClick={props.onCollapse}
+          >
+            <IconChevronUp size={18} />
+          </button>
+        </div>
       </div>
 
       {locked ? (
         <div className={classes.cardBody}>
           <div role="status" className={classes.lockLine}>
-            <IconLockSmall size={18} />
+            <IconLockSmall size={20} />
             <span>{lockText}</span>
           </div>
           <div className={classes.lockedText}>
             <span lang={sourceLang} className={classes.lockedSrc}>
               {segment.text}
             </span>
-            <span className={classes.lockedVi}>{missing ? 'Chưa có lời tiếng Việt' : vi}</span>
-            <span className={classes.lockedFit}>{fit.text}</span>
+            {kept ? (
+              <span className={classes.badge} data-tone="neutral" data-size="md" style={{ alignSelf: 'flex-start' }}>
+                {KEEP_ORIGINAL_CHIP}
+              </span>
+            ) : (
+              <>
+                <span className={classes.lockedVi} data-missing={missing}>
+                  {missing ? 'Chưa có lời tiếng Việt' : vi}
+                </span>
+                <span className={`${classes.lockedFit} vd-num`}>{fit.text}</span>
+              </>
+            )}
           </div>
         </div>
       ) : (
         <div className={classes.cardBody}>
           <div className={classes.field}>
-            <div className={classes.fieldHead}>
+            {listenRow(
+              'source',
               <span id="ed-src-label" className={classes.fieldLabel}>
                 {sourceLabel}
-              </span>
-              {miniPlayer('source')}
+              </span>,
               <button
                 type="button"
                 className={classes.listenBtn}
-                aria-label={sourcePlaying ? 'Tạm dừng lời gốc' : 'Nghe lời gốc'}
-                title={sourcePlaying ? 'Tạm dừng lời gốc' : 'Nghe lời gốc'}
+                data-on={sourcePlaying}
+                aria-label={sourceLabelBtn}
+                title={sourceLabelBtn}
                 onClick={() => play('source')}
               >
-                {sourcePlaying ? <IconPause size={14} /> : <IconPlay size={14} />}
-              </button>
-            </div>
+                <span className={classes.listenIcon}>{sourcePlaying ? <IconPause size={15} /> : <IconPlay size={15} />}</span>
+              </button>,
+            )}
             <div lang={sourceLang} aria-labelledby="ed-src-label" className={classes.sourceText}>
               {segment.text}
             </div>
           </div>
 
-          <div className={classes.field}>
-            <div className={classes.fieldHead}>
-              <label htmlFor="ed-vi" className={classes.fieldLabel}>
-                Tiếng Việt
-              </label>
-              {miniPlayer('tts')}
-              <button
-                type="button"
-                className={classes.listenBtn}
-                data-busy={synthPending}
-                aria-label={ttsLabel}
-                title={ttsLabel}
-                aria-busy={synthPending}
-                disabled={synthPending || missing || (busy && !ttsReady)}
-                onClick={onTtsButton}
-              >
-                {synthPending ? (
-                  <IconSpinner size={16} className={classes.spin} />
-                ) : ttsPlaying ? (
-                  <IconPause size={14} />
-                ) : (
-                  <IconPlay size={14} />
-                )}
-              </button>
+          {kept ? (
+            <div className={classes.field}>
+              <div className={classes.fieldHead}>
+                <span className={classes.fieldLabel}>Tiếng Việt</span>
+              </div>
+              <div role="note" className={classes.keepBox}>
+                <span className={classes.badge} data-tone="neutral" data-size="md">
+                  {KEEP_ORIGINAL_CHIP}
+                </span>
+                <span className={classes.keepHelp}>{KEEP_ORIGINAL_HELP}</span>
+                {props.onTranslateLine ? (
+                  <button
+                    type="button"
+                    className={classes.smallBtn}
+                    disabled={busy || keepBusy}
+                    aria-busy={keepBusy}
+                    onClick={props.onTranslateLine}
+                  >
+                    {keepBusy ? <Spinner /> : null}
+                    {TRANSLATE_LINE_ACTION}
+                  </button>
+                ) : null}
+              </div>
             </div>
-            <Textarea
-              id="ed-vi"
-              autosize
-              minRows={1}
-              value={vi}
-              placeholder="Gõ lời tiếng Việt cho câu này"
-              error={invalid}
-              aria-describedby="ed-vi-fit ed-vi-help"
-              classNames={{ input: classes.viInput }}
-              disabled={pending === 'retranslate' || pending === 'shorten'}
-              onChange={(event) => props.onChangeVi(event.currentTarget.value)}
-            />
-            <div className={classes.fitLine}>
-              <span id="ed-vi-fit" className={classes.fitLabel} data-level={missing ? 'missing' : fit.level}>
-                {missing ? 'Chưa có lời' : fit.label} · <span className="vd-num">{fit.text}</span>
-              </span>
-              <span id="ed-vi-help" className={classes.help} data-danger={helpDanger}>
-                {help}
-              </span>
+          ) : (
+            <div className={classes.field}>
+              {listenRow(
+                'tts',
+                <label htmlFor="ed-vi" className={classes.fieldLabel}>
+                  Tiếng Việt
+                </label>,
+                <button
+                  type="button"
+                  className={classes.listenBtn}
+                  data-on={ttsPlaying}
+                  data-busy={synthPending}
+                  aria-label={ttsLabel}
+                  title={ttsLabel}
+                  aria-busy={synthPending}
+                  disabled={synthPending || missing || (busy && !ttsReady)}
+                  onClick={onTtsButton}
+                >
+                  <span className={classes.listenIcon}>
+                    {synthPending ? <Spinner /> : ttsPlaying ? <IconPause size={15} /> : <IconPlay size={15} />}
+                  </span>
+                </button>,
+              )}
+              <Textarea
+                id="ed-vi"
+                autosize
+                minRows={2}
+                value={vi}
+                placeholder="Gõ lời tiếng Việt cho câu này"
+                error={invalid}
+                aria-describedby={rates ? 'ed-vi-fit ed-vi-rate ed-vi-help' : 'ed-vi-fit ed-vi-help'}
+                classNames={{ input: classes.viInput }}
+                disabled={pending === 'retranslate' || pending === 'shorten'}
+                onChange={(event) => props.onChangeVi(event.currentTarget.value)}
+              />
+              <div className={classes.meter} aria-hidden="true">
+                <span
+                  className={classes.meterZone}
+                  style={{ left: `${meter.zoneLeft.toFixed(1)}%`, width: `${meter.zoneWidth.toFixed(1)}%` }}
+                />
+                <span
+                  className={classes.meterFill}
+                  data-level={missing ? 'missing' : fit.level}
+                  style={{ width: `${meter.fill.toFixed(1)}%` }}
+                />
+              </div>
+              <div className={classes.fitLine}>
+                <span
+                  id="ed-vi-fit"
+                  className={classes.badge}
+                  data-size="md"
+                  data-tone={invalid ? 'danger' : fit.short ? 'warning' : 'success'}
+                  title={rateText}
+                >
+                  <span>
+                    {missing ? 'Chưa có lời' : fit.label} · <span className="vd-num">{fit.text}</span>
+                  </span>
+                </span>
+                {rates ? (
+                  <span id="ed-vi-rate" className={classes.rate} data-over={fit.over}>
+                    Nhịp nói: gốc <span className="vd-num">{formatNumber(rates.source, 1)}</span> · tiếng Việt{' '}
+                    <span className="vd-num">{formatNumber(rates.vi, 1)}</span> âm tiết/giây
+                  </span>
+                ) : null}
+                <span id="ed-vi-help" className={classes.help} data-danger={helpDanger}>
+                  {help}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {saveState === 'conflict' ? (
             <Notice
@@ -400,31 +563,33 @@ export function SegmentCard(props: SegmentCardProps) {
           {flags.length > 0 ? (
             <div className={classes.flagList}>
               {flags.map((flag) => (
-                <div key={flag.key} className={classes.flagCard} data-tone={flag.tone}>
-                  <span className={classes.flagLabel} data-tone={flag.tone}>
-                    {flag.label}
-                  </span>
-                  <span className={classes.flagTip}>{flag.tip}</span>
-                  <span className={classes.flagActions}>
-                    {flag.action ? (
-                      <Button
-                        size="sm"
-                        variant="default"
-                        disabled={
-                          (busy && (flag.key === 'missing' || flag.key === 'too_long')) ||
-                          (synthPending && (flag.key === 'needs_voice' || flag.key === 'new_voice'))
-                        }
-                        onClick={() => flagAction(flag.key, 1)}
-                      >
-                        {flag.action}
-                      </Button>
-                    ) : null}
-                    {flag.action2 ? (
-                      <Button size="sm" variant="subtle" onClick={() => flagAction(flag.key, 2)}>
-                        {flag.action2}
-                      </Button>
-                    ) : null}
-                  </span>
+                <div key={flag.key} className={classes.flagBox} data-tone={flag.tone}>
+                  <div className={classes.flagMain}>
+                    <Badge tone={flag.tone}>{flag.label}</Badge>
+                    <span className={classes.flagTip}>{flag.tip}</span>
+                  </div>
+                  {flag.action || flag.action2 ? (
+                    <span className={classes.flagActions}>
+                      {flag.action ? (
+                        <button
+                          type="button"
+                          className={classes.smallBtn}
+                          disabled={
+                            (busy && (flag.key === 'missing' || flag.key === 'too_long')) ||
+                            (synthPending && (flag.key === 'needs_voice' || flag.key === 'new_voice'))
+                          }
+                          onClick={() => flagAction(flag.key, 1)}
+                        >
+                          {flag.action}
+                        </button>
+                      ) : null}
+                      {flag.action2 ? (
+                        <button type="button" className={classes.linkBtn} onClick={() => flagAction(flag.key, 2)}>
+                          {flag.action2}
+                        </button>
+                      ) : null}
+                    </span>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -432,7 +597,7 @@ export function SegmentCard(props: SegmentCardProps) {
 
           {pending === 'retranslate' || pending === 'shorten' ? (
             <div role="status" className={classes.pendingNote}>
-              <IconSpinner size={16} className={classes.spin} />
+              <Spinner size={18} />
               <span>
                 <strong>{pending === 'retranslate' ? 'Đang dịch câu này' : 'Đang rút gọn câu này'}</strong> · Thường
                 mất dưới 30 giây.
@@ -441,7 +606,7 @@ export function SegmentCard(props: SegmentCardProps) {
           ) : null}
           {synthPending ? (
             <div role="status" className={classes.pendingNote}>
-              <IconSpinner size={16} className={classes.spin} />
+              <Spinner size={18} />
               <span>
                 <strong>Đang tạo giọng Việt cho câu này</strong> · Thường mất dưới 30 giây.
               </span>

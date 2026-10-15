@@ -13,12 +13,15 @@ import {
   type TransactionItem,
 } from '@/api/adminBilling';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconClose, IconDownload, IconSearch } from '@/shared/components/icons';
-import { LoadingState } from '@/shared/components/LoadingState';
+import { IconDownload, IconSearch } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 import { Pager } from '@/shared/components/Pager';
 import { friendlyError } from '@/shared/errors';
 import { formatDayTime, formatMoney, formatNumber, initials } from '@/shared/format';
+
+import { Avatar, Bone, KitBadge, SkeletonBlocks } from '../Dashboard/AdminKit';
+import { avatarColor } from '../Dashboard/dashboardModel';
+import { delay } from '../Dashboard/kitStyle';
 
 import classes from './Billing.module.css';
 import { METHOD_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, STATUS_FILTERS, type MonthRange } from './billingModel';
@@ -134,7 +137,7 @@ export function TransactionsPanel({ month, packs, simulated }: TransactionsPanel
     : '';
 
   return (
-    <section aria-labelledby="tx-title" className={classes.card}>
+    <section aria-labelledby="tx-title" className={`${classes.card} vd-fade-up`}>
       <div className={classes.cardHead}>
         <h2 id="tx-title" className={classes.h2}>
           Giao dịch
@@ -150,21 +153,12 @@ export function TransactionsPanel({ month, packs, simulated }: TransactionsPanel
         </Button>
       </div>
       {exportMsg ? (
-        <Notice
-          tone={exportMsg.tone}
-          className={classes.noticeGap}
-          actions={
-            <button type="button" aria-label="Đóng thông báo" className={classes.iconButton} onClick={() => setExportMsg(null)}>
-              <IconClose size={16} />
-            </button>
-          }
-        >
+        <Notice tone={exportMsg.tone} onClose={() => setExportMsg(null)}>
           {exportMsg.text}
         </Notice>
       ) : null}
 
-      <div className={classes.filters}>
-        <div role="group" aria-label="Lọc theo trạng thái" className={classes.segments}>
+      <div role="group" aria-label="Lọc theo trạng thái" className={classes.segments}>
           {STATUS_FILTERS.map((key) => {
             const count = countOf(key);
             return (
@@ -183,13 +177,13 @@ export function TransactionsPanel({ month, packs, simulated }: TransactionsPanel
               </button>
             );
           })}
-        </div>
-        <div className={classes.filterRow}>
+      </div>
+      <div className={classes.filterRow}>
           <TextInput
             className={classes.filterSearch}
             label="Tìm giao dịch"
             placeholder="Tên người dùng, email hoặc mã giao dịch"
-            leftSection={<IconSearch size={16} />}
+            leftSection={<IconSearch size={18} />}
             value={search}
             onChange={(e) => {
               setSearch(e.currentTarget.value);
@@ -216,18 +210,29 @@ export function TransactionsPanel({ month, packs, simulated }: TransactionsPanel
               resetPage();
             }}
           />
-          {hasFilter ? (
-            <Button variant="subtle" onClick={clearFilters}>
-              Xoá bộ lọc
-            </Button>
-          ) : null}
-        </div>
+          <div>
+            {hasFilter ? (
+              <Button variant="subtle" className={classes.clearButton} onClick={clearFilters}>
+                Xoá bộ lọc
+              </Button>
+            ) : null}
+          </div>
       </div>
 
       {list.error && !list.data ? (
         <ErrorState variant="inline" error={list.error} onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <LoadingState variant="inline" label="Đang tải giao dịch…" />
+        <SkeletonBlocks
+          label="Đang tải giao dịch…"
+          rows={
+            <>
+              <Bone height={48} radius={10} />
+              {[0, 1, 2, 3].map((i) => (
+                <Bone key={i} height={64} radius={10} />
+              ))}
+            </>
+          }
+        />
       ) : (
         <>
           <div className={classes.tableWrap}>
@@ -245,32 +250,32 @@ export function TransactionsPanel({ month, packs, simulated }: TransactionsPanel
                 </tr>
               </thead>
               <tbody>
-                {rows.map((t) => (
-                  <tr key={t.id}>
-                    <td className={`${classes.mono} vd-mono`}>{t.code}</td>
+                {rows.map((t, i) => (
+                  <tr key={t.id} className="vd-fade-up" style={delay(Math.min(i * 30, 300))}>
+                    <td className={classes.mono}>{t.code}</td>
                     <td>
                       <span className={classes.user}>
-                        <span aria-hidden="true" className={classes.avatar}>
-                          {initials(t.user.display_name)}
-                        </span>
+                        <Avatar
+                          text={initials(t.user.display_name)}
+                          color={avatarColor(t.user.display_name)}
+                          className={classes.avatar}
+                        />
                         <span>{t.user.display_name}</span>
                       </span>
                     </td>
                     <td>{t.pack_name}</td>
-                    <td className={classes.num}>{formatMoney(t.amount_vnd)}</td>
+                    <td className={`${classes.num} ${classes.amount}`}>{formatMoney(t.amount_vnd)}</td>
                     <td>
                       <span className={classes.method}>{METHOD_LABEL[t.method]}</span>
                     </td>
                     <td>
-                      <span className={classes.pill} data-tone={ORDER_STATUS_TONE[t.status]}>
-                        {ORDER_STATUS_LABEL[t.status]}
-                      </span>
+                      <KitBadge tone={ORDER_STATUS_TONE[t.status]}>{ORDER_STATUS_LABEL[t.status]}</KitBadge>
                     </td>
-                    <td className={classes.num}>{formatDayTime(t.created_at)}</td>
+                    <td className={`vd-num ${classes.when}`}>{formatDayTime(t.created_at)}</td>
                     <td>
                       <Button
                         variant="default"
-                        size="xs"
+                        size="sm"
                         aria-label={`Xem chi tiết giao dịch ${t.code} của ${t.user.display_name}`}
                         onClick={() => setSelected(t)}
                       >

@@ -1,5 +1,5 @@
 /**
- * Hộp xác nhận ngay dưới nút (mục 5.17 của prototype) cho ba thao tác trên một video của Dự án của tôi:
+ * Hộp xác nhận ngay dưới nút (mục 5.17 của prototype, JobsGold.dc.html .cdlg) cho ba thao tác trên một video của Dự án của tôi:
  * Xoá video (DELETE), Huỷ lồng tiếng (POST cancel) và Lồng lại (POST rerun, kèm báo giá credit).
  */
 import { Button, SegmentedControl } from '@mantine/core';
@@ -20,7 +20,6 @@ import { jobQuery } from '@/api/queries';
 import { qk } from '@/api/queryKeys';
 import type { JobListItem, JobStatusCounts, SourceLang } from '@/api/types';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
-import { IconCredit } from '@/shared/components/icons';
 import { friendlyError } from '@/shared/errors';
 import { formatCredits } from '@/shared/format';
 import { paths } from '@/shared/routes';
@@ -28,6 +27,7 @@ import { paths } from '@/shared/routes';
 import classes from './Jobs.module.css';
 import { cancelMessage, deleteMessage, type JobMessage } from './jobMessages';
 import { heldCredits, refundedCredits } from './jobPresentation';
+import { IconCoinMark } from './localIcons';
 import { planRerun, rerunCreditText } from './rerunPlan';
 
 export type JobActionKind = 'delete' | 'cancel' | 'rerun';
@@ -119,7 +119,7 @@ function DeleteDialog({ item, onClose, onDone, headingLevel }: JobActionDialogPr
   return (
     <ConfirmDialog
       opened
-      className={classes.above}
+      className={`${classes.above} ${classes.confirm}`}
       headingLevel={headingLevel}
       icon="trash"
       tone="danger"
@@ -168,7 +168,7 @@ function CancelDialog({ item, onClose, onDone, headingLevel }: JobActionDialogPr
     return (
       <ConfirmDialog
         opened
-        className={classes.above}
+        className={`${classes.above} ${classes.confirm}`}
         headingLevel={headingLevel}
         icon="info"
         tone="primary"
@@ -197,7 +197,7 @@ function CancelDialog({ item, onClose, onDone, headingLevel }: JobActionDialogPr
   return (
     <ConfirmDialog
       opened
-      className={classes.above}
+      className={`${classes.above} ${classes.confirm}`}
       headingLevel={headingLevel}
       icon="stop"
       tone="danger"
@@ -211,7 +211,9 @@ function CancelDialog({ item, onClose, onDone, headingLevel }: JobActionDialogPr
     >
       {held > 0 ? (
         <div className={classes.creditLine}>
-          <IconCredit className={classes.creditIcon} />
+          <span aria-hidden="true" className={`${classes.coin} ${classes.creditIcon}`}>
+            <IconCoinMark size={12} />
+          </span>
           <span>{formatCredits(held)} đang giữ tạm được hoàn lại cho bạn.</span>
         </div>
       ) : null}
@@ -297,7 +299,7 @@ function RerunDialog({ item, statusCounts, onClose, onDone, headingLevel }: JobA
   return (
     <ConfirmDialog
       opened
-      className={classes.above}
+      className={`${classes.above} ${classes.confirm}`}
       headingLevel={headingLevel}
       icon="rerun"
       tone="primary"
@@ -345,7 +347,9 @@ function RerunDialog({ item, statusCounts, onClose, onDone, headingLevel }: JobA
       ) : null}
       {est && !short && !busy ? (
         <div className={classes.creditLine}>
-          <IconCredit className={classes.creditIcon} />
+          <span aria-hidden="true" className={`${classes.coin} ${classes.creditIcon}`}>
+            <IconCoinMark size={12} />
+          </span>
           <span>{rerunCreditText(est)}</span>
         </div>
       ) : null}

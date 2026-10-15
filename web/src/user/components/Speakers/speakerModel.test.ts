@@ -14,12 +14,14 @@ import {
   noisySampleSegments,
   patchPayload,
   pickState,
+  previewHelp,
   previewBlockReason,
   sampleCaption,
   speakerInitials,
   speakerMetaLine,
   speechShares,
   voiceUse,
+  waveBars,
 } from './speakerModel';
 
 function speaker(id: string, patch: Partial<Speaker> = {}): Speaker {
@@ -59,8 +61,10 @@ function segment(id: string, start: number, end: number, patch: Partial<Segment>
     words: [],
     vi: null,
     vi_max_chars: 40,
+    vi_max_syllables: 11,
+    vi_min_syllables: 8,
     asr_confidence: 0.9,
-    flags: { too_long: false, overlap: false, low_confidence: false, address_mismatch: false },
+    flags: { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false },
     vi_edited: false,
     timing_edited: false,
     translation: { stale: false },
@@ -162,6 +166,26 @@ describe('giọng đang dùng', () => {
     );
     expect(previewBlockReason('Sao giờ anh mới tới?', ok)).toBeNull();
   });
+
+  it('lời ngắn dưới ô Nghe Thử theo giọng đang dùng', () => {
+    const clone = voiceUse({ name: 'A', voice_mode: 'clone', voice_id: null }, 'A', [], false);
+    const library = voiceUse({ name: 'A', voice_mode: 'voice', voice_id: VOICE.id }, 'A', [VOICE], false);
+    const standard = voiceUse({ name: 'A', voice_mode: 'clone', voice_id: null }, 'A', [], true);
+    expect(previewHelp(clone, 'clone')).toBe('Chỉ để nghe thử, không đổi video.');
+    expect(previewHelp(library, 'voice')).toBe('Đọc bằng giọng Nữ miền Bắc trầm · chỉ để nghe thử.');
+    expect(previewHelp(standard, 'clone')).toBe('Đọc bằng Giọng đọc chuẩn · chỉ để nghe thử.');
+  });
+});
+
+describe('sóng âm', () => {
+  it('cố định theo khoá nguồn, 48 vạch cao 18–100%', () => {
+    const a = waveBars('goc:spk_0');
+    expect(a).toHaveLength(48);
+    expect(a).toEqual(waveBars('goc:spk_0'));
+    expect(a).not.toEqual(waveBars('goc:spk_1'));
+    expect(Math.min(...a)).toBeGreaterThanOrEqual(18);
+    expect(Math.max(...a)).toBeLessThanOrEqual(100);
+  });
 });
 
 describe('Tóm tắt', () => {
@@ -197,10 +221,10 @@ describe('đoạn mẫu', () => {
   it('báo đoạn mẫu chưa rõ khi có câu low_confidence nằm trong mẫu', () => {
     const s = speaker('spk_0');
     const noisy = segment('seg_00012', 83.42, 86.1, {
-      flags: { too_long: false, overlap: false, low_confidence: true, address_mismatch: false },
+      flags: { too_long: false, too_short: false, overlap: false, low_confidence: true, address_mismatch: false },
     });
     const clean = segment('seg_00030', 197.2, 200.6, {
-      flags: { too_long: false, overlap: false, low_confidence: true, address_mismatch: false },
+      flags: { too_long: false, too_short: false, overlap: false, low_confidence: true, address_mismatch: false },
     });
     expect(noisySampleSegments(s.ref, [noisy, clean]).map((x) => x.id)).toEqual(['seg_00012']);
   });
@@ -219,7 +243,7 @@ describe('đoạn mẫu', () => {
     const overlap = pickState(
       [
         segment('seg_00017', 100.7, 104.95, {
-          flags: { too_long: false, overlap: true, low_confidence: false, address_mismatch: false },
+          flags: { too_long: false, too_short: false, overlap: true, low_confidence: false, address_mismatch: false },
         }),
       ],
       s.ref,

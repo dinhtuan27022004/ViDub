@@ -5,11 +5,11 @@ import { useSearchParams } from 'react-router-dom';
 
 import { adminPacksQuery, publicPacksQuery, transactionsQuery } from '@/api/adminBilling';
 import { adminStatsQuery } from '@/api/adminSystem';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 
 import { AdminPageHeader } from '../components/AdminPageHeader';
 import classes from '../components/Billing/Billing.module.css';
+import { KitBadge, KitTabsList } from '../components/Dashboard/AdminKit';
 import { currentMonth } from '../components/Billing/billingModel';
 import { BillingOverview, type PackMonthStat } from '../components/Billing/BillingOverview';
 import { PacksPanel } from '../components/Billing/PacksPanel';
@@ -30,7 +30,7 @@ function isTab(value: string | null): value is TabKey {
 }
 
 /**
- * /admin/billing — Credit và giao dịch (F66, F67): Tổng quan doanh thu, Giao dịch (lọc, xuất CSV, hoàn tiền), Bảng giá, Gói credit; thanh toán thử (prototype AdminBilling.dc.html).
+ * /admin/billing — Credit và giao dịch (F66, F67): Tổng quan doanh thu, Giao dịch (lọc, xuất CSV, hoàn tiền), Bảng giá, Gói credit; thanh toán thử (prototype AdminBillingGold.dc.html).
  */
 export function AdminBillingPage() {
   usePageTitle('Credit và giao dịch');
@@ -79,20 +79,22 @@ export function AdminBillingPage() {
     <>
       <AdminPageHeader title="Credit và giao dịch" />
       <Tabs value={tab} onChange={pick} keepMounted={false}>
-        <Tabs.List aria-label="Phần của trang Credit và giao dịch">
-          {TABS.map((t) => (
-            <Tabs.Tab key={t.key} value={t.key}>
-              {t.label}
-              {t.key === 'transactions' && pending > 0 ? (
-                <ToneBadge tone="warning" className={classes.tabCount}>
+        <KitTabsList
+          label="Phần của trang Credit và giao dịch"
+          className="vd-fade-up"
+          items={TABS.map((t) => ({
+            value: t.key,
+            label: t.label,
+            extra:
+              t.key === 'transactions' && pending > 0 ? (
+                <KitBadge tone="warning" size="sm" className={`${classes.tabCount} vd-pop`}>
                   {pending} đang chờ
-                </ToneBadge>
-              ) : null}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
+                </KitBadge>
+              ) : undefined,
+          }))}
+        />
 
-        <Tabs.Panel value="overview" pt={16}>
+        <Tabs.Panel value="overview" className={classes.panel}>
           <BillingOverview
             month={month}
             simulated={simulated}
@@ -104,16 +106,16 @@ export function AdminBillingPage() {
             creditsUsed={stats.data?.tiles.credits_used_this_month ?? null}
           />
         </Tabs.Panel>
-        <Tabs.Panel value="transactions" pt={16}>
+        <Tabs.Panel value="transactions" className={classes.panel}>
           <div className={classes.stack}>
             {simulated ? <SimulatedNotice /> : null}
             <TransactionsPanel month={month} packs={packList ?? []} simulated={simulated} />
           </div>
         </Tabs.Panel>
-        <Tabs.Panel value="pricing" pt={16}>
+        <Tabs.Panel value="pricing" className={classes.panel}>
           <PricingPanel packs={packList ?? []} />
         </Tabs.Panel>
-        <Tabs.Panel value="packs" pt={16}>
+        <Tabs.Panel value="packs" className={classes.panel}>
           <PacksPanel
             month={month}
             packsQuery={packs}

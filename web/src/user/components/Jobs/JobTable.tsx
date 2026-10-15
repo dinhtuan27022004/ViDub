@@ -2,12 +2,12 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 
 import type { JobListItem, JobSort, JobStatusCounts } from '@/api/types';
-import { StatusBadge } from '@/shared/components/StatusBadge';
 import { formatDate, formatDuration, formatTime } from '@/shared/format';
+import { isJobActive } from '@/shared/jobStatus';
 import { jobEntryPath } from '@/shared/routes';
 
 import { JobActionDialog, type JobActionKind } from './JobActionDialog';
-import { DeleteButton, DownloadButton, JobActionsMenu, JobThumbnail } from './JobParts';
+import { DeleteButton, DownloadButton, JobActionsMenu, JobStatusPill, JobThumbnail } from './JobParts';
 import classes from './Jobs.module.css';
 import type { JobMessage } from './jobMessages';
 import { creditLabel, languageLabel } from './jobPresentation';
@@ -26,8 +26,8 @@ type AriaSort = 'ascending' | 'descending' | 'none';
 const COLUMNS = 8;
 
 /**
- * Dạng Danh sách (mục 5.26 của prototype): bảng trong khung cuộn ngang riêng, cột sắp xếp có aria-sort; hộp xác nhận
- * mở thành một hàng ngay dưới video.
+ * Dạng Danh sách (mục 5.26 của prototype, JobsGold.dc.html): bảng trong khung cuộn ngang riêng, cột sắp xếp có
+ * aria-sort; hộp xác nhận mở thành một hàng ngay dưới video.
  */
 export function JobTable({ jobs, sort, statusCounts, open, onAction, onDone }: JobTableProps) {
   const sortName: AriaSort = sort === 'title' ? 'ascending' : 'none';
@@ -63,7 +63,7 @@ export function JobTable({ jobs, sort, statusCounts, open, onAction, onDone }: J
             const kind = open?.jobId === job.id ? open.kind : null;
             return (
               <Fragment key={job.id}>
-                <tr data-open={kind !== null}>
+                <tr data-open={kind !== null} className={classes.row}>
                   <td className={classes.thumbCol}>
                     <span className={classes.rowThumb} aria-hidden="true">
                       <JobThumbnail job={job} />
@@ -76,16 +76,23 @@ export function JobTable({ jobs, sort, statusCounts, open, onAction, onDone }: J
                     {job.is_sample ? <span className={classes.rowExample}>Ví dụ có sẵn</span> : null}
                   </td>
                   <td>
-                    <StatusBadge status={job.status} />
+                    <span className={classes.rowStatus}>
+                      <JobStatusPill status={job.status} />
+                      {isJobActive(job.status) ? (
+                        <span className={`${classes.rowPercent} vd-num`}>
+                          {Math.max(0, Math.min(100, Math.floor(job.progress * 100)))}%
+                        </span>
+                      ) : null}
+                    </span>
                   </td>
                   <td className={classes.muted}>{languageLabel(job.source_lang, job.detected_lang)}</td>
-                  <td className="vd-mono">{formatDuration(job.duration)}</td>
+                  <td className={`${classes.rowDuration} vd-mono vd-num`}>{formatDuration(job.duration)}</td>
                   <td className={classes.nowrap}>{creditLabel(job)}</td>
                   <td className={`${classes.nowrap} vd-num`}>
                     <span className={classes.rowDate}>{formatDate(job.created_at)}</span>
                     <span className={classes.muted}>{formatTime(job.created_at)}</span>
                   </td>
-                  <td>
+                  <td className={classes.actionsCol}>
                     <span className={classes.rowActions}>
                       <DownloadButton job={job} />
                       <JobActionsMenu job={job} onAction={(k) => onAction(job.id, k)} />
@@ -100,17 +107,19 @@ export function JobTable({ jobs, sort, statusCounts, open, onAction, onDone }: J
                 {kind ? (
                   <tr className={classes.dialogRow}>
                     <td colSpan={COLUMNS}>
-                      <JobActionDialog
-                        item={job}
-                        kind={kind}
-                        statusCounts={statusCounts}
-                        headingLevel={3}
-                        onClose={() => onAction(job.id, null)}
-                        onDone={(message) => {
-                          onAction(job.id, null);
-                          onDone({ ...message, jobId: job.id });
-                        }}
-                      />
+                      <div className={classes.rowDialog}>
+                        <JobActionDialog
+                          item={job}
+                          kind={kind}
+                          statusCounts={statusCounts}
+                          headingLevel={3}
+                          onClose={() => onAction(job.id, null)}
+                          onDone={(message) => {
+                            onAction(job.id, null);
+                            onDone({ ...message, jobId: job.id });
+                          }}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ) : null}

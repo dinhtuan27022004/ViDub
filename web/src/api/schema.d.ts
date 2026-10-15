@@ -325,7 +325,7 @@ export interface paths {
         /**
          * Báo trước số credit cho video mới, lần chạy lại hoặc bản giọng khác
          * @description Không ghi gì. Đúng một trong hai: duration hoặc job_id (thiếu cả hai hoặc có cả hai: 400
-         *     VALIDATION_ERROR). job_id kiểm chủ bằng load_owned_job (404 JOB_NOT_FOUND). duration lớn hơn 600 giây:
+         *     VALIDATION_ERROR). job_id kiểm chủ bằng load_owned_job (404 JOB_NOT_FOUND). duration lớn hơn 1800 giây:
          *     422 MEDIA_TOO_LONG. tts_adapter không có trong capabilities hoặc duration_mode adapter không hỗ trợ: 422
          *     INVALID_OPTIONS. Dùng chung credits.service.quote(job, from_stage, voice_key) với POST /jobs và rerun;
          *     suggested_pack_id = billing.service.suggest_pack(shortfall).
@@ -861,9 +861,9 @@ export interface paths {
          *
          *     Trước khi đọc body: kiểm hàng đợi (429 QUEUE_FULL, details.scope system hoặc user, details.limit) và chỗ
          *     trống ổ /data (507 DISK_FULL). Rồi ghi file vào /data/jobs/{job_id}/input/source.{ext}.part, đổi tên khi
-         *     nhận xong (quá 500 MB: 413 FILE_TOO_LARGE; đuôi ngoài mp4, mkv, mov, webm: 415 UNSUPPORTED_MEDIA_TYPE;
+         *     nhận xong (quá 2048 MB: 413 FILE_TOO_LARGE; đuôi ngoài mp4, mkv, mov, webm: 415 UNSUPPORTED_MEDIA_TYPE;
          *     thiếu file hoặc options không phải JSON: 400 VALIDATION_ERROR; options sai: 422 INVALID_OPTIONS), chạy
-         *     ffprobe (422 MEDIA_TOO_LONG quá 600 giây, 422 MEDIA_PROBE_FAILED với details.reason no_audio_stream hoặc
+         *     ffprobe (422 MEDIA_TOO_LONG quá 1800 giây, 422 MEDIA_PROBE_FAILED với details.reason no_audio_stream hoặc
          *     unreadable). Trong một transaction: kiểm lại hàng đợi, quote giá (lớn hơn expected_credits: 409
          *     PRICE_CHANGED details {expected, actual}), khoá users và giữ tạm credit (thiếu: 402 INSUFFICIENT_CREDITS
          *     details {required, balance, shortfall, suggested_pack_id}), tạo job queued cùng 7 khâu pending, ghi
@@ -1105,10 +1105,15 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Sửa lời tiếng Việt (vi) của một câu
-         * @description Chỉ nhận vi và version. Lệch version: 409 VERSION_CONFLICT, details.current là Segment hiện tại. Lưu
-         *     thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng và lời đổi, version tăng,
-         *     job completed thì outputs_stale=true; tăng jobs.data_version và phát segment.updated sau commit.
+         * Sửa lời tiếng Việt (vi) của một câu, hoặc giữ tiếng gốc cho câu không lời (keep_original)
+         * @description Nhận vi và/hoặc keep_original cùng version. Lệch version: 409 VERSION_CONFLICT, details.current là
+         *     Segment hiện tại. Sửa vi thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng
+         *     và lời đổi. keep_original=true (ADR 0997): vi=null, vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu
+         *     không lồng tiếng, video phát giọng gốc); keep_original=false: câu dịch bình thường lại, vi là lời gửi
+         *     kèm hoặc null (câu cần dịch lại: trang gọi retranslate), tts.stale=true nếu câu đã có giọng; gửi vi
+         *     khác rỗng cho câu đang giữ tiếng gốc cũng là keep_original=false. Cả hai ghi keep_original_by="user".
+         *     Version tăng, job completed thì outputs_stale=true khi có đổi; tăng jobs.data_version và phát
+         *     segment.updated sau commit.
          */
         patch: operations["patch_segment_api_v1_jobs__job_id__segments__seg_id__patch"];
         trace?: never;
@@ -1123,7 +1128,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Dịch lại một câu bằng adapter dịch của job, vừa với vi_max_chars
+         * Dịch lại một câu bằng adapter dịch của job, vừa với ngân sách âm tiết của câu
          * @description Tạo task retranslate (hàng gpu_interactive, tasks.create_task). 409 TASK_ALREADY_PENDING khi câu đang
          *     có retranslate hoặc shorten chưa xong; 409 ADDRESS_MATRIX_NOT_APPROVED khi ma trận chưa từng được duyệt;
          *     503 GPU_UNAVAILABLE khi worker GPU offline. Miễn phí.
@@ -1729,8 +1734,9 @@ export interface paths {
         };
         /**
          * Liệt kê file kết quả hiện có của job, gồm các lần mix còn giữ và adapter TTS của từng lần
-         * @description Chỉ file đã có: source và job_json luôn có, thumbnail sau extract, vocals và background sau separate,
-         *     vtt khi đã có bản dịch, video và dubbed_audio sau mix (mỗi run_no còn giữ một mục, mới nhất trước).
+         * @description Chỉ file đã có: source và job_json luôn có, thumbnail và source_preview sau extract, vocals và
+         *     background sau separate, vtt khi đã có bản dịch, video, dubbed_audio và preview sau mix (mỗi run_no còn
+         *     giữ một mục, mới nhất trước).
          */
         get: operations["list_outputs_api_v1_jobs__job_id__outputs_get"];
         put?: never;
@@ -1751,8 +1757,10 @@ export interface paths {
         /**
          * Tải hoặc phát một file kết quả theo kind
          * @description vtt sinh động từ CSDL bằng render_subtitles (đánh số 1..N theo start, bỏ qua run_no); job_json dựng từ
-         *     CSDL như GET export. 404 OUTPUT_NOT_FOUND khi file chưa có hoặc run_no không tồn tại hay đã bị dọn; 404
-         *     INVALID_OUTPUT_KIND khi kind không thuộc danh sách. Bản cũ mang hậu tố lần mix (phim_mau_01_vi_r1.mp4).
+         *     CSDL như GET export. preview và source_preview là bản xem trước 480p cho trình phát web; job cũ chưa có
+         *     thì trả file đầy đủ (video cùng lượt, video gốc). 404 OUTPUT_NOT_FOUND khi file chưa có hoặc run_no không
+         *     tồn tại hay đã bị dọn; 404 INVALID_OUTPUT_KIND khi kind không thuộc danh sách. Bản cũ mang hậu tố lần mix
+         *     (phim_mau_01_vi_r1.mp4).
          */
         get: operations["get_output_api_v1_jobs__job_id__outputs__kind__get"];
         put?: never;
@@ -2721,7 +2729,7 @@ export interface components {
          * @description kind của GET /jobs/{job_id}/outputs/{kind}; kind khác trả 404 INVALID_OUTPUT_KIND.
          * @enum {string}
          */
-        ApiOutputKind: "video" | "dubbed_audio" | "vtt" | "vocals" | "background" | "source" | "thumbnail" | "job_json";
+        ApiOutputKind: "video" | "dubbed_audio" | "preview" | "vtt" | "vocals" | "background" | "source" | "source_preview" | "thumbnail" | "job_json";
         /**
          * ApiWarning
          * @description Cảnh báo trong response thành công (hiện có VI_TOO_LONG kèm segment_id).
@@ -3956,6 +3964,16 @@ export interface components {
             vi_edited: boolean;
             /** Vi Max Chars */
             vi_max_chars: number | null;
+            /**
+             * Vi Max Syllables
+             * @description Số âm tiết tối đa (ADR 0993)
+             */
+            vi_max_syllables?: number | null;
+            /**
+             * Vi Min Syllables
+             * @description Số âm tiết nên có tối thiểu
+             */
+            vi_min_syllables?: number | null;
             /** Address Mismatch */
             address_mismatch: boolean;
             translation: components["schemas"]["JobFileTranslation"];
@@ -4912,7 +4930,7 @@ export interface components {
             kind: components["schemas"]["ApiOutputKind"];
             /**
              * Run No
-             * @description Lần mix (video, dubbed_audio), null với kind khác
+             * @description Lần mix (video, dubbed_audio, preview), null với kind khác
              */
             run_no: number | null;
             /**
@@ -5529,6 +5547,18 @@ export interface components {
              */
             vi_max_chars: number;
             /**
+             * Vi Max Syllables
+             * @description Số âm tiết tối đa: giọng TTS đọc hết trong thời gian nhân vật nói thật, theo nhịp câu gốc (ADR 0998), không vượt floor(duration / sec_per_syllable)
+             * @example 11
+             */
+            vi_max_syllables: number;
+            /**
+             * Vi Min Syllables
+             * @description Số âm tiết nên có tối thiểu: ceil(min_fill × số âm tiết đọc hết thời gian nói thật)
+             * @example 8
+             */
+            vi_min_syllables: number;
+            /**
              * Asr Confidence
              * @example 0.87
              */
@@ -5552,11 +5582,28 @@ export interface components {
              */
             version: number;
             tts: components["schemas"]["SegmentTts"] | null;
+            /**
+             * Keep Original
+             * @description Câu không lời (tiếng hét, tiếng cười, cảm thán): không dịch, không lồng tiếng, video giữ giọng gốc ở khoảng này; vi là null (ADR 0997)
+             * @default false
+             */
+            keep_original: boolean;
+            /**
+             * Keep Original By
+             * @description Ai quyết định giữ tiếng gốc: rule (luật), llm (mô hình dịch), user (người dùng); null khi chưa
+             */
+            keep_original_by?: ("rule" | "llm" | "user") | null;
         };
         /** SegmentFlags */
         SegmentFlags: {
             /** Too Long */
             too_long: boolean;
+            /**
+             * Too Short
+             * @description Lời Việt ít âm tiết hơn vi_min_syllables: ngắn hơn nhiều so với câu gốc
+             * @default false
+             */
+            too_short: boolean;
             /** Overlap */
             overlap: boolean;
             /** Low Confidence */
@@ -5583,14 +5630,21 @@ export interface components {
         };
         /**
          * SegmentPatch
-         * @description PATCH chỉ nhận vi và version; gửi trường khác (text, start, end, speaker, words) là 400.
+         * @description PATCH nhận vi và/hoặc keep_original cùng version; gửi trường khác (text, start, end, speaker, words) là
+         *     400. keep_original=true xoá vi (câu không lời giữ tiếng gốc) nên không gửi kèm vi; keep_original=false đưa
+         *     câu về dịch bình thường (kèm vi nếu người dùng đã gõ, không thì vi null và câu cần dịch lại).
          */
         SegmentPatch: {
             /**
              * Vi
              * @example Sao giờ này anh mới tới?
              */
-            vi: string;
+            vi?: string | null;
+            /**
+             * Keep Original
+             * @description true: giữ tiếng gốc, không dịch, không lồng tiếng câu này (ADR 0997)
+             */
+            keep_original?: boolean | null;
             /**
              * Version
              * @description Version đã đọc
@@ -6584,6 +6638,13 @@ export interface components {
              * @example 17
              */
             max_chars_per_second: number;
+            /**
+             * Min Fill
+             * @description vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng thời gian câu gốc (ADR 0993)
+             * @default 0.7
+             * @example 0.7
+             */
+            min_fill: number;
             /** Glossary */
             glossary: components["schemas"]["GlossaryEntry"][];
         };
@@ -8961,7 +9022,7 @@ export interface operations {
                 "multipart/form-data": {
                     /**
                      * Format: binary
-                     * @description Video mp4, mkv, mov hoặc webm, tối đa 500 MB và 600 giây
+                     * @description Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây
                      */
                     file: string;
                     /** @description Số credit trang đã báo cho người dùng (tuỳ chọn) */
@@ -8988,6 +9049,8 @@ export interface operations {
                             adapter?: string | null;
                             /** Max Chars Per Second */
                             max_chars_per_second?: number | null;
+                            /** Min Fill */
+                            min_fill?: number | null;
                             /** Glossary */
                             glossary?: {
                                 /**
@@ -9132,7 +9195,7 @@ export interface operations {
                 "multipart/form-data": {
                     /**
                      * Format: binary
-                     * @description Video mp4, mkv, mov hoặc webm, tối đa 500 MB và 600 giây
+                     * @description Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây
                      */
                     file: string;
                     /**
@@ -9162,6 +9225,8 @@ export interface operations {
                             adapter?: string | null;
                             /** Max Chars Per Second */
                             max_chars_per_second?: number | null;
+                            /** Min Fill */
+                            min_fill?: number | null;
                             /** Glossary */
                             glossary?: {
                                 /**
@@ -9514,6 +9579,8 @@ export interface operations {
                             adapter?: string | null;
                             /** Max Chars Per Second */
                             max_chars_per_second?: number | null;
+                            /** Min Fill */
+                            min_fill?: number | null;
                             /** Glossary */
                             glossary?: {
                                 /**
@@ -9816,8 +9883,8 @@ export interface operations {
             query?: {
                 /** @description Chỉ câu của nhân vật này, ví dụ spk_0 */
                 speaker?: string | null;
-                /** @description Chỉ câu có cờ này bật */
-                flag?: ("too_long" | "overlap" | "low_confidence" | "address_mismatch") | null;
+                /** @description Chỉ câu có cờ này bật; keep_original: câu không lời giữ tiếng gốc */
+                flag?: ("too_long" | "too_short" | "overlap" | "low_confidence" | "address_mismatch" | "keep_original") | null;
                 /** @description true: câu có tts.stale hoặc translation.stale; false: câu không có cờ nào (ADR 0621) */
                 stale?: boolean | null;
                 /** @description Trang, bắt đầu từ 1 */
@@ -11956,14 +12023,14 @@ export interface operations {
     get_output_api_v1_jobs__job_id__outputs__kind__get: {
         parameters: {
             query?: {
-                /** @description Lần mix (video, dubbed_audio), mặc định bản mới nhất */
+                /** @description Lần mix (video, dubbed_audio, preview), mặc định bản mới nhất */
                 run_no?: number | null;
                 /** @description vtt: vi (mặc định), source (câu gốc) hoặc both (song ngữ) */
                 subtitle?: "vi" | "source" | "both";
             };
             header?: never;
             path: {
-                /** @description video, dubbed_audio, vtt, vocals, background, source, thumbnail hoặc job_json */
+                /** @description video, dubbed_audio, preview, vtt, vocals, background, source, source_preview, thumbnail hoặc job_json */
                 kind: string;
                 /** @description ID job, ví dụ job_7k2m9qxa */
                 job_id: string;

@@ -82,10 +82,10 @@ describe('kiểm tra file trên trình duyệt', () => {
       title: 'Chưa đọc được file này',
       text: 'trailer.avi (90,4 MB). Bạn chọn video MP4, MKV, MOV hoặc WEBM nhé.',
     });
-    expect(checkVideoFile({ name: 'big.mp4', size: 501 * 1024 * 1024 }, null)?.title).toBe('Video lớn hơn 500 MB');
-    expect(checkVideoFile({ name: 'long.mkv', size: 1000 }, 601)).toEqual({
-      title: 'Video dài quá 10 phút',
-      text: 'long.mkv dài 10:01. Bạn cắt video ngắn hơn 10 phút rồi tải lên lại nhé.',
+    expect(checkVideoFile({ name: 'big.mp4', size: 2049 * 1024 * 1024 }, null)?.title).toBe('Video lớn hơn 2048 MB');
+    expect(checkVideoFile({ name: 'long.mkv', size: 1000 }, 1801)).toEqual({
+      title: 'Video dài quá 30 phút',
+      text: 'long.mkv dài 30:01. Bạn cắt video ngắn hơn 30 phút rồi tải lên lại nhé.',
     });
     expect(checkVideoFile({ name: 'empty.mp4', size: 0 }, null)?.title).toBe('Chưa đọc được file này');
     expect(titleFromFilename('phim_mau_01.mp4')).toBe('phim_mau_01');
@@ -150,6 +150,20 @@ describe('tracker 5 mục', () => {
     const cancelled = jobTracker(job({ status: 'cancelled', stages: stages({ extract: DONE }) }));
     expect(cancelled.items[1]?.state).toBe('stopped');
     expect(cancelled.title).toBe('Bạn đã huỷ lồng tiếng');
+  });
+
+  it('nhãn tròn trên tiêu đề theo trạng thái', () => {
+    expect(uploadTracker({ kind: 'uploading', fraction: 0.2 }).badge).toBe('Đang tải lên');
+    expect(uploadTracker({ kind: 'checking' }).badge).toBe('Đang tải lên');
+    expect(uploadTracker({ kind: 'failed', fraction: 0.4, title: 'Tải lên dừng ở 40%' }).badge).toBe('Gặp sự cố');
+    expect(uploadTracker({ kind: 'cancelled' }).badge).toBe('Đã huỷ');
+    expect(jobTracker(job()).badge).toBe('Đang xử lý');
+    expect(jobTracker(job({ status: 'queued' })).badge).toBe('Đang xếp hàng');
+    expect(jobTracker(job({ status: 'awaiting_speakers' })).badge).toBe('Sẵn sàng');
+    expect(jobTracker(job({ status: 'awaiting_review' })).badge).toBe('Chờ bạn duyệt');
+    expect(jobTracker(job({ status: 'completed' })).badge).toBe('Xong');
+    expect(jobTracker(job({ status: 'failed' })).badge).toBe('Gặp sự cố');
+    expect(jobTracker(job({ status: 'cancelled' })).badge).toBe('Đã huỷ');
   });
 
   it('thời gian còn lại tới Thông tin nhân vật', () => {

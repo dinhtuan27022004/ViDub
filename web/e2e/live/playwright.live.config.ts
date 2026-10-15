@@ -28,6 +28,8 @@ export default defineConfig({
     baseURL: process.env.LIVE_BASE_URL ?? 'http://127.0.0.1:15173',
     locale: 'vi-VN',
     timezoneId: 'Asia/Ho_Chi_Minh',
+    // public/sw.js trả trang điều hướng thay trình duyệt, page.route không thấy request đó: tắt trong test.
+    serviceWorkers: 'block',
     acceptDownloads: true,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

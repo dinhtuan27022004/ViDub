@@ -87,6 +87,46 @@ test.describe('Xem và tải về', () => {
     expect(errors).toEqual([]);
   });
 
+  test('có bản xem trước 480p: trình phát dùng preview và source_preview, nút tải về vẫn là MP4 đầy đủ', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const api = await mockApi(page, {
+      ...baseRoutes(makeJob('completed')),
+      [`GET ${API}/outputs`]: { body: outputsList(true, false, true) },
+      [`GET ${API}/segments`]: { body: segmentList(doneSegments()) },
+    });
+    const video = sampleVideo();
+    const media = await serveMedia(page, video);
+    await page.goto(RESULT);
+
+    const player = page.locator('video');
+    await expect(player).toHaveAttribute('src', `${API}/outputs/preview?run_no=1`);
+    const download = page.getByRole('link', { name: 'Tải video MP4' });
+    await expect(download).toHaveAttribute('href', `${API}/outputs/video?run_no=1`);
+    await expect(download).toHaveAttribute('download', 'phim_mau_01_vi.mp4');
+    await expect(page.getByText('phim_mau_01_vi.mp4 · 48 MB')).toBeVisible();
+
+    // Phụ đề vẫn theo thời điểm của video; đổi tiếng giữ chỗ đang xem và chuyển sang bản xem trước của video gốc.
+    const seek = page.getByRole('slider', { name: 'Vị trí trong video' });
+    await seek.fill('2');
+    await expect(page.getByText('你怎么现在才来？')).toBeVisible();
+    await expect(page.getByText('Sao giờ anh mới tới?')).toBeVisible();
+    await page.getByRole('group', { name: 'Âm thanh' }).getByRole('button', { name: 'Tiếng gốc' }).click();
+    await expect(page.getByText('Đã chuyển sang tiếng gốc. Video vẫn ở 0:02, đúng chỗ bạn đang xem.')).toBeVisible();
+    await expect(player).toHaveAttribute('src', `${API}/outputs/source_preview`);
+    await page.getByRole('group', { name: 'Âm thanh' }).getByRole('button', { name: 'Tiếng Việt' }).click();
+    await expect(player).toHaveAttribute('src', `${API}/outputs/preview?run_no=1`);
+    if (video) {
+      await expect.poll(() => media.includes(`${API}/outputs/source_preview`)).toBe(true);
+      await expect.poll(() => media.includes(`${API}/outputs/preview`)).toBe(true);
+      await expect(seek).toHaveAttribute('aria-valuetext', '0:02 trên 0:12');
+    }
+    // Trình phát không tải file đầy đủ.
+    expect(media.filter((p) => p.endsWith('/outputs/video') || p.endsWith('/outputs/source'))).toEqual([]);
+    expect(api.unexpected).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   test('sửa câu sau khi có video: banner nhắc tạo lại, nút mở Duyệt phụ đề', async ({ page }) => {
     await mockApi(page, {
       ...baseRoutes(makeJob('completed', { outputs_stale: true })),

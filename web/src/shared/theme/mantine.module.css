@@ -1,45 +1,133 @@
 /*
- * Ghi đè giao diện mặc định của Mantine cho khớp prototype. Các lớp này được gắn vào component qua
- * theme.components[...].classNames trong theme.ts, nên trang không cần lặp lại style.
+ * Ghi đè giao diện mặc định của Mantine cho khớp prototype "Đỏ nhung". Các lớp này được gắn vào component qua
+ * theme.components[...].classNames trong theme.ts, nên trang không cần lặp lại style. File không nằm trong @layer
+ * nên thắng style của Mantine (nạp bằng styles.layer.css). Chỉ dùng biến --vd-* để đúng ở cả giao diện sáng và tối.
  */
 
 /* ---------- Button ---------- */
 .button {
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease),
+    background-position calc(var(--vd-motion-k) * 400ms) var(--vd-motion-ease),
+    border-color calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease),
+    color calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease),
+    box-shadow calc(var(--vd-motion-k) * 240ms) var(--vd-motion-ease),
+    transform calc(var(--vd-motion-k) * 160ms) var(--vd-motion-ease),
+    opacity calc(var(--vd-motion-k) * 200ms);
 }
 
+.button:active:not(:disabled, [data-disabled], [data-loading]) {
+  transform: scale(0.98);
+}
+
+/* Nút chính (filled): gradient nhẹ trên màu nút (sáng ở trên, đậm ở dưới), bóng đổ cùng màu, rê chuột thì nhấc lên
+   và gradient trượt; dùng chung cho nút đỏ chủ đạo và nút xoá (color="red"). */
+.button[data-variant='filled'] {
+  font-weight: 800;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0) 55%,
+    rgba(0, 0, 0, 0.1) 100%
+  );
+  background-size: 100% 180%;
+  background-position: 0 0;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 5px 13px -4px color-mix(in oklab, var(--button-bg) 30%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.button[data-variant='filled']:hover:not(:disabled, [data-disabled], [data-loading]) {
+  background-position: 0 100%;
+  transform: translateY(-2px);
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.08),
+    0 8px 18px -6px color-mix(in oklab, var(--button-bg) 40%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.button[data-variant='filled']:active:not(:disabled, [data-disabled], [data-loading]) {
+  transform: scale(0.98);
+}
+
+/* Nút phụ (default): nền mặt thẻ, viền xám đậm, rê chuột viền đậm hơn. */
 .button[data-variant='default'] {
-  font-weight: 500;
+  font-weight: 700;
+  background-color: var(--vd-color-surface);
+  border-color: var(--vd-color-border-strong);
+  color: var(--vd-color-text);
+}
+
+.button[data-variant='default']:hover:not(:disabled, [data-disabled], [data-loading]) {
+  background-color: var(--vd-color-surface-alt);
+  border-color: var(--vd-color-subtle);
+  color: var(--vd-color-text);
 }
 
 .button[data-variant='subtle'],
 .button[data-variant='transparent'] {
-  font-weight: 600;
+  font-weight: 700;
 }
 
-.button:disabled,
-.button[data-disabled] {
+.button:disabled:not([data-loading]),
+.button[data-disabled]:not([data-loading]) {
   background-color: var(--vd-color-bg);
+  background-image: none;
   border-color: var(--vd-color-border);
   color: var(--vd-color-subtle);
+  box-shadow: none;
+  transform: none;
   cursor: not-allowed;
+}
+
+/* Nút chính bị khoá vẫn giữ màu nhưng mờ đi (như prototype), để còn nhận ra đó là nút chính của trang. */
+.button[data-variant='filled']:disabled:not([data-loading]),
+.button[data-variant='filled'][data-disabled]:not([data-loading]) {
+  background-color: var(--button-bg);
+  border-color: transparent;
+  color: var(--button-color, #ffffff);
+  opacity: 0.45;
 }
 
 .button[data-loading] {
   cursor: progress;
+  transform: none;
 }
 
-/* ---------- ActionIcon (nút chỉ có biểu tượng 40×40) ---------- */
+/* ---------- ActionIcon (nút chỉ có biểu tượng) ---------- */
+.actionIcon {
+  transition:
+    background-color calc(var(--vd-motion-k) * 160ms),
+    border-color calc(var(--vd-motion-k) * 160ms),
+    color calc(var(--vd-motion-k) * 160ms),
+    transform calc(var(--vd-motion-k) * 160ms) var(--vd-motion-ease);
+}
+
+.actionIcon[data-variant='default'] {
+  background-color: var(--vd-color-surface);
+  border-color: var(--vd-color-border);
+  color: var(--vd-color-neutral);
+}
+
+.actionIcon[data-variant='default']:hover:not(:disabled, [data-disabled]) {
+  background-color: var(--vd-color-neutral-soft);
+  border-color: var(--vd-color-border-strong);
+  color: var(--vd-color-text);
+}
+
+.actionIcon:active:not(:disabled, [data-disabled], [data-loading]) {
+  transform: scale(0.94);
+}
+
 .actionIcon:disabled,
 .actionIcon[data-disabled] {
-  background-color: var(--vd-color-bg);
+  background-color: var(--vd-color-surface);
   border: 1px solid var(--vd-color-border);
   color: var(--vd-color-disabled);
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -49,12 +137,17 @@
   color: var(--vd-color-text);
   background-color: var(--vd-color-surface);
   transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
+    border-color calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease),
+    box-shadow calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease),
+    background-color calc(var(--vd-motion-k) * 200ms);
 }
 
 .input::placeholder {
   color: var(--vd-color-placeholder);
+}
+
+.input:hover:not(:focus, :focus-within, [data-error], :disabled, [data-disabled]) {
+  border-color: var(--vd-color-subtle);
 }
 
 .input:focus,
@@ -70,6 +163,13 @@
   color: var(--vd-color-text);
 }
 
+.input[data-error]:focus,
+.input[data-error]:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--vd-color-danger),
+    0 0 0 4px color-mix(in oklab, var(--vd-color-danger-dot) 22%, transparent);
+}
+
 .input:disabled,
 .input[data-disabled] {
   background-color: var(--vd-color-bg);
@@ -78,76 +178,166 @@
 }
 
 .label {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--vd-color-text);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .description {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
 .error {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--vd-color-danger);
 }
 
-/* ---------- Nhóm nút dạng segmented (Lưới/Danh sách, Đăng nhập/Tạo tài khoản) ---------- */
+/* ---------- Nhóm nút dạng segmented (Lưới/Danh sách, Đăng nhập/Tạo tài khoản): nền xám, ô trắng trượt ---------- */
 .segmentedRoot {
-  background-color: var(--vd-color-divider);
+  --sc-transition-duration: calc(var(--vd-motion-k) * 360ms);
+  --sc-transition-timing-function: var(--vd-motion-spring);
+
+  background-color: var(--vd-color-neutral-soft);
   padding: 4px;
-  border-radius: 10px;
+  border-radius: 12px;
   gap: 4px;
 }
 
 .segmentedIndicator {
   background-color: var(--vd-color-surface);
-  box-shadow: var(--vd-shadow-raised);
-  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.12);
+  border-radius: 9px;
+  transition-timing-function: var(--vd-motion-spring);
 }
 
 .segmentedLabel {
-  min-height: 36px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
-  font-size: 14px;
-  font-weight: 500;
+  gap: 8px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--vd-color-muted);
+  transition: color calc(var(--vd-motion-k) * 200ms);
+}
+
+.segmentedLabel:hover:not([data-active], [data-disabled]) {
+  color: var(--vd-color-text);
 }
 
 .segmentedLabel[data-active] {
-  color: var(--vd-color-primary);
-  font-weight: 600;
+  color: var(--vd-color-text);
 }
 
-/* ---------- Tab gạch chân (trang khu quản trị, Credit) ---------- */
+/*
+ * ---------- Tab (khu quản trị, Credit, Giọng đọc) ----------
+ * Như prototype: các tab rộng bằng nhau trên nền xám, ô trắng trượt sang tab đang chọn. Mantine Tabs không có ô trượt
+ * nên vẽ bằng ::after của danh sách; vị trí và bề rộng suy từ tab đang chọn và số tab bằng :has() (tối đa 6 tab).
+ */
 .tabsList {
-  box-shadow: inset 0 -1px 0 var(--vd-color-border);
-  gap: 0 4px;
+  --vd-tabs-n: 1;
+  --vd-tabs-i: 0;
+
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--vd-color-neutral-soft);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tabsList::before {
   display: none;
 }
 
-.tab {
-  min-height: 48px;
-  padding: 0 14px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--vd-color-muted);
-  border-bottom: 2px solid transparent;
+.tabsList::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / var(--vd-tabs-n));
+  border-radius: 10px;
+  background: var(--vd-color-surface);
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.12);
+  transform: translateX(calc(var(--vd-tabs-i) * 100%));
+  transition: transform calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring);
+  pointer-events: none;
 }
 
-.tab[data-active] {
+.tabsList:not(:has(> [data-active]))::after {
+  display: none;
+}
+
+.tabsList:has(> :nth-child(2)) {
+  --vd-tabs-n: 2;
+}
+
+.tabsList:has(> :nth-child(3)) {
+  --vd-tabs-n: 3;
+}
+
+.tabsList:has(> :nth-child(4)) {
+  --vd-tabs-n: 4;
+}
+
+.tabsList:has(> :nth-child(5)) {
+  --vd-tabs-n: 5;
+}
+
+.tabsList:has(> :nth-child(6)) {
+  --vd-tabs-n: 6;
+}
+
+.tabsList:has(> :nth-child(2)[data-active]) {
+  --vd-tabs-i: 1;
+}
+
+.tabsList:has(> :nth-child(3)[data-active]) {
+  --vd-tabs-i: 2;
+}
+
+.tabsList:has(> :nth-child(4)[data-active]) {
+  --vd-tabs-i: 3;
+}
+
+.tabsList:has(> :nth-child(5)[data-active]) {
+  --vd-tabs-i: 4;
+}
+
+.tabsList:has(> :nth-child(6)[data-active]) {
+  --vd-tabs-i: 5;
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vd-color-muted);
+  white-space: nowrap;
+  transition: color calc(var(--vd-motion-k) * 200ms);
+}
+
+.tab[data-active],
+.tab[data-active]:hover {
+  background: transparent;
   color: var(--vd-color-text);
-  font-weight: 600;
-  border-bottom-color: var(--vd-color-primary);
 }
 
 .tab:hover:not([data-active]) {
@@ -155,40 +345,97 @@
   color: var(--vd-color-text);
 }
 
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Màn hẹp danh sách tab có thể cuộn ngang, khi đó ::after (tính theo bề rộng nhìn thấy) lệch khỏi tab: tô thẳng tab. */
+@media (max-width: 640px) {
+  .tabsList::after {
+    display: none;
+  }
+
+  .tab[data-active],
+  .tab[data-active]:hover {
+    background: var(--vd-color-surface);
+    box-shadow: 0 2px 6px rgba(16, 24, 40, 0.12);
+  }
+}
+
 /* ---------- Menu, danh sách thả xuống ---------- */
+@keyframes vd-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .dropdown {
   border: 1px solid var(--vd-color-border);
-  border-radius: 10px;
+  border-radius: 16px;
+  background-color: var(--vd-color-surface);
   box-shadow: var(--vd-shadow-menu);
-  padding: 6px;
+  padding: 8px;
+  /* Chỉ "backwards": hết hiệu ứng thì trả lại style thường để Mantine còn làm mờ khi đóng. */
+  animation: vd-dropdown-in calc(var(--vd-motion-k) * 240ms) var(--vd-motion-spring) backwards;
 }
 
 .menuItem,
 .option {
-  min-height: 40px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--vd-color-text);
+}
+
+.menuItem[data-hovered],
+.option:hover {
+  background-color: var(--vd-color-neutral-soft);
 }
 
 .option[data-combobox-selected],
 .option[aria-selected='true'] {
   background-color: var(--vd-color-primary-soft);
-  color: var(--vd-color-primary);
-  font-weight: 600;
+  color: var(--vd-color-primary-dark);
+  font-weight: 700;
 }
 
 /* ---------- Hộp thoại ---------- */
+@keyframes vd-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .modalContent {
-  border-radius: 16px;
+  border-radius: var(--vd-radius-dialog);
+  background-color: var(--vd-color-surface);
   box-shadow: var(--vd-shadow-dialog);
+  animation: vd-dialog-in calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring) backwards;
+}
+
+/* Phần đầu và thân hộp cùng nền mặt thẻ (Mantine mặc định tô phần đầu bằng màu nền trang). */
+.modalContent :global(.mantine-Modal-header),
+.modalContent :global(.mantine-Modal-body) {
+  background-color: var(--vd-color-surface);
 }
 
 .modalTitle {
-  font-size: 19px;
-  line-height: 1.35;
-  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.02em;
   color: var(--vd-color-text);
 }
 
@@ -197,29 +444,41 @@
   background-color: var(--vd-color-divider);
 }
 
+.progressRoot :where([class*='mantine-Progress-section']) {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 60%, rgba(0, 0, 0, 0.08) 100%);
+  transition: width calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease);
+}
+
 /* ---------- Bảng ---------- */
 .tableTh {
   background-color: var(--vd-color-bg);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--vd-color-muted);
-  padding: 10px 16px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--vd-color-border);
+  white-space: nowrap;
 }
 
 .tableTd {
-  padding: 12px 16px;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--vd-color-divider);
+  vertical-align: middle;
 }
 
 /* ---------- Tiêu đề ---------- */
 .title[data-order='1'] {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
+}
+
+.title[data-order='2'] {
+  letter-spacing: -0.02em;
 }
 
 /* ---------- Huy hiệu ---------- */
 .badge {
+  border-radius: var(--vd-radius-pill);
   text-transform: none;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0;
 }

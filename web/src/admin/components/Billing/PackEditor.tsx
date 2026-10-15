@@ -6,11 +6,13 @@ import { createPack, pricingSettingsQuery, updatePack, type AdminPack } from '@/
 import { qk } from '@/api/queryKeys';
 import { IconCheck, IconClose } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 import { friendlyError } from '@/shared/errors';
 import { formatMoney, formatNumber } from '@/shared/format';
 
+import { KitBadge } from '../Dashboard/AdminKit';
+
 import classes from './Billing.module.css';
+import { switchClassNames } from './switchStyle';
 import {
   BLANK_PACK,
   comparePack,
@@ -110,6 +112,7 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
         <div className={classes.packForm}>
           <div className={classes.packFields}>
             <TextInput
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               label="Tên gói"
               placeholder="Ví dụ: Gói Sinh viên"
               value={draft.name}
@@ -118,6 +121,7 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
               description={fieldError('name') ? undefined : 'Tên hiện trên thẻ gói ở trang Credit.'}
             />
             <TextInput
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               label="Số credit"
               inputMode="numeric"
               placeholder="Ví dụ: 50"
@@ -133,6 +137,7 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
               }
             />
             <TextInput
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               label="Giá bán (đồng)"
               inputMode="numeric"
               placeholder="Ví dụ: 149000"
@@ -144,6 +149,7 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
               }
             />
             <TextInput
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
               label="Nhãn trên gói"
               placeholder="Ví dụ: Tiết kiệm 15%"
               value={draft.badge}
@@ -153,6 +159,8 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
             />
           </div>
           <Switch
+            classNames={switchClassNames}
+            withThumbIndicator={false}
             checked={draft.isActive}
             onChange={(e) => set({ isActive: e.currentTarget.checked })}
             label="Đang bán"
@@ -162,8 +170,9 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
             <span>{comparison.text}</span>
             {comparison.suggestBadge ? (
               <Button
-                variant="light"
-                size="xs"
+                className="vd-pop"
+                variant="default"
+                size="sm"
                 leftSection={<IconCheck size={14} />}
                 onClick={() => set({ badge: comparison.suggestBadge ?? '' })}
               >
@@ -196,20 +205,24 @@ export function PackEditor({ pack, packs, onClose, onSaved }: PackEditorProps) {
           </div>
         </div>
         <div className={classes.preview}>
-          <div className={classes.fieldLabel}>Người dùng sẽ thấy</div>
+          <div className={classes.previewLabel}>Người dùng sẽ thấy</div>
           <div className={classes.previewCard} data-off={draft.isActive ? undefined : ''}>
             <div className={classes.previewTitle}>
               <h4 className={classes.previewName} data-placeholder={name ? undefined : ''}>
                 {name || 'Tên gói'}
               </h4>
-              {badge ? <ToneBadge tone="success">{badge}</ToneBadge> : null}
+              {badge ? (
+                <KitBadge tone="success" className="vd-pop">
+                  {badge}
+                </KitBadge>
+              ) : null}
             </div>
             <div className={classes.previewCredits}>
               <span>{Number.isInteger(credits) ? formatNumber(credits) : '0'}</span>
               <span>credit</span>
             </div>
             <div className={classes.previewPrice}>{Number.isInteger(price) ? formatMoney(price) : '0đ'}</div>
-            <div className={classes.muted}>
+            <div className={classes.hint}>
               {validNumbers
                 ? `${perCreditLabel(price, credits)}${minutes !== null ? ` · Khoảng ${formatNumber(minutes)} phút video` : ''}`
                 : 'Giá mỗi credit sẽ hiện khi bạn nhập đủ số credit và giá bán'}

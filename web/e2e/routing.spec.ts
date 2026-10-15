@@ -169,7 +169,8 @@ test('trang của một video có thanh hành trình 4 bước, bước nào cũ
   await expect(steps.nth(1)).toHaveAccessibleName('Ma trận xưng hô (chưa tới)');
   await expect(steps.nth(2)).toHaveAccessibleName('Duyệt phụ đề (chưa tới)');
   await expect(steps.nth(3)).toHaveAccessibleName('Hoàn thành (chưa tới)');
-  await expect(steps.nth(0)).toHaveCSS('background-color', 'rgb(35, 72, 201)');
+  // Bước hiện tại nền than #18181B (giao diện sáng).
+  await expect(steps.nth(0)).toHaveCSS('background-color', 'rgb(24, 24, 27)');
   await expect(page.locator('li[aria-current="step"]')).toHaveText(/Thông tin nhân vật/);
 
   await steps.nth(2).click();
@@ -235,8 +236,9 @@ test('khu quản trị: thanh bên sáng với 5 mục; đường cũ /system ch
   ]);
   const active = nav.getByRole('link', { name: 'Hệ thống' });
   await expect(active).toHaveAttribute('aria-current', 'page');
-  await expect(active).toHaveCSS('color', 'rgb(35, 72, 201)');
-  await expect(active).toHaveCSS('background-color', 'rgb(232, 237, 252)');
+  // Mục đang mở: chữ đỏ đậm #B01F33 trên nền đỏ nhạt #FDF2F3.
+  await expect(active).toHaveCSS('color', 'rgb(176, 31, 51)');
+  await expect(active).toHaveCSS('background-color', 'rgb(253, 242, 243)');
   await expect(sidebar.getByText('Khu quản trị', { exact: true })).toBeVisible();
   await expect(sidebar.getByText('QV')).toBeVisible();
 

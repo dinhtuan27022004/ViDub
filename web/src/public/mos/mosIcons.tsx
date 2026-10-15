@@ -1,6 +1,8 @@
 /** Biểu tượng riêng của trang khảo sát (nét 1.75, chép từ MosRate.dc.html). */
 import type { ReactNode, SVGProps } from 'react';
 
+import classes from '../MosPage.module.css';
+
 type Props = Omit<SVGProps<SVGSVGElement>, 'children'> & { size?: number };
 
 function Svg({ size = 20, children, ...rest }: Props & { children: ReactNode }) {
@@ -88,24 +90,34 @@ export function HeadphonesArt({
   right: 'off' | 'soft' | 'on';
   waves: boolean;
 }) {
-  const fill = (s: 'off' | 'soft' | 'on') =>
-    s === 'on' ? 'var(--vd-color-primary)' : s === 'soft' ? 'var(--vd-color-primary-soft)' : 'var(--vd-color-surface)';
   return (
-    <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false" style={{ display: 'block', width: '100%', maxWidth: 220, height: 'auto' }}>
-      <path d="M52 108V86a68 68 0 0 1 136 0v22" fill="none" stroke="var(--vd-color-text)" strokeWidth="8" strokeLinecap="round" />
-      <rect x="32" y="94" width="40" height="58" rx="12" fill={fill(left)} stroke="var(--vd-color-text)" strokeWidth="3" />
-      <rect x="168" y="94" width="40" height="58" rx="12" fill={fill(right)} stroke="var(--vd-color-text)" strokeWidth="3" />
-      <g opacity={waves ? 1 : 0} fill="none" stroke="var(--vd-color-primary)" strokeWidth="3" strokeLinecap="round">
-        <path d="M22 106a24 24 0 0 0 0 34" />
-        <path d="M12 98a36 36 0 0 0 0 50" />
-        <path d="M218 106a24 24 0 0 1 0 34" />
-        <path d="M228 98a36 36 0 0 1 0 50" />
-      </g>
-      <text x="52" y="174" textAnchor="middle" fontSize="15" fontWeight="600" fill="var(--vd-color-text)">
-        Trái
+    <svg viewBox="0 0 240 180" aria-hidden="true" focusable="false" className={classes.headphones}>
+      <path d="M52 108V86a68 68 0 0 1 136 0v22" className={classes.band} />
+      <rect x="32" y="94" width="40" height="58" rx="14" className={classes.cup} data-state={left} />
+      <rect x="168" y="94" width="40" height="58" rx="14" className={classes.cup} data-state={right} />
+      <path d="M22 106a24 24 0 0 0 0 34" className={classes.wv} data-on={waves && left !== 'off' ? true : undefined} />
+      <path
+        d="M12 98a36 36 0 0 0 0 50"
+        className={classes.wv}
+        data-on={waves && left !== 'off' ? true : undefined}
+        data-delay="1"
+      />
+      <path
+        d="M218 106a24 24 0 0 1 0 34"
+        className={classes.wv}
+        data-on={waves && right !== 'off' ? true : undefined}
+      />
+      <path
+        d="M228 98a36 36 0 0 1 0 50"
+        className={classes.wv}
+        data-on={waves && right !== 'off' ? true : undefined}
+        data-delay="1"
+      />
+      <text x="52" y="174" textAnchor="middle" className={classes.cupLabel}>
+        TRÁI
       </text>
-      <text x="188" y="174" textAnchor="middle" fontSize="15" fontWeight="600" fill="var(--vd-color-text)">
-        Phải
+      <text x="188" y="174" textAnchor="middle" className={classes.cupLabel}>
+        PHẢI
       </text>
     </svg>
   );

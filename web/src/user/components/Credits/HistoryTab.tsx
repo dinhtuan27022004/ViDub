@@ -1,17 +1,16 @@
-import { SegmentedControl } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { ledgerQuery } from '@/api/queries';
 import type { LedgerItem } from '@/api/types';
 import { CreditLedgerTable } from '@/shared/components/CreditLedgerTable';
-import { ErrorState } from '@/shared/components/ErrorState';
-import { Notice } from '@/shared/components/Notice';
+import { IconInfo } from '@/shared/components/icons';
 import { Pager } from '@/shared/components/Pager';
 import { LEDGER_FILTERS } from '@/shared/ledger';
 
 import classes from './Credits.module.css';
 import { ledgerNote, type LedgerFilter, type LedgerSummary } from './creditsLogic';
+import { Banner, LoadError } from './CreditsUi';
 import type { InvoiceDownloadState } from './useInvoiceDownload';
 
 /** Số dòng mỗi trang của bảng lịch sử. */
@@ -33,7 +32,7 @@ function noteFor(item: LedgerItem): string | null {
   return null;
 }
 
-/** Tab "Lịch sử": lọc Tất cả, Nạp, Sử dụng, Hoàn; bảng dùng chung CreditLedgerTable có nút Tải hoá đơn. */
+/** Tab "Lịch sử": lọc Tất cả, Nạp, Sử dụng, Hoàn (thanh trượt); bảng dùng chung CreditLedgerTable có nút Tải hoá đơn. */
 export function HistoryTab({ summary, balance, held, freshIds, invoice }: HistoryTabProps) {
   const [filter, setFilter] = useState<LedgerFilter>('all');
   const [page, setPage] = useState(1);
@@ -44,32 +43,47 @@ export function HistoryTab({ summary, balance, held, freshIds, invoice }: Histor
   const pageCount = Math.max(1, Math.ceil(total / HISTORY_PAGE_SIZE));
   const from = (page - 1) * HISTORY_PAGE_SIZE;
   const dlMsg = invoice.message?.where === 'ledger' ? invoice.message : null;
+  const filterIndex = Math.max(
+    0,
+    LEDGER_FILTERS.findIndex((f) => f.key === filter),
+  );
 
   return (
-    <section aria-labelledby="ledger-title" className={classes.card}>
-      <div className={classes.historyHead}>
-        <div className={classes.historyTitleWrap}>
-          <h2 id="ledger-title" className={classes.cardTitle}>
-            Lịch sử credit
-          </h2>
+    <section
+      aria-labelledby="ledger-title"
+      className={`${classes.card} ${classes.sectionCard} ${classes.historyCard} ${classes.fadeUp}`}
+      style={{ animationDelay: 'calc(var(--vd-motion-k) * 120ms)' }}
+    >
+      <div className={classes.sectionHead}>
+        <h2 id="ledger-title" className={classes.sectionTitle}>
+          Lịch sử credit
+        </h2>
+        <div role="group" aria-label="Lọc lịch sử credit" className={`${classes.tabs} ${classes.seg}`}>
+          <span
+            aria-hidden="true"
+            className={classes.indicator}
+            style={{
+              width: `calc((100% - 10px) / ${LEDGER_FILTERS.length})`,
+              transform: `translateX(${filterIndex * 100}%)`,
+            }}
+          />
+          {LEDGER_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={classes.tabBtn}
+              aria-pressed={f.key === filter}
+              onClick={() => {
+                if (f.key === filter) return;
+                setFilter(f.key as LedgerFilter);
+                setPage(1);
+              }}
+            >
+              {f.label}
+              {summary ? <span className={classes.cnt}>{summary.counts[f.key]}</span> : null}
+            </button>
+          ))}
         </div>
-        <SegmentedControl
-          aria-label="Lọc lịch sử credit"
-          value={filter}
-          onChange={(value) => {
-            setFilter(value as LedgerFilter);
-            setPage(1);
-          }}
-          data={LEDGER_FILTERS.map((f) => ({
-            value: f.key,
-            label: (
-              <span>
-                {f.label}
-                {summary ? <span className={classes.segCount}>{summary.counts[f.key]}</span> : null}
-              </span>
-            ),
-          }))}
-        />
       </div>
 
       {summary ? (
@@ -79,13 +93,17 @@ export function HistoryTab({ summary, balance, held, freshIds, invoice }: Histor
       ) : null}
 
       {dlMsg ? (
-        <Notice tone={dlMsg.ok ? 'success' : 'danger'} role={dlMsg.ok ? 'status' : 'alert'} className={classes.banner}>
+        <Banner
+          tone={dlMsg.ok ? 'success' : 'danger'}
+          role={dlMsg.ok ? 'status' : 'alert'}
+          icon={<IconInfo size={22} strokeWidth={2.2} />}
+        >
           {dlMsg.text}
-        </Notice>
+        </Banner>
       ) : null}
 
       {ledger.isError && !ledger.data ? (
-        <ErrorState error={ledger.error} onRetry={() => void ledger.refetch()} />
+        <LoadError error={ledger.error} onRetry={() => void ledger.refetch()} />
       ) : (
         <CreditLedgerTable
           items={ledger.data?.items ?? []}
@@ -93,6 +111,7 @@ export function HistoryTab({ summary, balance, held, freshIds, invoice }: Histor
           audience="user"
           freshIds={freshIds}
           renderNote={noteFor}
+          busyInvoiceOrderId={invoice.busyOrderId}
           onDownloadInvoice={(item) => {
             if (item.order_id) void invoice.download(item.order_id, 'ledger');
           }}
@@ -100,16 +119,18 @@ export function HistoryTab({ summary, balance, held, freshIds, invoice }: Histor
         />
       )}
 
-      <div className={classes.pager}>
+      {ledger.isError && !ledger.data ? null : (
         <Pager
           page={page}
           pageCount={pageCount}
           onChange={setPage}
           label="Trang lịch sử credit"
           disabled={ledger.isFetching}
-          summary={total > 0 ? `Dòng ${from + 1} đến ${Math.min(from + HISTORY_PAGE_SIZE, total)} trong ${total} dòng` : undefined}
+          summary={
+            total > 0 ? `Dòng ${from + 1} đến ${Math.min(from + HISTORY_PAGE_SIZE, total)} trong ${total} dòng` : undefined
+          }
         />
-      </div>
+      )}
     </section>
   );
 }

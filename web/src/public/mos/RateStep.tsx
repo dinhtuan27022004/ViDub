@@ -3,7 +3,17 @@ import { useState } from 'react';
 
 import { hasErrorCode } from '@/api/client';
 import { MOS_COMMENT_MAX, submitMosRatings, type MosItem } from '@/api/mos';
-import { IconAlertCircle, IconCheck, IconCheckCircle, IconChevronLeft, IconChevronRight, IconClock, IconInfo, IconRefresh, IconWarning } from '@/shared/components/icons';
+import {
+  IconAlertCircle,
+  IconCheck,
+  IconCheckCircle,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClock,
+  IconInfo,
+  IconRefresh,
+  IconWarning,
+} from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 
 import classes from '../MosPage.module.css';
@@ -202,7 +212,13 @@ export function RateStep({
             </div>
           </div>
           <div role="status" className={classes.saveStatus} data-tone={statusTone}>
-            {saving ? <IconClock size={16} /> : saveErr ? <IconWarning size={16} /> : lastSaved !== null ? <IconCheckCircle size={16} /> : null}
+            {saving ? (
+              <IconClock size={16} />
+            ) : saveErr ? (
+              <IconWarning size={16} />
+            ) : lastSaved !== null ? (
+              <IconCheckCircle size={16} />
+            ) : null}
             <span>{saveStatus}</span>
           </div>
         </div>

@@ -34,6 +34,19 @@ export function patchSegmentVi(jobId: string, segmentId: string, vi: string, ver
   return api.patch<Segment>(apiPath`/jobs/${jobId}/segments/${segmentId}`, { vi, version });
 }
 
+/**
+ * PATCH keep_original (ADR 0997): true giữ tiếng gốc cho câu không lời (máy chủ xoá vi, câu không lồng tiếng); false
+ * đưa câu về dịch bình thường (vi null tới khi dịch lại hoặc người dùng gõ lời).
+ */
+export function patchSegmentKeepOriginal(
+  jobId: string,
+  segmentId: string,
+  keepOriginal: boolean,
+  version: number,
+): Promise<Segment> {
+  return api.patch<Segment>(apiPath`/jobs/${jobId}/segments/${segmentId}`, { keep_original: keepOriginal, version });
+}
+
 /** GET một câu (đọc lại sau task lẻ khi luồng SSE gián đoạn). */
 export function fetchSegment(jobId: string, segmentId: string, signal?: AbortSignal): Promise<Segment> {
   return api.get<Segment>(apiPath`/jobs/${jobId}/segments/${segmentId}`, { signal });

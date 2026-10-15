@@ -68,16 +68,20 @@ test.describe('Duyệt phụ đề', () => {
     await page.getByRole('button', { name: 'Lão Trương · 0:01–0:03' }).click();
     const vi = page.getByRole('textbox', { name: 'Tiếng Việt' });
     await expect(vi).toHaveValue('Sao giờ anh mới tới?');
-    await expect(page.locator('#ed-vi-fit')).toHaveText('Vừa khít · 20 / 46 ký tự');
+    // Độ dài tính bằng âm tiết (ADR 0993): 5 âm tiết dưới mức nên có 6 thì Hơi ngắn, vẫn lưu được.
+    await expect(page.locator('#ed-vi-fit')).toHaveText('Hơi ngắn · 5 / 10 âm tiết');
+    await expect(page.locator('#ed-vi-help')).toContainText('nên có khoảng 6–10 âm tiết');
     await vi.fill('Sao giờ này anh mới tới?');
+    await expect(page.locator('#ed-vi-fit')).toHaveText('Vừa khít · 6 / 10 âm tiết');
     await expect(page.getByRole('status').filter({ hasText: 'Đang lưu…' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible({ timeout: 5000 });
     expect(patches).toEqual([{ vi: 'Sao giờ này anh mới tới?', version: 2 }]);
 
-    // Gõ quá vi_max_chars: ô chuyển đỏ và báo dư.
+    // Gõ quá vi_max_syllables: ô chuyển đỏ và báo dư (17 âm tiết, tối đa 10).
     await vi.fill('Sao giờ này anh mới tới đây vậy, mọi người chờ anh lâu lắm rồi đó nha?');
     await expect(vi).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#ed-vi-help')).toContainText('Dư 24 ký tự so với thời gian nhân vật nói.');
+    await expect(page.locator('#ed-vi-fit')).toHaveText('Quá dài · 17 / 10 âm tiết');
+    await expect(page.locator('#ed-vi-help')).toContainText('Dư 7 âm tiết');
     await expect(page.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible({ timeout: 5000 });
 
     // Hoàn tác trả về lời trước đợt gõ (cả đợt gõ liền là một lần sửa), PATCH kèm version mới nhất.
@@ -138,7 +142,7 @@ test.describe('Duyệt phụ đề', () => {
 
     await page.getByRole('button', { name: 'Dịch giúp tôi' }).click();
     await expect(page.getByText('Đang dịch câu này')).toBeVisible();
-    await expect(page.getByText('Đã có bản dịch mới, vừa khít 30 / 46 ký tự.', { exact: false })).toBeVisible({
+    await expect(page.getByText('Đã có bản dịch mới, vừa khít 7 / 10 âm tiết.', { exact: false })).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveValue('Đường kẹt xe quá, xin lỗi nhé.');
@@ -171,7 +175,7 @@ test.describe('Duyệt phụ đề', () => {
               speakers_using_clone_per_line: 0,
               speakers_using_voice: 0,
             },
-            warnings: [{ code: 'VI_TOO_LONG', segment_id: 'seg_00003', message: 'Bản dịch 52 ký tự' }],
+            warnings: [{ code: 'VI_TOO_LONG', segment_id: 'seg_00003', message: 'Bản dịch 12 âm tiết, vượt tối đa 9 âm tiết' }],
           },
         };
       },
@@ -244,7 +248,7 @@ test.describe('Duyệt phụ đề', () => {
     await page.goto(EDITOR);
     await page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('button', { name: /0:09/ }).click();
     await expect(page.getByText('Cần kiểm tra', { exact: true })).toBeVisible();
-    await expect(page.getByText(/Cách xưng hô trong câu này có thể chưa khớp ma trận xưng hô/)).toBeVisible();
+    await expect(page.getByText('Xưng hô có thể chưa khớp ma trận.')).toBeVisible();
     await page.getByRole('button', { name: 'Đã kiểm tra xong' }).click();
     await expect(page.getByText('Đã ghi nhận: bạn đã kiểm tra câu này.')).toBeVisible();
     await expect(page.getByText('Cần kiểm tra', { exact: true })).toHaveCount(0);
@@ -292,7 +296,7 @@ test.describe('Duyệt phụ đề', () => {
     await page.goto(EDITOR);
     await page.getByRole('button', { name: 'Tạo giọng mới và nghe thử' }).click();
     await expect(page.getByRole('button', { name: 'Đang tạo giọng Việt mới cho câu này' })).toBeDisabled();
-    await expect(page.getByText('Đã tạo giọng nghe thử cho câu này.', { exact: false })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Đã tạo giọng nghe thử.', { exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
   test('video đã xong: Tạo lại video với các thay đổi gửi rerun từ tts, chỉ câu đã đổi, miễn phí', async ({ page }) => {
@@ -350,6 +354,61 @@ test.describe('Duyệt phụ đề', () => {
     // Đang tạo lại: câu chỉ đọc, nút chính là Xem tiến độ.
     await expect(page.getByText('Video đang được tạo lại nên tạm thời chưa sửa được.', { exact: false })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Xem tiến độ' }).first()).toBeVisible();
+  });
+
+  test('có bản xem trước 480p: video gốc phát source_preview, video đã lồng phát preview', async ({ page }) => {
+    const segments = reviewSegments().map((s) => ({
+      ...s,
+      vi: s.vi ?? 'Kẹt xe quá, xin lỗi.',
+      tts: { status: 'done', stale: false, audio_url: `${API}/segments/${s.id}/audio?kind=tts`, duration: 2, target_duration: 2, duration_mode: 2, speed: 1 },
+    }));
+    let status: 'awaiting_review' | 'completed' = 'awaiting_review';
+    const api = await mockApi(page, {
+      ...baseRoutes(() => makeJob(status)),
+      [`GET ${API}/segments`]: { body: segmentList(segments) },
+      [`GET ${API}/outputs`]: () => ({ body: outputsList(status === 'completed', false, true) }),
+    });
+    const media = await serveMedia(page, sampleVideo());
+    await page.goto(EDITOR);
+    await expect(page.getByRole('region', { name: 'Video gốc' })).toBeVisible();
+    const player = page.locator('video');
+    await expect(player).toHaveAttribute('src', `${API}/outputs/source_preview`);
+
+    status = 'completed';
+    await page.goto(EDITOR);
+    await expect(page.getByRole('region', { name: 'Video đã lồng tiếng' })).toBeVisible();
+    await expect(player).toHaveAttribute('src', `${API}/outputs/preview?run_no=1`);
+    await page.getByRole('group', { name: 'Âm thanh' }).getByRole('button', { name: 'Tiếng gốc' }).click();
+    await expect(player).toHaveAttribute('src', `${API}/outputs/source_preview`);
+    expect(media.filter((p) => p.endsWith('/outputs/video') || p.endsWith('/outputs/source'))).toEqual([]);
+    expect(api.unexpected).toEqual([]);
+  });
+
+  test('phóng to khung phim: vẫn sửa câu ở cột phải, Esc hoặc Thoát phóng to để về; thu gọn câu thì khung sửa nhắc chọn câu', async ({
+    page,
+  }) => {
+    await mockApi(page, {
+      ...baseRoutes(makeJob('awaiting_review')),
+      [`GET ${API}/segments`]: { body: segmentList(reviewSegments()) },
+      [`GET ${API}/outputs`]: { body: outputsList(false) },
+    });
+    await serveMedia(page, null);
+    await page.goto(EDITOR);
+    const zoom = page.getByRole('button', { name: 'Phóng to khung phim' });
+    await zoom.click();
+    await expect(page.getByRole('button', { name: 'Thu nhỏ khung phim' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toBeEditable();
+    await page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('button', { name: /0:04/ }).click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Nhân vật 2' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Thoát phóng to' })).toHaveCount(0);
+    await zoom.click();
+    await page.getByRole('button', { name: 'Thoát phóng to' }).click();
+    await expect(zoom).toHaveAttribute('aria-pressed', 'false');
+
+    await page.getByRole('button', { name: 'Thu gọn câu 0:04–0:06' }).click();
+    await expect(page.getByText('Chọn một câu trong bảng hoặc trên dòng thời gian để sửa.')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveCount(0);
   });
 
   test('1000 câu: danh sách ảo chỉ dựng phần đang thấy và cuộn được tới câu cuối', async ({ page }) => {

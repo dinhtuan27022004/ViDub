@@ -1,4 +1,4 @@
-import { Tabs } from '@mantine/core';
+import { Loader, Tabs } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -11,7 +11,6 @@ import {
   systemStatusQuery,
 } from '@/api/adminSystem';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { LoadingState } from '@/shared/components/LoadingState';
 import { useNow } from '@/shared/hooks/useNow';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 
@@ -23,14 +22,7 @@ import { QueuePanel } from '../components/System/QueuePanel';
 import { RefreshControls } from '../components/System/RefreshControls';
 import { StoragePanel } from '../components/System/StoragePanel';
 import classes from '../components/System/System.module.css';
-import {
-  cpuState,
-  diskLow,
-  engineRows,
-  formatClock,
-  gpuState,
-  overallState,
-} from '../components/System/systemModel';
+import { cpuState, diskLow, engineRows, formatClock, gpuState, overallState } from '../components/System/systemModel';
 
 const TABS = [
   { key: 'overview', label: 'Tổng quan' },
@@ -48,7 +40,7 @@ function isTab(value: string | null): value is TabKey {
 const PERIOD_S = SYSTEM_REFRESH_MS / 1000;
 
 /**
- * /admin/system — Hệ thống (F39, F40, F42, F64): máy xử lý, hàng chờ, bộ giọng và công cụ, lưu trữ, tự làm mới; tab Lưu trữ có Dọn video cũ (prototype System.dc.html).
+ * /admin/system — Hệ thống (F39, F40, F42, F64): máy xử lý, hàng chờ, bộ giọng và công cụ, lưu trữ, tự làm mới; tab Lưu trữ có Dọn video cũ (artboard AdminSystemGold.dc.html).
  */
 export function SystemPage() {
   usePageTitle('Hệ thống');
@@ -157,7 +149,17 @@ export function SystemPage() {
         {status.error ? (
           <ErrorState error={status.error} onRetry={() => void refreshAll()} />
         ) : (
-          <LoadingState label="Đang đọc trạng thái hệ thống…" />
+          <div role="status" className={`${classes.card} ${classes.loading}`}>
+            <span className={classes.loadingLabel}>
+              <Loader size={22} />
+              Đang đọc trạng thái hệ thống…
+            </span>
+            <span aria-hidden="true" className="vd-skeleton" style={{ height: 50, width: 620, maxWidth: '100%' }} />
+            <div aria-hidden="true" className={classes.row}>
+              <span className="vd-skeleton" style={{ height: 420, borderRadius: 20 }} />
+              <span className="vd-skeleton" style={{ height: 300, borderRadius: 20 }} />
+            </div>
+          </div>
         )}
       </>
     );
@@ -168,7 +170,7 @@ export function SystemPage() {
     <>
       {header}
       {lastFailed ? (
-        <div className={classes.engineNote}>
+        <div className={`${classes.pageNote} ${classes.fade}`}>
           <ErrorState
             variant="inline"
             error={status.error}
@@ -178,23 +180,33 @@ export function SystemPage() {
         </div>
       ) : null}
       <Tabs value={tab} onChange={pick} keepMounted={false}>
-        <Tabs.List aria-label="Các phần của trang Hệ thống">
-          {TABS.map((t) => {
-            const flagged = trouble !== null && (t.key === 'machine' || t.key === 'queue');
-            return (
-              <Tabs.Tab key={t.key} value={t.key}>
-                {t.label}
-                {flagged ? (
-                  <>
-                    <span aria-hidden="true" className={`${classes.dot} ${classes.tabDot}`} data-tone={trouble === 'slow' ? 'warn' : 'down'} />
-                    <span className="vd-sr-only">{trouble === 'slow' ? ', đang chậm' : ', có sự cố'}</span>
-                  </>
-                ) : null}
-              </Tabs.Tab>
-            );
-          })}
-        </Tabs.List>
-        <Tabs.Panel value="overview" pt={16}>
+        <div
+          className={`${classes.tabsScroll} ${classes.fade}`}
+          style={{ animationDelay: 'calc(var(--vd-motion-k) * 60ms)' }}
+        >
+          <Tabs.List aria-label="Các phần của trang Hệ thống">
+            {TABS.map((t) => {
+              const flagged = trouble !== null && (t.key === 'machine' || t.key === 'queue');
+              return (
+                <Tabs.Tab key={t.key} value={t.key}>
+                  {t.label}
+                  {flagged ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className={`${classes.dot} ${classes.tabDot}`}
+                        data-tone={trouble === 'slow' ? 'warn' : 'down'}
+                        data-size="sm"
+                      />
+                      <span className="vd-sr-only">{trouble === 'slow' ? ', đang chậm' : ', có sự cố'}</span>
+                    </>
+                  ) : null}
+                </Tabs.Tab>
+              );
+            })}
+          </Tabs.List>
+        </div>
+        <Tabs.Panel value="overview">
           <OverviewPanel
             overall={overall}
             status={data}
@@ -206,16 +218,16 @@ export function SystemPage() {
             onRecheck={() => void recheck()}
           />
         </Tabs.Panel>
-        <Tabs.Panel value="machine" pt={16}>
+        <Tabs.Panel value="machine">
           <MachinePanel status={data} now={now} history={load.values} gpu={gpu} cpu={cpu} />
         </Tabs.Panel>
-        <Tabs.Panel value="queue" pt={16}>
+        <Tabs.Panel value="queue">
           <QueuePanel status={data} gpu={gpu} maxActive={caps.data?.limits.max_active_jobs ?? null} />
         </Tabs.Panel>
-        <Tabs.Panel value="engines" pt={16}>
+        <Tabs.Panel value="engines">
           <EnginesPanel rows={engineRows(caps.data ?? null, data)} complete={Boolean(caps.data)} gpu={gpu} />
         </Tabs.Panel>
-        <Tabs.Panel value="storage" pt={16}>
+        <Tabs.Panel value="storage">
           <StoragePanel status={data} low={low} />
         </Tabs.Panel>
       </Tabs>

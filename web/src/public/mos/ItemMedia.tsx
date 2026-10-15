@@ -1,4 +1,3 @@
-import { Progress } from '@mantine/core';
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 
 import { apiUrl } from '@/api/client';
@@ -22,9 +21,9 @@ const ZERO: MediaPos = { current: 0, duration: 0, heard: false };
 
 /** Hình sóng trang trí của đoạn lồng tiếng (64 cột, dịch theo số câu để mỗi câu một dáng). */
 const BARS = [
-  10, 16, 22, 14, 28, 36, 24, 18, 30, 42, 34, 22, 14, 18, 28, 40, 46, 36, 24, 16, 12, 18, 30, 40, 34, 28, 18, 12, 10, 16,
-  24, 34, 44, 52, 40, 28, 18, 16, 22, 30, 36, 28, 18, 12, 16, 22, 28, 34, 24, 16, 12, 10, 16, 22, 18, 14, 10, 16, 20, 12,
-  8, 12, 16, 10,
+  10, 16, 22, 14, 28, 36, 24, 18, 30, 42, 34, 22, 14, 18, 28, 40, 46, 36, 24, 16, 12, 18, 30, 40, 34, 28, 18, 12, 10,
+  16, 24, 34, 44, 52, 40, 28, 18, 16, 22, 30, 36, 28, 18, 12, 16, 22, 28, 34, 24, 16, 12, 10, 16, 22, 18, 14, 10, 16,
+  20, 12, 8, 12, 16, 10,
 ];
 
 function fraction(pos: MediaPos): number {
@@ -91,7 +90,10 @@ export function ItemMedia({ item, no, questionIndex, asksSync, paused }: ItemMed
     onEnded: (e: SyntheticEvent<HTMLMediaElement>) => {
       const el = e.currentTarget;
       setPlaying((p) => (p === kind ? null : p));
-      setPos((old) => ({ ...old, [kind]: { current: el.duration || old[kind].current, duration: el.duration || 0, heard: true } }));
+      setPos((old) => ({
+        ...old,
+        [kind]: { current: el.duration || old[kind].current, duration: el.duration || 0, heard: true },
+      }));
     },
     onTimeUpdate: (e: SyntheticEvent<HTMLMediaElement>) => {
       const el = e.currentTarget;
@@ -117,10 +119,11 @@ export function ItemMedia({ item, no, questionIndex, asksSync, paused }: ItemMed
           <button
             type="button"
             className={classes.bigPlay}
+            data-playing={playing === 'sample' || undefined}
             aria-label={playing === 'sample' ? 'Tạm dừng đoạn lồng tiếng' : 'Phát đoạn lồng tiếng'}
             onClick={() => toggle('sample')}
           >
-            {playing === 'sample' ? <IconPause size={22} /> : <IconPlay size={22} />}
+            {playing === 'sample' ? <IconPause size={24} /> : <IconPlay size={24} />}
           </button>
           <div className={classes.grow}>
             <div className={classes.darkTitle}>Đoạn lồng tiếng của câu {no}</div>
@@ -163,13 +166,16 @@ export function ItemMedia({ item, no, questionIndex, asksSync, paused }: ItemMed
               <span className={classes.strong15}>Giọng thật của nhân vật (tiếng gốc)</span>
               <span className={classes.mono12}>{timeLabel(pos.ref)}</span>
             </div>
-            <Progress
-              size={4}
-              mt={6}
-              value={Math.round(fraction(pos.ref) * 100)}
+            <div
+              role="progressbar"
               aria-label="Đã nghe giọng thật"
-              transitionDuration={0}
-            />
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(fraction(pos.ref) * 100)}
+              className={classes.miniBar}
+            >
+              <div className={classes.miniFill} style={{ width: `${fraction(pos.ref) * 100}%` }} />
+            </div>
           </div>
         </div>
       ) : null}
