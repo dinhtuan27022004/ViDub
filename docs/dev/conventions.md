@@ -38,7 +38,7 @@ data/                 DUB_DATA_DIR khi chạy trực tiếp trên máy dev (giti
 | CLI | `dubcore.core.run`; `python -m dubcore.run` qua `dubcore/run.py` | |
 | Hàm run của khâu | `dubcore.audio.extract.run`, `dubcore.audio.separate.run`, `dubcore.audio.asr.run`, `dubcore.audio.diarize.run`, `dubcore.translate.run`, `dubcore.tts.run`, `dubcore.mix.run` | |
 | Hàm chung theo "Giao diện nội bộ" | `dubcore.audio` (run_asr, run_diarization, extract_ref_samples), `dubcore.translate` (Translator, AddressCtx, suggest_address, check_address, translate_segments, translate_one, shorten_one), `dubcore.tts` (line_ref, DurationController), `dubcore.mix` (mix_and_render, render_subtitles) | |
-| Adapter | đúng `MANIFEST` của code khung: `dubcore.adapters.extract.ffmpeg_extract`, `.separate.demucs`, `.asr.faster_whisper`, `.asr.whisperx_align`, `.diarize.pyannote`, `.diarize.single_speaker`, `.translate.qwen25_hf`, `.translate.qwen25_gguf`, `.translate.nllb200`, `.tts.indextts` (indextts2_vi, indextts25_base, indextts25_vi), `.tts.f5tts_vi`, `.tts.vixtts`, `.tts.mms_tts_vie`, `.mix.ffmpeg_mix`, mock ở `dubcore.adapters.mock.*` | |
+| Adapter | đúng `MANIFEST` của code khung: `dubcore.adapters.extract.ffmpeg_extract`, `.separate.demucs`, `.asr.faster_whisper`, `.asr.whisperx_align`, `.diarize.pyannote`, `.diarize.single_speaker`, `.translate.qwen25_hf`, `.translate.qwen25_gguf`, `.translate.nllb200`, `.tts.indextts` (indextts2_vi, indextts25_base, indextts25_vi), `.tts.f5tts_vi`, `.tts.vixtts`, `.tts.mms_tts_vie`, `.diarize.nemotron3` (thêm ở docs/adr/1002), `.diarize.moss` (thêm ở docs/adr/1005), `.mix.ffmpeg_mix`, mock ở `dubcore.adapters.mock.*` | |
 | Benchmark | `python -m dubcore.bench run|score|report` | |
 
 Module adapter KHÔNG import thư viện nặng (torch, transformers, f5_tts, indextts, TTS, demucs, pyannote,
@@ -50,7 +50,8 @@ faster_whisper, whisperx, llama_cpp) ở mức module: chỉ import trong `load(
 `core` (API, orchestrator, runner, worker Celery, extract, mix, single_speaker, mock), `demucs`, `speech`
 (faster-whisper + whisperx + pyannote), `llm` (transformers + bitsandbytes; nllb200; mms_tts_vie), `gguf`
 (llama-cpp-python), `f5tts` (f5-tts==1.1.22), `indextts` (IndexTTS commit d9e41aa, dùng cho 2.0 và 2.5),
-`xtts` (fork thinhlpg/TTS 0.1.1), `bench`. Requirements ở `envs/<env>/requirements.txt`; venv dựng bằng
+`xtts` (fork thinhlpg/TTS 0.1.1), `nemo` (NeMo nhánh main ghim commit, Python 3.12; diarize.nemotron3,
+docs/adr/1002), `moss` (MOSS-Transcribe-Diarize ghim commit, Python 3.12; diarize.moss mặc định, docs/adr/1005), `bench`. Requirements ở `envs/<env>/requirements.txt`; venv dựng bằng
 `scripts/build_envs.sh <env>` (uv) tại `$DUB_VENVS_DIR/<env>`; `dubcore` cài editable vào mọi venv.
 Trong `configs/pipeline.yaml`: `python: ${DUB_VENVS_DIR:-/opt/venvs}/<env>/bin/python`, đường dẫn model
 `${DUB_DATA_DIR:-/data}/models/...`. GPU máy dev là RTX 5070 Ti (Blackwell sm_120): torch phải là bản cu128

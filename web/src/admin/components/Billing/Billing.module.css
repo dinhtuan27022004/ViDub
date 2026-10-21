@@ -40,7 +40,7 @@
 
 .h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.25;
   font-weight: 900;
   letter-spacing: -0.01em;
@@ -49,19 +49,19 @@
 
 .h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.35;
   font-weight: 800;
 }
 
 .sub {
   margin: 4px 0 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
 .muted {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -97,7 +97,7 @@
 }
 
 .revenueTotal {
-  font-size: clamp(36px, 3.4vw, 48px);
+  font-size: clamp(32px, 3vw, 42px);
   line-height: 1.1;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -117,7 +117,7 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -164,7 +164,7 @@
 }
 
 .revenueSide .h3 {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .creditStats {
@@ -182,13 +182,13 @@
 }
 
 .creditStatLabel {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #a1a1aa;
 }
 
 .creditStatValue {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 900;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -231,7 +231,7 @@
   background: var(--vd-color-surface);
   color: var(--vd-color-text-chart);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -256,7 +256,7 @@
   border-radius: 999px;
   background: var(--vd-color-neutral-soft);
   color: var(--vd-color-neutral);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -304,14 +304,14 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .table th {
   padding: 12px 14px;
   background: var(--vd-color-bg);
   color: var(--vd-color-muted);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -349,7 +349,7 @@
 
 .mono {
   font-family: var(--vd-font-mono);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -365,17 +365,17 @@
 .avatar {
   width: 36px;
   height: 36px;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .method {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-text-chart);
   white-space: nowrap;
 }
 
 .when {
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .emptyRow {
@@ -390,7 +390,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -403,7 +403,7 @@
 }
 
 .detailTitle {
-  font-size: 26px;
+  font-size: 22px;
 }
 
 .detailCode {
@@ -412,7 +412,7 @@
 
 .story {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   line-height: 1.5;
   font-weight: 600;
 }
@@ -433,14 +433,14 @@
 }
 
 .fieldLabel {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
 
 .fieldValue {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -454,7 +454,7 @@
 }
 
 .hint {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -512,12 +512,12 @@
 }
 
 .rowName {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
 .rowNote {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -527,7 +527,7 @@
   border-radius: 999px;
   background: var(--vd-color-primary-soft);
   color: var(--vd-color-primary-dark);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   text-align: right;
 }
@@ -542,7 +542,7 @@
   border-radius: 999px;
   background: var(--vd-tone-warning-bg);
   color: var(--vd-tone-warning-color);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -600,7 +600,7 @@
   gap: 12px;
   padding: 12px 0;
   border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .example:last-child {
@@ -635,7 +635,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .formFoot {
@@ -647,7 +647,7 @@
 
 .errorText {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--vd-color-danger);
 }
@@ -693,12 +693,12 @@
 }
 
 .switchLabel {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .switchDescription {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
@@ -712,19 +712,19 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
 .packOff {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--vd-color-warning);
 }
 
 .switchText {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -770,7 +770,7 @@
   border-radius: 14px;
   background: var(--vd-color-neutral-soft);
   color: var(--vd-color-text-chart);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .compare > span {
@@ -797,7 +797,7 @@
 }
 
 .previewLabel {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -831,7 +831,7 @@
 
 .previewName {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 900;
   overflow-wrap: anywhere;
 }
@@ -847,7 +847,7 @@
 }
 
 .previewCredits span:first-child {
-  font-size: 48px;
+  font-size: 42px;
   line-height: 1;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -855,13 +855,13 @@
 }
 
 .previewCredits span:last-child {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
 
 .previewPrice {
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -880,7 +880,7 @@
 
 .previewNote {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 

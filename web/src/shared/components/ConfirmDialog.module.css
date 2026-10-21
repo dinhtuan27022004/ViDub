@@ -75,7 +75,7 @@
 
 .title {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   line-height: 1.35;
   font-weight: 800;
   overflow-wrap: anywhere;
@@ -83,13 +83,13 @@
 
 .description {
   margin: 4px 0 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-neutral);
 }
 
 .kept {
   margin: 6px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-subtle);
 }
 
@@ -108,7 +108,7 @@
 
 .footnote {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-subtle);
   text-align: right;
 }

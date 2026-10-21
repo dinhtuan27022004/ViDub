@@ -9,13 +9,13 @@
 
 .table {
   min-width: 860px;
-  font-size: 16px;
+  font-size: 15px;
   --ledger-columns: 100px minmax(260px, 2.6fr) 128px 92px 92px 156px;
 }
 
 .table[data-audience='admin'] {
   min-width: 640px;
-  font-size: 15px;
+  font-size: 14px;
   --ledger-columns: 88px minmax(200px, 2.6fr) 120px 80px 80px;
 }
 
@@ -71,7 +71,7 @@
 .header {
   background: var(--vd-color-bg);
   border-bottom: 1px solid var(--vd-color-border);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
   white-space: nowrap;
@@ -90,7 +90,7 @@
 
 .time {
   display: block;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--vd-color-subtle);
 }
@@ -111,13 +111,13 @@
   align-items: center;
   gap: 6px 10px;
   margin-top: 4px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
 .amount {
   font-weight: 900;
-  font-size: 17px;
+  font-size: 15px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--vd-color-text);
@@ -145,7 +145,7 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   box-sizing: border-box;
@@ -157,7 +157,7 @@
 .badgeSm {
   height: 26px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .badge[data-tone='success'] {
@@ -196,7 +196,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--vd-color-primary-dark);
   cursor: pointer;
@@ -239,7 +239,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .skel {

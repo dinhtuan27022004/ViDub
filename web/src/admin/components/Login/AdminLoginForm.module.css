@@ -45,13 +45,13 @@
 }
 
 .label {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: #e4dddc;
 }
 
 .count {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #a7a29a;
   transition: color calc(var(--k) * 200ms);
@@ -71,7 +71,7 @@
   padding: 0 10px;
   border-radius: 10px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   transition:
     background calc(var(--k) * 160ms),
@@ -148,7 +148,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #fc7d8c;
   animation: fade-up calc(var(--k) * 240ms) var(--ease) both;
@@ -160,7 +160,7 @@
 }
 
 .hint {
-  font-size: 15px;
+  font-size: 14px;
   color: #a7a29a;
 }
 
@@ -177,7 +177,7 @@
 
 [data-filled] .codeInput,
 .codeInput:not(:placeholder-shown) {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.42em;
 }
@@ -210,7 +210,7 @@
 }
 
 .codeError {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.45;
   color: #ff9c95;
 }
@@ -224,7 +224,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
   color: #d8d2c6;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   transform-origin: top;
   animation: help-in calc(var(--k) * 320ms) var(--ease) both;
@@ -255,7 +255,7 @@
 
 .note {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: #a7a29a;
   text-align: center;
 }

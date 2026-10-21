@@ -4,7 +4,8 @@
     run_diarization(diarizer, audio_path, segments, min_speakers=None, max_speakers=None, progress=None)
         -> list[dict]              (mục Giao diện nội bộ)
 
-Đầu vào: stems/vocals.wav, segments của asr, cfg["options"]["diarize"] {enabled, min_speakers,
+Đầu vào: stems/vocals.wav (hoặc audio/source_16k.wav khi stages.diarize.input là mix, docs/adr/1002; mẫu giọng
+luôn cắt từ vocals), segments của asr, cfg["options"]["diarize"] {enabled, min_speakers,
 max_speakers}, cfg["options"]["tts"]["default_voice"], cfg["stages"]["diarize"] (pyannote; khi
 options.diarize.enabled=false registry đã đổi sang single_speaker ở venv core; profile dev dùng mock).
 Gán câu theo độ chồng thời gian lớn nhất với lượt nói; câu chứa lời hai người được tách theo words, câu mới
@@ -230,6 +231,19 @@ def _vocals_path(job_dir: Path, job: Mapping[str, Any]) -> Path:
     return path
 
 
+def _diarize_input(job_dir: Path, job: Mapping[str, Any], vocals: Path, kind: Any) -> Path:
+    """File đưa cho bộ tách người nói: vocals (mặc định) hoặc mix = tiếng gốc 16 kHz của khâu extract."""
+    if kind in (None, "vocals"):
+        return vocals
+    if kind != "mix":
+        raise StageError("STAGE_FAILED", f"stages.diarize.input phải là mix hoặc vocals, nhận {kind!r}")
+    rel = (job.get("audio") or {}).get("source_16k") or jobfile.AUDIO_16K
+    path = jobfile.abs_path(job_dir, rel)
+    if not path.is_file():
+        raise StageError("STAGE_FAILED", f"Chưa có {rel}: cần chạy khâu extract trước", {"missing": str(rel)})
+    return path
+
+
 def _opt_int(value: Any) -> int | None:
     if value is None or isinstance(value, bool):
         return None
@@ -283,9 +297,10 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
     default_voice = str((options.get("tts") or {}).get("default_voice") or "clone")
     st = cfg["stages"][Stage.DIARIZE.value]
     params = st.get("params") or {}
+    audio_in = _diarize_input(job_dir, job, vocals, st.get("input"))
     diarizer = registry.create_from_config(Stage.DIARIZE, st)
     progress(0.0, "Đang nhận ra ai đang nói")
-    labelled = run_diarization(diarizer, str(vocals), segments,  # type: ignore[arg-type]
+    labelled = run_diarization(diarizer, str(audio_in), segments,  # type: ignore[arg-type]
                                _opt_int(dia.get("min_speakers")), _opt_int(dia.get("max_speakers")),
                                scaled(progress, 0.0, 0.6))
     refs = extract_ref_samples(

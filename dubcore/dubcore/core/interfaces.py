@@ -231,6 +231,7 @@ class TranslateItem:
     self_term: str | None = None       # từ tự xưng của speaker (một giá trị mỗi nhân vật)
     max_syllables: int | None = None   # vi_max_syllables: ngân sách theo âm tiết (docs/adr/0993)
     min_syllables: int | None = None   # vi_min_syllables: câu dịch nên lấp khoảng thời gian câu gốc
+    target_syllables: int | None = None  # số âm tiết đọc vừa hết thời gian nói thật (docs/adr/1008)
 
 
 @dataclass

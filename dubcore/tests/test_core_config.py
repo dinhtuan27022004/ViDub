@@ -100,6 +100,19 @@ def test_load_config_errors(tmp_path: Path) -> None:
     assert config.load_config(_write(tmp_path / "empty.yaml", "# trống\n")) == {}
 
 
+def test_config_fingerprint_changes_with_main_file_and_includes(tmp_path: Path) -> None:
+    main = _write(tmp_path / "pipeline.yaml", "includes: [extra.yaml]\nstages: {}\n")
+    before = config.config_fingerprint(main)
+    assert [name for name, _, _ in before] == ["pipeline.yaml"]  # include chưa có thì bỏ qua
+    assert config.config_fingerprint(main) == before
+    _write(tmp_path / "extra.yaml", "stages: {}\n")
+    with_include = config.config_fingerprint(main)
+    assert with_include != before
+    _write(main, "includes: [extra.yaml]\nstages: {asr: {}}\n")
+    assert config.config_fingerprint(main) != with_include
+    assert config.config_fingerprint(tmp_path / "nope" / "pipeline.yaml") == ()
+
+
 def test_default_config_path_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, repo_root: Path) -> None:
     monkeypatch.delenv("DUB_CONFIG", raising=False)
     monkeypatch.delenv("DUB_ROOT", raising=False)
@@ -165,7 +178,7 @@ def test_default_job_options_and_merge(pipeline_cfg: dict[str, Any]) -> None:
     assert opts == {
         "source_lang": "auto",
         "diarize": {"enabled": True, "min_speakers": None, "max_speakers": None},
-        "translation": {"adapter": "llm_api", "max_chars_per_second": 17, "min_fill": 0.7, "glossary": []},
+        "translation": {"adapter": "llm_api", "max_chars_per_second": 17, "min_fill": 0.85, "glossary": []},
         "tts": {"adapter": "indextts25_vi", "duration_mode": 2, "default_voice": "clone"},
         "mix": {"ducking_db": -12, "max_atempo": 1.3, "burn_subtitles": False},
     }

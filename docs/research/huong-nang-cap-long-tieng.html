@@ -114,7 +114,8 @@ pre .c { color: var(--muted); }
 
 .steps { list-style: none; padding: 0; margin: 20px 0 0; max-width: none; display: grid; gap: 14px; counter-reset: s; }
 .step { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 0; }
-.step::before { content: counter(s); grid-row: 1 / span 3; font-family: var(--display); font-stretch: 80%; font-weight: 800; font-size: 34px; line-height: 1; color: var(--accent); }
+.step > * { grid-column: 2; }   /* mọi khối nội dung ở cột 2, kể cả bước có nhiều khối */
+.step::before { content: counter(s); grid-column: 1; grid-row: 1; font-family: var(--display); font-stretch: 80%; font-weight: 800; font-size: 34px; line-height: 1; color: var(--accent); }
 .step h4 { font-family: var(--display); font-weight: 700; font-size: 17.5px; margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .step p, .step ul { margin: 6px 0 0; max-width: 66ch; }
 .step .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -134,6 +135,26 @@ pre .c { color: var(--muted); }
 .src .g:first-child { margin-top: 0; }
 footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 
+figure.dg { margin: 22px 0; }
+.dg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px; }
+.dg-wrap svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--fg); }
+figure.dg figcaption { font-size: 13.5px; color: var(--muted); margin-top: 8px; max-width: 80ch; }
+.dg text { fill: currentColor; font-family: var(--body); font-size: 12.5px; }
+.dg text.t { font-family: var(--display); font-weight: 700; font-size: 13.5px; }
+.dg text.s { fill: var(--muted); font-size: 11.5px; }
+.dg text.lbl { fill: var(--muted); font-size: 11px; font-style: italic; }
+.dg text.k { fill: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .06em; }
+.dg rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.2; }
+.dg rect.sunk { fill: var(--sunk); stroke: var(--line); }
+.dg rect.new { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.dg rect.warn { fill: var(--warn-soft); stroke: var(--warn); stroke-dasharray: 5 3; }
+.dg rect.out { fill: var(--ok-soft); stroke: var(--ok); }
+.dg path, .dg line { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.dg path.cond { stroke: var(--accent); stroke-dasharray: 5 3; }
+.dg path.halo { stroke: var(--surface); stroke-width: 7; }
+.dg .ah { fill: currentColor; stroke: none; }
+.dg .ah-acc { fill: var(--accent); stroke: none; }
+
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 </style>
 
@@ -143,9 +164,12 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
     <ol>
       <li><a href="#hien-trang">Hiện trạng và điểm nghẽn</a></li>
       <li><a href="#he-thong">Hướng hệ thống hiện đại hơn</a></li>
+      <li><a href="#end-to-end">Chép lời, tách câu và người nói end-to-end</a></li>
+      <li><a href="#kien-truc">Kiến trúc DTVOICE (model E2E khoảng 3B)</a></li>
       <li><a href="#du-lieu">Dữ liệu để fine-tune</a></li>
       <li><a href="#huan-luyen">Huấn luyện thông minh hơn</a></li>
       <li><a href="#lo-trinh">Lộ trình đề xuất</a></li>
+      <li><a href="#ha-tang">Hạ tầng: thuê GPU theo giờ</a></li>
       <li><a href="#rui-ro">Rủi ro cần lưu ý</a></li>
       <li><a href="#nguon">Nguồn tham khảo</a></li>
     </ol>
@@ -153,9 +177,9 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
 
   <main>
     <header>
-      <div class="eyebrow">ViDub · nghiên cứu khâu TTS · 14/10/2026</div>
+      <div class="eyebrow">ViDub · nghiên cứu pipeline lồng tiếng · cập nhật 18/10/2026</div>
       <h1>Hướng nâng cấp lồng tiếng ViDub</h1>
-      <p class="lede">Có cách lồng tiếng phim nào hiện đại hơn cách ViDub đang làm không, cần dữ liệu gì để fine-tune tiếp IndexTTS-2.5, và cách huấn luyện nào cho kết quả tốt hơn với chi phí hợp lý.</p>
+      <p class="lede">Có cách lồng tiếng phim nào hiện đại hơn cách ViDub đang làm không, có model nào gộp chép lời, tách câu, định danh người nói và dịch, cần dữ liệu gì để fine-tune tiếp IndexTTS-2.5, và cách huấn luyện nào cho kết quả tốt hơn với chi phí hợp lý.</p>
       <div class="meta">
         <span><b>Dựa trên:</b> <code>docs/adr/0407</code>, <code>cai-thien-nguoi-noi-va-giong.md</code>, <code>data_stats.md</code>, <code>training/indextts25/config_vi.yaml</code></span>
         <span><b>Trạng thái:</b> đề xuất, chưa đo lại bằng <code>dubcore.bench</code></span>
@@ -168,7 +192,10 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
         <li><strong>Chưa có hệ thống end-to-end nào thay được kiến trúc theo khâu của ViDub cho tiếng Việt.</strong> Các model lồng tiếng có dùng video mới chỉ là nghiên cứu cho tiếng Anh/Trung. Nên giữ IndexTTS-2.5 và cải tiến quanh nó.</li>
         <li><strong>Điểm nghẽn là dữ liệu chứ không phải model.</strong> Model học trên giọng đọc sách nhưng phải nói câu thoại phim ngắn, có cảm xúc. CER 3–4% trên sách tăng lên 17–29% trên phim.</li>
         <li><strong>Thêm giờ đọc sách gần như không giúp nữa.</strong> Cần 50–200 giờ hội thoại có cảm xúc, nhiều người nói, giọng mẫu được làm nhiễu giống điều kiện phim.</li>
+        <li><strong>Đã có model gộp chép lời, chia câu và gán người nói</strong> (VibeVoice-ASR, MOSS-Transcribe-Diarize), có thể thay hai khâu <code>asr</code> và <code>diarize</code>. Chưa có model mở nào gộp luôn việc dịch sang tiếng Việt đủ tốt, nên giữ khâu dịch bằng LLM.</li>
+        <li><strong>DTVOICE</strong> là tên model end-to-end khoảng 3B đề xuất ở mục 04 (tách nhạc nền, người nói có nói đè, chép lời, nhận cả hình). Lợi chính là độ đúng người nói chứ không phải tốc độ. Bản 18/10/2026 đổi bốn chỗ theo công bố mới: chép lời khởi tạo từ Qwen3-ASR và mốc từng từ bằng Qwen3-ForcedAligner; F gán người nói thẳng lên token lời kiểu không tự hồi quy, có bộ nhớ nhân vật dùng chung giữa giọng và hình; nhân vật theo dõi bằng SAM 3 thay bộ dò từng khung; dữ liệu hoạt hình lấy thêm từ CMD-AM. Bộ dữ liệu train đầu tiên <code>diar_av_v1</code> (khoảng 42 giờ, 139 phim, người thật và hoạt hình, Anh và Trung) đã dựng xong. <strong>Đo 18/10 trên phim:</strong> Qwen3-ASR bỏ cả câu ở đoạn nhiều nhạc nền (WER tiếng Anh 21,7% so với 11,7% của MOSS và 10,2% của Whisper), nên bản 2.1 giữ lời MOSS cho khối D và chỉ dùng Qwen3-ForcedAligner để căn mốc; giai đoạn 1 (train V′ + F mức token) đã chuẩn bị xong dữ liệu (mục 04).</li>
         <li><strong>Cách train hiệu quả nhất:</strong> lập tập đánh giá câu phim, trộn trọng số r2/r3, rồi tối ưu theo sở thích (DPO/GRPO) với điểm thưởng gồm CER, độ giống giọng, chất lượng và ngữ điệu.</li>
+        <li><strong>Phần cứng:</strong> thuê GPU theo giờ thay vì mua. Máy đầu tiên là 1× RTX 5090 32 GB loại Datacenter ở châu Á (ckey.vn), lên 96 GB khi làm DPO/GRPO hoặc train chung DTVOICE; lock môi trường, gói dữ liệu lên bucket và ba script chạy thử ở nhà trước khi thuê (mục 08).</li>
       </ol>
     </div>
 
@@ -270,8 +297,503 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
       </div>
     </section>
 
+    <section id="end-to-end">
+      <h2><span class="n">03</span>Chép lời, tách câu và người nói end-to-end</h2>
+      <p class="sub">Hiện ViDub làm việc này bằng các khâu riêng: faster-whisper chép lời, WhisperX căn mốc từng từ, pyannote community-1 xác định người nói, rồi ghép từ với lượt nói để chia câu. Các model dưới đây làm cả ba việc trong một lần chạy, trả ra từng đoạn dạng <code>[bắt đầu][người nói]lời[kết thúc]</code>.</p>
+
+      <h3>Các model gộp chép lời, chia câu và gán người nói</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Model</th><th>Quy mô, giấy phép</th><th>Điểm mạnh</th><th>Hạn chế với ViDub</th><th>Kết luận</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>VibeVoice-ASR</strong><br>Microsoft, 01/2026</td>
+              <td>Khoảng 9B, MIT</td>
+              <td>Một lần chạy xử lý tới 60 phút, đủ cả video tối đa 30 phút của ViDub (ADR 0999), nên mã người nói nhất quán suốt phim. Có gợi ý từ khoá (tên nhân vật), có mã fine-tune, chạy được bằng vLLM. Khoảng 50 ngôn ngữ, có Anh và Trung.</td>
+              <td>Bản bf16 cần khoảng 18 GB VRAM. Bản 4-bit đã chấm trên Ninjago: 64,2%, mốc thời gian thô.</td>
+              <td><span class="pill p-no">Không chọn</span></td>
+            </tr>
+            <tr>
+              <td><strong>MOSS-Transcribe-Diarize</strong><br>OpenMOSS</td>
+              <td>0,9B, Apache-2.0</td>
+              <td>Nhẹ, Anh và Trung, nhận tới khoảng 90 phút (theo nhóm phát triển).</td>
+              <td>Đôi khi thiếu mốc kết thúc, bỏ sót lời. Ninjago: 76,5%, tốt nhất trong các model đã chấm.</td>
+              <td><span class="pill p-go">Mặc định (ADR 1005)</span></td>
+            </tr>
+            <tr>
+              <td><strong>DiaScriber</strong><br>08/2026</td>
+              <td>Nền Qwen3.5-Omni, MoE 23B (2,6B hoạt động)</td>
+              <td>Trong bài báo: lỗi diarize trung bình 5,4%, so với 18,6% của MOSS và 26,1% của VibeVoice.</td>
+              <td>Chưa thấy công bố mã hay trọng số. Kết quả trên tập công khai không đồng đều.</td>
+              <td><span class="pill p-watch">Theo dõi</span></td>
+            </tr>
+            <tr>
+              <td>NVIDIA Sortformer, Nemotron-3 Diarization, Multitalker Parakeet</td>
+              <td>Mở</td>
+              <td>Vẫn tách riêng: Sortformer hoặc Nemotron-3 làm diarize, Multitalker Parakeet chép lời dựa trên kết quả diarize. Nemotron-3: Ninjago 53,6%.</td>
+              <td>Sortformer bị giới hạn 4 người nói.</td>
+              <td><span class="pill p-watch">Preset dự phòng</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Ngôn ngữ, phần cứng, tốc độ và đầu vào</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th></th><th>Pipeline hiện tại<br>(faster-whisper + pyannote)</th><th>MOSS-Transcribe-Diarize</th><th>VibeVoice-ASR</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Ngôn ngữ</strong></td>
+              <td>Chép lời: khoảng 100 ngôn ngữ. Diarize chỉ dựa vào âm thanh, gần như không phụ thuộc ngôn ngữ.</td>
+              <td>Repo ghi hơn 50 ngôn ngữ và model thắng MLC-SLM 2026 trên 14 ngôn ngữ; dữ liệu phim trong báo cáo chủ yếu Trung và Anh. Model dùng cả lời thoại để gán người nói, nên ngôn ngữ ít dữ liệu train sẽ kém; cần đo riêng trước khi tin.</td>
+              <td>Hơn 50 ngôn ngữ, có Anh, Trung, cả tiếng Việt. Đủ cho nguồn Anh/Trung của ViDub.</td></tr>
+            <tr><td><strong>Phần cứng</strong></td>
+              <td>Đang chạy được trên GPU 16 GB của máy dev.</td>
+              <td>0,9B, trọng số bf16 khoảng 2 GB. Audio dài 90 phút cần thêm bộ nhớ cho ngữ cảnh 128k token. Chưa có số đo chính thức.</td>
+              <td>7–9B. Ước tính của bên thứ ba: khoảng 19 GB ở FP16, 9,5 GB ở INT8, 4,7 GB ở INT4. Không vừa GPU máy dev ở FP16.</td></tr>
+            <tr><td><strong>Tốc độ</strong></td>
+              <td>Ninjago 21 phút: tách giọng khoảng 100 s, chép lời 73–98 s, diarize 28 s (Nemotron-3) đến 226 s (pyannote).</td>
+              <td>Đo 17/10/2026 trên Ninjago 21 phút: 72 s trên vocals, 86 s trên bản trộn, nạp model 1–19 s, đỉnh 4,2 GB. Clip AVA 5 phút: trung bình 19 s.</td>
+              <td>Bản 4-bit trên Ninjago 21 phút: 98–100 s, nạp 13–47 s, đỉnh 7,8 GB.</td></tr>
+            <tr><td><strong>Trên phim</strong></td>
+              <td><code>diar_v0</code>: 0,79 độ đúng người nói theo câu (nhãn nháp). Ninjago nhãn tay: 41,5% (community-1), 53,6% (Nemotron-3).</td>
+              <td>Bộ Movies của nhóm MOSS: cpCER 12,76%. Ninjago nhãn tay: <strong>76,5%</strong> (trên vocals).</td>
+              <td>Cùng bộ Movies, do nhóm MOSS chạy: cpCER 42,54%. Ninjago nhãn tay: 64,2% (bản 4-bit).</td></tr>
+            <tr><td><strong>Nhận hình ảnh</strong></td>
+              <td>Không</td><td>Không, chỉ audio</td><td>Không, chỉ audio</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Benchmark trên phim (bộ Movies trong báo cáo MOSS)</h3>
+      <p>Đoạn phim và phim truyền hình dài 0,4–30 giây (trung bình 11,5 giây), 1–6 người nói, chủ yếu Trung và Anh, gán nhãn tay. cpCER đo cả lỗi chép lời lẫn lỗi gán người nói. Δcp là phần lỗi do gán sai người nói.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Hệ thống</th><th class="num">CER</th><th class="num">cpCER</th><th class="num">Δcp</th></tr></thead>
+          <tbody>
+            <tr><td>MOSS-Transcribe-Diarize</td><td class="num"><span class="better">6,36</span></td><td class="num"><span class="better">12,76</span></td><td class="num">6,40</td></tr>
+            <tr><td>Gemini 3 Pro</td><td class="num">8,62</td><td class="num">14,73</td><td class="num"><span class="better">6,11</span></td></tr>
+            <tr><td>ElevenLabs</td><td class="num">11,49</td><td class="num">17,85</td><td class="num">6,37</td></tr>
+            <tr><td>GPT-4o</td><td class="num">14,37</td><td class="num">23,67</td><td class="num">9,31</td></tr>
+            <tr><td>Gemini 2.5 Pro</td><td class="num">15,46</td><td class="num">24,15</td><td class="num">8,69</td></tr>
+            <tr><td>Doubao</td><td class="num">9,94</td><td class="num">30,88</td><td class="num">20,94</td></tr>
+            <tr><td>VibeVoice-ASR</td><td class="num">14,59</td><td class="num"><span class="worse">42,54</span></td><td class="num"><span class="worse">27,94</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap">Đơn vị %. Lưu ý: đây là bộ đo do chính nhóm MOSS tự làm và tự chấm. Mỗi đoạn tối đa 30 giây nên chưa kiểm tra được việc giữ đúng người nói suốt cả bộ phim. Trên bộ họp MLC-Challenge do Microsoft tự chấm, VibeVoice-ASR đạt DER 3,42%, riêng tiếng Việt DER 0,16% và WER 14,43%. Phải chấm lại trên <code>diar_v0</code> mới so được.</p>
+
+
+
+
+      <div class="callout info">
+        <p><strong>Cập nhật 17/10/2026:</strong> đã làm bước 1. MOSS-Transcribe-Diarize là mặc định của khâu diarize (adapter <code>diarize.moss</code>, ADR 1005). VibeVoice-ASR 4-bit kém hơn trên Ninjago nên không chọn. Lời MOSS chép chưa thay Whisper vì chưa đo. Khâu dịch vẫn giữ bằng LLM: dịch thẳng từ audio cho mốc thời gian không đủ chính xác và mất ma trận xưng hô, ngân sách âm tiết. Phần dùng hình ảnh nằm trong DTVOICE (mục 04).</p>
+      </div>
+    </section>
+
+    <section id="kien-truc">
+      <h2><span class="n">04</span>Kiến trúc DTVOICE (model E2E khoảng 3B)</h2>
+      <p class="sub"><strong>DTVOICE</strong> là tên của model đề xuất này. Đề xuất, chưa kiểm chứng; bản 2 (18/10/2026) sửa theo các công bố từ đầu 2026, chỗ đổi được ghi rõ trong từng mục. Phạm vi: nhận audio và video phim, trả ra nhạc nền, giọng nói, ai nói lúc nào (kể cả nói đè), giọng riêng từng người và lời thoại có người nói. Thay các khâu <code>separate</code>, <code>asr</code> (kèm căn mốc) và <code>diarize</code>. Gợi ý xưng hô và dịch vẫn do LLM trên cloud làm như hiện tại.</p>
+
+      <figure class="dg">
+        <div class="dg-wrap">
+          <svg viewBox="0 0 980 400" role="img" aria-label="So sánh pipeline hiện tại gồm 5 model nối bằng luật ghép với DTVOICE, một khối nhận cả audio và video">
+            <defs>
+              <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0 L10 5 L0 10 z"/></marker>
+            </defs>
+            <text class="k" x="10" y="22">HIỆN TẠI · 5 MODEL, GHÉP BẰNG LUẬT · ≈2,7–2,9B (MOSS MẶC ĐỊNH TỪ 17/10; 1,8–2,0B VỚI PYANNOTE)</text>
+            <rect x="10" y="40" width="130" height="60" rx="8"/>
+            <text class="t" x="75" y="75" text-anchor="middle">Audio phim</text>
+            <rect x="174" y="40" width="130" height="60" rx="8"/>
+            <text class="t" x="239" y="66" text-anchor="middle">RoFormer</text><text class="s" x="239" y="84" text-anchor="middle">tách giọng · 160M</text>
+            <rect x="338" y="40" width="130" height="60" rx="8"/>
+            <text class="t" x="403" y="66" text-anchor="middle">Whisper large-v3</text><text class="s" x="403" y="84" text-anchor="middle">chép lời · 1,55B</text>
+            <rect x="502" y="40" width="130" height="60" rx="8"/>
+            <text class="t" x="567" y="66" text-anchor="middle">wav2vec2</text><text class="s" x="567" y="84" text-anchor="middle">căn mốc · 94M/319M</text>
+            <rect class="warn" x="666" y="40" width="130" height="60" rx="8"/>
+            <text class="t" x="731" y="66" text-anchor="middle">Ghép từ ↔ lượt</text><text class="s" x="731" y="84" text-anchor="middle">luật · 1 người/lúc</text>
+            <rect x="830" y="40" width="130" height="60" rx="8"/>
+            <text class="t" x="895" y="75" text-anchor="middle">job.json</text>
+            <rect x="502" y="128" width="130" height="50" rx="8"/>
+            <text class="t" x="567" y="150" text-anchor="middle">MOSS</text><text class="s" x="567" y="167" text-anchor="middle">người nói · 0,9B</text>
+            <line x1="140" y1="70" x2="172" y2="70" marker-end="url(#a1)"/>
+            <line x1="304" y1="70" x2="336" y2="70" marker-end="url(#a1)"/>
+            <line x1="468" y1="70" x2="500" y2="70" marker-end="url(#a1)"/>
+            <line x1="632" y1="70" x2="664" y2="70" marker-end="url(#a1)"/>
+            <line x1="796" y1="70" x2="828" y2="70" marker-end="url(#a1)"/>
+            <path d="M239 100 V153 H500" marker-end="url(#a1)"/>
+            <text class="lbl" x="372" y="146" text-anchor="middle">vocals</text>
+            <path d="M632 153 H731 V102" marker-end="url(#a1)"/>
+            <text class="lbl" x="684" y="146" text-anchor="middle">lượt nói</text>
+            <text class="lbl" x="484" y="62" text-anchor="middle">lời</text>
+            <text class="lbl" x="648" y="62" text-anchor="middle">mốc</text>
+
+            <text class="k" x="10" y="226">ĐỀ XUẤT · DTVOICE · 1 MODEL, TRAIN CHUNG · ≈3,0–3,6B (BẢN 2, 18/10)</text>
+            <rect x="10" y="252" width="130" height="50" rx="8"/>
+            <text class="t" x="75" y="282" text-anchor="middle">Audio phim</text>
+            <rect x="10" y="318" width="130" height="50" rx="8"/>
+            <text class="t" x="75" y="348" text-anchor="middle">Video phim</text>
+            <rect class="new" x="174" y="240" width="622" height="140" rx="12"/>
+            <rect x="188" y="254" width="140" height="62" rx="8"/>
+            <text class="t" x="258" y="281" text-anchor="middle">Tách nguồn</text><text class="s" x="258" y="299" text-anchor="middle">nhạc nền / giọng</text>
+            <rect x="340" y="254" width="140" height="62" rx="8"/>
+            <text class="t" x="410" y="281" text-anchor="middle">Chép lời</text><text class="s" x="410" y="299" text-anchor="middle">lượt 1, chưa gán người</text>
+            <rect x="492" y="254" width="140" height="62" rx="8"/>
+            <text class="t" x="562" y="281" text-anchor="middle">Người nói + đè</text><text class="s" x="562" y="299" text-anchor="middle">nghe + đọc lời + nhìn</text>
+            <rect x="644" y="254" width="140" height="62" rx="8"/>
+            <text class="t" x="714" y="281" text-anchor="middle">Tách từng người</text><text class="s" x="714" y="299" text-anchor="middle">khi nói đè</text>
+            <rect class="sunk" x="188" y="330" width="596" height="36" rx="6"/>
+            <text class="s" x="486" y="353" text-anchor="middle">đặc trưng dùng chung · một hàm mất mát tổng · không còn bước ghép bằng luật</text>
+            <line x1="140" y1="277" x2="186" y2="277" marker-end="url(#a1)"/>
+            <path d="M140 343 H164 V323 H562 V318" marker-end="url(#a1)"/>
+            <rect class="out" x="830" y="254" width="130" height="112" rx="8"/>
+            <text class="t" x="895" y="284" text-anchor="middle">job.json</text>
+            <text class="s" x="895" y="304" text-anchor="middle">+ bgm / vocals</text>
+            <text class="s" x="895" y="322" text-anchor="middle">+ giọng từng người</text>
+            <text class="s" x="895" y="340" text-anchor="middle">+ mã người nói</text>
+            <line x1="796" y1="310" x2="828" y2="310" marker-end="url(#a1)"/>
+          </svg>
+        </div>
+        <figcaption>Hình 1. Ở pipeline hiện tại, ai nói câu nào được quyết bằng luật ghép mốc từng từ với lượt nói của bộ diarize (MOSS từ 17/10, trước là pyannote), và chế độ <code>exclusive</code> chỉ cho một người mỗi lúc (ô nét đứt). DTVOICE bỏ bước ghép đó: các nhánh dùng chung đặc trưng, được train cùng lúc, và quyết định ai nói dựa đồng thời vào giọng, lời đã chép và hình nhân vật. Model trả mã người nói; tên nhân vật do lớp sửa nhãn ở Hình 3 gán.</figcaption>
+      </figure>
+
+      <figure class="dg">
+        <div class="dg-wrap">
+          <svg viewBox="0 0 980 560" role="img" aria-label="Chi tiết model bản 2: encoder băng tần tách nhạc nền và giọng; encoder AuT và LLM Qwen3 chép lời lượt 1, bộ căn mốc Qwen3-ForcedAligner cho mốc từng từ; SAM 3 theo dõi nhân vật thành tracklet, SigLIP mã hoá, bộ nhớ nhân vật 64 khe dùng chung với giọng; khối F gán người nói thẳng lên token lời kiểu không tự hồi quy, có đầu EEND theo khung cho nói đè, và đầu tách theo người">
+            <defs>
+              <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0 L10 5 L0 10 z"/></marker>
+              <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-acc" d="M0 0 L10 5 L0 10 z"/></marker>
+            </defs>
+            <rect x="10" y="20" width="120" height="64" rx="8"/>
+            <text class="t" x="70" y="48" text-anchor="middle">Video phim</text><text class="s" x="70" y="66" text-anchor="middle">25 khung/giây</text>
+            <rect class="new" x="170" y="20" width="170" height="64" rx="8"/>
+            <text class="t" x="255" y="46" text-anchor="middle">V · Tracklet + ảnh</text><text class="s" x="255" y="64" text-anchor="middle">SAM 3 → SigLIP · ≈0,4B</text>
+            <line x1="130" y1="52" x2="168" y2="52" marker-end="url(#a2)"/>
+            <rect class="new" x="360" y="12" width="200" height="84" rx="8"/>
+            <text class="t" x="460" y="36" text-anchor="middle">V′ · Bộ nhớ nhân vật</text>
+            <text class="s" x="460" y="54" text-anchor="middle">64 khe đọc tracklet cả phim</text>
+            <text class="s" x="460" y="70" text-anchor="middle">dùng chung với F · mask tin cậy</text>
+            <text class="s" x="460" y="86" text-anchor="middle">≈0,1B</text>
+            <line x1="340" y1="52" x2="358" y2="52" marker-end="url(#a2)"/>
+            <path d="M560 54 H680 V148" marker-end="url(#a2)"/>
+            <text class="lbl" x="620" y="46" text-anchor="middle">ảnh (cả phim)</text>
+
+            <rect x="10" y="200" width="120" height="64" rx="8"/>
+            <text class="t" x="70" y="228" text-anchor="middle">Audio phim</text><text class="s" x="70" y="246" text-anchor="middle">44,1 kHz</text>
+            <rect class="new" x="160" y="130" width="160" height="300" rx="10"/>
+            <text class="t" x="240" y="270" text-anchor="middle">A · Encoder</text>
+            <text class="t" x="240" y="288" text-anchor="middle">băng tần</text>
+            <text class="s" x="240" y="308" text-anchor="middle">kiểu BS-RoFormer</text>
+            <text class="s" x="240" y="326" text-anchor="middle">≈0,16B</text>
+            <line x1="130" y1="232" x2="158" y2="232" marker-end="url(#a2)"/>
+
+            <rect class="new" x="370" y="150" width="170" height="64" rx="8"/>
+            <text class="t" x="455" y="178" text-anchor="middle">B · Encoder giọng</text><text class="s" x="455" y="196" text-anchor="middle">DiariZen (WavLM tỉa) · 0,07B</text>
+            <path class="cond" d="M455 148 V98" marker-end="url(#a3)"/>
+            <text class="lbl" x="462" y="128">khung giọng → khe</text>
+            <line x1="320" y1="182" x2="368" y2="182" marker-end="url(#a2)"/>
+            <text class="lbl" x="344" y="174" text-anchor="middle">16 kHz</text>
+            <rect class="new" x="600" y="150" width="160" height="64" rx="8"/>
+            <text class="t" x="680" y="178" text-anchor="middle">F · Gán người nói</text><text class="s" x="680" y="196" text-anchor="middle">mức token · cache · ≈0,15B</text>
+            <line x1="540" y1="182" x2="598" y2="182" marker-end="url(#a2)"/>
+            <text class="lbl" x="569" y="174" text-anchor="middle">giọng</text>
+
+            <rect class="new" x="600" y="260" width="160" height="64" rx="8"/>
+            <text class="t" x="680" y="288" text-anchor="middle">C · Tách theo người</text><text class="s" x="680" y="306" text-anchor="middle">TS-SEP / SoloSpeech · 0,1B</text>
+            <line x1="320" y1="292" x2="598" y2="292" marker-end="url(#a2)"/>
+            <text class="lbl" x="460" y="284" text-anchor="middle">phổ giọng 44,1 kHz</text>
+            <line x1="680" y1="214" x2="680" y2="258" marker-end="url(#a2)"/>
+            <text class="lbl" x="686" y="242">embedding người</text>
+
+            <rect class="new" x="370" y="370" width="170" height="64" rx="8"/>
+            <text class="t" x="455" y="398" text-anchor="middle">D · Encoder AuT</text><text class="s" x="455" y="416" text-anchor="middle">của Qwen3-ASR · ≈0,3B</text>
+            <line x1="320" y1="402" x2="368" y2="402" marker-end="url(#a2)"/>
+            <text class="lbl" x="344" y="394" text-anchor="middle">vocals</text>
+            <rect class="new" x="600" y="362" width="160" height="80" rx="8"/>
+            <text class="t" x="680" y="388" text-anchor="middle">LLM Qwen3-1.7B</text><text class="s" x="680" y="406" text-anchor="middle">chép lời lượt 1 · ≈1,7B</text><text class="s" x="680" y="424" text-anchor="middle">+ căn mốc từ: ForcedAligner</text>
+            <line x1="540" y1="402" x2="598" y2="402" marker-end="url(#a2)"/>
+            <text class="lbl" x="566" y="420" text-anchor="middle">đặc trưng</text>
+
+            <rect class="out" x="810" y="150" width="160" height="64" rx="8"/>
+            <text class="t" x="890" y="178" text-anchor="middle">Lượt nói + đè</text><text class="s" x="890" y="196" text-anchor="middle">+ mã người, giới tính</text>
+            <line x1="760" y1="182" x2="808" y2="182" marker-end="url(#a2)"/>
+            <rect class="out" x="810" y="260" width="160" height="64" rx="8"/>
+            <text class="t" x="890" y="288" text-anchor="middle">Giọng từng người</text><text class="s" x="890" y="306" text-anchor="middle">→ giọng mẫu TTS</text>
+            <line x1="760" y1="292" x2="808" y2="292" marker-end="url(#a2)"/>
+            <rect class="out" x="810" y="370" width="160" height="64" rx="8"/>
+            <text class="t" x="890" y="398" text-anchor="middle">[t0–t1][S2] lời</text><text class="s" x="890" y="416" text-anchor="middle">lời + mốc từ + nhãn của F</text>
+            <line x1="760" y1="402" x2="808" y2="402" marker-end="url(#a2)"/>
+            <path class="halo" d="M578 282 V302"/>
+            <path class="cond" d="M600 386 H578 V202 H598" marker-end="url(#a3)"/>
+            <text class="lbl" x="572" y="350" text-anchor="end">lời + mốc từ (lượt 1)</text>
+            <path class="halo" d="M788 282 V302"/>
+            <path class="cond" d="M760 205 H788 V388 H808" marker-end="url(#a3)"/>
+            <text class="lbl" x="794" y="350">người nói</text>
+
+            <rect class="out" x="810" y="452" width="160" height="44" rx="8"/>
+            <text class="t" x="890" y="479" text-anchor="middle">bgm.wav</text>
+            <rect class="out" x="810" y="506" width="160" height="44" rx="8"/>
+            <text class="t" x="890" y="533" text-anchor="middle">vocals.wav</text>
+            <path d="M210 430 V474 H808" marker-end="url(#a2)"/>
+            <text class="lbl" x="520" y="466" text-anchor="middle">mask nhạc nền + hiệu ứng</text>
+            <path d="M270 430 V528 H808" marker-end="url(#a2)"/>
+            <text class="lbl" x="520" y="520" text-anchor="middle">mask giọng</text>
+          </svg>
+        </div>
+        <figcaption>Hình 2. Bên trong DTVOICE (bản 2), chạy hai lượt. Lượt 1: encoder AuT (D) và LLM Qwen3-1.7B chép lời, chưa gán người nói; Qwen3-ForcedAligner (không tự hồi quy) gắn mốc từng từ cho lời đó, thay cho mốc 7,5 Hz của tokenizer ở bản 1. Lượt 2: khối F gán người nói <em>thẳng lên từng token lời</em> theo kiểu biên tập không tự hồi quy (cách của IBM 9/2026 và TagSpeech), bằng cách attention đồng thời ba nguồn đã căn theo thời gian: giọng từ encoder B (DiariZen), lời kèm mốc từ (nét đứt), và token tracklet nhân vật từ SAM 3 đã qua V′. V′ là bộ nhớ 64 khe nhân vật dùng chung cho cả giọng lẫn hình (khung giọng của B cũng đọc và ghi vào khe, nét đứt), nên nhãn toàn phim ra thẳng từ khe mà không cần gom cụm sau; tracklet không chắc hoặc nhân vật ngoài khung hình thì F tự dựa vào giọng và lời. F còn một đầu hoạt động theo khung 10–20 ms kiểu EEND cho đoạn nói đè; embedding người từ khe dẫn đường cho C tách giọng riêng. Ô tô màu là phần được train (A đóng băng ở các giai đoạn đầu); SAM 3 là tiền xử lý, không train.</figcaption>
+      </figure>
+
+      <figure class="dg">
+        <div class="dg-wrap">
+          <svg viewBox="0 0 980 170" role="img" aria-label="Lớp sửa nhãn theo câu bằng LLM đa phương thức: câu và nhãn người nói từ model, vài khung hình quanh câu, đưa vào LLM để gộp hoặc tách cụm, đặt tên, giới tính, quan hệ">
+            <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+            <rect class="out" x="10" y="14" width="200" height="56" rx="8"/>
+            <text class="t" x="110" y="38" text-anchor="middle">Câu + nhãn người nói</text><text class="s" x="110" y="56" text-anchor="middle">đầu ra của DTVOICE</text>
+            <rect x="10" y="96" width="200" height="56" rx="8"/>
+            <text class="t" x="110" y="120" text-anchor="middle">3–5 khung hình quanh câu</text><text class="s" x="110" y="138" text-anchor="middle">+ audio câu + ngân hàng nhân vật</text>
+            <rect class="new" x="290" y="40" width="250" height="86" rx="10"/>
+            <text class="t" x="415" y="72" text-anchor="middle">LLM đa phương thức</text><text class="s" x="415" y="92" text-anchor="middle">Gemini / Qwen-Omni, theo lô câu</text><text class="s" x="415" y="110" text-anchor="middle">không quyết định mốc thời gian</text>
+            <path d="M210 42 H250 V70 H288" marker-end="url(#a4)"/>
+            <path d="M210 124 H250 V98 H288" marker-end="url(#a4)"/>
+            <rect class="out" x="620" y="14" width="350" height="140" rx="10"/>
+            <text class="t" x="795" y="44" text-anchor="middle">Nhãn đã sửa</text>
+            <text class="s" x="795" y="68" text-anchor="middle">gộp cụm trùng người, tách cụm gộp nhầm</text>
+            <text class="s" x="795" y="88" text-anchor="middle">tên và giới tính từng nhân vật</text>
+            <text class="s" x="795" y="108" text-anchor="middle">quan hệ, người được nói tới → ma trận xưng hô</text>
+            <text class="s" x="795" y="128" text-anchor="middle">cờ "cần người kiểm" khi không chắc</text>
+            <line x1="540" y1="84" x2="618" y2="84" marker-end="url(#a4)"/>
+          </svg>
+        </div>
+        <figcaption>Hình 3. Lớp sửa nhãn chạy sau DTVOICE, cho mọi loại phim. Audio vẫn quyết định ai nói lúc nào; LLM chỉ sửa danh tính ở mức câu và cụm, nơi nó hiểu được cả nhân vật động vật hay hoạt hình qua ngữ cảnh cảnh phim và lời thoại. Với hoạt hình đây là đường chính để có tên, giới tính và quan hệ đúng. Bản 2 thêm <em>ngân hàng nhân vật</em> dựng tự động từ web (ảnh mẫu và mẫu giọng của từng nhân vật, cách của Oxford VGG 9/2025): LLM đối chiếu cụm giọng và tracklet với ngân hàng để trả tên thật thay vì mã S1/S2.</figcaption>
+      </figure>
+
+      <h3>Chạy cho cả phim người thật và phim hoạt hình</h3>
+      <ul>
+        <li><strong>Theo dõi nhân vật bằng SAM 3 thay bộ dò từng khung (mới).</strong> SAM 3 nhận prompt là cụm danh từ ("nhân vật", "người", "robot", "động vật") hoặc ảnh mẫu, trả mask kèm danh tính riêng cho mọi thực thể khớp và theo dõi chúng qua video bằng bộ nhớ. Mỗi <em>tracklet</em> (một nhân vật liên tục trong một cảnh) thành một token ảnh qua SigLIP, thay vì mỗi khung một token: phim 30 phút còn vài trăm đến vài nghìn token thay vì 10.000. Prompt bằng 2–3 ảnh cắt của một nhân vật cho phép tìm nhân vật đó trên cả phim, nên phần lớn việc gộp danh tính xuyên cảnh đã xong trước khi vào V′. Nhân vật ngoài khung hình hay tracklet không chắc thì model tự dựa vào audio, không cần đánh dấu loại phim.</li>
+        <li><strong>Bộ nhớ nhân vật 64 khe (khối V′) dùng chung giữa giọng và hình (mới).</strong> Các khe đọc (cross-attention) toàn bộ token tracklet của phim và cả chuỗi khung giọng từ B; khung giọng và token ảnh đều đọc ngược lại các khe. Khe được hiểu là "nhân vật" của cả phim, nên nhãn toàn phim ra thẳng từ khe, không cần gom cụm sau và không có trần 8 người như cache của Nemotron 3. Tracklet có điểm tin cậy thấp bị mask; nhân vật ngoài khung hình thì khe chỉ còn tín hiệu giọng và lời.</li>
+        <li><strong>Dùng embedding ảnh theo ngoại hình, bỏ phần đọc chuyển động môi.</strong> Nhân vật Lego, động vật, robot ít hoặc không cử động miệng vẫn được nhận ra theo hình dáng, màu sắc, trang phục, rồi ghép với cụm giọng.</li>
+        <li><strong>Khi train,</strong> bỏ ngẫu nhiên embedding ảnh (cả khung hoặc từng tracklet), để model không phụ thuộc vào hình. Thêm hàm mất mát tương phản cho V′: cùng nhân vật ở hai cảnh xa nhau phải gần nhau, khác nhân vật phải xa nhau (nhãn lấy từ nhãn người nói).</li>
+      </ul>
+
+      <h3>Ngân sách tham số</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Khối</th><th>Khởi tạo từ</th><th class="num">Tham số</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <tr><td>A · Encoder băng tần + mask</td><td>BS-RoFormer viperx_1297 (đang dùng ở khâu separate)</td><td class="num">0,16B</td><td>Đã đếm từ checkpoint</td></tr>
+            <tr><td>V · Embedding tracklet nhân vật</td><td>Encoder ảnh kiểu SigLIP (so400m) trên tracklet do SAM 3 cắt và theo dõi</td><td class="num">≈0,4B</td><td>Mới: SAM 3 thay OWLv2 / Grounding DINO; là tiền xử lý, không tính. SAM 3 trên Hugging Face là model khoá (gated), cần xin quyền; trong lúc chờ dùng tạm OWLv2 + ghép theo IoU, định dạng tracklet giữ nguyên</td></tr>
+            <tr><td>V′ · Bộ nhớ nhân vật</td><td>Train mới, bộ nhớ kiểu Perceiver (64 khe), dùng chung với F</td><td class="num">≈0,1B</td><td>Mới: khe nhận cả token ảnh lẫn khung giọng; thay bước gom cụm toàn phim</td></tr>
+            <tr><td>B · Encoder giọng</td><td>DiariZen: WavLM-Large đã tỉa + Conformer 4 khối, train sẵn cho diarize (powerset)</td><td class="num">≈0,07B</td><td>Mới: bản tỉa 63M giữ độ đúng của bản 316M; dùng bản đầy đủ 0,32B nếu cần. <strong>Giấy phép CC BY-NC 4.0</strong>: chỉ dùng nghiên cứu; vào sản phẩm phải thay (ví dụ WavLM-SV đã tinh chỉnh ở khối B, xem kết quả bên dưới)</td></tr>
+            <tr><td>F · Gán người nói</td><td>Train mới: biên tập không tự hồi quy trên token lời, cross-attention tới giọng, khe nhân vật và ảnh; thêm đầu EEND theo khung</td><td class="num">≈0,15B</td><td>Mới: đầu ra chính là nhãn trên token, không còn ghép theo thời gian</td></tr>
+            <tr><td>C · Tách theo người</td><td>Train mới, kiểu TS-SEP; phương án sinh kiểu SoloSpeech để so</td><td class="num">≈0,1B</td><td>Chấm bằng SS và CER của TTS, không chỉ SI-SDR</td></tr>
+            <tr><td>D · Encoder audio AuT</td><td>Encoder AuT 300M của Qwen3-ASR-1.7B</td><td class="num">≈0,3B</td><td>Mới: thay tokenizer 7,5 Hz của VibeVoice</td></tr>
+            <tr><td>LLM chép lời</td><td>Qwen3-1.7B trong Qwen3-ASR-1.7B (Apache 2.0, 52 ngôn ngữ)</td><td class="num">≈1,7B</td><td>Mới: theo báo cáo Qwen, hơn Whisper-large-v3 trên MLS, Common Voice, MLC-SLM và nhiều tập con Fleurs; VibeVoice-ASR-Streaming 1,5B là dự phòng. <strong>Đo 18/10 trên tiếng phim: kém Whisper và MOSS</strong> (bảng ở mục "Chép lời có tốt hơn Whisper không"); bản 2.1 dùng MOSS 0,9B cho D + LLM</td></tr>
+            <tr><td>Căn mốc từng từ</td><td>Qwen3-ForcedAligner-0.6B (không tự hồi quy, 11 ngôn ngữ, mốc 80 ms)</td><td class="num">≈0,6B</td><td>Mới: lấp khoảng hở mốc 7,5 Hz; về sau có thể thay bằng head CTC trên B (≈0,01B)</td></tr>
+            <tr><td><strong>Tổng</strong></td><td></td><td class="num"><strong>≈3,0–3,6B</strong></td><td>3,0B chưa tính bộ căn mốc, 3,6B có tính. Pipeline hiện tại: ≈2,7–2,9B với MOSS (1,8–2,0B với pyannote), chưa có hình ảnh và chưa xử lý nói đè</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>So sánh với các kiến trúc làm nền</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Kiến trúc</th><th>Nó làm gì</th><th>DTVOICE lấy gì</th><th>Khác ở DTVOICE</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Pipeline ViDub hiện tại</strong></td><td>5 model rời, ghép người nói với lời bằng luật, một người mỗi lúc</td><td>Trọng số khối A; dùng làm thầy để sinh nhãn phim thật</td><td>Một model, train chung, có nói đè và hình ảnh</td></tr>
+            <tr><td><strong>BS-RoFormer</strong></td><td>Tách nguồn theo băng tần bằng Transformer</td><td>Khối A</td><td>Đặc trưng còn được dùng lại cho người nói và tách theo người</td></tr>
+            <tr><td><strong>EEND-EDA / EEND-SS</strong></td><td>Xác định người nói theo khung, có nói đè, đếm người bằng attractor; EEND-SS train chung với tách giọng</td><td>Lớp ra của F (hoạt động theo khung, attractor đếm người) và cách train chung với tách giọng</td><td>Chạy trên phim 30 phút: khe nhân vật thay gộp cụm toàn phim; thêm hình ảnh; nhãn chính ra ở mức token</td></tr>
+            <tr><td><strong>TS-SEP / USED</strong></td><td>Tách giọng theo người, dẫn đường bằng embedding từ bước xác định người nói</td><td>Khối C</td><td>Đầu ra dùng làm giọng mẫu sạch cho TTS</td></tr>
+            <tr><td><strong>UME</strong> (2025)</td><td>Một encoder chung (OWSM medium) cho xác định người nói, tách giọng, ASR nhiều người</td><td>Mẫu đa nhiệm một encoder, nhiều đầu ra</td><td>Thêm tách nhạc nền và hình ảnh; ASR bằng LLM thay CTC/attention; dữ liệu phim thay LibriMix</td></tr>
+            <tr><td><strong>Sortformer / DiCoW</strong></td><td>Đưa kết quả xác định người nói vào ASR</td><td>Ý tưởng nối mốc thời gian với token</td><td>Đi theo chiều ngược lại: lời của ASR đưa vào quyết định người nói; không bị trần 4 người như Sortformer, hay 8 người như Nemotron 3 Diarization (9/2026, cache theo thứ tự xuất hiện)</td></tr>
+            <tr><td><strong>MOSS-Transcribe-Diarize, DiarizationLM</strong></td><td>Dùng nội dung lời để gán người nói (một model, hoặc LLM sửa nhãn sau)</td><td>Lý do F đọc lời của lượt 1</td><td>Trên Ninjago, MOSS dùng lời + giọng đúng 76,5% so với 53,6% của model chỉ nghe giọng; F gộp thêm ảnh. MOSS (0,9B) cũng là phương án thay cả D + LLM nếu cần nhẹ</td></tr>
+            <tr><td><strong>VibeVoice-ASR</strong></td><td>Tokenizer 7,5 Hz + Qwen2.5, tự sinh lời kèm người nói và thời gian, 60 phút một lượt</td><td>Dự phòng cho D và LLM (bản Streaming 1,5B); bản 2 khởi tạo từ Qwen3-ASR</td><td>LLM chỉ chép lời ở lượt 1; người nói do F quyết từ cả ba nguồn</td></tr>
+            <tr><td><strong>Perceiver / Perceiver IO</strong></td><td>Một tập nhỏ khe tiềm ẩn đọc chuỗi rất dài bằng cross-attention</td><td>Khối V′</td><td>Khe được hiểu là "nhân vật" của cả phim, dùng chung cho giọng và hình; khung giọng và token ảnh đều đọc ngược lại các khe</td></tr>
+            <tr><td><strong>SigLIP + SAM 3</strong> (thay OWLv2 / Grounding DINO)</td><td>SAM 3 dò, phân đoạn và theo dõi mọi thực thể của một khái niệm từ cụm danh từ hoặc ảnh mẫu, trả danh tính riêng, bộ dò ảnh và bộ theo dõi video dùng chung backbone; SigLIP mã hoá ảnh cắt</td><td>Khối V: token tracklet thay token từng khung</td><td>Ảnh mẫu của nhân vật cho phép tìm trên cả phim; embedding đi thẳng vào bộ nhớ nhân vật, học chung với giọng</td></tr>
+            <tr><td><strong>AVR-Net (AVA-AVD), Huh &amp; Zisserman 2024</strong></td><td>Xác định người nói bằng nghe nhìn trên phim, ghép mặt với giọng, dùng giọng khi mặt không hiện</td><td>Cách gán mặt cho người nói; bỏ ngẫu nhiên phần hình khi train</td><td>Học end-to-end thay vì ghép bằng luật</td></tr>
+            <tr><td><strong>Qwen3-ASR, Qwen3-ForcedAligner</strong> (1/2026)</td><td>ASR 1,7B và 0,6B trên nền Qwen3-Omni, 52 ngôn ngữ, Apache 2.0; bộ căn mốc LLM không tự hồi quy, 11 ngôn ngữ, mốc ở mức từ, câu, đoạn</td><td>Khởi tạo D + LLM; căn mốc từng từ</td><td>LLM không tự ra mốc; aligner căn sau, nên F nhận mốc từ 80 ms thay vì 7,5 Hz</td></tr>
+            <tr><td><strong>Mốc từ và người nói bằng LLM không tự hồi quy</strong> (IBM, 9/2026)</td><td>Head CTC ra bản nháp, LLM biên tập hai chiều một lượt để gắn mốc từ và mã người nói; nhanh hơn tự hồi quy 1–2 bậc, cpWER tốt nhất</td><td>Cách F gán nhãn lên token</td><td>F nhận thêm giọng (B) và khe nhân vật (V′) làm điều kiện, không chỉ audio thô</td></tr>
+            <tr><td><strong>TagSpeech</strong> (ACL 2026)</td><td>Luồng ngữ nghĩa và luồng người nói tách riêng, đồng bộ bằng mốc thời gian xen kẽ; LLM đóng băng, chỉ train projector; DER hơn Qwen-Omni và Gemini khi nói đè</td><td>Cách train rẻ: đóng băng LLM, train projector + F</td><td>Luồng người nói của DTVOICE còn đọc hình</td></tr>
+            <tr><td><strong>DiariZen</strong> (BUT, 2025–2026)</td><td>WavLM + Conformer 4 khối, powerset loss, EEND-VC; WavLM-Large tỉa từ 316M xuống 63M giữ độ đúng; hệ của Transsion ở MLC-SLM 2026 dùng nó cùng căn mốc CTC</td><td>Khởi tạo B và đầu EEND theo khung của F</td><td>Bỏ bước gom cụm của EEND-VC, thay bằng khe nhân vật</td></tr>
+            <tr><td><strong>Nemotron 3 (AOSC), JEDIS-LLM, Speaker-Reasoner</strong> (2026)</td><td>Cache người nói theo thứ tự xuất hiện, speaker prompt cache, hoặc cache cho suy luận nhiều lượt để giữ nhãn nhất quán qua chunk và vượt cửa sổ ngữ cảnh</td><td>Lý do dùng khe nhân vật thay gom cụm</td><td>64 khe, không trần 8 người; khe nhận cả hình</td></tr>
+            <tr><td><strong>Character-Centric Understanding of Animated Movies</strong> (Oxford VGG, 9/2025)</td><td>Tự dựng ngân hàng nhân vật từ web (ảnh mẫu + mẫu giọng), nhận nhân vật hoạt hình dù ngoại hình phân bố đuôi dài; kèm bộ CMD-AM</td><td>Ngân hàng nhân vật cho lớp sửa nhãn (Hình 3); dữ liệu hoạt hình</td><td>Dùng để đặt tên sau, không để quyết ai nói lúc nào</td></tr>
+            <tr><td><strong>CineSRD</strong> (3/2026)</td><td>Không train: gom cụm theo neo hình ảnh từ đặc trưng mặt, sửa bằng ngữ nghĩa lời, bổ sung người nói ngoài khung hình</td><td>Baseline không train để so với F</td><td>DTVOICE học end-to-end; hình theo ngoại hình thay vì mặt</td></tr>
+            <tr><td><strong>AV-CASS</strong> (CVPR 2026), dữ liệu có ducking (ICML 2026 ML4Audio)</td><td>Tách lời, hiệu ứng, nhạc có điều kiện hình bằng flow matching, train trên dữ liệu tổng hợp; model tách thường cho SI-SNR âm trên nhạc phim thật vì dữ liệu train bỏ qua ducking</td><td>Luồng cảnh cho khối A; mô phỏng ducking khi trộn dữ liệu train A</td><td>Model sinh chỉ dùng cho giọng mẫu; bgm.wav vẫn bằng mask</td></tr>
+            <tr><td><strong>SoloSpeech</strong> (2025)</td><td>Tách theo người bằng pipeline sinh nén, tách, tái tạo, sửa; không cần embedding người nói, khái quát tốt ngoài miền</td><td>Phương án so với TS-SEP ở khối C</td><td>Đo bằng SS và CER của TTS vì đầu ra là giọng mẫu</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Tốc độ: pipeline so với end-to-end</h3>
+      <p>Đo trên Ninjago 21 phút, RTX 5070 Ti 16 GB dùng chung với dịch vụ khác, từ video tới lời + câu + người nói (chưa tính dịch và TTS).</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Cách</th><th class="num">Thời gian</th><th class="num">VRAM đỉnh</th><th class="num">Đúng người (Ninjago)</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <tr><td>Pipeline mặc định: extract 49 s + RoFormer ≈100 s + Whisper 73–98 s + MOSS 81 s</td><td class="num">≈5–5,5 phút</td><td class="num">4,2 GB</td><td class="num">61,9%</td><td>Các khâu chạy lần lượt; mất điểm khi ghép câu Whisper với lượt MOSS</td></tr>
+            <tr><td>Pipeline cũ (Nemotron-3 thay MOSS)</td><td class="num">≈4,5 phút</td><td class="num">3–4 GB</td><td class="num">43,4%</td><td></td></tr>
+            <tr><td>MOSS 0,9B một lượt trên vocals</td><td class="num">72 s (+100 s tách giọng)</td><td class="num">4,2 GB</td><td class="num">76,5%</td><td>Lượt thô, chưa ghép câu</td></tr>
+            <tr><td>MOSS trên bản trộn (bỏ tách giọng)</td><td class="num">86 s</td><td class="num">4,2 GB</td><td class="num">≈70%</td><td>Lồng tiếng vẫn cần nhạc nền sạch nên không bỏ được tách giọng</td></tr>
+            <tr><td>VibeVoice-ASR 8B, 4-bit</td><td class="num">98–100 s</td><td class="num">7,8 GB</td><td class="num">64,2%</td><td></td></tr>
+            <tr><td><strong>DTVOICE ≈3B</strong> (ước tính, chưa có model)</td><td class="num">≈4,5–5,5 phút + SAM 3</td><td class="num">≈8–10 GB</td><td class="num">?</td><td>extract 49 s + A (chính là RoFormer) ≈100 s + LLM 1,7B ước chậm hơn MOSS 1,5–2 lần (≈110–145 s) + ForcedAligner (không tự hồi quy, nhanh) + B/F/C; SAM 3 theo dõi nhân vật và SigLIP chưa đo, là phần tốn nhất của nhánh hình</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>End-to-end không nhanh hơn pipeline.</strong> Lý do chuyển là độ đúng (+18–23 điểm), không phải tốc độ. Mọi cách đều nhanh hơn thời gian thực 4–12 lần; phần chậm nhất của cả quy trình vẫn là TTS.</li>
+        <li><strong>Phần tiết kiệm thật là bỏ Whisper</strong> (73–98 s) nếu lời MOSS đủ tốt: pipeline còn khoảng 4 phút và không mất 15 điểm ở bước ghép câu.</li>
+      </ul>
+
+      <h3>Đổi ngôn ngữ đầu vào về sau</h3>
+      <p>Với pipeline, ngôn ngữ nằm ở khâu <code>asr</code>: thêm tiếng mới chỉ cần mô hình căn mốc và mở danh sách ngôn ngữ, hoặc thay riêng khâu đó. Với model end-to-end, ngôn ngữ nằm trong trọng số: thêm tiếng mới phải tinh chỉnh lại (vài trăm đến vài nghìn giờ lời có chép), trộn dữ liệu cũ để không quên, và đo lại toàn bộ. Trong DTVOICE chỉ một khối phụ thuộc ngôn ngữ:</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Khối</th><th>Phụ thuộc ngôn ngữ</th></tr></thead>
+          <tbody>
+            <tr><td>A tách nguồn · B giọng · V, V′ hình ảnh · C tách theo người</td><td>Không hoặc gần như không</td></tr>
+            <tr><td>D + LLM chép lời (MOSS ở bản 2.1; Qwen3-ASR ở bản 2) · bộ căn mốc</td><td><strong>Có</strong>: ASR 52 ngôn ngữ, aligner 11 ngôn ngữ; tiếng ngoài danh sách aligner thì căn mốc bằng wav2vec2 như hiện nay</td></tr>
+            <tr><td>F quyết định ai nói</td><td>Một phần: lời là manh mối, nhưng train có bỏ ngẫu nhiên từng nguồn nên chạy được khi không có lời</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <p><strong>Thiết kế để đổi ngôn ngữ dễ:</strong></p>
+        <p>1. F nhận lời kèm mốc từ <em>từ nguồn ngoài</em> (khối D + LLM hoặc bất kỳ ASR nào). Khi train F, trộn lời từ D + LLM và từ Whisper. Ngôn ngữ LLM chưa hỗ trợ thì cắm ASR ngoài, phần người nói vẫn chạy.</p>
+        <p>2. Mỗi ngôn ngữ mới là một bộ LoRA cho LLM Qwen3-1.7B (vài chục MB, encoder AuT giữ nguyên), chọn theo ngôn ngữ mà Qwen3-ASR tự phát hiện, không train lại cả 3B.</p>
+        <p>3. Giữ DTVOICE sau giao diện adapter như MOSS hiện nay (ADR 1005): ngôn ngữ chưa hỗ trợ thì cấu hình tự quay về pipeline cũ.</p>
+      </div>
+
+      <h3>Chép lời có tốt hơn Whisper không</h3>
+      <ul>
+        <li><strong>Whisper đang dùng:</strong> large-v3 (1,55B, khoảng 5 triệu giờ train), bản CTranslate2 <code>Systran/faster-whisper-large-v3</code>. Trên profile gpu12 chạy <code>int8_float16</code> và <code>vad_filter: true</code> (Silero VAD).</li>
+        <li><strong>Lỗi thực tế:</strong> trên Ninjago, Whisper bỏ sót 93/458 s lời (khoảng 20%). Nghi phạm chính là VAD đánh nhầm giọng hoạt hình, giọng hét, lời lẫn hiệu ứng thành không phải lời.</li>
+        <li><strong>DTVOICE có thể hơn</strong> (LLM giải mã mạnh ở tiếng Trung, nghe cả phim một lượt), <strong>với điều kiện</strong> phần chép lời khởi tạo từ model đã train sẵn: dữ liệu phim của ViDub chỉ đủ dạy phần ai nói. Bản 2 khởi tạo từ Qwen3-ASR-1.7B, mà theo báo cáo của Qwen vượt Whisper-large-v3 trên MLS, Common Voice, MLC-SLM và nhiều tập con Fleurs; vẫn phải đo trên phim vì LLM cũng bịa lời trên nhạc.</li>
+      </ul>
+      <p><strong>Kết quả đo 18/10/2026.</strong> 40 câu FLEURS có lời chuẩn (20 Anh, 20 Trung) trộn vào nền phim của bộ ADR 0708, tách giọng bằng BS-RoFormer, ghép thành file dài khoảng 4 phút mỗi ngôn ngữ để chép kiểu cả phim:</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Cấu hình</th><th class="num">WER tiếng Anh</th><th class="num">CER tiếng Trung</th></tr></thead>
+          <tbody>
+            <tr><td>Whisper large-v3, int8 + VAD (như pipeline)</td><td class="num"><span class="better">10,2%</span></td><td class="num">10,8%</td></tr>
+            <tr><td>Whisper fp16 + VAD</td><td class="num">10,2%</td><td class="num">10,8%</td></tr>
+            <tr><td>Whisper fp16, không VAD</td><td class="num">10,5%</td><td class="num">13,3%</td></tr>
+            <tr><td>MOSS-Transcribe-Diarize 0,9B</td><td class="num">11,7%</td><td class="num"><span class="better">8,5%</span></td></tr>
+            <tr><td>MOSS + LoRA (khối D lần 3)</td><td class="num">11,2%</td><td class="num">8,8%</td></tr>
+            <tr><td>Qwen3-ASR-1.7B (chỉ định đúng ngôn ngữ)</td><td class="num"><span class="worse">21,7%</span></td><td class="num"><span class="worse">14,1%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Mức phủ lời trên phim thật (352 clip có nhãn chuẩn, 14,5 giờ lời): Whisper phủ 73–78% lời thật, MOSS 84–92%; chép vào chỗ không có lời 12–18% (Whisper) so với 12–15% (MOSS).</p>
+      <ul>
+        <li><strong>Int8 và VAD không làm giảm độ đúng</strong> trên bộ này; tắt VAD còn làm tiếng Trung kém đi. Lời bị sót trên Ninjago nhiều khả năng do giọng hoạt hình, không do lượng tử hoá.</li>
+        <li><strong>MOSS ngang Whisper về độ đúng</strong> (Trung tốt hơn khoảng 2 điểm, Anh kém khoảng 1,5 điểm; 20 câu mỗi ngôn ngữ nên chênh 1–2 điểm chưa chắc) và <strong>sót ít lời hơn 10–13 điểm</strong> trên phim thật: thay được Whisper ở khâu chép lời, cần căn mốc từng từ.</li>
+        <li><strong>Qwen3-ASR bỏ hẳn cả câu</strong> ở mẫu nhiều nhạc nền (ví dụ câu đầu, SNR −5 dB). Báo cáo của Qwen đo trên tiếng sạch; với tiếng phim lựa chọn này không đứng vững. <strong>Bản 2.1:</strong> D + LLM = MOSS, mốc từ = Qwen3-ForcedAligner căn trên lời MOSS (bộ căn nhận lời của model khác, khoảng 1 s cho clip 5 phút).</li>
+      </ul>
+
+      <h3>Cách train</h3>
+      <ul>
+        <li><strong>Hàm mất mát cộng gộp:</strong> lỗi phổ đa độ phân giải cho nhạc nền và giọng; cross-entropy cho lời (lượt 1); cross-entropy nhãn người nói trên từng token lời ở F, cùng BCE bất biến hoán vị cho đầu hoạt động theo khung; SI-SDR cho giọng từng người; tương phản cho embedding ảnh của V′.</li>
+        <li><strong>Để F thật sự dùng cả ba nguồn,</strong> khi train bỏ ngẫu nhiên từng nguồn (giọng nhiễu, lời bị che bớt, ảnh bị tắt), và khi train F dùng lời của lượt 1 do chính model sinh ra chứ không dùng lời chuẩn, để F quen với lỗi chép lời thật.</li>
+        <li><strong>Bước 1, khởi tạo:</strong> từ BS-RoFormer (A), DiariZen (B và đầu EEND), SigLIP (V), Qwen3-ASR-1.7B (D và LLM), Qwen3-ForcedAligner-0.6B (căn mốc). Giai đoạn 1 đóng băng A, V, LLM và aligner, chỉ train V′, F, C và projector như TagSpeech; giai đoạn 2 mở B và LoRA cho LLM; A chỉ mở ở giai đoạn cuối với tốc độ học thấp và trọng số loss tách cao, để bgm.wav không bị kéo lệch bởi gradient của F và C.</li>
+        <li><strong>Bước 2, dữ liệu trộn có nhãn chuẩn:</strong> ghép hội thoại 2–8 người từ video người nói thật có mặt và lời (LRS3, VoxCeleb2), có nói đè 10–30%, cộng nhạc và hiệu ứng (MUSDB, FMA, FSD50K, CineAudioDB), có mô phỏng ducking của hoà âm phim (hạ nhạc và hiệu ứng khi có thoại), vì model tách train trên trộn phẳng cho SI-SNR âm trên nhạc phim thật. Trên máy đã có FLEURS (Anh, Trung, Việt), ESD và 371 giờ tiếng Việt để làm bản thử.</li>
+        <li><strong>Bước 3, phim thật:</strong> AVA-AVD (đã tải vào bộ <code>diar_av_v1</code>, xem dưới), Bazinga!, nhãn do pipeline hiện tại sinh, <code>diar_v0</code> đã kiểm nhãn để đánh giá.</li>
+        <li><strong>Bước 4, hoạt hình:</strong> bộ công khai CMD-AM (Oxford VGG) có 75 phim hoạt hình, 565 clip, 24,5 giờ, trong đó 8 phim (1,5 giờ) có 126.977 hộp nhân vật theo khung và 1.336 nhãn người nói mức câu; cần kiểm giấy phép và cách lấy video trước khi dùng. Cộng với phim hoạt hình mở và phạm vi công cộng với nhãn bạc (bộ <code>diar_av_v1</code>). Lấy nhãn bằng pipeline hiện tại (MOSS + lớp LLM sửa nhãn ở Hình 3) làm thầy trên phim hoạt hình, người kiểm một phần như tập Ninjago; trộn khoảng 20–30% hoạt hình khi fine-tune.</li>
+        <li><strong>Phần cứng:</strong> với lịch đóng băng ở bước 1 (chỉ V′, F, C và projector có gradient, khoảng 0,35B), một RTX PRO 6000 96 GB hoặc 2–4× RTX 5090 thuê theo giờ là đủ (mục 08); ước lượng 4–8 H100 vài tuần của bản 1 chỉ còn đúng nếu mở LLM bằng LoRA trên vài nghìn giờ. Máy dev 5070 Ti dùng để sinh dữ liệu, chạy thử bản nhỏ và giữ bản sao checkpoint.</li>
+      </ul>
+
+      <h3>Thử train khối F trên Ninjago (17/10/2026)</h3>
+      <p>Bản thu nhỏ của F: mỗi đoạn nhãn tay là một token gộp giọng (ECAPA + WavLM-SV), lời (e5 trên lời Whisper) và hình (SigLIP, 2 khung/giây); Transformer 2 lớp đọc cả chuỗi đoạn của tập phim; hàm mất mát tương phản có giám sát; bỏ ngẫu nhiên từng nguồn khi train. Chấm 5 khối thời gian liền nhau (train 4, chấm 1), dùng ranh giới đoạn của nhãn tay nên chỉ đo phần <em>ai nói</em>.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Cách</th><th class="num">Đúng người</th></tr></thead>
+          <tbody>
+            <tr><td>Pipeline cũ (community-1)</td><td class="num"><span class="worse">51,3%</span></td></tr>
+            <tr><td>MOSS (nhãn của model)</td><td class="num">80,6%</td></tr>
+            <tr><td>Embedding giọng có sẵn, gom cụm, không train</td><td class="num">78,6%</td></tr>
+            <tr><td>F train: chỉ giọng</td><td class="num">70,8%</td></tr>
+            <tr><td>F train: giọng + lời</td><td class="num">66,8%</td></tr>
+            <tr><td><strong>F train: giọng + hình</strong></td><td class="num"><span class="better">80,9%</span></td></tr>
+            <tr><td>F train: giọng + lời + hình</td><td class="num">71,3%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Một tập phim quá ít để train</strong> (khoảng 124 đoạn mỗi lần): F học thuộc, bản chỉ giọng còn kém embedding không train.</li>
+        <li><strong>Hình có tín hiệu nhỏ</strong> (+1–2 điểm, trong mức sai số). <strong>Embedding nghĩa của câu làm kém đi:</strong> lời chỉ giúp qua mạch hội thoại (ai đáp ai, ai gọi tên ai), cần nhiều dữ liệu hơn hoặc LLM như Hình 3.</li>
+        <li><strong>Khi ranh giới đúng, gom cụm giọng không train đã đạt khoảng 79%</strong> so với 51% của pipeline cũ: phần lớn sai nằm ở chia đoạn (Whisper sót lời, câu kéo qua hai người), không ở nhận giọng.</li>
+        <li><strong>Lặp lại PoC với bản 2:</strong> nhãn gán trên token lời (không dùng ranh giới nhãn tay), mốc từ của Qwen3-ForcedAligner, token tracklet SAM 3 thay SigLIP từng khung, và lời đưa vào F bằng trạng thái ẩn của LLM tại vị trí mốc thay cho embedding câu e5. Chấm cả ranh giới lẫn ai nói, so với MOSS và CineSRD.</li>
+      </ul>
+      <p class="cap">Mã và số liệu: <code>data/eval/ninjago_cmp/fusion_poc/</code>.</p>
+
+      <h3>Bộ dữ liệu train đầu tiên: <code>diar_av_v1</code></h3>
+      <p>Dựng từ 17/10/2026 ở <code>data/train/diar_av_v1/</code> (không commit). Mỗi item là một đoạn phim tối đa 20 phút (AVA: 5 phút), có video 480p, giọng đã tách bằng BS-RoFormer như khâu <code>separate</code>, khung hình 2 lần/giây, kết quả hai model thầy và đặc trưng giọng/lời/hình từng đoạn. Chia train/val/test theo phim, không phim nào nằm ở hai phần.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Nguồn</th><th>Video từ đâu</th><th>Nhãn</th><th class="num">Lượng</th></tr></thead>
+          <tbody>
+            <tr><td><strong>AVA-AVD</strong> · phim người thật, nhiều thứ tiếng</td><td>Bộ AVA của Google (phim trên YouTube, CVDF lưu trên S3); phút 15–30, 3 clip 5 phút mỗi phim. Chỉ dùng nghiên cứu.</td><td><strong>Chuẩn, người gán</strong> (AVA-AVD, MIT): ai nói lúc nào, có nói chồng; khung mặt từng khung hình có cờ đang nói và mã người nói khớp RTTM. Không có lời chép, không có tên nhân vật; mã người nói chỉ nhất quán trong một clip.</td><td class="num">117 phim · 351 clip · ≈29 giờ</td></tr>
+            <tr><td><strong>Ninjago</strong> · hoạt hình 3D</td><td>Video người dùng tải lên app (<code>job_a57zmw8d</code>), có bản quyền, nội bộ</td><td><strong>Chuẩn, người dùng gán</strong> trên trang gán nhãn: 159 đoạn, 20 nhân vật, 492 s lời</td><td class="num">1 tập · 21 phút</td></tr>
+            <tr><td><strong>youtube_v0</strong> · Inside Out, Frozen, Kung Fu Panda, Chân Hoàn Truyện</td><td>Thư mục Google Drive các clip YouTube, có bản quyền, nội bộ</td><td><strong>Nháp:</strong> người nói theo câu Whisper, chưa kiểm. Chỉ dùng để chấm.</td><td class="num">5 clip · 14 phút</td></tr>
+            <tr><td><strong>Phim mở và phạm vi công cộng</strong> · 12 hoạt hình (3D Blender, 2D Fleischer/Famous Studios, Thiết Phiến công chúa), 5 người thật (Tears of Steel, His Girl Friday, Detour, Mã lộ thiên sứ, Nhất giang xuân thủy)</td><td>archive.org: CC BY (Blender), phạm vi công cộng tại Mỹ; phim Trung Quốc có thể còn bản quyền ở Trung Quốc, chỉ dùng nội bộ</td><td><strong>Chỉ nhãn bạc</strong> do máy tạo</td><td class="num">17 phim · ≈12,5 giờ (tiếng Trung ≈4,3 giờ)</td></tr>
+            <tr><td><strong>CMD-AM</strong> · 75 phim hoạt hình (Oxford VGG, 9/2025), chưa tải</td><td>Có vẻ dựng trên bộ Condensed Movies; cần kiểm giấy phép và cách lấy video</td><td><strong>Chuẩn một phần:</strong> 126.977 hộp nhân vật theo khung và 1.336 nhãn người nói mức câu, cùng trên 8 phim (1,5 giờ); 9.348 mô tả AD cho cả bộ, không có nhãn người nói ở phần còn lại</td><td class="num">75 phim · 565 clip · ≈24,5 giờ</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Nhãn do máy tạo cho mọi item:</strong> lượt nói + lời + mốc của MOSS trên vocals; lượt nói của Nemotron-3 trên bản trộn; <em>nhãn bạc</em> = lượt MOSS kèm độ đồng thuận với Nemotron-3 (ghép người 1-1 theo thời lượng), mức <code>high</code> khi đồng thuận ≥ 0,6 và lượt dài ≥ 0,4 s.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Chất lượng nhãn bạc (352 item có nhãn chuẩn)</th><th class="num">Không lọc: đúng người</th><th class="num">Lọc đồng thuận: đúng người</th><th class="num">Lời giữ lại</th></tr></thead>
+          <tbody>
+            <tr><td>Phim người thật (AVA-AVD)</td><td class="num">83,2%</td><td class="num"><span class="better">93,4%</span></td><td class="num">62%</td></tr>
+            <tr><td>Hoạt hình (Ninjago)</td><td class="num">71,3%</td><td class="num">81,6%</td><td class="num"><span class="worse">29%</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Thiếu lớn nhất:</strong> hoạt hình hiện đại và phim truyền hình Trung Quốc hiện đại có nhãn chuẩn. CMD-AM lấp một phần cho hoạt hình (1,5 giờ có hộp nhân vật và nhãn người nói); phần còn lại chỉ lấy được từ phim của người dùng qua trang gán nhãn, nhãn bạc điền sẵn để chỉ cần sửa.</li>
+        <li><strong>Bước kế:</strong> train F trên bộ này và chấm trên phim chưa thấy (Ninjago, youtube_v0, AVA test, Little Lulu, Thiết Phiến công chúa, 8 phim có nhãn của CMD-AM), so với MOSS và với CineSRD (không train).</li>
+      </ul>
+
+      <h3>Kết quả train từng khối trên <code>diar_av_v1</code> (17–18/10/2026)</h3>
+      <p>Chấm trên phim chưa thấy khi train: 54 clip AVA test (18 phim người thật, khoảng 2,4 giờ lời) và Ninjago (hoạt hình, 8 phút lời, chỉ một tập nên số dao động mạnh). DER: thiếu lời + thừa lời + nhầm người, khung 0,1 s, không collar, có tính nói chồng; thấp hơn là tốt hơn. Tất cả chạy trên máy dev 5070 Ti 16 GB.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Cách</th><th class="num">DER AVA test</th><th class="num">DER Ninjago</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            <tr><td>MOSS (lượt thô)</td><td class="num">49,2%</td><td class="num"><span class="better">56,3%</span></td><td>thiếu 19 · thừa 15 · nhầm 15</td></tr>
+            <tr><td>Nemotron-3 (lượt thô)</td><td class="num">44,3%</td><td class="num">75,4%</td><td></td></tr>
+            <tr><td>F theo khung 10 Hz (WavLM + x-vector + SigLIP đóng băng)</td><td class="num">47,6%</td><td class="num"><span class="worse">104%</span></td><td>thừa lời chỉ 6% nhưng nhầm người 25%</td></tr>
+            <tr><td>DTVOICE-mini (WavLM train chung + ảnh + F, 10.000 bước)</td><td class="num">58,6%</td><td class="num"><span class="worse">95%</span></td><td>nhầm người 37%; dừng theo yêu cầu</td></tr>
+            <tr><td><strong>"Lúc nào" của F/DTVOICE-mini + "ai" của Nemotron-3</strong></td><td class="num"><span class="better">38,5–39,2%</span></td><td class="num">81–82%</td><td>tốt nhất trên phim người thật</td></tr>
+            <tr><td>"Lúc nào" của F/DTVOICE-mini + "ai" của MOSS</td><td class="num">41,0–41,2%</td><td class="num">62–63%</td><td></td></tr>
+            <tr><td>Khối D: LoRA MOSS (nhãn chuẩn AVA, chỉ tính lỗi trên thẻ mốc và người nói)</td><td class="num">46,6%</td><td class="num">62,3%</td><td>−2,6 điểm trên AVA, CI95 [−5,9; +0,9]; hoạt hình kém đi</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Phần "lúc nào có lời" học được tốt</strong> từ nhãn chuẩn AVA (thừa lời 4–6% so với 13–15% của hai model thầy). Ghép với "ai" của model thầy giảm DER 5–8 điểm trên phim người thật.</li>
+        <li><strong>Phần "ai nói" là chỗ yếu:</strong> F nhỏ học thuộc (train 40.000 bước thì DER val tăng từ 55% lên 60%), DTVOICE-mini chững ở 61–65% DER val. Khoảng 1.300 người nói của AVA và 758 người nhân tạo chưa đủ để vượt các model nhận giọng học trên hàng nghìn giờ.</li>
+        <li><strong>Khối B (encoder giọng WavLM-SV tinh chỉnh, AVA + giọng tiếng Việt ngoài miền):</strong> gom cụm theo đoạn đúng người 49,4% → 61–62% trên AVA test, 28,6% → 33–41% trên Ninjago; tốt nhất ở bước 1.000–1.500, train lâu thì hoạt hình kém đi.</li>
+        <li><strong>Khối D (LoRA MOSS):</strong> lần đầu làm model bỏ chép lời và lặp vô hạn (đoạn không có lời trong đáp án dạy "đóng đoạn ngay sau mã người"); sửa bằng che hẳn đoạn không lời và tính lời với trọng số 0,5. Lời vẫn giữ (giống bản gốc 88%).</li>
+        <li><strong>Hoạt hình hỏng ở mọi biến thể tự học,</strong> vì trong train không có hoạt hình nhãn chuẩn nào (Ninjago để test). Đây là dữ liệu cần nhất; trang gán nhãn phim mở <code>open_v1</code> (6 phim, khoảng 54 phút, nhãn bạc điền sẵn) đã sẵn.</li>
+      </ul>
+
+      <h3>Chuẩn bị giai đoạn 1 của bản 2.1 (18/10/2026)</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Thành phần</th><th>Đã làm</th><th>Còn vướng</th></tr></thead>
+          <tbody>
+            <tr><td>D + mốc từ</td><td>Lời MOSS căn bằng Qwen3-ForcedAligner cho 411 item; mỗi từ có nhãn người nói từ nhãn chuẩn/bạc, số người đang nói, cờ "chép thừa" (từ nằm ngoài lời thật)</td><td>Bộ căn chỉ 11 ngôn ngữ; tiếng khác của AVA căn như tiếng Anh</td></tr>
+            <tr><td>Lời vào F</td><td>Trạng thái ẩn lớp 14 và lớp cuối của LLM trong MOSS tại từng từ (chạy lại MOSS trên chính chuỗi kết quả)</td><td></td></tr>
+            <tr><td>B</td><td>Đầu ra Conformer của DiariZen (256 chiều) và xác suất powerset, 10 Hz, cho cả clip</td><td>CC BY-NC 4.0</td></tr>
+            <tr><td>V</td><td>Tracklet OWLv2 + SigLIP so400m (1 khung/giây)</td><td>SAM 3 chưa có quyền tải</td></tr>
+            <tr><td>V′ + F</td><td>32 khe nhân vật dùng chung lời, giọng, ảnh; F gán người nói cho từng từ và nhãn "không có lời"; ghép khe với người thật bằng Hungarian; bỏ ngẫu nhiên từng nguồn</td><td>Giai đoạn 1 đóng băng mọi encoder; vừa máy dev, chưa cần máy thuê</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section id="du-lieu">
-      <h2><span class="n">03</span>Dữ liệu để fine-tune IndexTTS-2.5</h2>
+      <h2><span class="n">05</span>Dữ liệu để fine-tune IndexTTS-2.5</h2>
 
       <h3>Định dạng mỗi mẫu</h3>
       <p>Giữ manifest JSONL hiện tại của nhóm, thêm vài trường để lọc và tạo cặp theo phong cách nói:</p>
@@ -330,7 +852,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
     </section>
 
     <section id="huan-luyen">
-      <h2><span class="n">04</span>Huấn luyện thông minh hơn</h2>
+      <h2><span class="n">06</span>Huấn luyện thông minh hơn</h2>
       <p class="sub">Xếp theo chi phí từ thấp đến cao. Mỗi bước được chấm trên tập câu phim của bước 1.</p>
 
       <ol class="steps">
@@ -381,7 +903,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
     </section>
 
     <section id="lo-trinh">
-      <h2><span class="n">05</span>Lộ trình đề xuất</h2>
+      <h2><span class="n">07</span>Lộ trình đề xuất</h2>
       <p class="sub">Mỗi giai đoạn chỉ chuyển tiếp khi qua cổng đo trên tập câu phim. Mục tiêu chung là cùng lúc đạt CER của r2 (0,168) và SS của r3 (0,282) trên A/B 72 câu.</p>
       <div class="phases">
         <div class="phase">
@@ -392,6 +914,7 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
             <li>Trộn r2/r3 (bước 2)</li>
             <li>A/B r2 + chuyển giọng</li>
             <li>Vòng lặp rút gọn câu quá dài</li>
+            <li>Chấm MOSS và VibeVoice-ASR trên <code>diar_v0</code></li>
           </ul>
           <div class="gate"><b>Cổng:</b> chọn được mốc tốt nhất hiện có làm checkpoint chính mới</div>
         </div>
@@ -424,22 +947,101 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
           </ul>
           <div class="gate"><b>Cổng:</b> qua <code>--suite gate</code> và nghe kiểm tra trước khi đổi mặc định</div>
         </div>
+        <div class="phase">
+          <div class="when">Song song · DTVOICE</div>
+          <h4>Người nói và chép lời</h4>
+          <ul>
+            <li>✓ Dựng bộ <code>diar_av_v1</code>; còn tải CMD-AM</li>
+            <li>Thuê 1× RTX 5090 32 GB Datacenter theo giờ cho sinh nhãn, PoC và run 4; chuẩn bị theo mục 08</li>
+            <li>✓ Qwen3-ForcedAligner + nhãn mức token (lời MOSS); train V′ + F giai đoạn 1</li>
+            <li>Tracklet: tạm OWLv2, chờ quyền SAM 3</li>
+            <li>✓ Đo lời MOSS và Qwen3-ASR so với Whisper: MOSS ngang Whisper, Qwen3-ASR kém trên tiếng phim</li>
+            <li>✓ Train thử từng khối (F, B, D, DTVOICE-mini) trên máy dev</li>
+            <li>Gán thêm nhãn hoạt hình và phim Trung</li>
+            <li>A và C: dữ liệu có ducking, thử SoloSpeech, sau khi qua cổng</li>
+          </ul>
+          <div class="gate"><b>Cổng:</b> F hơn MOSS và CineSRD có ý nghĩa trên phim chưa thấy, cả người thật lẫn hoạt hình</div>
+        </div>
       </div>
     </section>
 
+    <section id="ha-tang">
+      <h2><span class="n">08</span>Hạ tầng: thuê GPU theo giờ</h2>
+      <p class="sub">Máy dev là RTX 5070 Ti 16 GB dùng chung với dịch vụ khác. Các việc của bản 2 cần 24–32 GB, DPO/GRPO và train chung DTVOICE cần 96 GB, nên thuê theo giờ thay vì mua. Khảo sát ckey.vn ngày 18/10/2026.</p>
+
+      <h3>ckey.vn có gì</h3>
+      <ul>
+        <li>Chợ thuê GPU theo giờ kiểu marketplace, trả bằng VND, từ GTX 1660 tới H100; có Linux, Jupyter, desktop qua trình duyệt, SSH và bảng port forward. Lúc xem có khoảng 1.300 GPU ở 61 nước (có Việt Nam), lọc được theo loại máy Community hay Datacenter, CUDA, RAM, đĩa, mạng, uptime và thời hạn thuê tối đa.</li>
+        <li>Bảng giá từng máy tải bằng JavaScript, không đọc được từ ngoài; lấy giá trực tiếp trong danh sách khi thuê, sắp theo giá thấp lên cao.</li>
+        <li>Máy hết hạn hoặc hết số dư bị dừng; rebuild hoặc để hết hạn lâu thì mất dữ liệu. Nhà cung cấp là hộ kinh doanh đăng ký 18/05/2026, nên thuê theo job ngắn, không giữ máy dài hạn.</li>
+      </ul>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Loại máy có trên ckey (18/10/2026)</th><th class="num">Số máy</th><th>Dùng cho</th></tr></thead>
+          <tbody>
+            <tr><td>RTX 5090 32 GB</td><td class="num">143</td><td>Sinh nhãn, PoC F, run 4 IndexTTS-2.5</td></tr>
+            <tr><td>RTX 4090 24 GB</td><td class="num">120</td><td>Dự phòng rẻ hơn, tương thích thư viện tốt nhất</td></tr>
+            <tr><td>RTX 3090 24 GB</td><td class="num">87</td><td>Chỉ sinh nhãn; chậm hơn 4090 khoảng 2 lần</td></tr>
+            <tr><td>RTX PRO 6000 Blackwell 96 GB (Workstation, Max-Q, S)</td><td class="num">≈13</td><td>DPO/GRPO, train chung DTVOICE bản 2</td></tr>
+            <tr><td>H100 NVL 94 GB · H100 SXM 80 GB</td><td class="num">5 · 3–4</td><td>Thay 96 GB nếu hết; không đủ dựng node 8 card</td></tr>
+            <tr><td>A100 SXM4 40 GB · A100 PCIe · L40S</td><td class="num">3 · 2 · 1</td><td>Không ưu tiên: 40 GB thiếu, giá thường cao hơn 5090</td></tr>
+            <tr><td>H200 · B200</td><td class="num">0</td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Chọn máy theo việc</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Việc</th><th>Máy</th><th>Lý do</th></tr></thead>
+          <tbody>
+            <tr><td>Sinh nhãn bạc (SAM 3, MOSS, Nemotron-3, BS-RoFormer), PoC F bản 2</td><td>1× RTX 4090 24 GB hoặc 5090 32 GB</td><td>Chạy theo lô; 32 GB cho phép SAM 3, SigLIP và MOSS cùng lúc</td></tr>
+            <tr><td>Run 4 IndexTTS-2.5 (LoRA rank 64)</td><td>1× RTX 5090 32 GB</td><td>Batch lớn gấp đôi máy dev 16 GB; 4090 vẫn chạy được với batch nhỏ</td></tr>
+            <tr><td>DPO/GRPO cho TTS</td><td>RTX PRO 6000 96 GB hoặc H100 NVL 94 GB</td><td>Policy, reference, UTMOS, ECAPA và ASR nằm cùng một card</td></tr>
+            <tr><td>Train DTVOICE bản 2 (LLM và A đóng băng, ≈0,35B có gradient)</td><td>1× RTX PRO 6000 96 GB hoặc 2–4× RTX 5090</td><td>Không cần 4–8 H100 như ước lượng bản 1</td></tr>
+            <tr><td>Mở LLM bằng LoRA trên vài nghìn giờ</td><td>Node 8× H100, nguồn khác</td><td>ckey chỉ có khoảng 8 máy H100 lẻ</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <p><strong>Quyết định: thuê 1 máy RTX 5090 32 GB, loại Datacenter, đặt ở châu Á.</strong> Phủ hết việc của 1–2 tháng tới; nhiều máy nhất nên giá cạnh tranh. Thẻ máy phải có:</p>
+        <p>1× RTX 5090 32 GB, CUDA ≥ 12.8 · ≥ 12 vCPU, ≥ 64 GB RAM · ≥ 500 GB NVMe · mạng ≥ 500 Mbps, nước VN, SG, JP hoặc HK · uptime ≥ 99%, thời hạn thuê tối đa ≥ 14 ngày · Datacenter, không Community vì có phim bản quyền và video người dùng.</p>
+        <p>Nếu 5090 Datacenter ít máy hoặc giá hơn gấp đôi 4090: dùng 4090 cho sinh nhãn và PoC, chỉ lấy 5090 cho run TTS. Khi đến DPO/GRPO hoặc train chung: đổi sang RTX PRO 6000 96 GB.</p>
+      </div>
+      <p>Giá thị trường để đối chiếu (giá ckey xem trực tiếp): RTX 4090 trung vị khoảng 0,49 USD/giờ, thấp nhất khoảng 0,33 USD; RTX 5090 từ khoảng 0,14 USD/giờ (spot) tới 0,99 USD/giờ; một nhà cung cấp ở Việt Nam niêm yết 5090 từ 16.563 đ/giờ và 4090 từ 10.870 đ/giờ. Với 5090 ở 0,5 USD/giờ: 8 giờ/ngày trong 20 ngày khoảng 2 triệu đồng, một run TTS 5 ngày chạy liên tục khoảng 1,5 triệu; máy 96 GB gấp 3–4 lần.</p>
+
+      <h3>Chuẩn bị trên máy dev trước khi thuê</h3>
+      <p>Mục tiêu: lên máy thuê chỉ chạy một script, vì mỗi giờ đều tính tiền và máy bị xoá khi hết hạn. 5070 Ti, 5090 và RTX PRO 6000 cùng kiến trúc Blackwell (sm_120), nên stack CUDA/PyTorch/CTranslate2 chạy tốt ở nhà sẽ chạy trên máy thuê.</p>
+      <ol>
+        <li><strong>Môi trường:</strong> <code>pip freeze &gt; env/requirements.lock</code> (hoặc <code>uv lock</code>), ghi kèm driver, <code>torch.version.cuda</code>, Python. Cài lại từ lock vào venv trống hoặc Docker trên máy dev để chắc không còn bước cài tay (pyannote 4, NeMo cho Nemotron-3, faster-whisper, SAM 3 hay vướng). Push code lên git riêng, tag commit; không mang code bằng scp.</li>
+        <li><strong>Trọng số:</strong> nhóm công khai (BS-RoFormer viperx_1297, faster-whisper-large-v3, MOSS 0,9B, Nemotron-3, pyannote community-1, SAM 3, SigLIP so400m, Qwen3-ASR-1.7B, Qwen3-ForcedAligner-0.6B, DiariZen, ECAPA/WavLM-SV, UTMOS) tải thẳng trên máy thuê bằng <code>scripts/fetch_models.py</code> ghi repo và revision; chấp nhận giấy phép gated (pyannote, SAM 3, Nemotron) bằng tài khoản HF trước. Nhóm riêng (IndexTTS-2.5 base + LoRA <code>r3_040000</code>, checkpoint PoC F) gói tar kèm sha256, đây là thứ phải upload.</li>
+        <li><strong>Dữ liệu:</strong> manifest JSONL chuyển sang đường dẫn tương đối theo <code>DATA_ROOT</code>, có script kiểm mọi file tồn tại. 371 giờ TTS đổi sang FLAC (25–40 GB thay vì 43–64 GB WAV); <code>diar_av_v1</code> (video 480p, vocals, khung 2 fps, đặc trưng) chừng 40–60 GB; cộng Ninjago gold, youtube_v0, diar_v0 và các bộ eval. Gói và chia nhỏ, tính sha256. Đẩy lên bucket riêng (R2, B2, S3 hoặc Drive) chứ không scp thẳng: mỗi lần thuê lại, máy kéo về với tốc độ datacenter. Dữ liệu mở (AVA-AVD qua CVDF, archive.org, LRS3, VoxCeleb2, MUSDB, FMA, FSD50K, CMD-AM) cho máy thuê tự tải. Mã hoá gói có phim bản quyền và video người dùng.</li>
+        <li><strong>Bí mật và truy cập:</strong> một file <code>.env</code> (HF token, key Gemini cho lớp sửa nhãn, W&amp;B hoặc MLflow, service account Drive) ngoài git, copy bằng scp. Tạo khoá SSH trên máy dev, thêm <code>Host ckey</code> vào <code>~/.ssh/config</code>; việc đầu tiên khi máy lên là chép pubkey vào <code>authorized_keys</code>.</li>
+        <li><strong>Ba script chạy thử ở nhà trước:</strong> <code>bootstrap.sh</code> (cài từ lock, tải trọng số, kéo và giải nén dữ liệu, kiểm sha256, smoke test; mục tiêu dưới 30 phút); <code>smoke.sh</code> (<code>dubcore.bench --suite gate</code> trên 2–3 item và 50 bước train từ <code>training/indextts25/config_vi.yaml</code> có ghi checkpoint); <code>sync_back.sh</code> (rsync checkpoint và log về nhà hoặc bucket mỗi 30–60 phút, giữ 3 checkpoint mới nhất trên máy thuê). Train phải resume được từ checkpoint gần nhất.</li>
+        <li><strong>Sửa trong code:</strong> mọi đường dẫn qua <code>DATA_ROOT</code>, <code>CKPT_ROOT</code>, <code>MODEL_ROOT</code>; không <code>cuda:0</code> cứng; batch size và <code>num_workers</code> là tham số; bật bf16; có <code>max_steps</code> hoặc <code>time_limit</code> để dừng đúng ngân sách giờ. Làm trước ở nhà phần việc CPU (chuẩn hoá text qua <code>tts_frontend</code>, lọc manifest, resample).</li>
+      </ol>
+<pre><span class="c"># gói dữ liệu, chia 4 GB, kiểm tra toàn vẹn</span>
+tar -I 'zstd -T0 -3' -cf - data | split -b 4G - data.tar.zst.
+sha256sum data.tar.zst.* &gt; SUMS
+<span class="c"># đồng bộ checkpoint về nhà, tiếp tục được khi đứt</span>
+rsync -avP --partial ckey:/root/ckpt/ ~/vidub/ckpt/</pre>
+      <p><strong>10 phút đầu trên máy thuê:</strong> <code>nvidia-smi</code>; <code>python -c "import torch;print(torch.cuda.is_available(),torch.version.cuda)"</code>; <code>df -h</code>; đo tốc độ tải từ bucket; chạy <code>bootstrap.sh</code> trong <code>tmux</code>; mở TensorBoard qua bảng port forward; rồi mới bắt đầu job thật.</p>
+    </section>
+
     <section id="rui-ro">
-      <h2><span class="n">06</span>Rủi ro cần lưu ý</h2>
+      <h2><span class="n">09</span>Rủi ro cần lưu ý</h2>
       <ul>
         <li><strong>Bản quyền dữ liệu.</strong> Phim lồng tiếng, podcast và kênh YouTube đều có chủ sở hữu. GigaSpeech 2 cần kiểm tra giấy phép trước khi dùng cho model thương mại. Giọng diễn viên tự thu cần hợp đồng ghi rõ quyền dùng để train.</li>
         <li><strong>Chỉ số có giới hạn.</strong> UTMOS được huấn luyện cho tiếng Anh. CER trên câu dưới 1 giây nhiễu cao. Mọi quyết định đổi checkpoint cần có nghe kiểm tra.</li>
         <li><strong>Mẫu nhỏ.</strong> Bộ A/B 72 câu chỉ đủ phát hiện chênh lệch lớn. Tập câu phim nên đạt 200–300 câu và luôn báo khoảng tin cậy bootstrap.</li>
         <li><strong>Quên khả năng cũ.</strong> Train tiếp có thể làm giảm khả năng nhận giọng mẫu tiếng Anh/Trung và khớp cảm xúc. Theo dõi bộ ESD 86 câu ở mỗi checkpoint.</li>
         <li><strong>Học tăng cường dễ lệch.</strong> Model có thể tìm cách ăn điểm mà giọng kém đi (đều đều, nói chậm). Luôn kiểm tra trên tập giữ riêng và nghe mẫu.</li>
+        <li><strong>Máy thuê.</strong> Máy hết hạn hay hết số dư bị dừng và có thể mất dữ liệu; máy Community là máy cá nhân của người cho thuê, không đưa phim bản quyền hay video người dùng lên đó. Job phải resume được từ checkpoint và đồng bộ về nhà mỗi giờ; nạp dư số dư trước run dài.</li>
       </ul>
     </section>
 
     <section id="nguon">
-      <h2><span class="n">07</span>Nguồn tham khảo</h2>
+      <h2><span class="n">10</span>Nguồn tham khảo</h2>
       <ul class="src">
         <li class="g">IndexTTS và fine-tune</li>
         <li><a href="https://arxiv.org/html/2601.03888" target="_blank" rel="noopener">IndexTTS 2.5 Technical Report</a></li>
@@ -464,6 +1066,77 @@ footer { margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line);
         <li><a href="https://pith.science/paper/2505.16279" target="_blank" rel="noopener">MM-MovieDubber</a></li>
         <li><a href="https://arxiv.org/pdf/2502.00374" target="_blank" rel="noopener">Expressive S2ST dựa trên unit</a></li>
         <li><a href="https://ar5iv.labs.arxiv.org/html/2206.04523" target="_blank" rel="noopener">Face-Dubbing++</a></li>
+        <li class="g">Chép lời và định danh người nói end-to-end</li>
+        <li><a href="https://huggingface.co/microsoft/VibeVoice-ASR/blob/main/README.md" target="_blank" rel="noopener">VibeVoice-ASR model card</a></li>
+        <li><a href="https://huggingface.co/microsoft/VibeVoice-ASR-HF/blob/main/README.md" target="_blank" rel="noopener">VibeVoice-ASR-HF</a></li>
+        <li><a href="https://arxiv.org/pdf/2609.02812" target="_blank" rel="noopener">VibeVoice-ASR-Streaming</a></li>
+        <li><a href="https://arxiv.org/pdf/2606.01483" target="_blank" rel="noopener">MURMUR: suy luận ASR audio dài</a></li>
+        <li><a href="https://arxiv.org/abs/2601.01554" target="_blank" rel="noopener">MOSS Transcribe Diarize Technical Report</a></li>
+        <li><a href="https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize" target="_blank" rel="noopener">MOSS-Transcribe-Diarize model card</a></li>
+        <li><a href="https://github.com/microsoft/VibeVoice/blob/main/docs/vibevoice-asr.md" target="_blank" rel="noopener">VibeVoice-ASR: tài liệu và benchmark</a></li>
+        <li><a href="https://www.spheron.network/tools/gpu-recommender/microsoft/VibeVoice-ASR-Streaming-7B/" target="_blank" rel="noopener">Ước tính VRAM VibeVoice-ASR 7B (Spheron)</a></li>
+        <li><a href="https://docs.baseten.co/examples/models/transcription/moss-transcribe-diarize.md" target="_blank" rel="noopener">MOSS-Transcribe-Diarize (Baseten)</a></li>
+        <li><a href="https://huggingface.co/Luigi/moss-transcribe-diarize-litert" target="_blank" rel="noopener">MOSS-Transcribe-Diarize LiteRT port</a></li>
+        <li><a href="https://arxiv.org/html/2608.22796v1" target="_blank" rel="noopener">DiaScriber</a></li>
+        <li><a href="https://www.alphaxiv.org/abs/2508.06372" target="_blank" rel="noopener">SpeakerLM</a></li>
+        <li><a href="https://arxiv.org/pdf/2606.13095" target="_blank" rel="noopener">Cân bằng ASR và diarization trong LLM end-to-end</a></li>
+        <li><a href="https://arxiv.org/pdf/2506.05796" target="_blank" rel="noopener">ASR nhiều người nói qua LLM có diarization</a></li>
+        <li><a href="https://huggingface.co/nvidia/multitalker-parakeet-streaming-0.6b-v1/raw/main/README.md" target="_blank" rel="noopener">Multitalker Parakeet</a></li>
+        <li><a href="https://www.unite.ai/nvidia-releases-nemotron-3-diarization-open-weight-speaker-model/" target="_blank" rel="noopener">Nemotron 3 Diarization</a></li>
+        <li><a href="https://perspectives.nvidia.com/nemotron-speech/task/faq/asr-models-built-in-speaker-diarization/" target="_blank" rel="noopener">NVIDIA FAQ: ASR có diarization</a></li>
+        <li><a href="https://arxiv.org/abs/2601.21337" target="_blank" rel="noopener">Qwen3-ASR Technical Report (có Qwen3-ForcedAligner)</a></li>
+        <li><a href="https://github.com/QwenLM/Qwen3-ASR" target="_blank" rel="noopener">Qwen3-ASR: mã và model</a></li>
+        <li><a href="https://arxiv.org/abs/2601.06896" target="_blank" rel="noopener">TagSpeech (ACL 2026)</a></li>
+        <li><a href="https://arxiv.org/abs/2609.15218" target="_blank" rel="noopener">Mốc từ và người nói bằng LLM không tự hồi quy (IBM)</a></li>
+        <li><a href="https://arxiv.org/abs/2601.18220" target="_blank" rel="noopener">LLM-ForcedAligner (ACL 2026)</a></li>
+        <li><a href="https://huggingface.co/nvidia/Nemotron-3-Diarization" target="_blank" rel="noopener">Nemotron 3 Diarization model card</a></li>
+        <li><a href="https://arxiv.org/abs/2603.10468" target="_blank" rel="noopener">G-STAR và JEDIS-LLM: speaker cache cho ASR có người nói</a></li>
+        <li><a href="https://arxiv.org/abs/2604.03074" target="_blank" rel="noopener">Speaker-Reasoner</a></li>
+        <li><a href="https://github.com/OpenMOSS/MOSS-Transcribe-Diarize" target="_blank" rel="noopener">MOSS-Transcribe-Diarize: repo (MLC-SLM 2026, hơn 50 ngôn ngữ)</a></li>
+        <li><a href="https://arxiv.org/abs/2609.20833" target="_blank" rel="noopener">Hệ Transsion ở MLC-SLM 2026: DiariZen + CTC + gộp</a></li>
+        <li class="g">Dữ liệu train DTVOICE</li>
+        <li><a href="https://arxiv.org/abs/2111.14448" target="_blank" rel="noopener">AVA-AVD: Audio-visual Speaker Diarization in the Wild</a></li>
+        <li><a href="https://github.com/zcxu-eric/AVA-AVD" target="_blank" rel="noopener">AVA-AVD: mã và nhãn</a></li>
+        <li><a href="https://research.google.com/ava/" target="_blank" rel="noopener">AVA (Google)</a></li>
+        <li><a href="https://github.com/X-LANCE/MSDWILD" target="_blank" rel="noopener">MSDWild</a></li>
+        <li><a href="https://olddragon-m3sd.static.hf.space/" target="_blank" rel="noopener">M3SD</a></li>
+        <li><a href="https://studio.blender.org/films/" target="_blank" rel="noopener">Phim mở của Blender Studio</a></li>
+        <li><a href="https://archive.org/details/feature_films" target="_blank" rel="noopener">archive.org: phim phạm vi công cộng</a></li>
+        <li><a href="https://arxiv.org/abs/2509.12204" target="_blank" rel="noopener">CMD-AM: 75 phim hoạt hình có nhãn nhân vật và người nói (Oxford VGG)</a></li>
+        <li><a href="https://arxiv.org/abs/2607.15198" target="_blank" rel="noopener">REAL-TSE (SLT 2026): tách theo người trên hội thoại thật</a></li>
+        <li class="g">Kiến trúc nền cho DTVOICE</li>
+        <li><a href="https://arxiv.org/pdf/2203.17068" target="_blank" rel="noopener">EEND-SS</a></li>
+        <li><a href="https://arxiv.org/html/2508.20474" target="_blank" rel="noopener">UME: encoder chung cho diarize, tách giọng, ASR</a></li>
+        <li><a href="https://arxiv.org/pdf/2309.10674" target="_blank" rel="noopener">USED</a></li>
+        <li><a href="https://arxiv.org/pdf/2305.16263" target="_blank" rel="noopener">Sidecar separator</a></li>
+        <li><a href="https://arxiv.org/html/2510.03723" target="_blank" rel="noopener">Diarization-Conditioned Whisper</a></li>
+        <li><a href="https://arxiv.org/abs/2601.18184" target="_blank" rel="noopener">VibeVoice-ASR Technical Report</a></li>
+        <li><a href="https://doaj.org/article/f7a39c3dfb7f46e088e02e0f0ca110c6" target="_blank" rel="noopener">Bandit (IEEE OJSP 2024)</a></li>
+        <li><a href="https://arxiv.org/html/2408.03588v1" target="_blank" rel="noopener">Bandit/Banquet 4 stem</a></li>
+        <li><a href="https://arxiv.org/abs/2603.26113" target="_blank" rel="noopener">AV-CASS (CVPR 2026)</a></li>
+        <li><a href="https://icml.cc/virtual/2026/77327" target="_blank" rel="noopener">CineAudioGen (ICML 2026)</a></li>
+        <li><a href="https://arxiv.org/pdf/2410.11068" target="_blank" rel="noopener">Character-aware audio-visual subtitling</a></li>
+        <li><a href="https://github.com/BUTSpeechFIT/DiariZen" target="_blank" rel="noopener">DiariZen (WavLM + Conformer, bản tỉa)</a></li>
+        <li><a href="https://arxiv.org/abs/2506.18623" target="_blank" rel="noopener">Tỉa có cấu trúc WavLM cho diarize</a></li>
+        <li><a href="https://arxiv.org/abs/2511.16719" target="_blank" rel="noopener">SAM 3: Segment Anything with Concepts (ICLR 2026)</a></li>
+        <li><a href="https://arxiv.org/abs/2509.12204" target="_blank" rel="noopener">Character-Centric Understanding of Animated Movies (ngân hàng nhân vật)</a></li>
+        <li><a href="https://arxiv.org/abs/2603.16966" target="_blank" rel="noopener">CineSRD: diarize không train cho phim</a></li>
+        <li><a href="https://mlforaudioworkshop.github.io/accepted_submissions_2026/CameraReadys%204-83/53/CameraReady/Cinematic_Source_Separation__ML4Audio___ICML_26_%20(4).pdf" target="_blank" rel="noopener">Tách nguồn phim với dữ liệu có ducking (ICML 2026 ML4Audio)</a></li>
+        <li><a href="https://arxiv.org/abs/2609.23453" target="_blank" rel="noopener">LiteCASS: tách nguồn phim stereo nhẹ</a></li>
+        <li><a href="https://arxiv.org/abs/2505.19314" target="_blank" rel="noopener">SoloSpeech: tách theo người bằng pipeline sinh</a></li>
+        <li><a href="https://arxiv.org/abs/2609.35613" target="_blank" rel="noopener">Tổng quan tách theo người đa phương thức (9/2026)</a></li>
+        <li class="g">Định danh người nói bằng hình ảnh</li>
+        <li><a href="https://arxiv.org/pdf/2111.14448" target="_blank" rel="noopener">AVA-AVD: diarize nghe nhìn trong phim</a></li>
+        <li><a href="https://arxiv.org/pdf/1901.01342" target="_blank" rel="noopener">AVA-ActiveSpeaker</a></li>
+        <li><a href="https://arxiv.org/pdf/2211.01299" target="_blank" rel="noopener">Late audio-visual fusion cho diarize</a></li>
+        <li><a href="https://github.com/rash1993/movie-asd" target="_blank" rel="noopener">movie-asd</a></li>
+        <li class="g">Hạ tầng tính toán</li>
+        <li><a href="https://ckey.vn/" target="_blank" rel="noopener">ckey.vn: thuê GPU theo giờ</a></li>
+        <li><a href="https://ckey.vn/en/rent-gpu3?gpu=rtx5090" target="_blank" rel="noopener">ckey.vn: danh sách RTX 5090 và bộ lọc</a></li>
+        <li><a href="https://ckey.vn/huong-dan-gpu" target="_blank" rel="noopener">ckey.vn: hướng dẫn thuê, SSH, Jupyter, chuyển file</a></li>
+        <li><a href="https://getdeploying.com/gpus/nvidia-rtx-4090" target="_blank" rel="noopener">Giá thuê RTX 4090 trên 20 nhà cung cấp</a></li>
+        <li><a href="https://getdeploying.com/gpus/nvidia-rtx-5090-vs-nvidia-v100" target="_blank" rel="noopener">Giá thuê RTX 5090</a></li>
+        <li><a href="https://www.hostinger.com/vn/gpu-hosting" target="_blank" rel="noopener">Hostinger VN: giá GPU theo giờ</a></li>
         <li class="g">Pipeline và tổng quan</li>
         <li><a href="https://github.com/Root1V/ai-video-dubbing-pipeline" target="_blank" rel="noopener">Pipeline mở dùng IndexTTS-2.5</a></li>
         <li><a href="https://www.spheron.network/blog/self-host-ai-dubbing-gpu-cloud-localization-pipeline-2026/" target="_blank" rel="noopener">Spheron: tự triển khai lồng tiếng 2026</a></li>

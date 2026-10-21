@@ -63,6 +63,8 @@ SPEC_ROUTES: dict[tuple[str, str], Auth] = {
     ("GET", "/api/v1/jobs/{job_id}/speakers/{speaker_id}/ref-audio"): "user",
     ("PUT", "/api/v1/jobs/{job_id}/speakers/{speaker_id}/ref-audio"): "user",
     ("POST", "/api/v1/jobs/{job_id}/speakers/merge"): "user",
+    ("POST", "/api/v1/jobs/{job_id}/speakers/{speaker_id}/assign"): "user",
+    ("POST", "/api/v1/jobs/{job_id}/speakers/split"): "user",
     ("POST", "/api/v1/jobs/{job_id}/speakers/confirm"): "user",
     ("POST", "/api/v1/jobs/{job_id}/speakers/{speaker_id}/save-as-voice"): "user",
     ("GET", "/api/v1/jobs/{job_id}/address-matrix"): "user",
@@ -202,7 +204,7 @@ def real_app() -> FastAPI:
 
 def test_spec_table_is_complete() -> None:
     api_routes = [key for key in SPEC_ROUTES if key[1].startswith("/api/v1/")]
-    assert len(api_routes) == 87
+    assert len(api_routes) == 89   # +assign, split (docs/adr/1005)
     public = {key for key, auth in SPEC_ROUTES.items() if auth == "public"}
     assert public == CONVENTION_PUBLIC
 

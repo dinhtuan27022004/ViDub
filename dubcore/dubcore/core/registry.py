@@ -47,6 +47,8 @@ MANIFEST: dict[str, str] = {
     "align.whisperx_align": "dubcore.adapters.asr.whisperx_align",
     "diarize.pyannote": "dubcore.adapters.diarize.pyannote",
     "diarize.single_speaker": "dubcore.adapters.diarize.single_speaker",
+    "diarize.nemotron3": "dubcore.adapters.diarize.nemotron3",
+    "diarize.moss": "dubcore.adapters.diarize.moss",
     "translate.qwen25_hf": "dubcore.adapters.translate.qwen25_hf",
     "translate.qwen25_gguf": "dubcore.adapters.translate.qwen25_gguf",
     "translate.nllb200": "dubcore.adapters.translate.nllb200",

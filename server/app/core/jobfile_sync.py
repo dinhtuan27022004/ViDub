@@ -725,6 +725,7 @@ def _mix_metrics(db: Session, job: Job, doc: Mapping[str, Any], outputs: Mapping
     measured = 0
     speeds: list[float] = []
     overflows: list[float] = []
+    end_errors: list[float] = []
     segments_with_tts = 0
     translated = 0
     mismatch = 0
@@ -738,8 +739,13 @@ def _mix_metrics(db: Session, job: Job, doc: Mapping[str, Any], outputs: Mapping
         if not isinstance(block, Mapping):
             continue
         segments_with_tts += 1
-        duration = block.get("duration")
+        # Độ dài sau atempo của mix khi có (docs/adr/1008), không thì độ dài file tts.
+        placed = block.get("placed_duration")
+        duration = placed if isinstance(placed, int | float) else block.get("duration")
         target = block.get("target_duration") or (float(raw["end"]) - float(raw["start"]))
+        end_error = block.get("end_error_sec")
+        if isinstance(end_error, int | float):
+            end_errors.append(float(end_error))
         if isinstance(duration, int | float) and isinstance(target, int | float) and target > 0:
             err = abs(float(duration) - float(target))
             errors.append(err)
@@ -785,6 +791,14 @@ def _mix_metrics(db: Session, job: Job, doc: Mapping[str, Any], outputs: Mapping
             "atempo_applied": sum(1 for speed in speeds if speed > 1.0 + 1e-6),
             "over_max_atempo": round(len(overflows) / segments_with_tts, 4) if segments_with_tts else None,
             "overflow_sec_mean": round(sum(overflows) / len(overflows), 4) if overflows else None,
+            "atempo_slowed": sum(1 for speed in speeds if speed < 1.0 - 1e-6),
+            "end_error_mean": round(sum(end_errors) / len(end_errors), 4) if end_errors else None,
+            "end_error_abs_mean": (
+                round(sum(abs(e) for e in end_errors) / len(end_errors), 4) if end_errors else None
+            ),
+            "end_within_200ms": (
+                round(sum(1 for e in end_errors if abs(e) <= 0.2) / len(end_errors), 4) if end_errors else None
+            ),
         },
         "speed": {
             "min": round(min(speeds), 4) if speeds else None,

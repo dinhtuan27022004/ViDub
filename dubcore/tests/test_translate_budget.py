@@ -15,6 +15,7 @@ from dubcore.translate import prompts as P
 from dubcore.translate.budget import (
     DEFAULT_SEC_PER_SYLLABLE,
     compute_syllable_budget,
+    compute_syllable_plan,
     count_syllables,
     is_vietnamese_syllable,
     length_flags,
@@ -24,6 +25,7 @@ from dubcore.translate.budget import (
     segment_syllable_budget,
     speech_seconds,
     syllable_budget,
+    syllable_target,
     vi_max_syllables,
     vi_min_syllables,
     word_syllables,
@@ -118,11 +120,12 @@ def test_vi_min_syllables(top: int, fill: float, expected: int) -> None:
 
 
 def test_budget_helpers() -> None:
-    assert syllable_budget(83.42, 86.10) == (8, 11)
-    assert segment_syllable_budget({"start": 0.0, "end": 2.68, "vi_max_syllables": 6}) == (5, 6)
+    assert syllable_budget(83.42, 86.10) == (10, 11)          # min_fill mặc định 0,85 (docs/adr/1008)
+    assert syllable_budget(83.42, 86.10, min_fill=0.7) == (8, 11)
+    assert segment_syllable_budget({"start": 0.0, "end": 2.68, "vi_max_syllables": 6}) == (6, 6)
     stored = {"start": 0.0, "end": 2.68, "vi_max_syllables": 6, "vi_min_syllables": 2}
     assert segment_syllable_budget(stored) == (2, 6)
-    assert segment_syllable_budget({"start": 0.0, "end": 2.68, "vi_max_syllables": None}, 0.27) == (7, 9)
+    assert segment_syllable_budget({"start": 0.0, "end": 2.68, "vi_max_syllables": None}, 0.27) == (8, 9)
     assert length_flags("Sao giờ anh mới tới?", 8, 11) == (False, True)
     assert length_flags("Sao giờ này anh mới chịu tới vậy hả?", 8, 11) == (False, False)
     assert length_flags("Có 2024 người đang chờ anh ở ngoài kia đấy", 8, 11) == (True, False)
@@ -235,3 +238,22 @@ def test_echo_detects_syllable_budget_text() -> None:
     assert P.looks_like_echo("Khoảng 8–11 âm tiết (tối đa 11).")
     assert P.looks_like_echo("Tối đa 11 âm tiết")
     assert not P.looks_like_echo("Cả đêm qua anh đi đâu vậy?")
+
+
+def test_target_is_syllables_that_fill_real_speech() -> None:
+    """Số âm tiết nhắm tới (docs/adr/1008): đọc vừa hết thời gian nói thật ở nhịp tự nhiên, kẹp trong ngân sách."""
+    plain = {"start": 0.0, "end": 2.68, "text": "Where have you been all night long, my friend?", "words": []}
+    assert compute_syllable_plan(plain, 0.24, 0.85) == (10, 11, 11)
+    words = [{"w": "Have", "start": 86.93, "end": 87.19}, {"w": "these", "start": 87.21, "end": 90.17},
+             {"w": "memories", "start": 90.25, "end": 91.53}]
+    seg = {"start": 76.54, "end": 91.53, "text": "Have these memories", "words": words}
+    low, top, target = compute_syllable_plan(seg, 0.24, 0.85)
+    assert (low, top) == compute_syllable_budget(seg, 0.24, 0.85)
+    assert target == 19 and low <= target <= top
+    assert syllable_target(plain, 3, 5, 0.24) == 5     # kẹp xuống tối đa
+    assert syllable_target(plain, 12, 14, 0.24) == 12  # kẹp lên tối thiểu
+
+
+def test_default_min_fill_is_085() -> None:
+    assert min_fill_of({}) == 0.85
+    assert min_fill_of({"translation": {"min_fill": 0.7}}) == 0.7

@@ -97,6 +97,7 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
         burn_subtitles=bool(mix_opts.get("burn_subtitles", False)),
         progress=progress)
     applied: dict[str, float] = result["applied_speed"]
+    timing: dict[str, dict[str, float]] = result.get("timing") or {}
     overflow = {int(o["id"]): float(o["overflow_sec"]) for o in result["overflow"]}
     with jobfile.edit(job_dir) as job:
         segments = [s for s in job.get("segments") or [] if isinstance(s, dict)]
@@ -113,6 +114,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
             tts["meta"] = meta
             over = overflow.get(int(seg["id"]), 0.0)
             tts["overflow_sec"] = over
+            # Chỗ đặt giọng Việt và độ lệch chỗ dứt so với câu gốc (docs/adr/1008).
+            tts.update(timing.get(key) or {})
             target = tts.get("target_duration") or float(seg["end"]) - float(seg["start"])
             if over > rules.tolerance * float(target):
                 jobfile.set_flag(seg, "too_long", True)

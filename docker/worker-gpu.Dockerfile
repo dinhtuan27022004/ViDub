@@ -22,7 +22,7 @@ ARG UBUNTU=ubuntu24.04
 # ---------------------------------------------------------------------------------------------------
 FROM nvidia/cuda:${CUDA_VERSION}-cudnn-devel-${UBUNTU} AS build
 
-ARG DUB_ENVS="core demucs speech llm gguf f5tts indextts xtts"
+ARG DUB_ENVS="core demucs speech llm gguf f5tts indextts xtts nemo moss"
 # Kiến trúc GPU dựng sẵn cho llama.cpp: T4 (75), Ampere (80, 86), Ada (89), Blackwell (120).
 ARG DUB_CUDA_ARCHS="75;80;86;89;120"
 

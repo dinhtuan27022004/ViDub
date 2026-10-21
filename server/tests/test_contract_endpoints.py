@@ -1,6 +1,6 @@
 """Đối chiếu bảng route của app với Hợp đồng API (docs/spec/06-hợp-đồng-api--02-endpoint.md).
 
-Test đọc thẳng các tiêu đề `##### ▸ METHOD /đường-dẫn…` của spec (87 endpoint, cộng hai endpoint /internal của
+Test đọc thẳng các tiêu đề `##### ▸ METHOD /đường-dẫn…` của spec (89 endpoint, cộng hai endpoint /internal của
 chế độ zip theo lô trong 06-hợp-đồng-api--06) rồi khẳng định:
 - mỗi endpoint của spec có đúng một route cùng method và path (không thiếu, không trùng);
 - app không có route nào ngoài spec;
@@ -136,8 +136,8 @@ def _declared_codes(route: ApiRouteInfo) -> set[int]:
 def test_spec_parser_reads_every_heading(
     spec_endpoints: list[SpecEndpoint], internal_endpoints: list[SpecEndpoint]
 ) -> None:
-    assert len(spec_endpoints) == 87
-    assert len({(e.method, e.path) for e in spec_endpoints}) == 87
+    assert len(spec_endpoints) == 89
+    assert len({(e.method, e.path) for e in spec_endpoints}) == 89
     assert [(e.method, e.path) for e in internal_endpoints] == [
         ("GET", "/internal/jobs/{job_id}/bundle"),
         ("POST", "/internal/jobs/{job_id}/results"),

@@ -193,3 +193,13 @@ def test_parse_list_of_single_key_objects_and_echo() -> None:
     assert P.looks_like_echo("Lão Trương (tự xưng: tôi)") and P.looks_like_echo("Tối đa 43 ký tự.")
     assert P.looks_like_echo("Người nghe: Nhân vật 2") and not P.looks_like_echo("Anh đi đâu thế?")
     assert "Ví dụ:" in P.translate_messages([item(1, "hi")], "en", [])[0]["content"]
+
+
+def test_budget_text_names_the_target_syllable_count() -> None:
+    """Có số âm tiết mục tiêu thì prompt nêu con số cần nhắm tới kèm khoảng được phép (docs/adr/1008)."""
+    item = TranslateItem(id=1, text="x", max_chars=40, max_syllables=11, min_syllables=9, target_syllables=10)
+    assert P.budget_text(item) == "Nhắm 10 âm tiết (được 9–11, tối đa 11)."
+    tight = TranslateItem(id=2, text="x", max_chars=40, max_syllables=6, min_syllables=6, target_syllables=6)
+    assert P.budget_text(tight) == "Nhắm 6 âm tiết (tối đa 6)."
+    old = TranslateItem(id=3, text="x", max_chars=40, max_syllables=11, min_syllables=8)
+    assert P.budget_text(old) == "Khoảng 8–11 âm tiết (tối đa 11)."

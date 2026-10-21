@@ -362,7 +362,11 @@ export function sourceLangLabel(lang: string): string {
  * - preparing: phụ đề chưa dịch xong (chờ nhân vật, đang dịch);
  * - stopped: video gặp sự cố hoặc đã huỷ sau khi có phụ đề, vẫn sửa được nhưng không có nút lồng tiếng ở đây.
  */
-export type EditorPhase = 'review' | 'after' | 'dubbing' | 'rerendering' | 'preparing' | 'stopped';
+/**
+ * Giai đoạn của trang Duyệt phụ đề. `voicing`: dịch xong, hệ thống đang lồng tiếng sẵn mọi câu trước khi mở cho
+ * người dùng duyệt (ADR 1007); xem được phụ đề và video nhưng chưa sửa được.
+ */
+export type EditorPhase = 'review' | 'after' | 'dubbing' | 'rerendering' | 'voicing' | 'preparing' | 'stopped';
 
 function stageReached(job: Job, name: 'translate' | 'tts'): boolean {
   const stage = job.stages.find((s) => s.name === name);
@@ -385,6 +389,7 @@ export function editorPhase(job: Job): EditorPhase {
       const stage = job.current_stage;
       const dubbing = stage === 'tts' || stage === 'mix' || (stage === null && stageReached(job, 'translate'));
       if (!dubbing) return 'preparing';
+      if (!job.review_approved) return 'voicing';
       const kind = job.billing?.kind;
       return kind === 'rerender' || kind === 'new_version' ? 'rerendering' : 'dubbing';
     }

@@ -53,7 +53,7 @@
   border-radius: var(--vd-radius-pill);
   background: var(--vd-color-warning-soft);
   color: var(--vd-color-warning);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -75,7 +75,7 @@
   border-radius: 12px;
   background: transparent;
   color: var(--vd-color-muted);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -153,7 +153,7 @@
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--vd-color-primary) 22%, transparent);
   display: grid;
   place-items: center;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -165,13 +165,13 @@
 }
 
 .name {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--vd-color-text);
 }
 
 .email {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   overflow-wrap: anywhere;
 }
@@ -191,7 +191,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--vd-color-muted);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -211,7 +211,7 @@
 
 .logoutError {
   flex-basis: 100%;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-danger);
 }
 
@@ -288,7 +288,7 @@
   .navItem {
     flex: 0 0 auto;
     min-height: 46px;
-    font-size: 16px;
+    font-size: 15px;
   }
 
   /* Vạch đang mở nằm dưới thay vì bên trái khi menu nằm ngang. */

@@ -19,7 +19,7 @@
   border: 1px solid color-mix(in oklab, var(--a) 60%, transparent);
   background: color-mix(in oklab, var(--a) 14%, transparent);
   color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -41,7 +41,7 @@
   border: 1px solid rgba(34, 181, 115, 0.38);
   background: rgba(34, 181, 115, 0.12);
   color: #8fe3b5;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -78,7 +78,7 @@
 .sideNote {
   margin: 0;
   max-width: 460px;
-  font-size: 16px;
+  font-size: 15px;
   color: #a7a29a;
 }
 
@@ -87,7 +87,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 10px;
-  font-size: 16px;
+  font-size: 15px;
   color: #a7a29a;
 }
 
@@ -145,6 +145,6 @@
 
 .lead {
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
   color: #a7a29a;
 }

@@ -222,13 +222,17 @@ def speaker_infos(job: Mapping[str, Any]) -> dict[str, SpeakerInfo]:
 
 
 def make_item(seg: Mapping[str, Any], max_chars: int, ctx: AddressCtx | None, with_address: bool,
-              text: str | None = None, *, syllables: tuple[int, int] | None = None) -> TranslateItem:
+              text: str | None = None, *,
+              syllables: tuple[int, ...] | None = None) -> TranslateItem:
     """TranslateItem của code khung cho một câu; with_address=False (nllb200) thì bỏ trường xưng hô.
-    syllables là (vi_min_syllables, vi_max_syllables) khi dịch theo ngân sách âm tiết (docs/adr/0993)."""
+    syllables là (vi_min_syllables, vi_max_syllables) khi dịch theo ngân sách âm tiết (docs/adr/0993), có thể
+    kèm số âm tiết mục tiêu ở vị trí thứ ba (docs/adr/1008)."""
     item = TranslateItem(id=int(seg["id"]), text=str(seg.get("text") if text is None else text),
                          max_chars=int(max_chars), speaker=seg.get("speaker"))
     if syllables is not None:
         item.min_syllables, item.max_syllables = int(syllables[0]), int(syllables[1])
+        if len(syllables) > 2:
+            item.target_syllables = int(syllables[2])  # type: ignore[misc]
     if with_address and ctx is not None:
         item.addressee = ctx["addressee"]
         item.address_term = ctx["term"]

@@ -24,6 +24,8 @@ envs:                                  # venv dựng bằng scripts/build_envs.s
   f5tts:    {python: "${DUB_VENVS_DIR:-/opt/venvs}/f5tts/bin/python"}     # f5-tts==1.1.22 (canon mục 18)
   indextts: {python: "${DUB_VENVS_DIR:-/opt/venvs}/indextts/bin/python"}  # IndexTTS commit d9e41aa (2.0 và 2.5)
   xtts:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/xtts/bin/python"}      # fork thinhlpg/TTS tag 0.1.1, Python 3.10
+  nemo:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/nemo/bin/python"}     # NeMo main 218d0b44, Python 3.12 (ADR 1002)
+  moss:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/moss/bin/python"}     # MOSS-Transcribe-Diarize e3bdd93f, Python 3.12 (ADR 1005)
   bench:    {python: "${DUB_VENVS_DIR:-/opt/venvs}/bench/bin/python"}     # jiwer, sacrebleu, COMET, UTMOS, speaker embedding
 
 # timeout_s là đề xuất, chỉnh sau khi đo thời gian thật trong GĐ1. Quá hạn thì runner kill và ghi STAGE_TIMEOUT.
@@ -33,9 +35,9 @@ stages:
     params: {asr_sr: 16000, sep_sr: 44100, thumbnail_at: 0.1,
              preview: true}                # input/source_preview.mp4: H.264 480p CRF 28, trần 900k, veryfast, AAC 96k
     timeout_s: 900
-  separate:                            # Mel-Band RoFormer thay htdemucs_ft (docs/adr/0708)
+  separate:                            # BS-RoFormer thay htdemucs_ft (docs/adr/0708)
     adapter: roformer
-    params: {model: mel_band_roformer_kim, repo: "${DUB_DATA_DIR:-/data}/models/roformer", num_overlap: 2,
+    params: {model: bs_roformer_viperx_1297, repo: "${DUB_DATA_DIR:-/data}/models/roformer", num_overlap: 2,
              batch_size: 2, fp16: true, device: cuda}
     oom_fallback:                      # hết VRAM: Demucs htdemucs nhẹ (0,5 GB), segment 5, shifts 0 (docs/adr/0700)
       adapter: demucs
@@ -54,12 +56,14 @@ stages:
       adapter: whisperx_align
       params: {model_name: null, model_dir: "${DUB_DATA_DIR:-/data}/models/whisperx_align", model_cache_only: true,
                return_char_alignments: false, device: cuda}   # model_name null = model mặc định của WhisperX
-  diarize:
-    adapter: pyannote
-    params: {model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1", device: cuda, exclusive: true,
-             ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+  diarize:                             # MOSS-Transcribe-Diarize một lượt cho cả phim trên vocals (ADR 1005)
+    adapter: moss
+    input: vocals                      # stems/vocals.wav; trên Ninjago tốt hơn tiếng gốc 6 điểm
+    params: {model: "${DUB_DATA_DIR:-/data}/models/moss-transcribe-diarize", device: cuda, exclusive: true,
+             max_new_tokens: 32768, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
     disabled:                          # options.diarize.enabled=false (canon mục 3): venv core, không cần model
       adapter: single_speaker
+      input: vocals
       params: {ref_min_s: 4.0, ref_max_s: 10.0}
     oom_fallback: {params: {device: cpu}}
     timeout_s: 3600
@@ -92,7 +96,8 @@ stages:
     adapter: ffmpeg_mix
     params: {ducking: sidechaincompress, loudnorm_i: -16, loudnorm_tp: -1.0, audio_codec: aac,
              audio_bitrate: 192k, video_codec: copy, stretch_engine: atempo,   # -16 LUFS (canon mục 18)
-             preview: true}                # output/r{n}/preview.mp4 cho trình phát web; tải về vẫn là dubbed.mp4
+             preview: true,                # output/r{n}/preview.mp4 cho trình phát web; tải về vẫn là dubbed.mp4
+             min_atempo: 0.9}              # câu Việt ngắn hơn đoạn nói gốc đọc chậm tới 0,9 (docs/adr/1008)
     timeout_s: 1800
 
 presets:                               # --preset <tên>, hoặc options.tts.adapter / options.translation.adapter
@@ -132,6 +137,26 @@ presets:                               # --preset <tên>, hoặc options.tts.ada
       adapter: mms_tts_vie
       params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: auto}   # cuda khi có, không thì cpu
       duration: {sec_per_syllable: 0.22}
+  diarize:                             # chỉ dùng cho bench (--presets); job luôn chạy stages.diarize (ADR 1001)
+    pyannote:                          # mặc định cũ: community-1 trên stems/vocals.wav (ADR 0704), làm mốc so sánh
+      adapter: pyannote
+      input: vocals
+      params: {model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1", device: cuda,
+               exclusive: true, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+      oom_fallback: {params: {device: cpu}}
+    nemotron3:                         # mặc định trước ADR 1005: Nemotron-3 trên tiếng gốc, cửa sổ + nối nhãn (ADR 1002, 1003)
+      adapter: nemotron3
+      input: mix
+      params: {model: "${DUB_DATA_DIR:-/data}/models/nemotron-3-diarization", device: cuda, exclusive: true,
+               embedding_model: "${DUB_DATA_DIR:-/data}/models/titanet-large",
+               window_s: 300.0, overlap_s: 30.0, min_window_s: 60.0, link_threshold: 0.5,
+               ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+      oom_fallback: {params: {device: cpu}}
+    pyannote_mix:                      # community-1 trên tiếng gốc
+      adapter: pyannote
+      input: mix
+      params: {model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1", device: cuda,
+               exclusive: true, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
   translate:
     xah:                               # = khối stages.translate (preset trùng tên để chọn được qua options)
       adapter: llm_api
@@ -179,7 +204,7 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
       asr: {params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-small", compute_type: int8, batch_size: 1,
                      device: cpu, cpu_threads: 4},
             align: {params: {device: cpu, cpu_threads: 4}}}
-      diarize: {adapter: single_speaker, params: {ref_min_s: 4.0, ref_max_s: 10.0}}
+      diarize: {adapter: single_speaker, input: vocals, params: {ref_min_s: 4.0, ref_max_s: 10.0}}
       translate: {adapter: nllb200, params: {model: "${DUB_DATA_DIR:-/data}/models/nllb-200-distilled-600M",
                   src_codes: {en: eng_Latn, zh: zho_Hans}, tgt_code: vie_Latn, num_beams: 4, max_length: 256,
                   batch_size: 8, device: cpu, cpu_threads: 4}}   # cpu_threads: docs/adr/0724
@@ -190,7 +215,7 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
     stages:
       separate: {adapter: mock, params: {}}
       asr: {adapter: mock, params: {}, align: {adapter: mock, params: {}}}
-      diarize: {adapter: mock, params: {}}
+      diarize: {adapter: mock, input: vocals, params: {}}
       translate: {adapter: mock, params: {}}
       tts: {adapter: mock, params: {}, duration: {sec_per_syllable: 0.22}}
 
@@ -206,7 +231,11 @@ bench:                                 # một CLI (canon mục 18): python -m d
       asr_judge: "${DUB_DATA_DIR:-/data}/models/PhoWhisper-large"   # vinai/PhoWhisper-large, chấm CER/WER
       metrics: [cer, wer, secs_wavlm, secs_ecapa, utmos, dur_error, overflow_rate, total_speedup, rtf,
                 load_s, vram_peak_gb]
-    # Các bộ khác (separate, asr, diarize, translate, e2e, gate, smoke) khai báo cùng dạng.
+    diarize:                           # python -m dubcore.bench run --suite diarize (ADR 1001)
+      testset: "${DUB_DATA_DIR:-/data}/eval/bench/diar_v1"   # manifest.jsonl kèm sha256; nhãn theo câu ASR, đã nghe kiểm
+      presets: [default, nemotron3, pyannote]   # default = stages.diarize (moss, ADR 1005); nemotron3, pyannote = các mặc định cũ
+      baseline: default
+    # Các bộ khác (separate, asr, translate, e2e, gate, smoke) khai báo cùng dạng.
 
 # Cách dùng:
 #   python -m dubcore.run tts --job-dir /data/jobs/job_7k2m9qxa --profile gpu12      (adapter theo options.tts.adapter)

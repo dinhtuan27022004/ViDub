@@ -164,26 +164,26 @@ export const font = {
   mono: "'JetBrains Mono', ui-monospace, monospace",
 } as const;
 
-/** Cỡ chữ (px), cỡ lớn để dễ đọc; trong JSX viết số trực tiếp, ví dụ `fz={15}`. */
+/** Cỡ chữ (px), thân trang 15px; trong JSX viết số trực tiếp, ví dụ `fz={15}`. */
 export const fontSize = {
   /** Nhãn rất nhỏ, chú thích biểu đồ, huy hiệu. */
-  xs: 13,
+  xs: 12,
   /** Ngày giờ, mô tả phụ, lỗi của ô nhập. */
-  sm: 14,
+  sm: 13,
   /** Nhãn ô nhập, menu, nút nhỏ, ô bảng. */
-  md14: 15,
+  md14: 14,
   /** Chữ thân trang (mặc định). */
-  md: 17,
+  md: 15,
   /** Tiêu đề thẻ video, nút lớn. */
-  lg: 18,
+  lg: 16,
   /** Tiêu đề mục (h2). */
-  xl: 22,
+  xl: 19,
   /** Tiêu đề hộp xử lý. */
-  dialogTitle: 22,
-  /** Tiêu đề trang (h1), dùng clamp(32px, 3vw, 44px). */
-  h1: 40,
+  dialogTitle: 19,
+  /** Tiêu đề trang (h1), dùng clamp(28px, 2.6vw, 39px). */
+  h1: 35,
   /** Số lớn ở ô thống kê. */
-  stat: 36,
+  stat: 32,
 } as const;
 
 export const radius = {

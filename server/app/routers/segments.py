@@ -83,6 +83,14 @@ _TIME_TOLERANCE = 0.01
 
 
 # ---- Hàm phụ ----
+
+def _speech_target(seg: Segment) -> float:
+    """Độ dài mục tiêu của giọng Việt: cửa sổ nói thật theo mốc từng từ (dubcore.core.timing, docs/adr/1008)."""
+    from dubcore.core.timing import speech_window
+
+    onset, offset = speech_window(seg.start_sec, seg.end_sec, seg.words)
+    return round(offset - onset, 2)
+
 def _locked_job(db: DbSession, job: Job) -> Job:
     """Khoá dòng jobs (thứ tự khoá: jobs trước) và đọc lại bản mới nhất."""
     locked = lock_job(db, job.id)
@@ -415,7 +423,8 @@ def synthesize_segment(job: OwnedJob, user: CurrentUser, db: DbSession, seg_id: 
     params = {
         "seed": secrets.randbelow(2**31 - 1),
         "duration_mode": mode if mode in (1, 2, 3) else 2,
-        "target_duration": round(float(seg.end_sec) - float(seg.start_sec), 2),
+        # Dài bằng đoạn diễn viên nói theo mốc từng từ, như khâu tts (docs/adr/1008).
+        "target_duration": _speech_target(seg),
     }
     queued = create_task(db, job, TaskAction.SYNTHESIZE, [seg.idx], params, user)
     db.commit()

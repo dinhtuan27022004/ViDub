@@ -8,6 +8,7 @@ orchestrator và jobfile_sync được thay bằng hàm ghi lại lời gọi đ
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from dubcore.core.config import config_fingerprint
 from sqlalchemy import update
 
 from app.core import storage
@@ -75,6 +77,33 @@ def context() -> Iterator[runner.RunnerContext]:
     ctx = runner.build_context("gpu", "gpu@test")
     yield ctx
     runner.reset_context()
+
+
+def test_context_reloads_config_when_file_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sửa pipeline.yaml hoặc file include khi worker đang chạy: lần lấy ngữ cảnh sau dùng cấu hình mới;
+    file mới sai cú pháp thì giữ cấu hình cũ."""
+    config = tmp_path / "pipeline.yaml"
+    config.write_text("includes: [extra.yaml]\nmarker: 1\n", encoding="utf-8")
+    base = runner.RunnerContext(
+        kind="gpu", worker_id="gpu@test", profile="dev", config_path=config,
+        cfg=runner.load_pipeline_config(config), config_fingerprint=config_fingerprint(config),
+    )
+    monkeypatch.setattr(runner, "_CONTEXT", base)
+    assert runner.current_context("gpu") is base
+
+    def edit(path: Path, text: str, tick: int) -> None:
+        path.write_text(text, encoding="utf-8")
+        os.utime(path, ns=(tick, tick))  # mtime khác hẳn, không phụ thuộc độ phân giải đồng hồ
+
+    edit(config, "includes: [extra.yaml]\nmarker: 2\n", 10**18)
+    assert runner.current_context("gpu").cfg["marker"] == 2
+    assert runner.current_context("cpu").cfg["marker"] == 2
+
+    edit(tmp_path / "extra.yaml", "marker: 3\n", 10**18 + 1)
+    assert runner.current_context("gpu").cfg["marker"] == 3
+
+    edit(config, "stages: [unclosed\n", 10**18 + 2)
+    assert runner.current_context("gpu").cfg["marker"] == 3
 
 
 @pytest.fixture

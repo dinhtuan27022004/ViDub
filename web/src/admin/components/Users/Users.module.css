@@ -8,7 +8,7 @@
 }
 
 .tiles {
-  --tile-fz: clamp(30px, 2.6vw, 38px);
+  --tile-fz: clamp(26px, 2.3vw, 33px);
 }
 
 .sectionHead {
@@ -21,12 +21,12 @@
 
 .muted {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
 .hint {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -65,7 +65,7 @@
   border-radius: 999px;
   background: var(--vd-color-surface);
   color: var(--vd-color-neutral);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -85,7 +85,7 @@
   align-items: center;
   min-width: 1000px;
   border-bottom: 1px solid var(--vd-color-divider);
-  font-size: 16px;
+  font-size: 15px;
   transition: background calc(var(--vd-motion-k) * 160ms);
 }
 
@@ -112,7 +112,7 @@
 
 .headRow > span {
   padding: 12px 16px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
@@ -140,7 +140,7 @@
 }
 
 .name {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,7 +148,7 @@
 }
 
 .email {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -162,7 +162,7 @@
 }
 
 .balance {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -173,13 +173,13 @@
 }
 
 .heldShort {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--vd-color-warning);
 }
 
 .foot {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -218,7 +218,7 @@
 .avatarLarge {
   width: 76px;
   height: 76px;
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 900;
   box-shadow:
     0 0 0 4px var(--vd-color-surface),
@@ -234,7 +234,7 @@
 
 .profileTitle {
   margin: 0;
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.25;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -242,7 +242,7 @@
 }
 
 .profileEmail {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-text-chart);
   overflow-wrap: anywhere;
 }
@@ -252,7 +252,7 @@
   flex-wrap: wrap;
   gap: 6px 10px;
   margin: 6px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -297,7 +297,7 @@
 
 /* Số dư to, tô chữ bằng dải đỏ. */
 .bigNumber {
-  font-size: clamp(52px, 5vw, 72px);
+  font-size: clamp(46px, 4.4vw, 63px);
   line-height: 1;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -314,7 +314,7 @@
 }
 
 .bigUnit {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
@@ -337,19 +337,19 @@
 }
 
 .factLabel {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
 
 .factValue {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
 .factNote {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
@@ -373,7 +373,7 @@
 }
 
 .lastTxLabel {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
@@ -382,7 +382,7 @@
 }
 
 .lastTxTitle {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
 }
 
@@ -432,7 +432,7 @@
   background: var(--vd-color-surface);
   color: var(--vd-color-text-chart);
   font: inherit;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   cursor: pointer;
   transition:
@@ -468,7 +468,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -483,7 +483,7 @@
   background: var(--vd-color-surface);
   color: var(--vd-color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -519,13 +519,13 @@
 }
 
 .previewLabel {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #a1a1aa;
 }
 
 .previewValue {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 900;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -548,7 +548,7 @@
   border-radius: 999px;
   background: var(--vd-gradient-brand);
   color: #fff;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   pointer-events: none;
   box-shadow: 0 4px 10px -3px color-mix(in oklab, var(--vd-color-primary) 30%, transparent);
@@ -604,19 +604,19 @@
 
 .confirmTitle {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
 }
 
 .confirmText {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-text-chart);
 }
 
 .confirmReason {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -714,18 +714,18 @@
 }
 
 .videoTitle {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .videoMeta {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
 .videoProblem {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--vd-color-danger);
 }
@@ -739,7 +739,7 @@
 }
 
 .videoCredit {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--vd-color-text-chart);
   white-space: nowrap;
@@ -754,7 +754,7 @@
 
 .statusText {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -763,7 +763,7 @@
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 10px 24px;
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .lockFacts dt {

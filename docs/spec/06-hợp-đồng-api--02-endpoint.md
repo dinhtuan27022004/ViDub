@@ -203,6 +203,7 @@ Response
   "detected_lang_prob": null,
   "run_no": 1,
   "outputs_stale": false,
+  "review_approved": true,
   "has_video": true,
   "is_sample": false,
   "archived": false,
@@ -1825,6 +1826,104 @@ Mã trả về
 - 409 JOB_ARCHIVED
 
 Trong một transaction, mọi câu của nhân vật nguồn chuyển sang target (tăng version, câu đã có giọng bị tts.stale=true), rồi dòng speaker nguồn và refs/SPK_2.wav bị xoá; tên, mẫu và giọng của target giữ nguyên. API phát speaker.updated cho target và cho từng nhân vật bị xoá (speaker null) để frontend tải lại danh sách câu. Nếu đã có ma trận xưng hô, ô của nhân vật nguồn bị bỏ, addressee trỏ tới nhân vật nguồn chuyển sang target, ma trận tăng version và phát address_matrix.updated; job đã dịch thì câu thuộc các cặp bị ảnh hưởng có translation.stale=true. Trên trang Thông tin nhân vật, gộp nhân vật nằm trong menu “Thêm”.
+
+##### ▸ POST /api/v1/jobs/{job_id}/speakers/{speaker_id}/assignChuyển các câu đã chọn sang một nhân vật có sẵn (sửa người nói từng câu, docs/adr/1005). [Could] cần đăng nhập
+
+Request
+
+```
+{
+  "segment_ids": ["seg_00041", "seg_00042"]
+}
+```
+
+Response
+
+```
+{
+  "speaker": {
+    "id": "spk_0",
+    "label": "SPK_0",
+    "name": "Lão Trương",
+    "relation": null,
+    "segment_count": 3,
+    "total_speech": 9.4,
+    "voice_mode": "clone",
+    "voice_id": null,
+    "ref": {
+      "audio_url": "/api/v1/jobs/job_7k2m9qxa/speakers/spk_0/ref-audio",
+      "spans": [{"start": 212.30, "end": 216.10}, {"start": 230.05, "end": 234.25}],
+      "duration": 8.0,
+      "source": "auto"
+    }
+  },
+  "removed_ids": [],
+  "affected_segments": 2
+}
+```
+
+Mã trả về
+
+- 200 Đã chuyển câu
+- 400 VALIDATION_ERROR: segment_ids rỗng, trùng hoặc quá 500 câu
+- 401 UNAUTHORIZED
+- 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
+- 404 SPEAKER_NOT_FOUND
+- 404 SEGMENT_NOT_FOUND: details.segment_ids là các id không thuộc job
+- 409 JOB_NOT_REVIEWABLE
+- 409 JOB_ARCHIVED
+
+Trong một transaction và cùng luật với merge: câu chuyển sang nhân vật {speaker_id} (tăng version, câu đã có giọng bị tts.stale=true, job đã dịch thì câu có lời Việt bị translation.stale=true vì cặp người nói và người nghe đổi; addressee trùng nhân vật nhận câu thì về null). Câu đã thuộc nhân vật này được bỏ qua. Nhân vật cũ không còn câu nào bị xoá như nhân vật nguồn của merge (removed_ids, speaker.updated với speaker null). Mẫu giọng auto của nhân vật cũ có đoạn nằm trong câu vừa chuyển đi được cắt lại từ câu còn lại (speaker.updated có "ref"). Ma trận xưng hô (nếu có) tăng version và phát address_matrix.updated. Trên trang Duyệt phụ đề, mỗi câu có ô chọn nhân vật.
+
+##### ▸ POST /api/v1/jobs/{job_id}/speakers/splitTách các câu đã chọn thành một nhân vật mới (sửa người nói từng câu, docs/adr/1005). [Could] cần đăng nhập
+
+Request
+
+```
+{
+  "segment_ids": ["seg_00041", "seg_00042", "seg_00050"],
+  "name": "Bà chủ quán"
+}
+
+name tuỳ chọn, bỏ trống thì đặt “Nhân vật n+1” theo nhãn mới.
+```
+
+Response
+
+```
+{
+  "speaker": {
+    "id": "spk_2",
+    "label": "SPK_2",
+    "name": "Bà chủ quán",
+    "relation": null,
+    "segment_count": 3,
+    "total_speech": 9.4,
+    "voice_mode": "clone",
+    "voice_id": null,
+    "ref": {
+      "audio_url": "/api/v1/jobs/job_7k2m9qxa/speakers/spk_2/ref-audio",
+      "spans": [{"start": 212.30, "end": 216.10}, {"start": 230.05, "end": 234.25}],
+      "duration": 8.0,
+      "source": "auto"
+    }
+  },
+  "removed_ids": [],
+  "affected_segments": 3
+}
+```
+
+Mã trả về
+
+- 201 Đã tạo nhân vật mới
+- 400 VALIDATION_ERROR: segment_ids rỗng, trùng hoặc quá 500 câu; name rỗng hoặc dài hơn 40 ký tự
+- 401 UNAUTHORIZED
+- 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
+- 404 SEGMENT_NOT_FOUND: details.segment_ids là các id không thuộc job
+- 409 JOB_NOT_REVIEWABLE
+- 409 JOB_ARCHIVED
+
+Nhân vật mới nhận nhãn SPK_<lớn nhất + 1>, giọng theo options.tts.default_voice như khâu diarize, relation null; các câu chuyển sang theo đúng luật của assign. Mẫu giọng auto cắt từ stems/vocals.wav, lấy câu của nhân vật mới không chồng lời người khác, dài nhất trước, tối đa 10 giây; dưới 3 giây lời thì ref.duration 0 và trang Thông tin nhân vật báo chưa có đoạn mẫu. speaker.updated của nhân vật mới có fields chứa "created".
 
 ##### ▸ POST /api/v1/jobs/{job_id}/speakers/confirmLưu tên và giọng của mọi nhân vật (nút “Tiếp tục” ở Thông tin nhân vật) rồi chạy gợi ý xưng hô address_suggest. [Must] cần đăng nhập
 

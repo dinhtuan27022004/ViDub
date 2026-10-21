@@ -196,13 +196,14 @@ class ReconcileReport:
 
 @dataclass(slots=True)
 class RunnerContext:
-    """Thông tin của tiến trình worker, dựng một lần khi worker khởi động."""
+    """Thông tin của tiến trình worker, dựng khi worker khởi động; cfg đọc lại khi file cấu hình đổi."""
 
     kind: WorkerKind
     worker_id: str
     profile: str
     config_path: Path
     cfg: Mapping[str, Any] = field(default_factory=dict)
+    config_fingerprint: tuple[tuple[str, int, int], ...] = ()
 
 
 # ---- Ngữ cảnh worker ----
@@ -220,14 +221,18 @@ def load_pipeline_config(config_path: Path | None = None) -> dict[str, Any]:
 
 def build_context(kind: WorkerKind, worker_id: str | None = None) -> RunnerContext:
     """Ngữ cảnh mới theo Settings hiện hành (profile DUB_PROFILE, cấu hình DUB_CONFIG)."""
+    from dubcore.core.config import config_fingerprint
+
     settings = get_settings()
     config_path = Path(settings.DUB_CONFIG)
+    fingerprint = config_fingerprint(config_path)  # lấy trước khi đọc: file đổi giữa chừng thì lần sau đọc
     return RunnerContext(
         kind=kind,
         worker_id=worker_id or os.environ.get("VIDUB_WORKER_ID") or f"{kind}@{socket.gethostname()}",
         profile=settings.DUB_PROFILE,
         config_path=config_path,
         cfg=load_pipeline_config(config_path),
+        config_fingerprint=fingerprint,
     )
 
 
@@ -252,11 +257,34 @@ def current_context(kind: WorkerKind) -> RunnerContext:
     worker luôn theo việc đang chạy (khâu CPU hay GPU) để heartbeat ghi đúng khoá."""
     with _CONTEXT_LOCK:
         context = _CONTEXT
-    if context is None:
-        context = configure_context(kind)
+    context = configure_context(kind) if context is None else _refresh_config(context)
     if context.kind != kind:
         return replace(context, kind=kind)
     return context
+
+
+def _refresh_config(context: RunnerContext) -> RunnerContext:
+    """Đọc lại cấu hình khi pipeline.yaml hoặc file include đổi. Tiến trình con dubcore.run luôn đọc file hiện
+    hành; worker giữ cấu hình cũ sẽ dựng lệnh bằng python của venv cũ (đổi adapter diarize sang moss mà không
+    khởi động lại worker thì moss chạy trong venv speech và lỗi MODEL_LOAD_FAILED). File mới đọc lỗi (đang sửa
+    dở) thì giữ cấu hình cũ, lần sau thử lại."""
+    global _CONTEXT
+    from dubcore.core.config import config_fingerprint
+
+    fingerprint = config_fingerprint(context.config_path)
+    if fingerprint == context.config_fingerprint:
+        return context
+    try:
+        cfg = load_pipeline_config(context.config_path)
+    except Exception:
+        logger.exception("Cấu hình %s đã đổi nhưng đọc lỗi, giữ cấu hình cũ", context.config_path)
+        return context
+    fresh = replace(context, cfg=cfg, config_fingerprint=fingerprint)
+    with _CONTEXT_LOCK:
+        if _CONTEXT is context:
+            _CONTEXT = fresh
+    logger.info("Đã đọc lại cấu hình %s", context.config_path)
+    return fresh
 
 
 def worker_kind_for_stage(stage: StageName | str) -> WorkerKind:

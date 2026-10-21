@@ -161,6 +161,44 @@ class SpeakerMergeResponse(ApiModel):
     affected_segments: int = Field(ge=0, description="Số câu chuyển sang target", examples=[38])
 
 
+# ---- POST /jobs/{job_id}/speakers/{speaker_id}/assign và POST /jobs/{job_id}/speakers/split (ADR 1005) ----
+SPEAKER_EDIT_MAX_SEGMENTS = 500
+
+
+def _unique_segments(ids: list[str]) -> None:
+    if len(set(ids)) != len(ids):
+        raise ValueError("segment_ids có id trùng")
+
+
+class SpeakerAssignRequest(RequestModel):
+    """Chuyển các câu sang nhân vật {speaker_id} (câu đã thuộc nhân vật này được bỏ qua)."""
+
+    segment_ids: list[SegmentApiId] = Field(min_length=1, max_length=SPEAKER_EDIT_MAX_SEGMENTS)
+
+    @model_validator(mode="after")
+    def _check_ids(self) -> SpeakerAssignRequest:
+        _unique_segments(self.segment_ids)
+        return self
+
+
+class SpeakerSplitRequest(RequestModel):
+    """Tách các câu thành một nhân vật mới; name bỏ trống thì đặt “Nhân vật n+1” theo nhãn mới."""
+
+    segment_ids: list[SegmentApiId] = Field(min_length=1, max_length=SPEAKER_EDIT_MAX_SEGMENTS)
+    name: SpeakerName | None = None
+
+    @model_validator(mode="after")
+    def _check_ids(self) -> SpeakerSplitRequest:
+        _unique_segments(self.segment_ids)
+        return self
+
+
+class SpeakerEditResponse(ApiModel):
+    speaker: Speaker = Field(description="Nhân vật nhận câu (assign) hoặc nhân vật mới (split)")
+    removed_ids: list[SpeakerApiId] = Field(description="Nhân vật không còn câu nào nên bị xoá")
+    affected_segments: int = Field(ge=0, description="Số câu đổi người nói", examples=[3])
+
+
 # ---- POST /jobs/{job_id}/speakers/confirm ----
 class SpeakerConfirmItem(RequestModel):
     """Một nhân vật trong nút “Tiếp tục”; trường không gửi giữ giá trị đang lưu."""

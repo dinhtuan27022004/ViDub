@@ -7,7 +7,7 @@
   box-sizing: border-box;
   border: 1px solid var(--vd-color-border-strong);
   border-radius: var(--vd-radius-pill);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 700;
   white-space: nowrap;
@@ -18,7 +18,7 @@
 .badge[data-size='md'] {
   height: 30px;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .badge[data-tone='info'] {

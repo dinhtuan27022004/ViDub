@@ -1,6 +1,7 @@
-# 0708. Khâu separate mặc định dùng Mel-Band RoFormer (adapter separate.roformer) thay Demucs htdemucs_ft
+# 0708. Khâu separate mặc định dùng BS-RoFormer (adapter separate.roformer) thay Demucs htdemucs_ft
 
-- Trạng thái: chấp nhận (15/10/2026)
+- Trạng thái: chấp nhận (15/10/2026; model mặc định đổi từ Mel-Band RoFormer sang BS-RoFormer theo quyết định của
+  người dùng cùng ngày, xem mục Quyết định)
 - Phạm vi: dubcore/dubcore/adapters/separate/roformer.py (mới), dubcore/dubcore/core/registry.py (MANIFEST),
   third_party/msst-roformer (mới), envs/demucs/requirements.in và requirements.txt, scripts/build_envs.sh,
   models.lock.yaml (roformer-mel-kim, roformer-bs-viperx), configs/pipeline.yaml (stages.separate,
@@ -66,11 +67,13 @@ Ghi nhận thêm:
 ## Quyết định
 
 - Thêm adapter `separate.roformer` (venv `demucs`, nay là venv tách nguồn). Model mặc định
-  `mel_band_roformer_kim`: tốt nhất về lỗi ASR cả tiếng Anh lẫn tiếng Trung, SDR hơn htdemucs_ft 1,55 dB, nhanh
-  nhất (RTF 0,04), trọng số giấy phép MIT.
-- `bs_roformer_viperx_1297` chọn được qua `params.model` (models.lock: `priority: optional`) nhưng không làm mặc
-  định: SDR cao nhất nhưng trọng số không ghi giấy phép (bản phát hành công khai của UVR) và chậm gấp đôi; lỗi ASR
-  không tốt hơn Mel-Band RoFormer.
+  `bs_roformer_viperx_1297`: SDR lời cao nhất (+2,56 dB so với htdemucs_ft, tốt hơn ở 38/40 mẫu, cả ở mẫu khó
+  SNR -5 dB), RTF 0,08. Người dùng chọn model tốt nhất về độ sạch (15/10/2026) và để việc tinh chỉnh tự đánh giá
+  sau. Lưu ý: trọng số không ghi giấy phép (bản phát hành công khai của UVR, TRvlvr/model_repo); cần làm rõ trước
+  khi phát hành thương mại.
+- `mel_band_roformer_kim` chọn được qua `params.model` (models.lock: `priority: optional`): lỗi ASR thấp nhất
+  (chênh với BS-RoFormer nằm trong sai số của bộ thử), nhanh gấp đôi, trọng số MIT. Đây là phương án thay thế khi
+  cần giấy phép rõ ràng hoặc cần tốc độ.
 - Không gộp hai model: SDR không hơn BS-RoFormer một mình, thời gian gấp 1,5-2 lần.
 - Không dùng model tách thoại phim (CASS) BandIt Plus / Bandit v2 lúc này: kém RoFormer ở mọi chỉ số trên bộ thử,
   lỗi ASR không tốt hơn htdemucs_ft; Bandit v2 có giấy phép CC BY-SA 4.0.
@@ -85,22 +88,25 @@ Ghi nhận thêm:
   separate.demucs) để RAM không tăng theo độ dài phim. Khác MSST: đoạn đầu và cuối không dốc vào/ra (MSST chỉ bỏ dốc
   khi cả lô là đoạn đầu hoặc cuối), có tác dụng khi audio ngắn hơn hai lần phần đệm. `num_overlap` nhận 2..8
   (1 làm tổng trọng số ở chỗ nối bằng 0).
-- Kiểm khớp với MSST (cùng model): 64,7 dB trên mẫu 12 s, 34,8 dB trên trailer 146 s (chênh ở chỗ nối khối, không
-  nghe thấy); vocals + bgm dựng lại gốc trên 60 dB; VRAM đỉnh 2,85 GB với batch 4 trên GPU máy dev. Khai báo
+- Kiểm khớp với MSST (cùng model): BS-RoFormer 64,6 dB trên mẫu 12 s và 31,4 dB trên trailer 146 s, Mel-Band
+  RoFormer 64,7 và 34,8 dB (chênh ở chỗ nối khối, không nghe thấy); vocals + bgm dựng lại gốc trên 60 dB; VRAM đỉnh
+  2,73 GB (BS) và 2,85 GB (Mel) với batch 4 trên GPU máy dev. Khai báo
   `vram_gb` 4,0.
 - YAML cấu hình của MSST có thẻ `!!python/tuple`: đọc bằng `yaml.SafeLoader` thêm đúng thẻ đó, không dùng
   loader không an toàn. Checkpoint nạp bằng `torch.load(weights_only=True)`.
-- `configs/pipeline.yaml`: `stages.separate` mặc định `roformer` (num_overlap 2, batch 2, fp16); `oom_fallback`
+- `configs/pipeline.yaml`: `stages.separate` mặc định `roformer` model `bs_roformer_viperx_1297` (num_overlap 2,
+  batch 2, fp16); `oom_fallback`
   đổi hẳn sang `demucs` htdemucs segment 5 shifts 0 (0,5 GB VRAM); profile `cpu_debug` dùng `demucs` htdemucs trên
-  CPU vì Mel-Band RoFormer trên CPU chậm hơn thời gian thực khoảng 3-4 lần.
+  CPU vì RoFormer trên CPU chậm hơn thời gian thực khoảng 3-5 lần.
 
 ## Hệ quả
 
-- Job mới tách bằng Mel-Band RoFormer; job cũ giữ stem cũ tới khi chạy lại từ khâu separate. Mẫu giọng điều kiện
+- Job mới tách bằng BS-RoFormer; job cũ giữ stem cũ tới khi chạy lại từ khâu separate. Mẫu giọng điều kiện
   hoá (ADR 0996) có khoá cache gồm cỡ và mtime của vocals nên tự làm lại.
-- Trọng số mới 871 MB (`scripts/fetch_models.py` mục `roformer-mel-kim`); BS-RoFormer 610 MB chỉ tải khi chọn
-  `--priority optional`.
+- Trọng số mới 610 MB (`scripts/fetch_models.py` mục `roformer-bs-viperx`); Mel-Band RoFormer 871 MB chỉ tải khi
+  chọn `--priority optional`.
 - Giới hạn của phép đo: lời FLEURS là giọng đọc 16 kHz, vang tổng hợp, 40 câu (chênh dưới khoảng 2 điểm WER chưa
   chắc chắn); chưa đo tiếng không lời (hét, cười), giọng hát trong nhạc phim và lời chồng nhau.
-- Chưa tinh chỉnh model. Chỉ nên làm khi đo được một lỗi cụ thể còn lại (ví dụ tiếng hét bị đẩy vào nền), với dữ
-  liệu trộn kiểu DnR v3 cộng nền phim thật; tinh chỉnh đầy đủ cần GPU 24-80 GB, máy dev chỉ đủ cho LoRA.
+- Chưa tinh chỉnh model; người dùng sẽ tự đánh giá việc này sau. Chỉ nên làm khi đo được một lỗi cụ thể còn
+  lại (ví dụ tiếng hét bị đẩy vào nền), với dữ liệu trộn kiểu DnR v3 cộng nền phim thật; tinh chỉnh đầy đủ cần
+  GPU 24-80 GB, máy dev chỉ đủ cho LoRA.

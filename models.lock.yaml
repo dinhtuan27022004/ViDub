@@ -1,4 +1,4 @@
-# models.lock.yaml: danh sách model của ViDub, đường dẫn đích dưới $DUB_DATA_DIR/models (Docker: /data/models).
+# models.lock.yaml: danh sách model của ViDub; đích dưới $DUB_DATA_DIR/models (Docker: /data/models).
 # Sinh và kiểm bằng scripts/fetch_models.py (tải, --link, --check); script ghi ngược revision, files, sha256.
 # Tên thư mục đích theo đúng configs/pipeline.yaml của code khung (docs/adr/0406).
 #
@@ -37,9 +37,25 @@ models:
   - {path: f7e0c4bc-ba3fe64a.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th', size: 84141271, sha256: ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066}
   - {path: htdemucs.yaml, url: 'https://huggingface.co/adefossez/HTDemucs/resolve/cbc8a9b1a87023b7fd74e7b3412e6321c0eab003/htdemucs.yaml', size: 21, sha256: 239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c}
   - {path: htdemucs_ft.yaml, url: 'https://huggingface.co/adefossez/HTDemucs-ft/resolve/d74ac89c3a1e874fc78f152555cf4d8533f06cd4/htdemucs_ft.yaml', size: 149, sha256: 69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346}
-- name: roformer-mel-kim
-  description: Mel-Band RoFormer tách giọng (KimberleyJensen) cho separate.roformer, kèm YAML cấu hình của MSST (docs/adr/0708)
+- name: roformer-bs-viperx
+  description: BS-RoFormer tách giọng (viperx, ep 317, SDR 12,9755) cho separate.roformer model bs_roformer_viperx_1297 (mặc định, docs/adr/0708)
   priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [separate.roformer]
+  env: demucs
+  source: {type: url}
+  target: roformer
+  layout: files
+  license: không ghi giấy phép (bản phát hành công khai của UVR, TRvlvr/model_repo); người dùng chấp nhận dùng làm mặc định 15/10/2026, cần làm rõ trước khi phát hành thương mại
+  gated: false
+  notes: YAML lấy ở configs/viperx của ZFTurbo/Music-Source-Separation-Training commit 84b1eac.
+  size_bytes: 639333094
+  files:
+  - {path: bs_roformer_viperx_1297.ckpt, url: 'https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/model_bs_roformer_ep_317_sdr_12.9755.ckpt', size: 639331213, sha256: 5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa}
+  - {path: bs_roformer_viperx_1297.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/viperx/model_bs_roformer_ep_317_sdr_12.9755.yaml', size: 1881, sha256: 42e5635ceab7287b83d9591c9880966f0b61cff26a0a40a29d236bacb32e5f2c}
+- name: roformer-mel-kim
+  description: Mel-Band RoFormer tách giọng (KimberleyJensen) cho separate.roformer (lựa chọn phụ), kèm YAML cấu hình của MSST (docs/adr/0708)
+  priority: optional
   profiles: [gpu12, gpu24]
   used_by: [separate.roformer]
   env: demucs
@@ -53,22 +69,6 @@ models:
   files:
   - {path: mel_band_roformer_kim.ckpt, url: 'https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt', size: 913106900, sha256: 87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e}
   - {path: mel_band_roformer_kim.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/KimberleyJensen/config_vocals_mel_band_roformer_kj.yaml', size: 1721, sha256: f63f38eb1e6e40a7db0dade714a5ae257555dd8748f4e774eae8679275a81926}
-- name: roformer-bs-viperx
-  description: BS-RoFormer tách giọng (viperx, ep 317, SDR 12,9755) cho separate.roformer model bs_roformer_viperx_1297, tuỳ chọn (docs/adr/0708)
-  priority: optional
-  profiles: [gpu12, gpu24]
-  used_by: [separate.roformer]
-  env: demucs
-  source: {type: url}
-  target: roformer
-  layout: files
-  license: không ghi giấy phép (bản phát hành công khai của UVR, TRvlvr/model_repo); chưa dùng cho bản phát hành
-  gated: false
-  notes: YAML lấy ở configs/viperx của ZFTurbo/Music-Source-Separation-Training commit 84b1eac.
-  size_bytes: 639333094
-  files:
-  - {path: bs_roformer_viperx_1297.ckpt, url: 'https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/model_bs_roformer_ep_317_sdr_12.9755.ckpt', size: 639331213, sha256: 5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa}
-  - {path: bs_roformer_viperx_1297.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/viperx/model_bs_roformer_ep_317_sdr_12.9755.yaml', size: 1881, sha256: 42e5635ceab7287b83d9591c9880966f0b61cff26a0a40a29d236bacb32e5f2c}
 - name: faster-whisper-large-v3
   description: Whisper large-v3 bản CTranslate2 cho khâu asr (profile gpu12, gpu24)
   priority: now
@@ -163,6 +163,73 @@ models:
   - {path: plda/plda.npz, size: 133852, sha256: 9b77bcd840692710dd3496f62ecfeed8d8e5f002fd991b785079b244eab7d255}
   - {path: plda/xvec_transform.npz, size: 134376, sha256: 325f1ce8e48f7e55e9c8aa47e05d2766b7c48c4b25b8de8dd751e7a4cc5fbe8f}
   - {path: segmentation/pytorch_model.bin, size: 5906507, sha256: 7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e}
+- name: nemotron-3-diarization
+  description: NVIDIA Nemotron-3-Diarization (Sortformer 8 kênh, file .nemo) cho diarize.nemotron3, nạp bằng SortformerEncLabelModel.restore_from (docs/adr/1002)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.nemotron3]
+  env: nemo
+  source: {type: hf, repo: nvidia/Nemotron-3-Diarization, revision: f667ed73aee57d40cc39428eb768b4fd87a0a29e}
+  target: nemotron-3-diarization
+  layout: local_dir
+  include: [Nemotron-3-Diarization.nemo]
+  license: OpenMDW-1.1 (dùng thương mại được)
+  gated: true
+  link:
+  - {hf_cache: /data_hdd/Project/ViDub/.cache/hf/hub}
+  notes: Tải lần đầu cần HF token; lúc chạy khâu offline. Tối đa 8 người nói mỗi file (kênh theo thứ tự xuất hiện).
+  size_bytes: 198676480
+  files:
+  - {path: Nemotron-3-Diarization.nemo, size: 198676480, sha256: 867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d}
+- name: titanet-large
+  description: NVIDIA TitaNet-L (embedding người nói 192 chiều, file .nemo) để diarize.nemotron3 nối nhãn giữa các cửa sổ (docs/adr/1003)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.nemotron3]
+  env: nemo
+  source: {type: hf, repo: nvidia/speakerverification_en_titanet_large, revision: 0dc382f40121a5fbd34db10a2bb04d826c2be6a8}
+  target: titanet-large
+  layout: local_dir
+  include: [speakerverification_en_titanet_large.nemo]
+  license: CC-BY-4.0
+  gated: false
+  notes: EER VoxCeleb1-O 0,66 % theo model card; nạp bằng EncDecSpeakerLabelModel.restore_from.
+  size_bytes: 101621760
+  files:
+  - {path: speakerverification_en_titanet_large.nemo, size: 101621760, sha256: e838520693f269e7984f55bc8eb3c2d60ccf246bf4b896d4be9bcabe3e4b0fe3}
+- name: moss-transcribe-diarize
+  description: OpenMOSS-Team/MOSS-Transcribe-Diarize 0,9B (chép lời + người nói + mốc thời gian trong một lượt) cho diarize.moss, nạp từ thư mục cục bộ với trust_remote_code (docs/adr/1005)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.moss]
+  env: moss
+  source: {type: hf, repo: OpenMOSS-Team/MOSS-Transcribe-Diarize, revision: 704aa4a9c304e8520be88901e0d1960158ef5b15}
+  target: moss-transcribe-diarize
+  layout: local_dir
+  include: [added_tokens.json, chat_template.jinja, config.json, configuration_moss_transcribe_diarize.py, generation_config.json, merges.txt, model-00000-of-00001.safetensors, model.safetensors.index.json, modeling_moss_transcribe_diarize.py, preprocessor_config.json, processing_moss_transcribe_diarize.py, processor_config.json, special_tokens_map.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  link:
+  - {hf_cache: /data_hdd/Project/ViDub/.cache/hf/hub}
+  notes: Bench Ninjago (nhãn tay 17/10/2026) đúng người nói theo câu 76,5% trên vocals; khoảng 4,2 GB VRAM cho 21 phút audio.
+  size_bytes: 1833089258
+  files:
+  - {path: added_tokens.json, size: 707, sha256: c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680}
+  - {path: chat_template.jinja, size: 4762, sha256: 8641466a16b184ebaf7c4903391e607cfd532ab937e81a64120628ab79d827f4}
+  - {path: config.json, size: 2335, sha256: 2b2b7a6e61334152bdd7ecf8a4da3073b4940a097e193d1d2b22093e77535234}
+  - {path: configuration_moss_transcribe_diarize.py, size: 2663, sha256: b4d12b0f4609af69b61c2fe3aa5fbaf476af22278369e4540745bc47d1d37892}
+  - {path: generation_config.json, size: 107, sha256: e53a4b3ce4f944230cf1ca8fed0c42f4ff0d8c1443eaf98b5315d987334dd9e4}
+  - {path: merges.txt, size: 1671853, sha256: 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5}
+  - {path: model-00000-of-00001.safetensors, size: 1817113576, sha256: 9a0ceb4ab7330357db3ff583dba8d83625d5b733b00e1d55d6970e11b07026c4}
+  - {path: model.safetensors.index.json, size: 65401, sha256: 0345ac5d8f360abe4e9adadb5fecd38e7730052b75f64bb58182818b1544cc36}
+  - {path: modeling_moss_transcribe_diarize.py, size: 15101, sha256: a01da90fe1f7cb88942b8c56f443e7b4ecd307ed4b4c356ac08d7503dd7422c1}
+  - {path: preprocessor_config.json, size: 315, sha256: ba2e601484abc80f4cded977f9a4fd4a53175b7d35c2f2511f0cfc3a32ad2499}
+  - {path: processing_moss_transcribe_diarize.py, size: 10975, sha256: 6f228d22d9379e2f6a6830b18ce7336b22da8267547e96e65545d871d7f48766}
+  - {path: processor_config.json, size: 292, sha256: a978c2dd54a65b576c3dae4b654fe9bcbac1184c6db2df0afb2c90fcdc872ae7}
+  - {path: special_tokens_map.json, size: 613, sha256: 76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd}
+  - {path: tokenizer.json, size: 11423222, sha256: bcf03774334462d6e34b5005cb11120a62275f146ee2953e68731ecdbce84fbb}
+  - {path: tokenizer_config.json, size: 503, sha256: 61d04c96104177240688396655ae3f7cf38ce2ea036db867a1d2b6883e27c3d5}
+  - {path: vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
 - name: pyannote-speaker-diarization-3.1
   description: Dự phòng legacy speaker-diarization-3.1, nạp theo repo id từ HF_HOME=/data/models/hf
   priority: optional

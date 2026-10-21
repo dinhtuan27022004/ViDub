@@ -12,7 +12,7 @@ sáng) được người dùng đánh giá là nhỏ và đơn điệu. Qua nhi�
 - màu chủ đạo đỏ nhung `#D7263D` (trước đó thử vàng), xám trung tính zinc cho nền/chữ/viền, đỏ chỉ dùng cho hành
   động chính và trạng thái đang chọn; màu trạng thái theo bộ nền nhạt / chữ / viền / chấm, "đang xử lý" màu xanh
   dương để không lẫn với lỗi;
-- cỡ lớn: chữ thân 17px, h1 32–44px, nút 50–58px, ô nhập 52–56px;
+- cỡ lớn: chữ thân 17px, h1 32–44px, nút 50–58px, ô nhập 52–56px (20/10/2026 thu nhỏ lại, xem mục Sửa đổi);
 - có giao diện sáng và tối (nút chuyển ở thanh trên và thanh bên quản trị, mặc định theo máy); các trang công khai
   điện ảnh (giới thiệu, đăng nhập, đăng nhập quản trị, khảo sát MOS, 404) luôn nền tối;
 - trang giới thiệu có băng phim trượt dùng ảnh phim mở của Blender Foundation (CC BY 2.5/3.0/4.0, Spring CC0),
@@ -41,3 +41,10 @@ sáng) được người dùng đánh giá là nhỏ và đơn điệu. Qua nhi�
   vào tooltip), mô tả chế độ giọng và chú thích đoạn mẫu ở Thông tin nhân vật, thông báo tạo giọng nghe thử.
 - Ảnh phim thêm khoảng 1,7 MB vào `web/public/films/`.
 - Kiểm thử e2e dựa trên câu chữ đã rút gọn phải sửa theo.
+
+## Sửa đổi 20/10/2026: thu nhỏ cỡ chữ
+
+Người dùng thấy chữ to quá. Mọi cỡ chữ giảm khoảng 12%, chữ từ 12px trở xuống giữ nguyên: chữ thân 17 → 15px
+(16, 17 → 15; 15 → 14; 14 → 13; 13 → 12; 18 → 16; 22 → 19; 24 → 21; 28 → 24), `clamp()` của tiêu đề nhân 0,88
+(h1 28–39px). Theme Mantine: `fontSizes` xs 12, sm 13, md 15, lg 16, xl 18; nút xs/sm/md/lg/xl cao 32/38/44/50/54px,
+ô nhập 32/38/44/48/52px, nút biểu tượng 28/34/38/44/50px. Màu, bố cục, bo góc giữ nguyên.

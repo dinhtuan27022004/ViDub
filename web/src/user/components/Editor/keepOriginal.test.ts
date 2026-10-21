@@ -8,6 +8,7 @@ import {
   isKeptOriginal,
   KEEP_ORIGINAL_CHIP,
   MISSING_VI_SUBTITLE,
+  reviewClipKind,
   subtitleVi,
 } from './keepOriginal';
 
@@ -41,5 +42,15 @@ describe('câu giữ tiếng gốc', () => {
     expect(dubbedClipKind({ keep_original: false, tts: null })).toBe(null);
     expect(dubbedClipKind({ keep_original: true, tts: done })).toBe('vocals');
     expect(dubbedClipKind(undefined)).toBe(null);
+  });
+});
+
+describe('nghe giọng Việt lúc đang duyệt', () => {
+  it('giọng Việt khớp lời thì phát giọng Việt, còn lại phát giọng gốc', () => {
+    expect(reviewClipKind({ keep_original: false, tts: done })).toBe('tts');
+    expect(reviewClipKind({ keep_original: false, tts: { ...done, stale: true } })).toBe('vocals');
+    expect(reviewClipKind({ keep_original: false, tts: null })).toBe('vocals');
+    expect(reviewClipKind({ keep_original: true, tts: done })).toBe('vocals');
+    expect(reviewClipKind(undefined)).toBeNull();
   });
 });

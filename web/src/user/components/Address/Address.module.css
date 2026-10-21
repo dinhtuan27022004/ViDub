@@ -41,7 +41,7 @@
 
 .title {
   margin: 0;
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -49,7 +49,7 @@
 
 .subtitle {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
@@ -57,7 +57,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--vd-color-muted);
 }
@@ -83,7 +83,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--vd-color-primary-dark);
 }
@@ -118,7 +118,7 @@
     color-mix(in oklab, var(--vd-color-primary) 14%, var(--vd-color-surface)),
     var(--vd-color-surface) 70%
   );
-  font-size: 18px;
+  font-size: 16px;
   color: var(--vd-color-text);
 }
 
@@ -165,7 +165,7 @@
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .cornerCol {
@@ -177,7 +177,7 @@
   padding: 10px 12px;
   text-align: left;
   vertical-align: middle;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--vd-color-muted);
   background: var(--vd-color-bg);
@@ -203,7 +203,7 @@
 }
 
 .colHead .person {
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .personName {
@@ -227,7 +227,7 @@
 }
 
 .rowHead .person {
-  font-size: 15px;
+  font-size: 14px;
   max-width: 100%;
 }
 
@@ -287,7 +287,7 @@ tbody tr:hover > .rowHead {
   background: var(--vd-color-surface);
   color: var(--vd-color-text);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   outline: none;
   transition: border-color calc(var(--vd-motion-k) * 200ms);
@@ -364,7 +364,7 @@ tbody tr:hover > .rowHead {
   display: grid;
   place-items: center;
   min-height: 46px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--vd-color-border-strong);
 }
@@ -379,11 +379,11 @@ tbody tr:hover > .rowHead {
   }
 
   .title {
-    font-size: 24px;
+    font-size: 21px;
   }
 
   .example {
-    font-size: 16px;
+    font-size: 15px;
     padding: 14px 16px;
   }
 }

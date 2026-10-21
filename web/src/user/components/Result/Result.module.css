@@ -18,7 +18,7 @@
 }
 
 .heroTitle {
-  font-size: clamp(24px, 2.2vw, 30px);
+  font-size: clamp(21px, 1.9vw, 26px);
   line-height: 1.15;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -26,7 +26,7 @@
 }
 
 .heroMeta {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -174,7 +174,7 @@
 
 .cardTitle {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.35;
   font-weight: 800;
 }
@@ -235,7 +235,7 @@
 }
 
 .chip {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 8px;
   border-radius: 6px;
@@ -272,12 +272,12 @@
 }
 
 .fileTitle {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
 }
 
 .fileMeta {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   overflow-wrap: anywhere;
 }
@@ -291,7 +291,7 @@
   padding: 0 12px;
   border-radius: var(--vd-radius-pill);
   border: 1px solid var(--vd-tone-warning-border);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   color: var(--vd-tone-warning-color);

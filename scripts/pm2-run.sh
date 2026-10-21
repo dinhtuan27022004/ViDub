@@ -37,13 +37,19 @@ case "${1:-}" in
     ;;
   web)
     cd "$DUB_ROOT/web"
-    # Cho Vite nhận Host của quick tunnel Cloudflare (vidub-tunnel); Host giữ nguyên tới API nên kiểm Origin vẫn khớp.
-    export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="${__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS:-.trycloudflare.com}"
+    # Cho Vite nhận Host của tunnel Cloudflare (vidub-tunnel: quick tunnel hoặc domain vidub.io.vn); Host giữ nguyên
+    # tới API nên kiểm Origin vẫn khớp.
+    export __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="${__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS:-.trycloudflare.com,.vidub.io.vn}"
     exec node_modules/.bin/vite --port "$DUB_WEB_PORT"
     ;;
   tunnel)
-    # Quick tunnel Cloudflare tới Vite, không cần tài khoản; URL https://*.trycloudflare.com đổi mỗi lần khởi động,
-    # xem bằng `pm2 logs vidub-tunnel`.
+    # Có cấu hình tunnel có tên (.local/cloudflared/vidub.yml: domain cố định, ví dụ https://vidub.io.vn; credentials
+    # nằm cùng thư mục, không commit) thì chạy tunnel đó. Không thì quick tunnel không cần tài khoản: URL
+    # https://*.trycloudflare.com đổi mỗi lần khởi động, xem bằng `pm2 logs vidub-tunnel`.
+    TUNNEL_CONFIG="${DUB_TUNNEL_CONFIG:-$DUB_ROOT/.local/cloudflared/vidub.yml}"
+    if [ -f "$TUNNEL_CONFIG" ]; then
+      exec cloudflared tunnel --no-autoupdate --config "$TUNNEL_CONFIG" run
+    fi
     exec cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$DUB_WEB_PORT"
     ;;
   *)

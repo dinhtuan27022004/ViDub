@@ -1,7 +1,7 @@
 /**
  * Theme Mantine của Lồng Tiếng Việt "Đỏ nhung": dựng từ tokens.ts, có giao diện sáng và tối.
  *
- * Kích thước nút: xs 36px, sm 44px (nút phụ trong thẻ), md 50px (mặc định), lg 58px (nút chính của form).
+ * Kích thước nút: xs 32px, sm 38px (nút phụ trong thẻ), md 44px (mặc định), lg 50px (nút chính của form).
  * Biến thể nút: mặc định = nút chính nền xanh; `variant="default"` = nút phụ viền xám; `color="red"` = nút xoá
  * nền đỏ; `variant="outline" color="red"` = "Huỷ lồng tiếng" viền đỏ nhạt; `variant="light"` = nền nhạt có viền
  * (nút tải về, nút xoá dạng biểu tượng); `variant="subtle"` = nút dạng liên kết.
@@ -181,22 +181,22 @@ interface ControlSize {
 }
 
 const BUTTON_SIZES: Record<string, ControlSize> = {
-  xs: { height: '36px', paddingX: '12px', fontSize: '14px' },
-  sm: { height: '44px', paddingX: '16px', fontSize: '15px' },
-  md: { height: '50px', paddingX: '22px', fontSize: '17px' },
-  lg: { height: '58px', paddingX: '26px', fontSize: '18px' },
-  xl: { height: '60px', paddingX: '28px', fontSize: '18px' },
+  xs: { height: '32px', paddingX: '11px', fontSize: '13px' },
+  sm: { height: '38px', paddingX: '14px', fontSize: '14px' },
+  md: { height: '44px', paddingX: '19px', fontSize: '15px' },
+  lg: { height: '50px', paddingX: '23px', fontSize: '16px' },
+  xl: { height: '54px', paddingX: '25px', fontSize: '16px' },
 };
 
 const INPUT_SIZES: Record<string, { height: string; fontSize: string }> = {
-  xs: { height: '36px', fontSize: '14px' },
-  sm: { height: '44px', fontSize: '15px' },
-  md: { height: '52px', fontSize: '17px' },
-  lg: { height: '56px', fontSize: '17px' },
-  xl: { height: '60px', fontSize: '18px' },
+  xs: { height: '32px', fontSize: '13px' },
+  sm: { height: '38px', fontSize: '14px' },
+  md: { height: '44px', fontSize: '15px' },
+  lg: { height: '48px', fontSize: '15px' },
+  xl: { height: '52px', fontSize: '16px' },
 };
 
-const ICON_SIZES: Record<string, string> = { xs: '32px', sm: '40px', md: '44px', lg: '50px', xl: '56px' };
+const ICON_SIZES: Record<string, string> = { xs: '28px', sm: '34px', md: '38px', lg: '44px', xl: '50px' };
 
 export const theme = createTheme({
   colors: { brand, gray, dark, blue, red, green, orange, violet },
@@ -210,7 +210,7 @@ export const theme = createTheme({
   fontFamily: font.body,
   fontFamilyMonospace: font.mono,
   fontSmoothing: true,
-  fontSizes: { xs: '13px', sm: '14px', md: '17px', lg: '18px', xl: '20px' },
+  fontSizes: { xs: '12px', sm: '13px', md: '15px', lg: '16px', xl: '18px' },
   lineHeights: { xs: '1.4', sm: '1.45', md: '1.5', lg: '1.55', xl: '1.6' },
   spacing: { xs: '8px', sm: '12px', md: '16px', lg: '24px', xl: '32px' },
   radius: {
@@ -233,12 +233,12 @@ export const theme = createTheme({
     fontWeight: '700',
     textWrap: 'wrap',
     sizes: {
-      h1: { fontSize: 'clamp(32px, 3vw, 44px)', lineHeight: '1.1', fontWeight: '900' },
-      h2: { fontSize: '24px', lineHeight: '1.25', fontWeight: '800' },
-      h3: { fontSize: '19px', lineHeight: '1.35', fontWeight: '800' },
-      h4: { fontSize: '17px', lineHeight: '1.4', fontWeight: '700' },
-      h5: { fontSize: '15px', lineHeight: '1.4', fontWeight: '700' },
-      h6: { fontSize: '14px', lineHeight: '1.4', fontWeight: '700' },
+      h1: { fontSize: 'clamp(28px, 2.6vw, 39px)', lineHeight: '1.1', fontWeight: '900' },
+      h2: { fontSize: '21px', lineHeight: '1.25', fontWeight: '800' },
+      h3: { fontSize: '17px', lineHeight: '1.35', fontWeight: '800' },
+      h4: { fontSize: '15px', lineHeight: '1.4', fontWeight: '700' },
+      h5: { fontSize: '14px', lineHeight: '1.4', fontWeight: '700' },
+      h6: { fontSize: '13px', lineHeight: '1.4', fontWeight: '700' },
     },
   },
   variantColorResolver,

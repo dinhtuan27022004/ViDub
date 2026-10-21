@@ -39,7 +39,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
   animation: vd-fade-up calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) both;
 }

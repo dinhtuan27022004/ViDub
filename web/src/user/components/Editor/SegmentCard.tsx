@@ -28,6 +28,7 @@ import {
   TRANSLATE_LINE_ACTION,
 } from './keepOriginal';
 import { IconChevronUp, IconLockSmall, IconSpinner, IconUndo } from './mediaIcons';
+import { SpeakerSwitch } from './SpeakerSwitch';
 
 export type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
 export type PendingKind = 'retranslate' | 'shorten' | 'synthesize';
@@ -81,6 +82,11 @@ export interface SegmentCardProps {
   keepBusy?: boolean;
   onKeepOriginal?: () => void;
   onTranslateLine?: () => void;
+  /** Nhân vật để chọn lại người nói của câu (ADR 1005); không truyền thì tên chỉ để đọc. */
+  speakers?: readonly SpeakerInfo[];
+  speakerBusy?: boolean;
+  onAssignSpeaker?: (speakerId: string) => void;
+  onSplitSpeaker?: () => void;
 }
 
 type ListenKind = 'source' | 'tts';
@@ -93,6 +99,9 @@ const SAVE_TEXT: Record<SaveState, string> = {
   error: 'Chưa lưu được',
   conflict: 'Chưa lưu được',
 };
+
+/** Lời gốc dài hơn mức này thì chỉ hiện 3 dòng kèm nút "Xem đủ" (ví dụ tiếng cười "ho-ho-ho…" kéo dài). */
+const LONG_SOURCE_CHARS = 180;
 
 function Spinner({ size = 16 }: { size?: number }) {
   return <IconSpinner size={size} className={classes.spin} />;
@@ -135,6 +144,10 @@ export function SegmentCard(props: SegmentCardProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [listening, setListening] = useState<Listening>(null);
   const [src, setSrc] = useState<string | null>(null);
+  /** Câu đang mở rộng lời gốc dài; đổi câu thì tự thu gọn lại. */
+  const [sourceOpenFor, setSourceOpenFor] = useState<string | null>(null);
+  const longSource = segment.text.length > LONG_SOURCE_CHARS;
+  const sourceOpen = sourceOpenFor === segment.id;
 
   const missing = isMissingVi(vi);
   const length = viSyllables(vi);
@@ -325,10 +338,14 @@ export function SegmentCard(props: SegmentCardProps) {
       />
       <div className={classes.cardHead}>
         <div className={classes.cardHeadMain}>
-          <h3 id="ed-title" className={classes.cardWho} data-spk={who.palette}>
-            <span aria-hidden="true" className={classes.dot} />
-            <span className={classes.cardWhoName}>{who.name}</span>
-          </h3>
+          <SpeakerSwitch
+            who={who}
+            speakers={props.speakers ?? []}
+            disabled={locked || !props.onAssignSpeaker || !props.onSplitSpeaker || busy}
+            busy={props.speakerBusy ?? false}
+            onAssign={(speakerId) => props.onAssignSpeaker?.(speakerId)}
+            onSplit={() => props.onSplitSpeaker?.()}
+          />
           <span className={classes.cardRange}>{range}</span>
           {playingNow ? (
             <Badge tone="success">
@@ -426,9 +443,26 @@ export function SegmentCard(props: SegmentCardProps) {
                 <span className={classes.listenIcon}>{sourcePlaying ? <IconPause size={15} /> : <IconPlay size={15} />}</span>
               </button>,
             )}
-            <div lang={sourceLang} aria-labelledby="ed-src-label" className={classes.sourceText}>
+            <div
+              id="ed-src-text"
+              lang={sourceLang}
+              aria-labelledby="ed-src-label"
+              className={classes.sourceText}
+              data-clamp={longSource && !sourceOpen}
+            >
               {segment.text}
             </div>
+            {longSource ? (
+              <button
+                type="button"
+                className={classes.linkBtn}
+                aria-expanded={sourceOpen}
+                aria-controls="ed-src-text"
+                onClick={() => setSourceOpenFor(sourceOpen ? null : segment.id)}
+              >
+                {sourceOpen ? 'Thu gọn' : 'Xem đủ'}
+              </button>
+            ) : null}
           </div>
 
           {kept ? (

@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import type { Segment } from '@/api/types';
 
-import { clock, isMissingVi, rangeLabel, type FlagView, type SpeakerInfo } from './editorModel';
+import { clock, fitOf, isMissingVi, rangeLabel, viSyllables, type FlagView, type SpeakerInfo } from './editorModel';
 import classes from './Editor.module.css';
 import { KEEP_ORIGINAL_SHORT } from './keepOriginal';
 
@@ -15,24 +15,33 @@ export interface RowView {
   kept?: boolean;
 }
 
+/**
+ * Kiểu hàng: `table` 3 cột (Thời gian · Phụ đề tiếng Việt kèm lời gốc · Lồng tiếng), `script` lời Việt chữ lớn như
+ * kịch bản, `compact` một dòng mỗi câu cho cột hẹp (bố cục Từng câu, phóng to khung phim).
+ */
+export type ListVariant = 'table' | 'script' | 'compact';
+
 export interface SegmentListProps {
   segments: readonly Segment[];
   selectedId: string | null;
   /** Câu video đang phát tới (vạch trái, nhãn "Đang phát"). */
   playingId: string | null;
   sourceLang: string;
-  /** Tiêu đề cột lời gốc: "Tiếng Trung", "Tiếng Anh". */
+  /** Nhãn lời gốc: "Tiếng Trung", "Tiếng Anh". */
   sourceLabel: string;
   rowView: (segment: Segment) => RowView;
   onPick: (segment: Segment) => void;
+  variant: ListVariant;
+  /** Có thì câu đang chọn mở khung sửa ngay trong danh sách; không thì là hàng tô nền kèm chữ "Đang sửa". */
+  renderSelected?: (segment: Segment) => ReactNode;
   /** Lời nhắc ở đầu bảng (ví dụ "Còn 3 câu hơi dài"). */
   header?: ReactNode;
-  /** Đổi bố cục (phóng to khung phim): cuộn lại tới câu đang chọn. */
+  /** Đổi bố cục: cuộn lại tới câu đang chọn. */
   layoutKey?: string;
 }
 
 /** Ước lượng chiều cao một hàng trước khi đo. */
-const ROW_ESTIMATE = 76;
+const ROW_ESTIMATE: Record<ListVariant, number> = { table: 76, script: 84, compact: 58 };
 
 function Chip({ label, tone, live = false }: { label: string; tone: string; live?: boolean }) {
   return (
@@ -43,11 +52,18 @@ function Chip({ label, tone, live = false }: { label: string; tone: string; live
   );
 }
 
+/** Màu chấm trạng thái của hàng gọn. */
+function statusTone(view: RowView, segment: Segment): string {
+  if (view.kept) return 'neutral';
+  const chip = view.chips[0];
+  if (chip) return chip.tone;
+  return fitOf(viSyllables(view.vi ?? ''), segment).short ? 'warning' : 'success';
+}
+
 /**
- * Bảng câu song ngữ dạng ảo (@tanstack/react-virtual), tới 1000 câu vẫn cuộn mượt: hàng tiêu đề cột dính đầu khung,
- * mỗi câu một hàng 4 cột (Thời gian · Nhân vật · lời gốc · Tiếng Việt), nhãn trạng thái dưới hàng. Câu đang chọn là
- * hàng tô nền kèm chữ "Đang sửa" (câu được sửa ở khung bên phải), được cuộn lên đầu khung khi đổi câu; khi phát, câu
- * đang phát luôn nằm trong khung.
+ * Danh sách câu dạng ảo (@tanstack/react-virtual), tới 1000 câu vẫn cuộn mượt. Câu đang chọn được cuộn lên đầu khung
+ * khi đổi câu; khi phát, câu đang phát luôn nằm trong khung. Lời gốc và lời Việt dài bị cắt bớt dòng để một câu lạ (ví
+ * dụ tiếng cười kéo dài) không đẩy cả bảng; khung sửa vẫn có đủ lời.
  */
 export function SegmentList({
   segments,
@@ -57,6 +73,8 @@ export function SegmentList({
   sourceLabel,
   rowView,
   onPick,
+  variant,
+  renderSelected,
   header,
   layoutKey,
 }: SegmentListProps) {
@@ -69,14 +87,14 @@ export function SegmentList({
   const virtualizer = useVirtualizer({
     count: segments.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_ESTIMATE,
+    estimateSize: () => ROW_ESTIMATE[variant],
     getItemKey: (index) => segments[index]?.id ?? index,
     overscan: 6,
-    // Các hàng nằm dưới hàng tiêu đề cột (cao khoảng 44px): chừa chỗ ở mép dưới để câu đang phát không bị khuất.
+    // Hàng tiêu đề cột (cao khoảng 40px) dính đầu khung: chừa chỗ để câu đang phát không bị khuất.
     scrollPaddingEnd: 44,
   });
 
-  // Đổi câu: đưa câu đó lên đầu khung cuộn của bảng (ngay dưới hàng tiêu đề cột, không cuộn cả trang).
+  // Đổi câu hoặc đổi bố cục: đưa câu đó lên đầu khung cuộn của bảng (không cuộn cả trang).
   useEffect(() => {
     if (selectedIndex < 0) return;
     virtualizer.scrollToIndex(selectedIndex, { align: 'start' });
@@ -90,20 +108,34 @@ export function SegmentList({
 
   const items = virtualizer.getVirtualItems();
 
+  const head =
+    variant === 'table' ? (
+      <div aria-hidden="true" className={classes.gridHead}>
+        <span>Thời gian</span>
+        <span>Phụ đề tiếng Việt</span>
+        <span>Lồng tiếng</span>
+      </div>
+    ) : variant === 'compact' ? (
+      <div aria-hidden="true" className={classes.gridHead}>
+        <span>Tất cả câu</span>
+        <span className={classes.gridHeadCount}>
+          {selectedIndex >= 0 ? `${selectedIndex + 1} / ${segments.length}` : `${segments.length} câu`}
+        </span>
+      </div>
+    ) : null;
+
   return (
     <div className={classes.listCol}>
-      <section aria-labelledby="list-title" className={classes.listSection}>
-        <div className={classes.listTitle}>
-          <h2 id="list-title">Phụ đề tiếng Việt</h2>
-        </div>
+      <section aria-label="Phụ đề tiếng Việt" className={classes.listSection}>
         {header}
-        <div ref={scrollRef} className={classes.listScroll} role="list" aria-label="Các câu phụ đề">
-          <div aria-hidden="true" className={classes.gridHead}>
-            <span>Thời gian</span>
-            <span>Nhân vật</span>
-            <span>{sourceLabel}</span>
-            <span>Tiếng Việt</span>
-          </div>
+        <div
+          ref={scrollRef}
+          className={classes.listScroll}
+          data-variant={variant}
+          role="list"
+          aria-label="Các câu phụ đề"
+        >
+          {head}
           <div className={classes.listInner} style={{ height: `${virtualizer.getTotalSize()}px` }}>
             {items.map((item) => {
               const segment = segments[item.index];
@@ -114,21 +146,72 @@ export function SegmentList({
               const kept = view.kept === true;
               const missing = !kept && isMissingVi(view.vi);
               const viText = kept ? KEEP_ORIGINAL_SHORT : missing ? 'Chưa có lời tiếng Việt' : view.vi;
-              const cells = (
-                <>
+              const fit = kept || missing ? null : fitOf(viSyllables(view.vi ?? ''), segment);
+
+              const when = (
+                <span className={classes.rowWhen}>
                   <span className={classes.rowStart}>{selected ? rangeLabel(segment) : clock(segment.start)}</span>
                   <span className={classes.rowWho}>
                     <span aria-hidden="true" className={classes.dot} />
                     <span>{view.who.name}</span>
                   </span>
-                  <span lang={sourceLang} className={classes.rowSrc}>
-                    {segment.text}
-                  </span>
-                  <span className={classes.rowVi} data-missing={missing} data-keep={kept}>
-                    {viText}
-                  </span>
-                </>
+                </span>
               );
+              const viLine = (
+                <span className={classes.rowVi} data-missing={missing} data-keep={kept}>
+                  {viText}
+                </span>
+              );
+              const srcLine = (
+                <span className={classes.rowSrc}>
+                  <span className={classes.srcTag}>{sourceLabel}</span>
+                  <span lang={sourceLang}>{segment.text}</span>
+                </span>
+              );
+              const chips =
+                view.chips.length > 0 || playing ? (
+                  <span className={classes.chips}>
+                    {view.chips.map((chip) => (
+                      <Chip key={chip.key} label={chip.label} tone={chip.tone} />
+                    ))}
+                    {playing ? <Chip label="Đang phát" tone="success" live /> : null}
+                  </span>
+                ) : null;
+
+              let cells: ReactNode;
+              if (variant === 'compact') {
+                cells = (
+                  <>
+                    <span className={classes.rowStart}>{clock(segment.start)}</span>
+                    <span className={classes.rowMain}>
+                      <span className={classes.rowWho}>
+                        <span>{view.who.name}</span>
+                      </span>
+                      {viLine}
+                    </span>
+                    <span className={classes.rowStatus} data-tone={statusTone(view, segment)}>
+                      <span className={classes.srOnly}>
+                        {view.chips[0]?.label ?? (kept ? KEEP_ORIGINAL_SHORT : (fit?.label ?? ''))}
+                      </span>
+                    </span>
+                  </>
+                );
+              } else {
+                // Bảng và Kịch bản cùng các ô; CSS (data-variant) đổi cỡ chữ và độ rộng cột.
+                cells = (
+                  <>
+                    {when}
+                    <span className={classes.rowMain}>
+                      {viLine}
+                      {srcLine}
+                    </span>
+                    <span className={classes.rowBadges}>
+                      {chips ?? (fit ? <Chip label={fit.label} tone={fit.short ? 'warning' : 'success'} /> : null)}
+                    </span>
+                  </>
+                );
+              }
+
               return (
                 <div
                   key={item.key}
@@ -138,12 +221,18 @@ export function SegmentList({
                   className={classes.listItem}
                   style={{ transform: `translateY(${item.start}px)` }}
                 >
-                  {selected ? (
+                  {selected && renderSelected ? (
+                    <div className={classes.inlineEdit} aria-current="true">
+                      {renderSelected(segment)}
+                    </div>
+                  ) : selected ? (
                     <div className={`${classes.row} ${classes.selRow}`} aria-current="true" data-spk={view.who.palette}>
                       {cells}
-                      <span aria-hidden="true" className={classes.selMark}>
-                        Đang sửa
-                      </span>
+                      {variant === 'compact' ? null : (
+                        <span aria-hidden="true" className={classes.selMark}>
+                          Đang sửa
+                        </span>
+                      )}
                     </div>
                   ) : (
                     <button
@@ -154,14 +243,6 @@ export function SegmentList({
                       onClick={() => onPick(segment)}
                     >
                       {cells}
-                      {view.chips.length > 0 || playing ? (
-                        <span className={classes.chips}>
-                          {view.chips.map((chip) => (
-                            <Chip key={chip.key} label={chip.label} tone={chip.tone} />
-                          ))}
-                          {playing ? <Chip label="Đang phát" tone="success" live /> : null}
-                        </span>
-                      ) : null}
                     </button>
                   )}
                 </div>

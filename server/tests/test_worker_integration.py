@@ -3,7 +3,8 @@
 Một video tổng hợp ngắn (hai giọng giả, nhạc nền) đi trọn đường của hệ thống (Thiết kế hệ thống, Một job đi
 qua hệ thống): POST /jobs -> extract (ffmpeg thật, hàng cpu) -> separate, asr, diarize (mock, hàng gpu) ->
 awaiting_speakers -> POST speakers/confirm (task address_suggest ở hàng gpu_interactive) -> POST
-address-matrix/approve -> translate -> awaiting_review -> POST approve -> tts -> mix (ffmpeg thật) ->
+address-matrix/approve -> translate -> tts (lồng sẵn, docs/adr/1007) -> awaiting_review -> POST approve ->
+tts -> mix (ffmpeg thật) ->
 completed; rồi một task synthesize lẻ; cuối cùng huỷ một job thứ hai giữa chừng. Kiểm trạng thái CSDL (khâu
 done kèm worker_id, adapter, elapsed_sec), sự kiện trên Redis Stream (stage.started/progress/completed,
 task.updated, job.status, credit.updated), heartbeat và capabilities do worker ghi, file output, credit hoàn
@@ -203,14 +204,15 @@ def test_full_pipeline_with_real_worker(
     )
     assert response.status_code in (200, 202), response.text
 
-    # translate xong thì chờ duyệt phụ đề.
+    # translate xong thì lồng tiếng sẵn (tts) rồi mới chờ duyệt phụ đề (docs/adr/1007).
     wait_for(reached("awaiting_review"), 240, "job tới awaiting_review", worker, tmp_path)
     segments = client.get(f"/api/v1/jobs/{job_id}/segments").json()["items"]
     assert all(seg["vi"] for seg in segments)
+    assert all(seg["tts"] and seg["tts"]["status"] == "done" for seg in segments)
     response = client.post(f"/api/v1/jobs/{job_id}/approve", json={})
     assert response.status_code in (200, 202), response.text
 
-    # tts -> mix -> completed.
+    # tts (chỉ câu đã sửa, ở đây không có) -> mix -> completed.
     wait_for(reached("completed"), 300, "job hoàn tất", worker, tmp_path)
     job = client.get(f"/api/v1/jobs/{job_id}").json()
     assert job["progress"] == 1.0
@@ -245,7 +247,7 @@ def test_full_pipeline_with_real_worker(
     kinds_seen = [kind for kind, _ in events]
     started = [d["stage"] for k, d in events if k == "stage.started"]
     completed = [d["stage"] for k, d in events if k == "stage.completed"]
-    expected = ["extract", "separate", "asr", "diarize", "translate", "tts", "mix"]
+    expected = ["extract", "separate", "asr", "diarize", "translate", "tts", "tts", "mix"]
     assert started == expected and completed == expected
     assert "stage.progress" in kinds_seen
     gpu_started = {d["stage"]: d for k, d in events if k == "stage.started"}

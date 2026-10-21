@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from dubcore.core.interfaces import MixClip
-from dubcore.mix.plan import PREROLL_S, assign_lanes, clip_atempo, floor4, plan_clip, plan_clips
+from dubcore.mix.plan import PREROLL_S, assign_lanes, ceil4, clip_atempo, floor4, plan_clip, plan_clips
 
 BUDGET = 1.3
 
@@ -97,3 +97,23 @@ def test_assign_lanes() -> None:
     lanes = assign_lanes(spans)
     depth = max(sum(1 for a, b in spans if a <= t < b) for t in range(0, 560))
     assert max(lanes) + 1 == depth   # tham lam theo đầu đoạn: số làn bằng độ chồng lớn nhất
+
+
+@pytest.mark.parametrize("duration,target,min_atempo,expect", [
+    (2.61, 2.68, 1.0, 1.0),      # mặc định: không làm chậm, phần còn lại là lặng
+    (2.61, 2.68, 0.9, 0.9739),   # ngắn hơn khe: đọc chậm vừa khít (làm tròn lên để không dài quá khe)
+    (2.0, 2.68, 0.9, 0.9),       # ngắn nhiều: chậm nhất tới 0,9, phần còn lại là lặng
+    (3.0, 2.5, 0.9, 1.2),        # dài hơn khe: vẫn tăng tốc như cũ
+    (2.0, 2.68, 0.2, 0.7463),    # min_atempo quá thấp bị chặn ở 0,5; ở đây đủ chậm để vừa khe
+])
+def test_clip_atempo_slows_short_lines(duration: float, target: float, min_atempo: float, expect: float) -> None:
+    """Câu Việt ngắn hơn đoạn nói gốc được đọc chậm lại tới min_atempo (docs/adr/1008)."""
+    got = clip_atempo(duration, target, min_atempo=min_atempo)
+    assert got == pytest.approx(expect)
+    if expect < 1.0 and got > min_atempo:
+        assert duration / got <= target + 1e-9
+
+
+def test_ceil4() -> None:
+    assert ceil4(0.97388) == 0.9739
+    assert ceil4(0.97) == 0.97

@@ -46,3 +46,14 @@ export function dubbedClipKind(segment: Pick<Segment, 'keep_original' | 'tts'> |
   if (isKeptOriginal(segment)) return 'vocals';
   return segment.tts?.status === 'done' ? 'tts' : null;
 }
+
+/**
+ * Audio của câu khi nghe video bằng giọng Việt lúc đang duyệt (chưa có video lồng tiếng, ADR 1007): câu có giọng
+ * Việt khớp lời hiện tại phát giọng Việt; câu giữ tiếng gốc, câu chưa có giọng hoặc giọng đã cũ (vừa sửa lời) phát
+ * giọng gốc để vẫn nghe được người nói.
+ */
+export function reviewClipKind(segment: Pick<Segment, 'keep_original' | 'tts'> | undefined): 'vocals' | 'tts' | null {
+  if (!segment) return null;
+  if (isKeptOriginal(segment)) return 'vocals';
+  return segment.tts?.status === 'done' && !segment.tts.stale ? 'tts' : 'vocals';
+}

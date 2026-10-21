@@ -20,7 +20,7 @@
   border-radius: 999px;
   background: var(--vd-color-surface);
   color: var(--vd-color-text);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
   transition:
@@ -76,7 +76,7 @@
   gap: 18px;
   margin-bottom: 22px;
   /* Hàng 5 ô: số nhỏ hơn một chút để "8.640.000đ" vừa ô 180px. */
-  --tile-fz: clamp(24px, 1.95vw, 36px);
+  --tile-fz: clamp(21px, 1.7vw, 32px);
 }
 
 .tileLink {
@@ -99,7 +99,7 @@
 
 .headline {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.4;
   font-weight: 800;
 }
@@ -111,7 +111,7 @@
   align-items: center;
   gap: 4px 12px;
   margin-top: 6px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .slotsUsed {
@@ -119,7 +119,7 @@
 }
 
 .slotsFree {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -181,7 +181,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
@@ -218,7 +218,7 @@
   border-radius: 16px;
   background: var(--vd-color-bg);
   border: 1px solid var(--vd-color-border);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .machine[data-tone='warning'] {
@@ -248,7 +248,7 @@
 
 .machineTitle {
   display: block;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--vd-color-text);
 }
@@ -328,12 +328,12 @@
 }
 
 .shortcutTitle {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
 .shortcutNote {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -357,12 +357,12 @@
 }
 
 .usageTitle {
-  font-size: 26px;
+  font-size: 22px;
 }
 
 .readout {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   color: var(--vd-color-text-chart);
 }
 
@@ -403,7 +403,7 @@
   left: -44px;
   width: 36px;
   text-align: right;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 16px;
   color: var(--vd-color-subtle);
   font-variant-numeric: tabular-nums;
@@ -491,7 +491,7 @@
   background: var(--vd-color-surface);
   box-shadow: 0 4px 10px rgba(16, 24, 40, 0.1);
   color: var(--vd-color-text);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -509,7 +509,7 @@
   flex: 1 1 0;
   min-width: 0;
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--vd-color-subtle);
   font-variant-numeric: tabular-nums;
 }
@@ -529,7 +529,7 @@
 .month {
   padding-top: 4px;
   border-top: 2px solid var(--vd-color-border);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
@@ -559,7 +559,7 @@
   padding: 8px 12px;
   border-radius: 10px;
   background: var(--vd-color-bg);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .dataValue {
@@ -600,13 +600,13 @@
 
 .txName {
   display: block;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
 .txMeta {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
   overflow-wrap: anywhere;
 }
@@ -623,7 +623,7 @@
 }
 
 .txAmount {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 900;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -644,7 +644,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -662,7 +662,7 @@
   border-radius: 16px;
   background: var(--vd-tone-success-bg);
   color: var(--vd-tone-success-color);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -729,13 +729,13 @@
 }
 
 .incidentWhat {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .incidentProblem {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-text-chart);
 }
 

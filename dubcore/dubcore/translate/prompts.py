@@ -73,7 +73,14 @@ def _speaker_line(item: TranslateItem, ctx: TranslateContext) -> str:
 
 
 def budget_text(item: TranslateItem) -> str:
-    """Ngân sách độ dài ghi trong prompt: "Khoảng 8–11 âm tiết (tối đa 11)." hoặc "Tối đa 46 ký tự."."""
+    """Ngân sách độ dài ghi trong prompt: "Nhắm 10 âm tiết (được 9–11, tối đa 11)." khi có số mục tiêu
+    (docs/adr/1008), "Khoảng 8–11 âm tiết (tối đa 11)." hoặc "Tối đa 46 ký tự."."""
+    if item.max_syllables and item.target_syllables:
+        low = item.min_syllables or item.target_syllables
+        if low < item.max_syllables:
+            return (f"Nhắm {item.target_syllables} âm tiết (được {low}–{item.max_syllables}, "
+                    f"tối đa {item.max_syllables}).")
+        return f"Nhắm {item.target_syllables} âm tiết (tối đa {item.max_syllables})."
     if item.max_syllables:
         low = item.min_syllables
         if low and low < item.max_syllables:
@@ -215,9 +222,9 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
         "\"gọi là\", tự xưng ĐÚNG bằng từ sau \"tự xưng\"; không thay bằng đại từ khác (bạn, cậu, mày, "
         "tôi...). Câu không nhắc tới người nghe hay bản thân thì không cần thêm từ xưng hô.\n"
         "3. Độ dài tính bằng ÂM TIẾT: mỗi tiếng tiếng Việt là một âm tiết, số đọc thành chữ (\"19\" là "
-        "\"mười chín\", 2 âm tiết), dấu câu không tính. Mỗi câu ghi khoảng số âm tiết vừa thời gian câu gốc: "
-        "nói đủ ý để lấp gần hết khoảng thời gian đó, không ngắn hơn nhiều; TUYỆT ĐỐI không vượt quá số âm "
-        "tiết tối đa. Muốn dài hơn thì chọn cách nói đầy đủ, tự nhiên hơn, không thêm thông tin mới, không "
+        "\"mười chín\", 2 âm tiết), dấu câu không tính. Mỗi câu ghi số âm tiết nên nhắm tới (đọc vừa khít "
+        "thời gian nhân vật nói) và khoảng được phép: cố viết ĐÚNG hoặc sát con số nhắm tới để lời Việt dài "
+        "bằng lời gốc, không ngắn hơn nhiều; TUYỆT ĐỐI không vượt quá số âm tiết tối đa. Muốn dài hơn thì chọn cách nói đầy đủ, tự nhiên hơn, không thêm thông tin mới, không "
         "thêm từ đệm vô nghĩa.\n"
         "4. Giữ đúng thuật ngữ và tên nhân vật đã cho.\n"
         "5. Không để lại chữ Hán, không phiên âm, không giải thích, không ghi chú.\n"

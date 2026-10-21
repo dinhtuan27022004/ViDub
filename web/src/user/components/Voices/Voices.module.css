@@ -59,7 +59,7 @@
 
 .pageTitle {
   margin: 0;
-  font-size: clamp(32px, 3vw, 44px);
+  font-size: clamp(28px, 2.6vw, 39px);
   line-height: 1.15;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -127,7 +127,7 @@
 
 .bigTitle {
   margin: 0;
-  font-size: clamp(24px, 2.2vw, 28px);
+  font-size: clamp(21px, 1.9vw, 25px);
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -135,14 +135,14 @@
 
 .sideTitle {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.25;
   font-weight: 900;
 }
 
 .cardTitle {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.3;
   font-weight: 800;
 }
@@ -227,14 +227,14 @@
 
 .sectionSummary {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--vd-color-text-chart);
 }
 
 .sectionDesc {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -263,7 +263,7 @@
 }
 
 .sortLabel {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -284,7 +284,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-text-chart);
 }
 
@@ -306,7 +306,7 @@
   padding: 16px;
   border: 1px dashed var(--vd-color-border-strong);
   border-radius: 14px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
   text-align: center;
 }
@@ -385,7 +385,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
   background: var(--vd-gradient-brand);
   color: #fff;
@@ -419,20 +419,20 @@
 
 .voiceName {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.3;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
 
 .voiceMeta {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
 .voiceDesc {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 /* Thanh nghe mẫu: nút tròn, hình sóng tô theo phần đã nghe, sóng nhún khi đang phát. */
@@ -521,7 +521,7 @@
 .time {
   flex: none;
   font-family: var(--vd-font-mono);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
   white-space: nowrap;
@@ -532,7 +532,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -557,7 +557,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   overflow-wrap: anywhere;
 }
@@ -599,7 +599,7 @@
 }
 
 .fieldLabel {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -611,7 +611,7 @@
 }
 
 .help {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -633,7 +633,7 @@
 }
 
 .emptyOwn .voiceName {
-  font-size: 22px;
+  font-size: 19px;
 }
 
 .emptyOwn .dropIcon {
@@ -743,14 +743,14 @@
 
 .choiceName {
   min-width: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .choiceMeta {
   flex: none;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
@@ -761,7 +761,7 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -790,7 +790,7 @@
   border: 0;
   background: transparent;
   color: var(--vd-color-text);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -805,7 +805,7 @@
 }
 
 .advHint {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--vd-color-muted);
 }
@@ -830,7 +830,7 @@
 }
 
 .reason {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -874,7 +874,7 @@
 }
 
 .taskSub {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
   overflow-wrap: anywhere;
 }
@@ -946,12 +946,12 @@
   background: #c2410c;
   color: #fff;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .lead {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-text-chart);
 }
 
@@ -1025,7 +1025,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 900;
   background: var(--vd-color-neutral-soft);
   color: var(--vd-color-text-chart);
@@ -1064,7 +1064,7 @@
 
 .stepTitle {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.25;
   font-weight: 900;
   letter-spacing: -0.01em;
@@ -1076,7 +1076,7 @@
   }
 
   .stepTitle {
-    font-size: 19px;
+    font-size: 17px;
   }
 }
 
@@ -1137,7 +1137,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -1168,14 +1168,14 @@
 .fileName {
   display: block;
   font-family: var(--vd-font-mono);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .fileMeta {
   display: block;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1193,7 +1193,7 @@
   box-sizing: border-box;
   border: 1px solid var(--vd-color-border-strong);
   border-radius: 14px;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.5;
   cursor: pointer;
   transition:
@@ -1235,7 +1235,7 @@
   flex: 1 1 360px;
   min-width: 0;
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 

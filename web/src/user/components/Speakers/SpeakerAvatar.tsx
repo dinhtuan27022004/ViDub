@@ -3,8 +3,8 @@ import type { CSSProperties } from 'react';
 import classes from './SpeakerAvatar.module.css';
 import { speakerColor } from './speakerModel';
 
-/** Cỡ chữ theo đường kính, như artboard (40 → 14px, 68 → 22px). */
-const FONT_SIZE: Record<SpeakerAvatarSize, number> = { 24: 10, 28: 11, 34: 13, 38: 13, 40: 14, 44: 15, 68: 22 };
+/** Cỡ chữ theo đường kính, như artboard (40 → 13px, 68 → 19px). */
+const FONT_SIZE: Record<SpeakerAvatarSize, number> = { 24: 10, 28: 11, 34: 12, 38: 12, 40: 13, 44: 14, 68: 19 };
 
 export type SpeakerAvatarSize = 24 | 28 | 34 | 38 | 40 | 44 | 68;
 

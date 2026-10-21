@@ -20,7 +20,7 @@ cd server && alembic upgrade head          # dùng MIGRATION_DATABASE_URL (role 
   xong cả luồng trong khoảng 30 giây, không cần GPU. Dùng để thử giao diện.
 - `cpu_debug`: model thật nhỏ trên CPU (htdemucs, faster-whisper-small int8, single_speaker, nllb200,
   mms_tts_vie). Dịch và TTS chọn lại theo từng job bằng options (mục 3).
-- `gpu12`: cấu hình đầy đủ trên GPU 12 GB (pyannote, faster-whisper-large-v3, IndexTTS...).
+- `gpu12`: cấu hình đầy đủ trên GPU 12 GB (Nemotron-3 diarize, faster-whisper-large-v3, IndexTTS...).
 
 ```bash
 # Terminal 1: API

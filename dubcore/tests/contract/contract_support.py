@@ -80,7 +80,7 @@ NO_GPU_ENV = "DUB_CONTRACT_NO_GPU"       # 1: coi như không có GPU (bỏ qua 
 # CUDA đi kèm chúng.
 HEAVY_MODULES: tuple[str, ...] = (
     "torch", "torchaudio", "transformers", "bitsandbytes", "f5_tts", "indextts", "TTS", "demucs", "pyannote",
-    "faster_whisper", "ctranslate2", "whisperx", "llama_cpp",
+    "faster_whisper", "ctranslate2", "whisperx", "llama_cpp", "nemo", "moss_transcribe_diarize",
 )
 PROTOCOLS: dict[Stage, Any] = {
     Stage.EXTRACT: Extractor, Stage.SEPARATE: Separator, Stage.ASR: ASR, Stage.ALIGN: Aligner,

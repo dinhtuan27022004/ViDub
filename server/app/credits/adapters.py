@@ -20,7 +20,10 @@ logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=4)
-def _registry_modes(config_path: str, profile: str) -> dict[str, tuple[int, ...]]:
+def _registry_modes(
+    config_path: str, profile: str, fingerprint: tuple[tuple[str, int, int], ...]
+) -> dict[str, tuple[int, ...]]:
+    """fingerprint (config_fingerprint) nằm trong khoá cache để đọc lại khi file cấu hình đổi."""
     from dubcore.core.registry import describe_stage, load_config
 
     cfg = load_config(Path(config_path))
@@ -52,7 +55,10 @@ def tts_duration_modes() -> dict[str, tuple[int, ...]]:
             return modes
     settings = get_settings()
     try:
-        return _registry_modes(str(settings.DUB_CONFIG), settings.DUB_PROFILE)
+        from dubcore.core.config import config_fingerprint
+
+        path = str(settings.DUB_CONFIG)
+        return _registry_modes(path, settings.DUB_PROFILE, config_fingerprint(path))
     except Exception:
         logger.warning("Không đọc được registry adapter TTS", exc_info=True)
         return {}

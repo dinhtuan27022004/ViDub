@@ -406,9 +406,85 @@ test.describe('Duyệt phụ đề', () => {
     await page.getByRole('button', { name: 'Thoát phóng to' }).click();
     await expect(zoom).toHaveAttribute('aria-pressed', 'false');
 
+    // Bố cục Bảng: thu gọn câu thì câu trở lại thành dòng trong bảng.
     await page.getByRole('button', { name: 'Thu gọn câu 0:04–0:06' }).click();
-    await expect(page.getByText('Chọn một câu trong bảng hoặc trên dòng thời gian để sửa.')).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveCount(0);
+    await expect(page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('button', { name: /0:04/ })).toBeVisible();
+    // Bố cục Từng câu có khung sửa riêng: chưa chọn câu thì nhắc chọn câu.
+    await page.getByRole('group', { name: 'Bố cục' }).getByRole('button', { name: 'Từng câu' }).click();
+    await expect(page.getByText('Chọn một câu trong danh sách hoặc trên dòng thời gian để sửa.')).toBeVisible();
+  });
+
+  test('ba bố cục Bảng · Kịch bản · Từng câu: đổi qua lại, Từng câu có câu trước/câu sau và Alt+↑/↓, trình duyệt nhớ bố cục', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await mockApi(page, {
+      ...baseRoutes(makeJob('awaiting_review')),
+      [`GET ${API}/segments`]: { body: segmentList(reviewSegments()) },
+      [`GET ${API}/outputs`]: { body: outputsList(false) },
+    });
+    await serveMedia(page, null);
+    await page.goto(EDITOR);
+
+    const layouts = page.getByRole('group', { name: 'Bố cục' });
+    const list = page.getByRole('list', { name: 'Các câu phụ đề' });
+    // Mặc định là Bảng: câu đầu mở khung sửa ngay trong bảng.
+    await expect(layouts.getByRole('button', { name: 'Bảng' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveValue('Sao giờ anh mới tới?');
+
+    await layouts.getByRole('button', { name: 'Kịch bản' }).click();
+    await expect(layouts.getByRole('button', { name: 'Kịch bản' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(list.getByRole('textbox', { name: 'Tiếng Việt' })).toBeVisible();
+
+    await layouts.getByRole('button', { name: 'Từng câu' }).click();
+    const panel = page.getByRole('region', { name: 'Sửa câu đang chọn' });
+    await expect(panel.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveValue('Sao giờ anh mới tới?');
+    await expect(list.getByRole('textbox')).toHaveCount(0);
+    await expect(panel.getByText(/^Câu\s*1\s*\/\s*4$/)).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Câu trước' })).toBeDisabled();
+
+    await panel.getByRole('button', { name: 'Câu sau' }).click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Nhân vật 2' })).toBeVisible();
+    await expect(panel.getByText(/^Câu\s*2\s*\/\s*4$/)).toBeVisible();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(page.getByRole('heading', { level: 3, name: 'Lão Trương' })).toBeVisible();
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(page.getByRole('heading', { level: 3, name: 'Nhân vật 2' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('group', { name: 'Bố cục' }).getByRole('button', { name: 'Từng câu' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(errors).toEqual([]);
+  });
+
+  test('dịch xong thì hệ thống tự lồng tiếng Việt trước khi duyệt: xem được phụ đề, chưa sửa được, Tiếp tục chờ lồng xong', async ({
+    page,
+  }) => {
+    const job = makeJob('running', { review_approved: false, current_stage: 'tts' });
+    job.stages = job.stages.map((s) => (s.name === 'tts' ? { ...s, status: 'running', progress: 0.4 } : s));
+    await mockApi(page, {
+      ...baseRoutes(job),
+      [`GET ${API}/segments`]: { body: segmentList(reviewSegments()) },
+      [`GET ${API}/outputs`]: { body: outputsList(false) },
+    });
+    await serveMedia(page, null);
+    await page.goto(EDITOR);
+
+    await expect(page.getByText('Đang lồng tiếng Việt cho phụ đề')).toBeVisible();
+    await expect(page.getByText(/đã xong 40%/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tiếp tục' })).toBeDisabled();
+    // Phụ đề và video vẫn xem được; câu đang mở chỉ đọc.
+    await expect(page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('listitem')).toHaveCount(4);
+    await expect(page.getByText('Hệ thống đang lồng tiếng Việt cho các câu. Xong là bạn sửa và nghe thử được ngay.')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveCount(0);
+    // Nghe video bằng giọng Việt hay tiếng gốc ngay lúc duyệt.
+    const audio = page.getByRole('group', { name: 'Âm thanh' });
+    await expect(audio.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(audio.getByRole('button', { name: 'Tiếng gốc' })).toBeVisible();
   });
 
   test('1000 câu: danh sách ảo chỉ dựng phần đang thấy và cuộn được tới câu cuối', async ({ page }) => {

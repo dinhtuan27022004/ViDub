@@ -101,13 +101,17 @@ def test_bad_params_are_invalid_adapter_params(stage: str, name: str, bad: dict[
 
 
 def _blocks_for(cfg: dict[str, Any], stage: str, adapter: str) -> list[dict[str, Any]]:
+    """Khối cuối của mọi profile × oom, kể cả preset của khâu (presets.diarize.pyannote là mốc bench)."""
     out = []
+    key = stage if stage != "align" else "asr"
+    presets = [None, *sorted((cfg.get("presets") or {}).get(key) or {})]
     for profile in cfg["profiles"]:
         for oom in (0, 1):
-            st = registry.resolve_stage(cfg, stage if stage != "align" else "asr", profile, oom)
-            block = st.get("align") if stage == "align" else st
-            if isinstance(block, dict) and block.get("adapter") == adapter:
-                out.append(block)
+            for preset in presets:
+                st = registry.resolve_stage(cfg, key, profile, oom, preset)
+                block = st.get("align") if stage == "align" else st
+                if isinstance(block, dict) and block.get("adapter") == adapter:
+                    out.append(block)
     return out
 
 
@@ -132,7 +136,7 @@ def test_profiles_select_expected_params(pipeline_cfg: dict[str, Any]) -> None:
     gpu = registry.resolve_stage(pipeline_cfg, "separate", "gpu12")
     assert gpu["adapter"] == "roformer"
     assert (gpu["params"]["model"], gpu["params"]["num_overlap"], gpu["params"]["fp16"]) == (
-        "mel_band_roformer_kim", 2, True)
+        "bs_roformer_viperx_1297", 2, True)
     assert "cpu_threads" not in gpu["params"]      # GPU: torch giữ số luồng mặc định
     sep_cpu = registry.resolve_stage(pipeline_cfg, "separate", "cpu_debug")
     assert sep_cpu["adapter"] == "demucs"          # RoFormer trên CPU chậm hơn thời gian thực 3-4 lần
@@ -151,7 +155,9 @@ def test_profiles_select_expected_params(pipeline_cfg: dict[str, Any]) -> None:
     oom = registry.resolve_stage(pipeline_cfg, "asr", "gpu12", 1)
     assert oom["params"]["batch_size"] == 4 and oom["align"]["params"]["device"] == "cpu"
     dia = registry.resolve_stage(pipeline_cfg, "diarize", "gpu12", 1)
-    assert dia["adapter"] == "pyannote" and dia["params"]["device"] == "cpu"
+    assert dia["adapter"] == "moss" and dia["params"]["device"] == "cpu"   # ADR 1005
+    old = registry.resolve_stage(pipeline_cfg, "diarize", "gpu12", 1, "pyannote")
+    assert old["adapter"] == "pyannote" and old["params"]["device"] == "cpu"
     off = registry.resolve_stage(pipeline_cfg, "diarize", "gpu12",
                                  job_options={"diarize": {"enabled": False}})
     assert off["adapter"] == "single_speaker"
@@ -250,11 +256,11 @@ def test_roformer_reads_msst_yaml_with_tuples(tmp_path: Path) -> None:
 
 def test_roformer_missing_ckpt_is_model_load_failed(tmp_path: Path) -> None:
     """Có YAML nhưng thiếu .ckpt: MODEL_LOAD_FAILED trước khi import torch."""
-    (tmp_path / "mel_band_roformer_kim.yaml").write_text("audio: {}\nmodel: {}\n", encoding="utf-8")
+    (tmp_path / "bs_roformer_viperx_1297.yaml").write_text("audio: {}\nmodel: {}\n", encoding="utf-8")
     adapter = registry.create("separate", "roformer", {"repo": str(tmp_path), "device": "cpu"})
     with pytest.raises(AdapterError) as ei:
         adapter.load()
-    assert ei.value.code == "MODEL_LOAD_FAILED" and "mel_band_roformer_kim.ckpt" in str(ei.value)
+    assert ei.value.code == "MODEL_LOAD_FAILED" and "bs_roformer_viperx_1297.ckpt" in str(ei.value)
 
 
 # ---- demucs: chia khối và trộn chéo ----

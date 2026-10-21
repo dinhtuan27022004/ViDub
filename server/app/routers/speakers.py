@@ -1,11 +1,12 @@
 """Router speakers: Nhân vật.
 
 Endpoint dưới /jobs/{job_id}/speakers: GET danh sách, PATCH {speaker_id}, GET/PUT {speaker_id}/ref-audio, POST
-merge, POST confirm, POST {speaker_id}/save-as-voice (CurrentUser, OwnedJob).
+merge, POST {speaker_id}/assign và POST split (sửa người nói từng câu, docs/adr/1005), POST confirm, POST
+{speaker_id}/save-as-voice (CurrentUser, OwnedJob).
 
-speaker_id nhận chuỗi tuỳ ý: sai dạng hay không có đều là 404 SPEAKER_NOT_FOUND. PATCH, PUT ref-audio và merge
-chạy khi job ở awaiting_speakers, awaiting_review, completed, failed hoặc cancelled (queued, running: 409
-JOB_NOT_REVIEWABLE; archived: 409 JOB_ARCHIVED); confirm chỉ nhận awaiting_speakers.
+speaker_id nhận chuỗi tuỳ ý: sai dạng hay không có đều là 404 SPEAKER_NOT_FOUND. PATCH, PUT ref-audio, merge,
+assign và split chạy khi job ở awaiting_speakers, awaiting_review, completed, failed hoặc cancelled (queued,
+running: 409 JOB_NOT_REVIEWABLE; archived: 409 JOB_ARCHIVED); confirm chỉ nhận awaiting_speakers.
 
 PUT ref-audio nhận hai kiểu nội dung (application/json với spans hoặc segment_ids, hoặc multipart/form-data
 với file) nên handler đọc `Request` và tự phân tích; schema hai kiểu khai báo bằng openapi_extra.
@@ -64,6 +65,16 @@ from app.core.review import (
     to_label,
     translate_done,
 )
+from app.core.speaker_edit import (
+    EditResult,
+    bump_matrix,
+    default_voice,
+    drop_empty_speakers,
+    move_segments,
+    next_label,
+    recut_ref,
+    ref_needs_recut,
+)
 from app.core.storage import (
     ref_audio_path,
     ref_audio_rel,
@@ -88,12 +99,15 @@ from app.schemas.speakers import (
     ConfirmTask,
     RefAudioSelection,
     SaveAsVoiceRequest,
+    SpeakerAssignRequest,
     SpeakerConfirmRequest,
     SpeakerConfirmResponse,
+    SpeakerEditResponse,
     SpeakerList,
     SpeakerMergeRequest,
     SpeakerMergeResponse,
     SpeakerPatch,
+    SpeakerSplitRequest,
     SpeakerUpdated,
 )
 from app.schemas.voices import VOICE_UPLOAD_EXTENSIONS, VoiceOut, VoiceSourceSpeaker
@@ -515,6 +529,164 @@ def merge_speakers(job: OwnedJob, db: DbSession, body: SpeakerMergeRequest) -> S
     )
     db.commit()
     return response
+
+
+def _load_segments(db: Session, job: Job, values: Sequence[str]) -> list[Segment]:
+    """Câu theo id API, giữ thứ tự gửi; id sai dạng hay không thuộc job: 404 SEGMENT_NOT_FOUND."""
+    wanted = {value: parse_segment_id(value) for value in values}
+    idxs = [idx for idx in wanted.values() if idx is not None]
+    found = {
+        seg.idx: seg
+        for seg in db.scalars(select(Segment).where(Segment.job_id == job.id, Segment.idx.in_(idxs))).all()
+    }
+    missing = [value for value, idx in wanted.items() if idx is None or idx not in found]
+    if missing:
+        raise ApiError("SEGMENT_NOT_FOUND", details={"segment_ids": missing})
+    return [found[idx] for idx in idxs]
+
+
+def _apply_edit(
+    db: Session, job: Job, segments: Sequence[Segment], target: Speaker, result: EditResult
+) -> list[Speaker]:
+    """Chuyển câu sang target, xoá nhân vật hết câu, cắt lại mẫu khi cần. Trả nhân vật cũ còn lại."""
+    moved_from: dict[str, list[Segment]] = {}
+    for seg in segments:
+        if seg.speaker_label is not None and seg.speaker_label != target.label:
+            moved_from.setdefault(seg.speaker_label, []).append(seg)
+    old = move_segments(db, job, segments, target.label, result)
+    drop_empty_speakers(db, job, old, target.label, result)
+    removed = {sp.label for sp in result.removed}
+    survivors = [
+        sp for label in sorted(old - removed) if (sp := db.get(Speaker, (job.id, label))) is not None
+    ]
+    ref_lang = _ref_lang(job)
+    for sp in survivors:
+        if ref_needs_recut(sp, moved_from.get(sp.label, [])):
+            recut_ref(db, job, sp, result, ref_lang)
+    if ref_needs_recut(target, []):
+        recut_ref(db, job, target, result, ref_lang)
+    for sp in (target, *survivors):
+        recount_speaker(db, sp)
+    return survivors
+
+
+def _finish_edit(
+    db: Session, job: Job, target: Speaker, survivors: Sequence[Speaker], result: EditResult, *, created: bool
+) -> SpeakerEditResponse:
+    matrix = bump_matrix(db, job, result)
+    bump_data_version(job)
+    db.flush()
+    for out in segments_out(db, job, list(result.segments.values())):
+        events.segment_updated(
+            job.id,
+            segment_id=out.id,
+            fields=sorted(result.fields[out.idx]),
+            segment=segment_event_payload(out),
+            after_commit=db,
+        )
+    counts = ["segment_count", "total_speech"]
+    for sp in (target, *survivors):
+        fields = (["created"] if created and sp is target else []) + counts
+        if sp in result.ref_changed:
+            fields.append("ref")
+        moved = result.moved if sp is target else 0
+        _emit_speaker(db, job, sp, fields, moved)
+    removed_ids = [api_speaker_id(sp.label) for sp in result.removed]
+    for removed in removed_ids:
+        events.speaker_updated(
+            job.id, speaker_id=removed, fields=["merged"], affected_segments=0, speaker=None, after_commit=db
+        )
+    if matrix is not None:
+        current = matrix_out(db, job, matrix)
+        stale_ids = [
+            segment_id(idx) for idx, fields in result.fields.items() if "translation.stale" in fields
+        ]
+        events.address_matrix_updated(
+            job.id,
+            reason="edited",
+            version=current.version,
+            status=current.status,
+            approved_version=current.approved_version,
+            stale_segments=sorted(stale_ids),
+            matrix=current.model_dump(mode="json", by_alias=True),
+            after_commit=db,
+        )
+    files = list(result.removed_files)
+
+    def _remove_refs() -> None:
+        for path in files:
+            with contextlib.suppress(FileNotFoundError):
+                path.unlink()
+
+    run_after_commit(db, _remove_refs)
+    response = SpeakerEditResponse(
+        speaker=speaker_out(job.id, target), removed_ids=removed_ids, affected_segments=result.moved
+    )
+    db.commit()
+    return response
+
+
+@router.post(
+    "/jobs/{job_id}/speakers/{speaker_id}/assign",
+    response_model=SpeakerEditResponse,
+    summary="Chuyển các câu đã chọn sang nhân vật này",
+    responses=error_responses(400, 401, 404, 409),
+)
+def assign_segments(
+    job: OwnedJob, db: DbSession, speaker_id: SpeakerId, body: SpeakerAssignRequest
+) -> SpeakerEditResponse:
+    """Một transaction, cùng luật với merge (docs/adr/1005): câu chuyển sang nhân vật (version tăng, câu đã
+    có giọng tts.stale, job đã dịch thì translation.stale), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật
+    cũ có câu vừa chuyển đi được cắt lại; ma trận (nếu có) tăng version. Câu đã thuộc nhân vật này được bỏ
+    qua."""
+    job = _locked_job(db, job)
+    ensure_speakers_editable(job)
+    target = _speaker(db, job.id, speaker_id)
+    segments = _load_segments(db, job, body.segment_ids)
+    result = EditResult()
+    survivors = _apply_edit(db, job, segments, target, result)
+    return _finish_edit(db, job, target, survivors, result, created=False)
+
+
+@router.post(
+    "/jobs/{job_id}/speakers/split",
+    response_model=SpeakerEditResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Tách các câu đã chọn thành một nhân vật mới",
+    responses=error_responses(400, 401, 404, 409),
+)
+def split_speaker(job: OwnedJob, db: DbSession, body: SpeakerSplitRequest) -> SpeakerEditResponse:
+    """Tạo nhân vật SPK_<lớn nhất + 1> (tên body.name hoặc “Nhân vật n+1”, giọng theo
+    options.tts.default_voice như khâu diarize) rồi chuyển các câu sang như assign. Mẫu giọng auto cắt từ câu
+    của nhân vật mới (câu không chồng lời người khác, dài nhất trước, tối đa 10 giây); dưới 3 giây lời thì
+    chưa có mẫu (ref.duration 0)."""
+    job = _locked_job(db, job)
+    ensure_speakers_editable(job)
+    segments = _load_segments(db, job, body.segment_ids)
+    label = next_label(db, job.id)
+    voice_mode, voice_id = default_voice(job)
+    target = Speaker(
+        job_id=job.id,
+        label=label,
+        name=body.name or default_speaker_name(label),
+        relation=None,
+        gender=None,
+        voice_mode=voice_mode,
+        voice_id=voice_id,
+        ref_audio=ref_audio_rel(label),
+        ref_spans=[],
+        ref_duration=0.0,
+        ref_text=None,
+        ref_lang=None,
+        ref_source=RefSource.AUTO.value,
+        segment_count=0,
+        total_speech=0.0,
+    )
+    db.add(target)
+    db.flush()
+    result = EditResult()
+    survivors = _apply_edit(db, job, segments, target, result)
+    return _finish_edit(db, job, target, survivors, result, created=True)
 
 
 @router.post(

@@ -1,6 +1,6 @@
 /**
  * Nhân vật của một job (trang Thông tin nhân vật) theo docs/spec/06-hợp-đồng-api--02-endpoint.md, mục Speakers:
- * PATCH speaker, PUT ref-audio, merge, confirm, save-as-voice; cùng danh sách giọng cho ô "Chọn một giọng có sẵn"
+ * PATCH speaker, PUT ref-audio, merge, assign và split (sửa người nói từng câu, ADR 1005), confirm, save-as-voice; cùng danh sách giọng cho ô "Chọn một giọng có sẵn"
  * (GET /voices, page_size 200 như hợp đồng gợi ý) và capabilities (adapter TTS của job có clone hay không).
  *
  * GET /jobs/{job_id}/speakers dùng `speakersQuery` có sẵn trong queries.ts; các hàm ở đây vá đúng cache đó.
@@ -16,6 +16,13 @@ export type SpeakerUpdated = Speaker & { affected_segments: number };
 
 export interface SpeakerMergeResponse {
   target: Speaker;
+  removed_ids: string[];
+  affected_segments: number;
+}
+
+/** Response của assign và split: nhân vật nhận câu (hoặc nhân vật mới), nhân vật bị xoá vì hết câu. */
+export interface SpeakerEditResponse {
+  speaker: Speaker;
   removed_ids: string[];
   affected_segments: number;
 }
@@ -108,6 +115,21 @@ export function mergeSpeakers(jobId: string, sourceIds: readonly string[], targe
   });
 }
 
+/** POST /api/v1/jobs/{job_id}/speakers/{speaker_id}/assign: chuyển câu sang nhân vật có sẵn. */
+export function assignSegments(jobId: string, speakerId: string, segmentIds: readonly string[]): Promise<SpeakerEditResponse> {
+  return api.post<SpeakerEditResponse>(apiPath`/jobs/${jobId}/speakers/${speakerId}/assign`, {
+    segment_ids: segmentIds,
+  });
+}
+
+/** POST /api/v1/jobs/{job_id}/speakers/split (201): tách câu thành nhân vật mới. */
+export function splitSegments(jobId: string, segmentIds: readonly string[], name?: string): Promise<SpeakerEditResponse> {
+  return api.post<SpeakerEditResponse>(apiPath`/jobs/${jobId}/speakers/split`, {
+    segment_ids: segmentIds,
+    ...(name ? { name } : {}),
+  });
+}
+
 /** POST /api/v1/jobs/{job_id}/speakers/confirm (202 kèm task address_suggest). */
 export async function confirmSpeakers(
   jobId: string,
@@ -136,6 +158,27 @@ export function applyMergeToCache(client: QueryClient, jobId: string, result: Sp
     };
   });
   // Câu đổi người nói, số nhân vật của job đổi, ma trận bỏ ô của nhân vật nguồn.
+  void client.invalidateQueries({ queryKey: qk.jobs.segmentLists(jobId) });
+  void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+  void client.invalidateQueries({ queryKey: qk.jobs.addressMatrix(jobId), exact: true });
+}
+
+/**
+ * Ghi kết quả assign, split vào cache: thay (hoặc thêm) nhân vật nhận câu, bỏ nhân vật hết câu, rồi tải lại danh sách
+ * nhân vật (số câu và đoạn mẫu của nhân vật cũ cũng đổi), câu, job và ma trận xưng hô.
+ */
+export function applySpeakerEditToCache(client: QueryClient, jobId: string, result: SpeakerEditResponse): void {
+  client.setQueryData<SpeakerList>(qk.jobs.speakers(jobId), (old) => {
+    if (!old) return old;
+    const removed = new Set(result.removed_ids);
+    const kept = old.items.filter((s) => !removed.has(s.id));
+    const exists = kept.some((s) => s.id === result.speaker.id);
+    return {
+      ...old,
+      items: exists ? kept.map((s) => (s.id === result.speaker.id ? result.speaker : s)) : [...kept, result.speaker],
+    };
+  });
+  void client.invalidateQueries({ queryKey: qk.jobs.speakers(jobId), exact: true });
   void client.invalidateQueries({ queryKey: qk.jobs.segmentLists(jobId) });
   void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
   void client.invalidateQueries({ queryKey: qk.jobs.addressMatrix(jobId), exact: true });

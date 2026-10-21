@@ -97,7 +97,7 @@
             "max_chars_per_second": {"type": "number", "exclusiveMinimum": 0},
             "min_fill": {
               "type": "number", "exclusiveMinimum": 0, "maximum": 1,
-              "description": "vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)); mặc định 0,7 (ADR 0993)."
+              "description": "vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)); mặc định 0,85 (ADR 0993, 1008)."
             },
             "glossary": {
               "type": "array",
@@ -274,6 +274,9 @@
         "mix_atempo": {"type": "number", "exclusiveMinimum": 0},
         "fit_error": {"type": "number"},
         "overflow_sec": {"$ref": "#/$defs/seconds"},
+        "placed_start": {"$ref": "#/$defs/seconds", "description": "Chỗ khâu mix đặt đầu phần có tiếng của giọng Việt: chỗ diễn viên bắt đầu nói theo mốc từng từ (docs/adr/1008)"},
+        "placed_duration": {"$ref": "#/$defs/seconds", "description": "Độ dài phần có tiếng sau atempo của mix"},
+        "end_error_sec": {"type": "number", "description": "placed_duration - target_duration: dương là giọng Việt dứt sau câu gốc, âm là dứt sớm"},
         "attempts": {"type": "integer", "minimum": 1},
         "seed": {"type": ["integer", "null"]},
         "hash": {"type": "string", "minLength": 1},

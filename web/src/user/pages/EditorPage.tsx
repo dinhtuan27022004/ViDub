@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError, conflictCurrent, hasErrorCode } from '@/api/client';
 import { latestOutput, outputsQuery, playbackUrl } from '@/api/outputs';
 import { jobQuery, segmentsQuery, speakersQuery } from '@/api/queries';
+import { applySpeakerEditToCache, assignSegments, splitSegments } from '@/api/speakers';
 import { qk } from '@/api/queryKeys';
 import {
   approveReview,
@@ -68,10 +69,20 @@ import {
   type AudioChoice,
   type SubtitleView,
 } from '../components/Editor/MediaPanel';
+import { loadLayout, neighborIndex, saveLayout, type EditorLayout } from '../components/Editor/editorLayout';
+import { LayoutSwitch } from '../components/Editor/LayoutSwitch';
+import { IconChevronLeft, IconChevronRight } from '../components/Editor/mediaIcons';
 import { SegmentCard, type AutoPlay, type CardMessage, type PendingKind } from '../components/Editor/SegmentCard';
-import { SegmentList, type RowView } from '../components/Editor/SegmentList';
+import { SegmentList, type ListVariant, type RowView } from '../components/Editor/SegmentList';
+import { speakerEditMessage } from '../components/Editor/speakerEdit';
 import type { MixerConfig, MixerSegment } from '../components/Editor/trackMixer';
-import { dubbedClipKind, dubbedSegments, isKeptOriginal, subtitleVi } from '../components/Editor/keepOriginal';
+import {
+  dubbedClipKind,
+  dubbedSegments,
+  isKeptOriginal,
+  reviewClipKind,
+  subtitleVi,
+} from '../components/Editor/keepOriginal';
 import { BACKGROUND_TRACK, TrackTimeline } from '../components/Editor/TrackTimeline';
 import { usePlayback } from '../components/Editor/usePlayback';
 import { cachedSegment, useSegmentDrafts } from '../components/Editor/useSegmentDrafts';
@@ -129,8 +140,9 @@ function saveChecked(jobId: string, ids: ReadonlySet<string>): void {
 
 /**
  * /jobs/:jobId/editor — Duyệt phụ đề (F08, F09, F12, F13, F15, F21, F70, F76): video, dòng thời gian theo nhân vật,
- * danh sách câu ảo; Tiếp tục gọi approve rồi mở hộp "Đang lồng tiếng" (prototype Editor.dc.html). Khi video đã xong,
- * nút chính là "Tạo lại video với các thay đổi" (rerun từ tts, chỉ câu đã đổi).
+ * danh sách câu ảo, xếp theo một trong ba bố cục người dùng chọn (Bảng, Kịch bản, Từng câu; editorLayout.ts); Tiếp tục
+ * gọi approve rồi mở hộp "Đang lồng tiếng" (prototype Editor.dc.html). Khi video đã xong, nút chính là "Tạo lại video
+ * với các thay đổi" (rerun từ tts, chỉ câu đã đổi).
  */
 export function EditorPage() {
   usePageTitle('Duyệt phụ đề');
@@ -160,7 +172,7 @@ export function EditorPage() {
   if (jobData && phase === 'review' && banner?.kind === 'sent') phase = 'dubbing';
   if (jobData && phase === 'after' && rerunFromRun !== null && jobData.run_no === rerunFromRun) phase = 'rerendering';
   const mode: EditorMode = phase === 'after' || phase === 'rerendering' ? 'after' : 'review';
-  const locked = phase === 'dubbing' || phase === 'rerendering';
+  const locked = phase === 'dubbing' || phase === 'rerendering' || phase === 'voicing';
   const editable = phase !== null && isEditable(phase);
 
   const estimate = useQuery({ ...rerunEstimateQuery(jobId), enabled: phase === 'after' && jobData?.outputs_stale === true });
@@ -182,6 +194,12 @@ export function EditorPage() {
   const [wide, setWide] = useState(false);
   /** Chế độ phóng to khung phim: lớp phủ tối toàn màn hình, vẫn sửa phụ đề ở cột phải. */
   const [theater, setTheater] = useState(false);
+  /** Bố cục Bảng · Kịch bản · Từng câu, trình duyệt nhớ lựa chọn. */
+  const [layout, setLayout] = useState<EditorLayout>(loadLayout);
+  const changeLayout = useCallback((next: EditorLayout) => {
+    setLayout(next);
+    saveLayout(next);
+  }, []);
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => loadChecked(jobId));
   const [freshVoices, setFreshVoices] = useState<ReadonlySet<string>>(() => new Set());
   const [messages, setMessages] = useState<Readonly<Record<string, CardMessage>>>({});
@@ -232,7 +250,10 @@ export function EditorPage() {
   }, [segments, directory]);
 
   const segmentById = useMemo(() => new Map(segments.map((s) => [s.id, s])), [segments]);
-  const mixerEnabled = mutedTracks.size > 0;
+  // Lúc duyệt chưa có video lồng tiếng: nghe "Tiếng Việt" thì trình trộn phát giọng Việt từng câu (đã lồng sẵn,
+  // ADR 1007) trên Âm thanh nền thay cho tiếng của video gốc.
+  const previewVi = mode === 'review' && audio === 'vi';
+  const mixerEnabled = mutedTracks.size > 0 || previewVi;
   const mixerConfig = useMemo<MixerConfig>(() => {
     const mutedSpeakers = new Set([...mutedTracks].filter((id) => id !== BACKGROUND_TRACK));
     return {
@@ -241,9 +262,20 @@ export function EditorPage() {
       backgroundMuted: mutedTracks.has(BACKGROUND_TRACK),
       mutedSpeakers,
       segmentsBySpeaker,
-      // Video lồng tiếng: câu giữ tiếng gốc (ADR 0997) phát stem giọng gốc theo thời điểm như video gốc.
-      clipFollowsTimeline: useDubbed ? (item) => isKeptOriginal(segmentById.get(item.id)) : true,
+      // Video lồng tiếng: câu giữ tiếng gốc (ADR 0997) phát stem giọng gốc theo thời điểm như video gốc. Giọng Việt
+      // chỉ phát từ đầu câu.
+      clipFollowsTimeline: useDubbed
+        ? (item) => isKeptOriginal(segmentById.get(item.id))
+        : previewVi
+          ? (item) => reviewClipKind(segmentById.get(item.id)) !== 'tts'
+          : true,
       clipUrl: (item) => {
+        if (previewVi) {
+          const segment = segmentById.get(item.id);
+          const kind = reviewClipKind(segment);
+          if (kind === 'tts' && segment) return segmentAudioUrl(jobId, item.id, 'tts', segment.version);
+          return kind === 'vocals' ? segmentAudioUrl(jobId, item.id, 'vocals') : null;
+        }
         if (!useDubbed) return segmentAudioUrl(jobId, item.id, 'vocals');
         const segment = segmentById.get(item.id);
         const kind = dubbedClipKind(segment);
@@ -252,7 +284,7 @@ export function EditorPage() {
       },
       muted,
     };
-  }, [mixerEnabled, mutedTracks, background, segmentsBySpeaker, useDubbed, jobId, segmentById, muted]);
+  }, [mixerEnabled, mutedTracks, background, segmentsBySpeaker, useDubbed, previewVi, jobId, segmentById, muted]);
 
   const playback = usePlayback(videoRef, 0, mixerConfig);
   const { t, playing } = playback;
@@ -266,6 +298,29 @@ export function EditorPage() {
     },
     [playback],
   );
+
+  /** Mở câu trước (-1) hoặc câu sau (1) câu đang chọn. */
+  const stepSegment = useCallback(
+    (step: -1 | 1) => {
+      const current = selectedId ? segments.findIndex((s) => s.id === selectedId) : -1;
+      const index = neighborIndex(segments.length, current, step);
+      const target = index === null ? undefined : segments[index];
+      if (target) pick(target);
+    },
+    [pick, segments, selectedId],
+  );
+
+  // Alt + ↑ / ↓: đổi sang câu trước / câu sau, kể cả khi đang gõ trong ô lời tiếng Việt.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      stepSegment(event.key === 'ArrowUp' ? -1 : 1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [stepSegment]);
 
   /* ---------------------------------------------------------------- task lẻ */
   const finishTask = useCallback(
@@ -395,6 +450,48 @@ export function EditorPage() {
       }
     },
     [drafts, hasDraft, jobId, setMessage, tasks, viOf],
+  );
+
+  /* ---------------------------------------------------------------- đổi người nói của câu (ADR 1005) */
+  const [speakerBusy, setSpeakerBusy] = useState<ReadonlySet<string>>(() => new Set());
+
+  /** target: id nhân vật có sẵn (assign) hoặc null để tách câu thành nhân vật mới (split). Lưu bản nháp lời Việt trước. */
+  const changeSpeaker = useCallback(
+    async (segment: Segment, target: string | null) => {
+      if (speakerBusy.has(segment.id) || tasks.pendingFor(segment.id)) return;
+      lastBurstRef.current = null;
+      setMessage(segment.id, null);
+      if (hasDraft(segment.id) && !(await drafts.saveNow(segment.id))) return;
+      setSpeakerBusy((old) => new Set(old).add(segment.id));
+      const names = new Map([...directory.values()].map((info) => [info.id, info.name]));
+      try {
+        const result = target
+          ? await assignSegments(jobId, target, [segment.id])
+          : await splitSegments(jobId, [segment.id]);
+        applySpeakerEditToCache(client, jobId, result);
+        const created = result.speaker;
+        setMessage(segment.id, {
+          tone: 'success',
+          text: speakerEditMessage({
+            kind: target ? 'assign' : 'split',
+            name: created.name.trim() || created.label,
+            removedNames: result.removed_ids.map((id) => names.get(id) ?? id),
+            missingSample: (created.ref?.duration ?? 0) <= 0 && created.voice_mode !== 'voice',
+            hadVi: (viOf(segment) ?? '').trim() !== '' && !isKeptOriginal(segment),
+            after: mode === 'after',
+          }),
+        });
+      } catch (error) {
+        setMessage(segment.id, { tone: 'danger', text: `${friendlyError(error).title}. ${friendlyError(error).text}` });
+      } finally {
+        setSpeakerBusy((old) => {
+          const next = new Set(old);
+          next.delete(segment.id);
+          return next;
+        });
+      }
+    },
+    [client, directory, drafts, hasDraft, jobId, mode, setMessage, speakerBusy, tasks, viOf],
   );
 
   /* ---------------------------------------------------------------- giữ tiếng gốc (ADR 0997) */
@@ -558,7 +655,7 @@ export function EditorPage() {
         .map((s) => clock(s.start));
       setBanner({ kind: 'sent', warnAt });
       client.setQueryData<Job>(qk.jobs.detail(jobId), (old) =>
-        old ? { ...old, status: 'queued', current_stage: null } : old,
+        old ? { ...old, status: 'queued', current_stage: null, review_approved: true } : old,
       );
       void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
       setDialogOpen(true);
@@ -704,9 +801,11 @@ export function EditorPage() {
   };
 
   const lockText =
-    phase === 'rerendering'
-      ? 'Video đang được tạo lại nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa tiếp được.'
-      : 'Video đang được lồng tiếng nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa được và tạo lại video miễn phí.';
+    phase === 'voicing'
+      ? 'Hệ thống đang lồng tiếng Việt cho các câu. Xong là bạn sửa và nghe thử được ngay.'
+      : phase === 'rerendering'
+        ? 'Video đang được tạo lại nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa tiếp được.'
+        : 'Video đang được lồng tiếng nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa được và tạo lại video miễn phí.';
 
   const renderOpen = (segment: Segment) => {
     const ctx = flagContext(segment);
@@ -750,6 +849,10 @@ export function EditorPage() {
         keepBusy={keepBusy.has(segment.id)}
         onKeepOriginal={() => void setKeepOriginal(segment, true)}
         onTranslateLine={() => void translateLine(segment)}
+        speakers={[...directory.values()]}
+        speakerBusy={speakerBusy.has(segment.id)}
+        onAssignSpeaker={(speakerId) => void changeSpeaker(segment, speakerId)}
+        onSplitSpeaker={() => void changeSpeaker(segment, null)}
       />
     );
   };
@@ -814,6 +917,20 @@ export function EditorPage() {
           ? 'Giờ câu nào cũng vừa khít. Bạn nghe thử vài câu, rồi bấm “Tiếp tục” khi sẵn sàng. Lỡ tay thì bấm “Hoàn tác” ở câu đó.'
           : `Còn ${issues.tooLong.length} câu vẫn hơi dài. Bạn bỏ bớt vài chữ nhé.`}
         {allFit ? null : jumps(issues.tooLong)}
+      </Notice>,
+    );
+  }
+  if (phase === 'voicing') {
+    const ttsStage = jobData.stages.find((s) => s.name === 'tts');
+    const percent = Math.round(Math.min(1, Math.max(0, ttsStage?.progress ?? 0)) * 100);
+    notices.push(
+      <Notice key="voicing" tone="info" title="Đang lồng tiếng Việt cho phụ đề">
+        Hệ thống đã dịch xong và đang đọc lời tiếng Việt cho từng câu bằng giọng của nhân vật
+        {ttsStage?.status === 'running' ? ` (đã xong ${percent}%)` : ''}. Xong là bạn duyệt, sửa và nghe thử được ngay.
+        Bạn có thể đóng trang, hệ thống vẫn chạy.
+        <span className={classes.noticeLink}>
+          <Link to={paths.job(jobId)}>Xem tiến độ</Link>
+        </span>
       </Notice>,
     );
   }
@@ -920,6 +1037,63 @@ export function EditorPage() {
 
   const subWho = subRow ? speakerOf(directory, subRow.speaker) : null;
 
+  // Bảng và Kịch bản mở khung sửa ngay trong danh sách; Từng câu và phóng to khung phim có khung sửa riêng cạnh danh
+  // sách gọn.
+  const inlineEdit = !theater && layout !== 'focus';
+  const listVariant: ListVariant = theater || layout === 'focus' ? 'compact' : layout;
+  const selectedIndex = selected ? segments.indexOf(selected) : -1;
+
+  const toolbar = (
+    <div className={classes.toolbar}>
+      <h2 className={classes.toolbarTitle}>Phụ đề tiếng Việt</h2>
+      <span className={classes.toolbarMeta}>
+        {segments.length} câu
+        {issues.missing.length > 0 ? <span data-tone="danger"> · {issues.missing.length} câu chưa có lời</span> : null}
+        {issues.tooLong.length > 0 ? <span data-tone="warning"> · {issues.tooLong.length} câu hơi dài</span> : null}
+      </span>
+      <span className={classes.grow} />
+      <LayoutSwitch value={layout} onChange={changeLayout} />
+    </div>
+  );
+
+  const focusNav = (
+    <div className={classes.focusNav}>
+      <button
+        type="button"
+        className={classes.navBtn}
+        title="Alt + ↑"
+        disabled={neighborIndex(segments.length, selectedIndex, -1) === null}
+        onClick={() => stepSegment(-1)}
+      >
+        <IconChevronLeft size={18} />
+        Câu trước
+      </button>
+      <span className={classes.navCount}>
+        {selectedIndex >= 0 ? (
+          <>
+            Câu <strong className="vd-num">{selectedIndex + 1}</strong> / <span className="vd-num">{segments.length}</span>
+          </>
+        ) : (
+          `${segments.length} câu`
+        )}
+      </span>
+      <button
+        type="button"
+        className={classes.navBtn}
+        data-next="true"
+        title="Alt + ↓"
+        disabled={neighborIndex(segments.length, selectedIndex, 1) === null}
+        onClick={() => stepSegment(1)}
+      >
+        Câu sau
+        <IconChevronRight size={18} />
+      </button>
+      <span className={classes.navHint}>
+        <kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd> đổi câu
+      </span>
+    </div>
+  );
+
   return (
     <>
       {header}
@@ -936,70 +1110,78 @@ export function EditorPage() {
             ) : segmentsQ.isPending ? (
               <LoadingState />
             ) : (
-              <div className={classes.studio} data-wide={wide} data-theater={theater}>
-                <section aria-label={mode === 'after' ? 'Video đã lồng tiếng' : 'Video gốc'} className={classes.player}>
-                  <MediaFrame
-                    videoRef={videoRef}
-                    src={videoSrc}
-                    unavailableText="Chưa phát được video này."
-                    tag={subWho && subRow ? <SpeakerTag who={subWho.name} palette={subWho.palette} start={subRow.start} /> : null}
-                    subtitle={subtitle}
-                    subtitlesOn={subsOn}
-                    muted={muted || mixerEnabled}
-                    onPlayingChange={playback.setPlaying}
-                    onTime={playback.onTime}
-                    onLoaded={playback.onLoaded}
-                  >
-                    {theater ? (
-                      <button type="button" className={classes.theaterExit} onClick={() => setTheater(false)}>
-                        <IconShrink size={20} />
-                        <span>Thoát phóng to</span>
-                      </button>
-                    ) : null}
-                  </MediaFrame>
-                  <div
-                    role="progressbar"
-                    aria-label="Vị trí trong video"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={duration > 0 ? Math.round((t / duration) * 100) : 0}
-                    className={classes.scrub}
-                  >
-                    <div style={{ width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%` }} />
-                  </div>
-                  <div className={classes.transport}>
-                    <PlayButton playing={playing} onToggle={playback.toggle} disabled={!videoSrc} />
-                    <TimeCode t={t} duration={duration} />
-                    <span className={classes.grow} />
-                    {mode === 'after' ? <AudioSwitch value={audio} onChange={setAudio} /> : null}
-                    <SubtitlesButton on={subsOn} onToggle={() => setSubsOn((v) => !v)} />
-                    <MuteButton muted={muted} onToggle={() => setMuted((m) => !m)} />
-                    <TheaterButton on={theater} onToggle={() => setTheater((v) => !v)} />
-                  </div>
-                </section>
-                <section aria-label="Sửa câu đang chọn" className={classes.editPanel}>
-                  {selected ? (
-                    renderOpen(selected)
-                  ) : (
-                    <div className={classes.editEmpty}>
-                      <IconPencil />
-                      <span>Chọn một câu trong bảng hoặc trên dòng thời gian để sửa.</span>
+              <>
+                {toolbar}
+                <div className={classes.studio} data-layout={layout} data-wide={wide} data-theater={theater}>
+                  <section aria-label={mode === 'after' ? 'Video đã lồng tiếng' : 'Video gốc'} className={classes.player}>
+                    <MediaFrame
+                      videoRef={videoRef}
+                      src={videoSrc}
+                      unavailableText="Chưa phát được video này."
+                      tag={subWho && subRow ? <SpeakerTag who={subWho.name} palette={subWho.palette} start={subRow.start} /> : null}
+                      subtitle={subtitle}
+                      subtitlesOn={subsOn}
+                      muted={muted || mixerEnabled}
+                      onPlayingChange={playback.setPlaying}
+                      onTime={playback.onTime}
+                      onLoaded={playback.onLoaded}
+                    >
+                      {theater ? (
+                        <button type="button" className={classes.theaterExit} onClick={() => setTheater(false)}>
+                          <IconShrink size={20} />
+                          <span>Thoát phóng to</span>
+                        </button>
+                      ) : null}
+                    </MediaFrame>
+                    <div
+                      role="progressbar"
+                      aria-label="Vị trí trong video"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={duration > 0 ? Math.round((t / duration) * 100) : 0}
+                      className={classes.scrub}
+                    >
+                      <div style={{ width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%` }} />
                     </div>
+                    <div className={classes.transport}>
+                      <PlayButton playing={playing} onToggle={playback.toggle} disabled={!videoSrc} />
+                      <TimeCode t={t} duration={duration} />
+                      <span className={classes.grow} />
+                      <AudioSwitch value={audio} onChange={setAudio} />
+                      <SubtitlesButton on={subsOn} onToggle={() => setSubsOn((v) => !v)} />
+                      <MuteButton muted={muted} onToggle={() => setMuted((m) => !m)} />
+                      <TheaterButton on={theater} onToggle={() => setTheater((v) => !v)} />
+                    </div>
+                  </section>
+                  {inlineEdit ? null : (
+                    <section aria-label="Sửa câu đang chọn" className={classes.editPanel}>
+                      {focusNav}
+                      {selected ? (
+                        renderOpen(selected)
+                      ) : (
+                        <div className={classes.editEmpty}>
+                          <IconPencil />
+                          <span>Chọn một câu trong danh sách hoặc trên dòng thời gian để sửa.</span>
+                        </div>
+                      )}
+                    </section>
                   )}
-                </section>
-                {timeline}
-                <SegmentList
-                  segments={segments}
-                  selectedId={selectedId}
-                  playingId={playingSegment?.id ?? null}
-                  sourceLang={lang}
-                  sourceLabel={langLabel}
-                  rowView={rowView}
-                  onPick={pick}
-                  header={listHeader}
-                  layoutKey={theater ? 'theater' : wide ? 'wide' : 'studio'}
-                />
-              </div>
+                  {timeline}
+                  <SegmentList
+                    segments={segments}
+                    selectedId={selectedId}
+                    playingId={playingSegment?.id ?? null}
+                    sourceLang={lang}
+                    sourceLabel={langLabel}
+                    rowView={rowView}
+                    onPick={pick}
+                    variant={listVariant}
+                    renderSelected={inlineEdit ? renderOpen : undefined}
+                    header={listHeader}
+                    layoutKey={theater ? 'theater' : `${layout}-${wide ? 'wide' : 'normal'}`}
+                  />
+                </div>
+              </>
             )}
           </>
         )}
@@ -1103,6 +1285,12 @@ function headerAction(phase: EditorPhase, job: Job, o: HeaderActionOptions): Rea
     case 'review':
       return (
         <Button rightSection={<IconArrowRight size={18} />} loading={o.approving} onClick={o.onApprove}>
+          Tiếp tục
+        </Button>
+      );
+    case 'voicing':
+      return (
+        <Button rightSection={<IconArrowRight size={18} />} disabled title="Chờ lồng tiếng Việt xong">
           Tiếp tục
         </Button>
       );

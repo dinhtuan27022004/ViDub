@@ -1,10 +1,12 @@
 """Chạy bốn adapter âm thanh với model thật trên CPU (profile cpu_debug và khối oom_fallback CPU), so với
-ground truth của clip_30s_en/zh. Chỉ chạy trong venv của adapter (demucs hoặc speech) khi có model; venv core
-tự bỏ qua. Ví dụ:
+ground truth của clip_30s_en/zh. Chỉ chạy trong venv của adapter (demucs, speech hoặc nemo) khi có model;
+venv core tự bỏ qua. Ví dụ:
 
     source scripts/dev-env.sh
     .venvs/speech/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k "not demucs"
     .venvs/demucs/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k "demucs or roformer"
+    .venvs/nemo/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k nemotron3
+    .venvs/moss/bin/python -m pytest dubcore/tests/test_adapters_audio_models.py -k moss
 """
 
 from __future__ import annotations
@@ -116,10 +118,10 @@ def test_demucs_stems_rebuild_mix_and_isolate_speech(demucs_cpu: Any, clips: dic
 
 # ---- separate.roformer ----
 
-@pytest.fixture(scope="module")
-def roformer_cpu() -> Iterator[Any]:
-    _need("msst_roformer", "roformer/mel_band_roformer_kim.ckpt")
-    adapter = registry.create("separate", "roformer", {"model": "mel_band_roformer_kim",
+@pytest.fixture(scope="module", params=["bs_roformer_viperx_1297", "mel_band_roformer_kim"])
+def roformer_cpu(request: pytest.FixtureRequest) -> Iterator[Any]:
+    _need("msst_roformer", f"roformer/{request.param}.ckpt")
+    adapter = registry.create("separate", "roformer", {"model": request.param,
                                                        "repo": str(MODELS / "roformer"), "device": "cpu",
                                                        "batch_size": 1, "cpu_threads": 4})
     adapter.load()
@@ -220,6 +222,89 @@ def test_asr_music_and_foreign_language(speech_pair: tuple[Any, Any]) -> None:
         run_asr(asr, None, str(MEDIA / "ja_6s.wav"), "auto")
     error, code = stage_error("asr", ei.value)
     assert code == 13 and error["details"]["detected_lang"] == "ja"
+
+
+# ---- diarize.nemotron3 ----
+
+@pytest.mark.parametrize("clip", ["en16", "en44"])
+def test_nemotron3_cpu_finds_two_alternating_speakers(clips: dict[str, Path], clip: str) -> None:
+    """16 kHz mono và 44,1 kHz stereo (đổi trong bộ nhớ) đều ra hai người khớp ground truth (ADR 1002)."""
+    _need("nemo", "nemotron-3-diarization/Nemotron-3-Diarization.nemo")
+    from dubcore.audio.diarize import assign_speakers
+
+    model = str(MODELS / "nemotron-3-diarization")
+    adapter = registry.create("diarize", "nemotron3", {"model": model, "device": "cpu", "cpu_threads": 4})
+    with adapter:
+        turns = adapter.diarize(clips[clip], None, None, lambda *_: None)
+    assert len({t.label for t in turns}) == 2
+    for a, b in zip(turns, turns[1:]):
+        assert b.start >= a.end
+    truth = _truth("en")["utterances"]
+    segs = [{"id": i + 1, "start": u["start"], "end": u["end"], "text": u["text"], "words": []}
+            for i, u in enumerate(truth)]
+    labelled = assign_speakers(segs, turns)
+    mapping: dict[str, str] = {}
+    for seg, ref in zip(labelled, truth):
+        assert mapping.setdefault(ref["speaker"], seg["speaker"]) == seg["speaker"]
+    assert len(set(mapping.values())) == 2
+
+
+def test_nemotron3_windows_link_same_speakers(clips: dict[str, Path], tmp_path: Path) -> None:
+    """Clip hai người lặp ba lần (90 s), cửa sổ 40 s chồng 10 s: sau khi nối nhãn bằng vùng chồng và
+    TitaNet vẫn chỉ có hai người, và mỗi lần lặp cùng một người giữ cùng nhãn (ADR 1003)."""
+    _need("nemo", "nemotron-3-diarization/Nemotron-3-Diarization.nemo")
+    if not (MODELS / "titanet-large" / "speakerverification_en_titanet_large.nemo").is_file():
+        pytest.skip("chưa có model titanet-large")
+    from dubcore.audio.diarize import assign_speakers
+
+    wav, sr = sf.read(str(clips["en16"]), dtype="float32")
+    period = len(wav) / sr
+    sf.write(str(tmp_path / "x3.wav"), np.concatenate([wav, wav, wav]), sr)
+    params = {"model": str(MODELS / "nemotron-3-diarization"), "device": "cpu", "cpu_threads": 4,
+              "embedding_model": str(MODELS / "titanet-large"), "window_s": 40.0, "overlap_s": 10.0,
+              "min_window_s": 20.0}
+    adapter = registry.create("diarize", "nemotron3", params)
+    with adapter:
+        turns = adapter.diarize(tmp_path / "x3.wav", None, None, lambda *_: None)
+    truth = _truth("en")["utterances"]
+    segs = [{"id": k * 100 + i + 1, "start": u["start"] + k * period, "end": u["end"] + k * period,
+             "text": u["text"], "words": []} for k in range(3) for i, u in enumerate(truth)]
+    labelled = assign_speakers(segs, turns)
+    mapping: dict[str, str] = {}
+    refs = [u["speaker"] for _ in range(3) for u in truth]
+    for seg, ref in zip(sorted(labelled, key=lambda s: s["start"]), refs):
+        assert mapping.setdefault(ref, seg["speaker"]) == seg["speaker"]
+    assert len(set(mapping.values())) == 2
+
+
+# ---- diarize.moss ----
+
+def test_moss_finds_two_alternating_speakers(clips: dict[str, Path]) -> None:
+    """Clip 30 s hai người: MOSS-Transcribe-Diarize ra đúng hai nhãn khớp ground truth, max_speakers=1 còn một
+    nhãn, exclusive không chồng lời (ADR 1005). Chạy GPU khi có (CPU float32 khá chậm)."""
+    _need("moss_transcribe_diarize", "moss-transcribe-diarize/config.json")
+    import torch
+
+    from dubcore.audio.diarize import assign_speakers
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    params = {"model": str(MODELS / "moss-transcribe-diarize"), "device": device, "max_new_tokens": 2048,
+              "cpu_threads": 4}
+    adapter = registry.create("diarize", "moss", params)
+    with adapter:
+        turns = adapter.diarize(clips["en16"], None, None, lambda *_: None)
+        one = adapter.diarize(clips["en16"], None, 1, lambda *_: None)
+    assert len({t.label for t in turns}) == 2 and len({t.label for t in one}) == 1
+    for a, b in zip(turns, turns[1:]):
+        assert b.start >= a.end
+    truth = _truth("en")["utterances"]
+    segs = [{"id": i + 1, "start": u["start"], "end": u["end"], "text": u["text"], "words": []}
+            for i, u in enumerate(truth)]
+    labelled = assign_speakers(segs, turns)
+    mapping: dict[str, str] = {}
+    for seg, ref in zip(labelled, truth):
+        assert mapping.setdefault(ref["speaker"], seg["speaker"]) == seg["speaker"]
+    assert len(set(mapping.values())) == 2
 
 
 # ---- diarize.pyannote ----

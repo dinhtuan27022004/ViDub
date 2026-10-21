@@ -70,6 +70,7 @@ function job(over: Partial<Job>): Job {
     detected_lang_prob: 0.98,
     run_no: 1,
     outputs_stale: false,
+    review_approved: true,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -256,7 +257,11 @@ describe('trạng thái trang', () => {
     expect(editorPhase(job({ status: 'awaiting_speakers' }))).toBe('preparing');
     expect(editorPhase(job({ status: 'running', current_stage: 'translate' }))).toBe('preparing');
     expect(editorPhase(job({ status: 'running', current_stage: 'tts' }))).toBe('dubbing');
+    // Dịch xong, đang lồng tiếng sẵn trước khi duyệt (ADR 1007): xem được, chưa sửa được.
+    expect(editorPhase(job({ status: 'running', current_stage: 'tts', review_approved: false }))).toBe('voicing');
+    expect(editorPhase(job({ status: 'queued', current_stage: null, review_approved: false }))).toBe('voicing');
     expect(
+
       editorPhase(
         job({ status: 'queued', current_stage: null, billing: { kind: 'rerender', status: 'free', credits: 0, run_no: 2, hold_id: null } }),
       ),

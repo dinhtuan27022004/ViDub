@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 CapabilityStage = Literal["tts", "translate"]
 _CACHE_TTL_SEC = 60.0
 _lock = threading.Lock()
-_config_cache: dict[tuple[str, float], dict[str, Any]] = {}
+_config_cache: dict[tuple[str, tuple[tuple[str, int, int], ...]], dict[str, Any]] = {}
 _describe_cache: dict[tuple[str, str, str], tuple[float, list[dict[str, Any]]]] = {}
 
 
@@ -57,15 +57,12 @@ class AdapterCapability:
 
 # ---- Cấu hình pipeline ----
 def pipeline_config() -> dict[str, Any]:
-    """configs/pipeline.yaml (DUB_CONFIG) đã gộp includes và mở rộng biến môi trường; đọc lại khi file đổi."""
-    from dubcore.core.config import load_config
+    """configs/pipeline.yaml (DUB_CONFIG) đã gộp includes và mở rộng biến môi trường; đọc lại khi file đó hoặc
+    file include đổi."""
+    from dubcore.core.config import config_fingerprint, load_config
 
     path = Path(get_settings().DUB_CONFIG)
-    try:
-        mtime = path.stat().st_mtime
-    except OSError:
-        mtime = -1.0
-    key = (str(path), mtime)
+    key = (str(path), config_fingerprint(path))
     with _lock:
         cached = _config_cache.get(key)
     if cached is not None:

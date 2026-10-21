@@ -23,7 +23,7 @@ DEFAULT_PROFILE = "gpu12"
 
 # Giá trị mặc định của options (06-hợp-đồng-api, Schema Job); adapter lấy từ khối stages của cấu hình.
 DEFAULT_MAX_CHARS_PER_SECOND = 17
-DEFAULT_MIN_FILL = 0.7   # vi_min_syllables = ceil(min_fill × vi_max_syllables) (docs/adr/0993)
+DEFAULT_MIN_FILL = 0.85  # vi_min_syllables = ceil(min_fill × vi_max_syllables) (docs/adr/0993, 1008)
 DEFAULT_DURATION_MODE = 2
 DEFAULT_RUN: dict[str, Any] = {"run_no": 1, "from_stage": None, "only_stale": False,
                                "keep_manual_edits": True}
@@ -179,6 +179,21 @@ def load_config(path: str | Path | None = None, *, expand: bool = True,
     return expand_env(cfg, env) if expand else cfg
 
 
+def config_fingerprint(path: str | Path | None = None) -> tuple[tuple[str, int, int], ...]:
+    """Dấu (tên, mtime_ns, cỡ) của pipeline.yaml và mọi file YAML cùng thư mục (nơi đặt includes). Tiến trình
+    sống lâu (worker, API) so dấu này để đọc lại cấu hình khi file đổi mà không phải khởi động lại."""
+    p = Path(path) if path is not None else default_config_path()
+    files = {p, *p.parent.glob("*.yaml"), *p.parent.glob("*.yml")}
+    marks = []
+    for f in sorted(files):
+        try:
+            st = f.stat()
+        except OSError:  # include chưa có hoặc vừa bị xoá
+            continue
+        marks.append((f.name, st.st_mtime_ns, st.st_size))
+    return tuple(marks)
+
+
 def default_paths(cfg: Mapping[str, Any]) -> dict[str, str]:
     """Thư mục dữ liệu cho cfg["paths"] của khâu: khối paths của cấu hình, thiếu thì suy từ DUB_DATA_DIR."""
     data_dir = os.environ.get("DUB_DATA_DIR") or ENV_DEFAULTS["DUB_DATA_DIR"]
@@ -226,7 +241,8 @@ def with_default_run(run: Mapping[str, Any] | None, run_no: int | None = None) -
 
 
 __all__ = [
-    "DEFAULT_MIN_FILL", "DEFAULT_PROFILE", "DEFAULT_RUN", "ENV_DEFAULTS", "deep_merge", "default_config_path",
+    "DEFAULT_MIN_FILL", "DEFAULT_PROFILE", "DEFAULT_RUN", "ENV_DEFAULTS", "config_fingerprint", "deep_merge",
+    "default_config_path",
     "default_job_options", "default_paths", "default_profile", "expand_env", "load_config", "profile_device",
     "repo_root", "with_default_options", "with_default_run",
 ]

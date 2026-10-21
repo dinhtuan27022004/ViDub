@@ -35,7 +35,7 @@
   background: transparent;
   font: inherit;
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.2;
   min-width: 0;
   min-height: 46px;
@@ -71,12 +71,12 @@
 
 .tabs[data-size='big'] button {
   min-height: 52px;
-  font-size: 17px;
+  font-size: 15px;
   padding: 0 24px;
 }
 
 .tabs[data-size='sm'] button {
-  font-size: 15px;
+  font-size: 14px;
   padding: 0 14px;
 }
 
@@ -94,7 +94,7 @@
   border-radius: var(--vd-radius-pill);
   background: var(--vd-color-border-strong);
   color: var(--vd-color-text-chart);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   flex: none;
 }
@@ -114,7 +114,7 @@
 
   .tabs button {
     padding: 0 6px;
-    font-size: 14px;
+    font-size: 13px;
     white-space: normal;
     text-align: center;
     gap: 5px;
@@ -122,11 +122,11 @@
 
   .tabs[data-size='big'] button {
     padding: 0 8px;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .tabs[data-size='sm'] button {
-    font-size: 14px;
+    font-size: 13px;
     padding: 0 6px;
   }
 

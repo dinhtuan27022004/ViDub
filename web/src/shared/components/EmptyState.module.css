@@ -86,7 +86,7 @@
 
 .title {
   margin: 0;
-  font-size: clamp(22px, 2.2vw, 28px);
+  font-size: clamp(19px, 1.9vw, 25px);
   line-height: 1.25;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -94,20 +94,20 @@
 }
 
 .title[data-tone='neutral'] {
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.35;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
 
 .title[data-tone='danger'] {
-  font-size: clamp(22px, 2vw, 26px);
+  font-size: clamp(19px, 1.8vw, 23px);
 }
 
 .description {
   margin: 0;
   max-width: 620px;
-  font-size: 17px;
+  font-size: 15px;
   color: var(--vd-color-muted);
   overflow-wrap: anywhere;
 }
@@ -122,6 +122,6 @@
 
 .footnote {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }

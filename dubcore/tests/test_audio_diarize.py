@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 import media_builder as mb
+import numpy as np
 import pytest
 import soundfile as sf
 
@@ -174,6 +175,36 @@ def test_diarize_stage_with_mock(work: Path, vocals: Path, pipeline_cfg: dict[st
     assert speakers["SPK_0"]["gender"] == "male" and speakers["SPK_1"]["gender"] == "female"
     assert not (job_dir / "refs/SPK_7.wav").exists() and (job_dir / "refs/lines/3.wav").exists()
     assert ch.of("progress")[-1]["progress"] == 1.0
+
+
+def test_diarize_input_mix_uses_source_16k_but_refs_from_vocals(work: Path, vocals: Path,
+                                                                 pipeline_cfg: dict[str, Any]) -> None:
+    """stages.diarize.input = mix: bộ tách người nói nghe audio/source_16k.wav (ở đây là im lặng, nên mock
+    không thấy lượt nào và mọi câu thành một người), mẫu giọng vẫn cắt từ stems/vocals.wav (ADR 1002)."""
+    job_dir = _job(work, "input_mix", vocals)
+    (job_dir / "audio").mkdir(exist_ok=True)
+    sf.write(str(job_dir / jobfile.AUDIO_16K), np.zeros(int(DUR * 16_000), np.float32), 16_000)
+    cfg = mb.build_stage_cfg(pipeline_cfg, "diarize", job_dir)
+    cfg["stages"]["diarize"]["input"] = "mix"
+    diarize.run(job_dir, cfg, MemoryChannel("diarize"))
+    job = jobfile.load(job_dir, validate=True)
+    assert {s["speaker"] for s in job["segments"]} == {"SPK_0"}
+    assert job["speakers"]["SPK_0"]["ref_audio"] == "refs/SPK_0.wav"
+    assert sf.info(str(job_dir / "refs/SPK_0.wav")).duration > 1.0     # có tiếng: cắt từ vocals
+    cfg["stages"]["diarize"]["input"] = "vocals"
+    diarize.run(job_dir, cfg, MemoryChannel("diarize"))
+    assert {s["speaker"] for s in jobfile.load(job_dir)["segments"]} == {"SPK_0", "SPK_1"}
+
+
+def test_diarize_input_errors(work: Path, vocals: Path, pipeline_cfg: dict[str, Any]) -> None:
+    job_dir = _job(work, "input_bad", vocals)
+    cfg = mb.build_stage_cfg(pipeline_cfg, "diarize", job_dir)
+    cfg["stages"]["diarize"]["input"] = "mix"          # chưa có audio/source_16k.wav
+    with pytest.raises(StageError, match="source_16k"):
+        diarize.run(job_dir, cfg, MemoryChannel("diarize"))
+    cfg["stages"]["diarize"]["input"] = "stereo"
+    with pytest.raises(StageError, match="mix hoặc vocals"):
+        diarize.run(job_dir, cfg, MemoryChannel("diarize"))
 
 
 def test_diarize_default_voice_from_library(work: Path, vocals: Path, pipeline_cfg: dict[str, Any]) -> None:

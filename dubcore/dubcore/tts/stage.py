@@ -48,6 +48,7 @@ from dubcore.core.interfaces import (
 )
 from dubcore.core.progress import emit_metrics
 from dubcore.core.stage_api import TaskOutcome, run_items, run_segments
+from dubcore.core.timing import speech_target_seconds
 from dubcore.translate.budget import count_syllables
 from dubcore.tts.duration import RETRY_REF_KEY, DurationController, DurationPolicy, policy_from_options
 from dubcore.tts.hashing import checkpoint_id, tts_hash
@@ -150,11 +151,11 @@ def _after_line() -> None:
 
 
 def slot_seconds(seg: Mapping[str, Any]) -> float:
-    """target = end - start (giây, làm tròn 10 ms)."""
-    target = round(float(seg["end"]) - float(seg["start"]), 2)
-    if target <= 0:
+    """Độ dài mục tiêu của giọng Việt (giây, làm tròn 10 ms): cửa sổ nói thật của câu gốc theo mốc từng từ, từ
+    từ đầu tiên tới từ cuối (dubcore.core.timing, docs/adr/1008); không có mốc từ thì end - start."""
+    if round(float(seg["end"]) - float(seg["start"]), 2) <= 0:
         raise AdapterError("INVALID_TARGET_DURATION", f"câu {seg.get('id')}: end <= start")
-    return target
+    return speech_target_seconds(seg)
 
 
 def planned_speed(duration: float, target: float, pre_speed: float, max_atempo: float,

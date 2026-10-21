@@ -72,7 +72,7 @@
 
 .h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.3;
   font-weight: 900;
   letter-spacing: -0.01em;
@@ -80,7 +80,7 @@
 
 .h2Big {
   margin: 0;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.25;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -88,7 +88,7 @@
 
 .h3 {
   margin: 28px 0 10px;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.4;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -98,12 +98,12 @@
 
 .sub {
   margin: 4px 0 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
 .muted {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -137,7 +137,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid var(--vd-color-border-strong);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   color: var(--vd-tone-neutral-color);
@@ -190,7 +190,7 @@
 .headPill {
   min-height: 36px;
   padding: 0 14px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .pop {
@@ -224,7 +224,7 @@
   padding-top: 12px;
   border-top: 1px dashed var(--vd-color-border-strong);
   color: var(--vd-color-muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .card .newSurvey details {
@@ -244,7 +244,7 @@
 .card details:not(.how) > summary {
   min-height: 36px;
   padding: 0 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
@@ -282,7 +282,7 @@
   background: #18181b;
   color: #e4e4e7;
   font-family: var(--vd-font-mono);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.7;
   overflow-x: auto;
   animation: evFadeUp calc(var(--vd-motion-k) * 300ms) var(--vd-motion-ease) both;
@@ -321,7 +321,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
@@ -374,7 +374,7 @@
 }
 
 .surveyName {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 900;
   letter-spacing: -0.01em;
 }
@@ -450,7 +450,7 @@
 }
 
 .progressHead strong {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .track {
@@ -525,7 +525,7 @@
   position: relative;
   height: 22px;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--vd-color-neutral);
 }
@@ -579,13 +579,13 @@
 }
 
 .tileLabel {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
 
 .tileValue {
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.15;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -593,7 +593,7 @@
 }
 
 .tileNote {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -608,19 +608,19 @@
 
 .shareInput :global(.mantine-Input-input) {
   font-family: var(--vd-font-mono);
-  font-size: 15px;
+  font-size: 14px;
   background: var(--vd-color-bg);
 }
 
 .field :global(.mantine-InputWrapper-label) {
   margin-bottom: 6px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
 .invite :global(.mantine-Input-input) {
   padding: 14px 16px;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.6;
   background: var(--vd-color-bg);
 }
@@ -632,7 +632,7 @@
 .shareStatus {
   margin: 0;
   min-height: 24px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--vd-tone-success-color);
 }
@@ -641,7 +641,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .howIcon {
@@ -682,7 +682,7 @@
   border-radius: 999px;
   background: var(--vd-color-surface);
   color: var(--vd-color-neutral);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -708,12 +708,12 @@
 
 .question {
   margin: 16px 0 4px;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
 .questionText {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   color: var(--vd-color-text);
 }
@@ -743,7 +743,7 @@
 }
 
 .barTitle {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 
@@ -835,14 +835,14 @@
   border-radius: 8px;
   background: var(--vd-color-text);
   color: var(--vd-color-surface);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .score {
   min-width: 52px;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 900;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -855,7 +855,7 @@
 
 .ciText {
   min-width: 54px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -874,7 +874,7 @@
 
 .legend {
   margin: 14px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--vd-color-muted);
 }
@@ -889,7 +889,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .table th,
@@ -902,7 +902,7 @@
 }
 
 .table thead th {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
   background: var(--vd-color-bg);
@@ -945,7 +945,7 @@
   border-radius: 14px;
   background: var(--vd-color-bg);
   border: 1px solid var(--vd-color-border);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.6;
 }
 
@@ -1008,7 +1008,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 800;
 }
 

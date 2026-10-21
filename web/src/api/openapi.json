@@ -6442,6 +6442,203 @@
         }
       }
     },
+    "/api/v1/jobs/{job_id}/speakers/{speaker_id}/assign": {
+      "post": {
+        "tags": [
+          "speakers"
+        ],
+        "summary": "Chuyển các câu đã chọn sang nhân vật này",
+        "description": "Một transaction, cùng luật với merge (docs/adr/1005): câu chuyển sang nhân vật (version tăng, câu đã\ncó giọng tts.stale, job đã dịch thì translation.stale), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật\ncũ có câu vừa chuyển đi được cắt lại; ma trận (nếu có) tăng version. Câu đã thuộc nhân vật này được bỏ\nqua.",
+        "operationId": "assign_segments_api_v1_jobs__job_id__speakers__speaker_id__assign_post",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "speaker_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID nhân vật, ví dụ spk_0",
+              "title": "Speaker Id"
+            },
+            "description": "ID nhân vật, ví dụ spk_0"
+          },
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID job, ví dụ job_7k2m9qxa",
+              "title": "Job Id"
+            },
+            "description": "ID job, ví dụ job_7k2m9qxa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakerAssignRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerEditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (ADDRESS_MATRIX_NOT_FOUND, INVALID_OUTPUT_KIND, JOB_NOT_FOUND, MOS_SESSION_NOT_FOUND, NOT_FOUND, ORDER_NOT_FOUND, OUTPUT_NOT_FOUND, PACK_NOT_FOUND, SEGMENT_NOT_FOUND, SIMULATION_DISABLED, SPEAKER_NOT_FOUND, TASK_NOT_FOUND, USER_NOT_FOUND, VOICE_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{job_id}/speakers/split": {
+      "post": {
+        "tags": [
+          "speakers"
+        ],
+        "summary": "Tách các câu đã chọn thành một nhân vật mới",
+        "description": "Tạo nhân vật SPK_<lớn nhất + 1> (tên body.name hoặc “Nhân vật n+1”, giọng theo\noptions.tts.default_voice như khâu diarize) rồi chuyển các câu sang như assign. Mẫu giọng auto cắt từ câu\ncủa nhân vật mới (câu không chồng lời người khác, dài nhất trước, tối đa 10 giây); dưới 3 giây lời thì\nchưa có mẫu (ref.duration 0).",
+        "operationId": "split_speaker_api_v1_jobs__job_id__speakers_split_post",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "UserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID job, ví dụ job_7k2m9qxa",
+              "title": "Job Id"
+            },
+            "description": "ID job, ví dụ job_7k2m9qxa"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakerSplitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerEditResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (ADDRESS_MATRIX_NOT_FOUND, INVALID_OUTPUT_KIND, JOB_NOT_FOUND, MOS_SESSION_NOT_FOUND, NOT_FOUND, ORDER_NOT_FOUND, OUTPUT_NOT_FOUND, PACK_NOT_FOUND, SEGMENT_NOT_FOUND, SIMULATION_DISABLED, SPEAKER_NOT_FOUND, TASK_NOT_FOUND, USER_NOT_FOUND, VOICE_NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/jobs/{job_id}/speakers/confirm": {
       "post": {
         "tags": [
@@ -13163,6 +13360,11 @@
             "type": "boolean",
             "title": "Outputs Stale"
           },
+          "review_approved": {
+            "type": "boolean",
+            "title": "Review Approved",
+            "description": "Lượt chạy này đã được duyệt phụ đề (POST approve) hoặc không cần duyệt (chạy lại từ tts/mix của job đã duyệt). false khi khâu tts đang lồng tiếng sẵn trước khi dừng chờ duyệt (docs/adr/1007)"
+          },
           "has_video": {
             "type": "boolean",
             "title": "Has Video"
@@ -13309,6 +13511,7 @@
           "detected_lang_prob",
           "run_no",
           "outputs_stale",
+          "review_approved",
           "has_video",
           "is_sample",
           "archived",
@@ -17764,6 +17967,30 @@
         "title": "Speaker",
         "description": "Một nhân vật của job."
       },
+      "SpeakerAssignRequest": {
+        "properties": {
+          "segment_ids": {
+            "items": {
+              "type": "string",
+              "description": "ID câu, seg_ + idx đủ 5 chữ số",
+              "examples": [
+                "seg_00012"
+              ]
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Segment Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment_ids"
+        ],
+        "title": "SpeakerAssignRequest",
+        "description": "Chuyển các câu sang nhân vật {speaker_id} (câu đã thuộc nhân vật này được bỏ qua)."
+      },
       "SpeakerConfirmItem": {
         "properties": {
           "id": {
@@ -17876,6 +18103,42 @@
           "address_matrix"
         ],
         "title": "SpeakerConfirmResponse"
+      },
+      "SpeakerEditResponse": {
+        "properties": {
+          "speaker": {
+            "$ref": "#/components/schemas/Speaker",
+            "description": "Nhân vật nhận câu (assign) hoặc nhân vật mới (split)"
+          },
+          "removed_ids": {
+            "items": {
+              "type": "string",
+              "description": "ID nhân vật trong job (label viết thường)",
+              "examples": [
+                "spk_0"
+              ]
+            },
+            "type": "array",
+            "title": "Removed Ids",
+            "description": "Nhân vật không còn câu nào nên bị xoá"
+          },
+          "affected_segments": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Affected Segments",
+            "description": "Số câu đổi người nói",
+            "examples": [
+              3
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "speaker",
+          "removed_ids",
+          "affected_segments"
+        ],
+        "title": "SpeakerEditResponse"
       },
       "SpeakerList": {
         "properties": {
@@ -18153,6 +18416,47 @@
           "by_speaker"
         ],
         "title": "SpeakerSimilarityMetrics"
+      },
+      "SpeakerSplitRequest": {
+        "properties": {
+          "segment_ids": {
+            "items": {
+              "type": "string",
+              "description": "ID câu, seg_ + idx đủ 5 chữ số",
+              "examples": [
+                "seg_00012"
+              ]
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Segment Ids"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1,
+                "description": "Tên nhân vật, 1 đến 40 ký tự",
+                "examples": [
+                  "Lão Trương"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "segment_ids"
+        ],
+        "title": "SpeakerSplitRequest",
+        "description": "Tách các câu thành một nhân vật mới; name bỏ trống thì đặt “Nhân vật n+1” theo nhãn mới."
       },
       "SpeakerUpdated": {
         "properties": {

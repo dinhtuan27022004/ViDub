@@ -60,7 +60,12 @@ def test_mix_stage_updates_job_json(work: Path, pipeline_cfg: dict[str, Any]) ->
         assert tts["speed"] == tts["mix_atempo"] == tts["meta"]["atempo"] == a
         assert tts.get("total_speedup", 1.0) * a <= 1.3 + 1e-9    # contract test của mix
     assert segs[1]["tts"]["meta"]["stretch"] == 1.0                # meta cũ được giữ
-    assert segs[1]["tts"]["speed"] == 1.0 and segs[1]["tts"]["overflow_sec"] == 0.0
+    # Câu ngắn hơn đoạn nói: đọc chậm lại tới min_atempo 0,9 cho dứt gần chỗ câu gốc dứt (docs/adr/1008).
+    assert 0.9 <= segs[1]["tts"]["speed"] < 1.0 and segs[1]["tts"]["overflow_sec"] == 0.0
+    for sid in (1, 2):
+        tts = segs[sid]["tts"]
+        assert tts["placed_duration"] == pytest.approx(tts["target_duration"] + tts["end_error_sec"], abs=2e-3)
+    assert abs(segs[1]["tts"]["end_error_sec"]) <= 0.01
     assert segs[2]["tts"]["speed"] == 1.3 and segs[2]["tts"]["overflow_sec"] > 0.4
     assert segs[2]["flags"]["too_long"] is True and segs[1]["flags"]["too_long"] is False
     assert out["overflow"] == [{"id": 2, "overflow_sec": segs[2]["tts"]["overflow_sec"]}]

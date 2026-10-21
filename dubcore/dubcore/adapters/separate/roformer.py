@@ -105,7 +105,7 @@ def _read_config(path: Path) -> dict[str, Any]:
 class RoformerSeparator(AdapterBase):
     """Mel-Band RoFormer / BS-RoFormer một stem (vocals); bgm = gốc - vocals."""
 
-    def __init__(self, model: str = "mel_band_roformer_kim", repo: str = "/data/models/roformer",
+    def __init__(self, model: str = "bs_roformer_viperx_1297", repo: str = "/data/models/roformer",
                  device: str = "cuda", num_overlap: int = 2, batch_size: int = 2, fp16: bool = True,
                  cpu_threads: int | None = None) -> None:
         problems = _param_problems(model, device, num_overlap, batch_size, fp16, cpu_threads)

@@ -428,6 +428,7 @@ def job_detail(db: Session, job: Job, *, queue_position: int | None) -> JobDetai
         detected_lang_prob=job.detected_lang_prob,
         run_no=job.run_no,
         outputs_stale=bool(job.outputs_stale),
+        review_approved=bool((job.run_params or {}).get("review_approved")),
         has_video=bool(job.has_video),
         is_sample=bool(job.is_sample),
         archived=bool(job.archived),

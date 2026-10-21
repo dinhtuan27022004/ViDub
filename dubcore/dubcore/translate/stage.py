@@ -45,6 +45,7 @@ from dubcore.translate.api import (
 from dubcore.translate.budget import (
     DEFAULT_SEC_PER_SYLLABLE,
     compute_syllable_budget,
+    compute_syllable_plan,
     count_syllables,
     length_flags,
     min_fill_of,
@@ -380,7 +381,7 @@ def _retranslate(job_dir: Path, cfg: Mapping[str, Any], segment_ids: list[str],
             seg = jobfile.find_segments(current, [sid])[0]
             ctx = build_address_ctx(current).get(idx)
             budget = vi_max_chars(seg["start"], seg["end"], max_cps)
-            syl = compute_syllable_budget(seg, sps, min_fill)
+            syl = compute_syllable_plan(seg, sps, min_fill)
             hint = (task_params.get(sid) or {}).get("hint")
             neighbors = _neighbors(segs, idx)
             vi = translate_one(adapter, seg, neighbors, source_lang, ctx, hint=hint, max_chars=budget,

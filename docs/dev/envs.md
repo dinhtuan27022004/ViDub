@@ -37,6 +37,8 @@ Bước riêng:
 | f5tts | f5-tts 1.1.22, datasets 4.8.5, transformers 4.57.6 | `load_model(DiT, F5TTS_Base.arch, ckpt, mel_spec_type="vocos", vocab_file=<F5>/config.json)`, `load_vocoder("vocos", is_local=True, local_path=<models>/vocos-mel-24khz)`; `fix_duration = ref + 3,0` ra 2,987 s. |
 | indextts | IndexTTS d9e41aa, transformers 4.52.1 | `indextts.infer_v2.IndexTTS2(cfg_path, model_dir=<models>/index-tts-2-vietnamese, use_fp16=True, use_qwen_emo=False)` chạy được checkpoint dinhthuan trên mã upstream. `indextts.infer_v2_5.IndexTTS2(..., model_dir=<models>/indextts25_vi/ckpt_main, use_bf16=False)` + `infer(..., lang="vi", text_normalization=False)`. Model phụ đọc từ `<model_dir>/hf_cache`, không gọi mạng khi đủ file; `infer_v2_5` đặt `HF_HUB_CACHE=./checkpoints/hf_cache` lúc import. `INDEXTTS_DISABLE_AUTO_DOWNLOAD` không được d9e41aa đọc (vô hại). |
 | xtts | fork TTS 0.1.1, transformers 4.49.0, numpy 1.26.4, vinorm 2.0.7, Python 3.11 | `Xtts.load_checkpoint(cfg, checkpoint_dir=<models>/viXTTS)` nạp được với torch 2.8 (không cần TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD); `inference(..., "vi", speed=...)` ra 24 kHz. `vinorm.TTSnorm` thêm " .." cuối câu. |
+| nemo | torch 2.8.0+cu128, nemo-toolkit 3.1.0+218d0b4 (git main), lightning 2.4.0, lhotse 2.0.0a6, transformers 5.20.0, Python 3.12 | `SortformerEncLabelModel.restore_from(<models>/nemotron-3-diarization/Nemotron-3-Diarization.nemo)` và `EncDecSpeakerLabelModel.restore_from(<models>/titanet-large/...nemo)` chạy offline; `model.diarize(audio=np.ndarray, sample_rate=16000, include_tensor_outputs=True)`. Chỉ nhánh main nạp được Nemotron-3 (ADR 1002, 1003). |
+| moss | torch 2.8.0+cu128, transformers 5.20.1, accelerate 1.15.0, moss-transcribe-diarize e3bdd93f (git), Python 3.12 | `AutoModelForCausalLM.from_pretrained(<models>/moss-transcribe-diarize, trust_remote_code=True, dtype="auto", attn_implementation="sdpa")` + `AutoProcessor` chạy offline; `generate_transcription(model, processor, build_transcription_messages(<wav>), max_new_tokens=32768, do_sample=False, ...)` ra `[đầu][Sxx]lời[cuối]`. 21 phút audio: khoảng 72 s, đỉnh 4,2 GB (bf16) trên RTX 5070 Ti (ADR 1005). |
 | bench | unbabel-comet 2.2.7, numpy 1.26.4, torchmetrics 0.10.3, pyannote.metrics 3.2.1, speechbrain 1.1.1, jiwer 4.0.0, sacrebleu 2.6.0, pyloudnorm 0.2.0, openai-whisper, opencc 1.1.9, pyarrow 22 | UTMOS: `torch.hub.load("tarepan/SpeechMOS:v1.2.0", "utmos22_strong", trust_repo=True)` với `TORCH_HOME=$DUB_DATA_DIR/models/torch` (offline). `opencc.OpenCC("t2s.json")`. `whisper.normalizers.EnglishTextNormalizer`. |
 
 Biến môi trường cho tiến trình khâu (kế hoạch, mục Cô lập môi trường): `HF_HOME=$DUB_DATA_DIR/models/hf`,
@@ -73,7 +75,10 @@ $P scripts/fetch_models.py --check --all       # kiểm đủ file + kích thư�
 | `faster-whisper-large-v3` | faster-whisper-large-v3 | asr gpu12/gpu24 | symlink cache HF, 3,1 GB |
 | `faster-whisper-small` | faster-whisper-small | asr cpu_debug, test | đã tải, 0,5 GB |
 | `whisperx_align` (file .pth en + cache HF zh) | whisperx-align-en, whisperx-align-zh | asr.align `model_dir` | en symlink, zh đã tải; 1,7 GB |
-| `speaker-diarization-community-1` | speaker-diarization-community-1 | diarize.pyannote | symlink cache HF |
+| `speaker-diarization-community-1` | speaker-diarization-community-1 | diarize.pyannote (preset `pyannote`) | symlink cache HF |
+| `moss-transcribe-diarize` | moss-transcribe-diarize | diarize.moss (mặc định, ADR 1005) | symlink cache HF, 1,8 GB |
+| `nemotron-3-diarization` | nemotron-3-diarization | diarize.nemotron3 (preset, ADR 1002) | symlink cache HF, 0,2 GB |
+| `titanet-large` | titanet-large | diarize.nemotron3 nối nhãn giữa cửa sổ (ADR 1003) | đã tải, 0,1 GB |
 | `hf/hub/models--pyannote--*` | pyannote-* (optional) | dự phòng speaker-diarization-3.1 qua HF_HOME | symlink |
 | `Qwen2.5-7B-Instruct` | Qwen2.5-7B-Instruct (later) | translate.qwen25_hf | CHƯA tải (15,2 GB) |
 | `qwen2.5-7b-instruct-gguf/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf` | qwen2.5-7b-instruct-gguf (later) | translate.qwen25_gguf | CHƯA tải (4,7 GB) |

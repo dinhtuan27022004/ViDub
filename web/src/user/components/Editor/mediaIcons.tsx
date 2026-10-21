@@ -103,6 +103,24 @@ export function IconChevronUp(props: MediaIconProps) {
   );
 }
 
+/** Câu trước (mũi tên trái). */
+export function IconChevronLeft(props: MediaIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m15 6-6 6 6 6" />
+    </Svg>
+  );
+}
+
+/** Câu sau (mũi tên phải). */
+export function IconChevronRight(props: MediaIconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m9 6 6 6-6 6" />
+    </Svg>
+  );
+}
+
 /** Hoàn tác (mũi tên vòng ngược). */
 export function IconUndo(props: MediaIconProps) {
   return (

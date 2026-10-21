@@ -40,7 +40,7 @@ from dubcore.translate.api import (
 from dubcore.translate.budget import (
     DEFAULT_MIN_FILL,
     DEFAULT_SEC_PER_SYLLABLE,
-    compute_syllable_budget,
+    compute_syllable_plan,
     count_syllables,
     segment_syllable_budget,
 )
@@ -53,7 +53,7 @@ DEFAULT_MAX_CPS = 17.0          # options.translation.max_chars_per_second mặc
 DEFAULT_CONTEXT = 3             # câu ngữ cảnh trước và sau mỗi lô
 DEFAULT_BATCH_SIZE = 8          # lô của gpu12; --degrade 1 còn 4 (khâu translate quyết định)
 MAX_SHORTEN_ATTEMPTS = 2        # "rút gọn tối đa 2 lần, vẫn dài thì giữ bản ngắn nhất"
-MAX_EXPAND_ATTEMPTS = 1         # câu quá ngắn: dịch lại đầy đủ hơn MỘT lần, vẫn ngắn thì gắn cờ too_short
+MAX_EXPAND_ATTEMPTS = 2         # câu quá ngắn: dịch lại đầy đủ hơn tối đa hai lần, vẫn ngắn thì gắn cờ too_short
 RETRANSLATE_CONTEXT = 2         # retranslate, shorten: 2 câu trước và 2 câu sau
 SHORTER_NOTE = "Bản dịch trước nhiều âm tiết hơn mức cho phép; dịch ngắn hơn, giữ ý chính và cách xưng hô."
 FULLER_NOTE = ("Bản dịch trước quá ngắn so với thời gian nhân vật nói. Dịch lại cùng ý cho đầy đủ, tự "
@@ -80,7 +80,12 @@ def fuller_notes(items: Sequence[TranslateItem], current: Sequence[str]) -> list
     """Lưu ý cho lần dịch lại câu quá ngắn: FULLER_NOTE và bản trước của từng câu kèm số âm tiết."""
     notes = [FULLER_NOTE]
     for it, vi in zip(items, current):
-        want = f"cần khoảng {it.min_syllables}–{it.max_syllables}" if it.max_syllables else "cần dài hơn"
+        if it.target_syllables and it.max_syllables:
+            want = f"cần khoảng {it.target_syllables}, tối đa {it.max_syllables}"
+        elif it.max_syllables:
+            want = f"cần khoảng {it.min_syllables}–{it.max_syllables}"
+        else:
+            want = "cần dài hơn"
         notes.append(f"[{it.id}] bản trước {count_syllables(vi)} âm tiết ({want}): {vi}")
     return notes
 
@@ -199,7 +204,7 @@ def fit_lengths(translator: Any, items: Sequence[TranslateItem], segs: Sequence[
     """Hậu kiểm độ dài theo âm tiết (sửa outs tại chỗ, trả chỉ số các câu đã đổi).
 
     Câu vượt max_syllables: rút gọn tối đa max_shorten lần, nhận bản ít âm tiết hơn, vẫn dài thì giữ bản ngắn
-    nhất. Câu dưới min_syllables: dịch lại max_expand lần (mặc định một) với lời nhắc dịch đầy đủ, tự nhiên
+    nhất. Câu dưới min_syllables: dịch lại tối đa max_expand lần (mặc định hai) với lời nhắc dịch đầy đủ, tự nhiên
     hơn; nhận bản nhiều âm tiết hơn mà không vượt tối đa, không thì giữ bản cũ (người gọi gắn cờ too_short).
     Bản mới làm lệch xưng hô của một bản đang đúng thì bỏ."""
     ctxs = list(address) if address is not None else [None] * len(items)
@@ -286,7 +291,7 @@ def translate_segments(translator: Any, segments: Sequence[Mapping[str, Any]], s
     for b in range(0, total, batch_size):
         batch = todo[b:b + batch_size]
         budgets = [vi_max_chars(s["start"], s["end"], max_cps) for s in batch]
-        syl = [compute_syllable_budget(s, sec_per_syllable, min_fill) for s in batch]
+        syl = [compute_syllable_plan(s, sec_per_syllable, min_fill) for s in batch]
         ctxs = [lookup_ctx(address, int(s["id"])) for s in batch]
         items = [make_item(s, budgets[k], ctxs[k], caps.uses_address, syllables=syl[k])
                  for k, s in enumerate(batch)]
@@ -362,7 +367,7 @@ def _split_neighbors(segment: Mapping[str, Any], neighbors: Sequence[Mapping[str
 
 
 def one_item(translator: Any, segment: Mapping[str, Any], address: AddressCtx | None,
-             max_chars: int | None = None, syllables: tuple[int, int] | None = None, *,
+             max_chars: int | None = None, syllables: tuple[int, ...] | None = None, *,
              max_cps: float = DEFAULT_MAX_CPS, sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE,
              min_fill: float = DEFAULT_MIN_FILL) -> TranslateItem:
     """TranslateItem của một câu kèm ngân sách: max_chars mặc định là vi_max_chars của câu, syllables mặc định
@@ -385,7 +390,7 @@ def translate_one(translator: Any, segment: Mapping[str, Any], neighbors: Sequen
                   source_lang: str, address: AddressCtx | None, hint: str | None = None,
                   max_chars: int | None = None, glossary: Sequence[Any] | None = None, *,
                   names: Mapping[str, str] | None = None, max_cps: float = DEFAULT_MAX_CPS,
-                  strict: bool = False, syllables: tuple[int, int] | None = None,
+                  strict: bool = False, syllables: tuple[int, ...] | None = None,
                   sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE,
                   min_fill: float = DEFAULT_MIN_FILL) -> str:
     """Dịch một câu (lệnh retranslate, nút "Dịch giúp tôi"): neighbors là tối đa 2 câu trước và 2 câu sau kèm

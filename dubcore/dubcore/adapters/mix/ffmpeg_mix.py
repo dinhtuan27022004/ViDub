@@ -6,7 +6,8 @@ dubcore.mix.render.RenderInput.work_dir):
 1. Kế hoạch từng câu (dubcore.mix.plan): atempo = min(ngân sách / max(1, pre_speedup), max(1, độ dài /
    khe)), làm tròn xuống 4 chữ số; chỗ bắt đầu có tiếng đặt đúng mốc start của câu.
 2. Mỗi câu qua ffmpeg (theo lô): atrim bỏ lặng đầu, atempo (hoặc rubberband khi cấu hình và ffmpeg có),
-   aresample 44,1 kHz mono float. Câu ngắn hơn khe không bị làm chậm (atempo 1): phần còn lại là lặng.
+   aresample 44,1 kHz mono float. Câu ngắn hơn khe được đọc chậm lại tới min_atempo (docs/adr/1008); câu
+   vẫn ngắn hơn thì phần còn lại là lặng.
 3. Các câu được xếp vào làn không chồng nhau (assign_lanes), ghi tuần tự từng làn dài đúng bằng timeline,
    rồi trộn chồng các làn bằng amix (normalize=0) thành mix/vi_voice.wav: hai câu nói cùng lúc được
    trộn chồng, không ép tuần tự. Câu giữ tiếng gốc (RenderInput.keep_spans, docs/adr/0997): đoạn stem
@@ -126,7 +127,7 @@ class FfmpegMix(AdapterBase):
                  preview_maxrate: str | None = None, preview_preset: str | None = None,
                  preview_audio_bitrate: str | None = None, timeout_s: float | None = None,
                  keep_original_fade_s: float = 0.03, keep_original_match_level: bool = True,
-                 keep_original_max_gain_db: float = 12.0) -> None:
+                 keep_original_max_gain_db: float = 12.0, min_atempo: float = 1.0) -> None:
         if ducking not in DUCKING_MODES:
             raise AdapterError("INVALID_ADAPTER_PARAMS", f"ffmpeg_mix: ducking {ducking} không hỗ trợ "
                                f"({', '.join(DUCKING_MODES)})")
@@ -135,9 +136,11 @@ class FfmpegMix(AdapterBase):
                                f"ffmpeg_mix: stretch_engine {stretch_engine} không hỗ trợ")
         if not (-70.0 <= loudnorm_i <= -5.0 and -9.0 <= loudnorm_tp <= 0.0 and 1.0 <= loudnorm_lra <= 50.0
                 and sample_rate > 0 and 1.0 <= duck_ratio <= 20.0 and 0.000976563 <= duck_threshold <= 1.0
-                and 0.01 <= duck_attack_ms <= 2000 and 0.01 <= duck_release_ms <= 9000 and clip_batch >= 1):
+                and 0.01 <= duck_attack_ms <= 2000 and 0.01 <= duck_release_ms <= 9000 and clip_batch >= 1
+                and 0.5 <= min_atempo <= 1.0):
             raise AdapterError("INVALID_ADAPTER_PARAMS", "ffmpeg_mix: tham số ngoài khoảng cho phép")
         self.ducking = ducking
+        self.min_atempo = float(min_atempo)       # câu ngắn hơn khe đọc chậm tới mức này (docs/adr/1008)
         self.loudnorm_i = float(loudnorm_i)
         self.loudnorm_tp = float(loudnorm_tp)
         self.loudnorm_lra = float(loudnorm_lra)
@@ -207,7 +210,7 @@ class FfmpegMix(AdapterBase):
         frames = max(1, int(round(total_s * sr)))
         plan: Sequence[ClipPlan] | None = getattr(inp, "plan", None)
         if plan is None:
-            plan = plan_clips(inp.clips, inp.max_total_speedup, None, self.top_db)
+            plan = plan_clips(inp.clips, inp.max_total_speedup, None, self.top_db, self.min_atempo)
         progress(0.02, "Đang đặt giọng Việt vào đúng mốc")
         rendered = self._render_clips(plan, work / "clips", lambda f, m: progress(0.02 + 0.3 * f, m))
         kept = self._render_keep(inp, plan, rendered, work / "keep")
@@ -246,7 +249,7 @@ class FfmpegMix(AdapterBase):
     # ---- bước 2: xử lý từng câu ----
 
     def _tempo_filter(self, tempo: float) -> str | None:
-        if tempo <= 1.00005:
+        if abs(tempo - 1.0) <= 0.00005:
             return None
         if self._engine == "rubberband":
             return f"rubberband=tempo={tempo:.4f}"

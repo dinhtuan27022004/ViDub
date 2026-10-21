@@ -3,10 +3,12 @@
     mix_and_render(mixer, job, job_dir, run_no, ducking_db=-12.0, max_atempo=1.3, max_total_speedup=1.3,
                    loudness_lufs=-16.0, burn_subtitles=False, progress=None) -> dict
 
-Mỗi câu có tts.audio thành một MixClip đặt tại start, khe là tts.target_duration (thiếu thì end - start),
-pre_speedup là phần đã tăng tốc ở khâu tts (tts.total_speedup, thiếu thì tts.meta.total_speedup rồi
-tts.pre_speed). Ngân sách đưa cho adapter là min(max_total_speedup, max_atempo), nên atempo của câu bằng
-min(max_atempo, max_total_speedup / pre_speedup, max(1, duration / target_duration)). Kế hoạch từng câu
+Mỗi câu có tts.audio thành một MixClip đặt tại chỗ diễn viên bắt đầu nói theo mốc từng từ (dubcore.core.timing,
+docs/adr/1008; không có mốc từ thì start), khe là tts.target_duration (thiếu thì độ dài đoạn nói), pre_speedup là
+phần đã tăng tốc ở khâu tts (tts.total_speedup, thiếu thì tts.meta.total_speedup rồi tts.pre_speed). Ngân sách
+đưa cho adapter là min(max_total_speedup, max_atempo), nên atempo của câu dài hơn khe bằng
+min(max_atempo, max_total_speedup / pre_speedup, duration / target_duration); câu ngắn hơn khe đọc chậm lại tới
+min_atempo của adapter (dubcore.mix.plan). Kế hoạch từng câu
 (dubcore.mix.plan) tính một lần ở đây và đưa kèm RenderInput để adapter dùng đúng cùng số. Kết quả ghi vào
 output/r{run_no}/dubbed.mp4 (khi có hình) và output/r{run_no}/vi_audio.wav; file tạm ở mix/. Khi có hình,
 RenderInput.out_preview là output/r{run_no}/preview.mp4: adapter bật preview (ffmpeg_mix, mặc định) ghi bản
@@ -33,6 +35,7 @@ from dubcore.audio.probe import probe_media
 from dubcore.core import jobfile
 from dubcore.core.interfaces import MixClip, Mixer, MixInput, ProgressFn, StageError
 from dubcore.core.progress import null_progress, scaled
+from dubcore.core.timing import segment_speech_window
 from dubcore.mix.loudness import measure_loudness
 from dubcore.mix.plan import ClipPlan, plan_clips
 from dubcore.mix.subtitles import render_subtitles
@@ -92,9 +95,10 @@ def job_clips(job: Mapping[str, Any], job_dir: Path) -> tuple[list[MixClip], lis
         if not path.is_file():
             raise StageError("STAGE_FAILED", f"Thiếu file giọng {tts['audio']} của câu {jobfile.seg_id(sid)}",
                              {"segment_id": jobfile.seg_id(sid), "missing": str(tts["audio"])})
-        start, end = float(seg["start"]), float(seg["end"])
-        target = _num(tts.get("target_duration")) or max(0.01, end - start)
-        clips.append(MixClip(wav_path=path, start=start, target_duration=target,
+        # Đặt câu ở chỗ diễn viên bắt đầu nói, dài bằng đoạn nói (docs/adr/1008).
+        onset, offset = segment_speech_window(seg)
+        target = _num(tts.get("target_duration")) or max(0.01, offset - onset)
+        clips.append(MixClip(wav_path=path, start=onset, target_duration=target,
                              pre_speedup=pre_speedup_of(tts)))
         ids.append(sid)
     return clips, ids
@@ -181,7 +185,7 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
         log.warning("job chưa có câu nào có giọng Việt: bản trộn chỉ có nhạc nền")
     budget = max(1.0, min(float(max_total_speedup), float(max_atempo)))
     top_db = float(getattr(mixer, "top_db", 40.0))
-    plan = plan_clips(clips, budget, None, top_db)
+    plan = plan_clips(clips, budget, None, top_db, float(getattr(mixer, "min_atempo", 1.0)))
     audio_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_AUDIO)
     video_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_VIDEO) if video is not None else None
     preview_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_PREVIEW)
@@ -211,6 +215,10 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
     applied = {str(sid): p.atempo for sid, p in zip(ids, plan)}
     overflow = [{"id": sid, "overflow_sec": round(p.overflow, 2)} for sid, p in zip(ids, plan)
                 if not p.silent and round(p.overflow, 2) > 0]
+    # Vị trí giọng Việt so với giọng gốc từng câu: chỗ bắt đầu, độ dài sau atempo, lệch chỗ dứt (docs/adr/1008).
+    timing = {str(sid): {"placed_start": round(p.start, 3), "placed_duration": round(p.placed_duration, 3),
+                         "end_error_sec": round(p.end_error, 3)}
+              for sid, p in zip(ids, plan) if not p.silent}
     prog(1.0, "Đã xong video lồng tiếng")
     return {
         "run_no": int(run_no),
@@ -220,6 +228,7 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
         "loudness_lufs": round(loud.integrated, 1) if math.isfinite(loud.integrated) else None,
         "applied_speed": applied,
         "overflow": overflow,
+        "timing": timing,
         "keep_spans": [list(span) for span in spans],
     }
 

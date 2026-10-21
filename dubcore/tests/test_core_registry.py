@@ -166,8 +166,9 @@ def test_diarize_disabled_runs_single_speaker_in_core_without_hf_token(
     assert st["params"] == {"ref_min_s": 4.0, "ref_max_s": 10.0}
     assert "disabled" not in st and "oom_fallback" not in st
     registry.create_from_config("diarize", st)  # không đòi HF_TOKEN
-    with pytest.raises(AdapterError) as ei:  # pyannote thì đòi
-        registry.create_from_config("diarize", registry.resolve_stage(pipeline_cfg, "diarize", "gpu12"))
+    with pytest.raises(AdapterError) as ei:  # pyannote (giả, preset mốc của bench) thì đòi
+        registry.create_from_config("diarize", registry.resolve_stage(pipeline_cfg, "diarize", "gpu12",
+                                                                      preset="pyannote"))
     assert ei.value.code == "MODEL_LOAD_FAILED"
     assert ei.value.details["missing"] == ["HF_TOKEN"]
 

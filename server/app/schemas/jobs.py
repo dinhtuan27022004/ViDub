@@ -76,12 +76,12 @@ class TranslationOptions(ApiModel):
     adapter: str = Field(examples=["qwen25_hf"])
     max_chars_per_second: float = Field(gt=0, examples=[17])
     min_fill: float = Field(
-        default=0.7,
+        default=0.85,
         gt=0,
         le=1,
         description="vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng "
-        "thời gian câu gốc (ADR 0993)",
-        examples=[0.7],
+        "thời gian câu gốc (ADR 0993; mặc định 0,85, ADR 1008)",
+        examples=[0.85],
     )
     glossary: list[GlossaryEntry]
 
@@ -222,6 +222,13 @@ class JobDetail(ApiModel):
     detected_lang_prob: float | None = Field(ge=0, le=1)
     run_no: int = Field(ge=1)
     outputs_stale: bool
+    review_approved: bool = Field(
+        description=(
+            "Lượt chạy này đã được duyệt phụ đề (POST approve) hoặc không cần duyệt (chạy lại từ tts/mix "
+            "của job đã duyệt). false khi khâu tts đang lồng tiếng sẵn trước khi dừng chờ duyệt "
+            "(docs/adr/1007)"
+        )
+    )
     has_video: bool
     is_sample: bool
     archived: bool
@@ -456,6 +463,12 @@ class DurationMetrics(ApiModel):
     atempo_applied: int | None
     over_max_atempo: float | None
     overflow_sec_mean: float | None
+    atempo_slowed: int | None = Field(default=None, description="Số câu được đọc chậm lại cho vừa đoạn nói gốc")
+    end_error_mean: float | None = Field(
+        default=None, description="Trung bình lệch chỗ dứt giọng Việt so với câu gốc (giây, âm là dứt sớm)"
+    )
+    end_error_abs_mean: float | None = Field(default=None, description="Trung bình trị tuyệt đối lệch chỗ dứt")
+    end_within_200ms: float | None = Field(default=None, description="Tỉ lệ câu dứt lệch không quá 0,2 giây")
 
 
 class SpeedMetrics(ApiModel):

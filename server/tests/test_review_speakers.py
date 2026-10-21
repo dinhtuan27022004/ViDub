@@ -1,4 +1,5 @@
-"""Router speakers: danh sách, PATCH, ref-audio (GET, PUT ba cách), merge, confirm, save-as-voice."""
+"""Router speakers: danh sách, PATCH, ref-audio (GET, PUT ba cách), merge, assign, split, confirm,
+save-as-voice."""
 
 from __future__ import annotations
 
@@ -520,3 +521,117 @@ def test_save_as_voice_errors(client: TestClient, owner: Any, make_job: Callable
     assert res.status_code == 409 and res.json()["error"]["code"] == "JOB_ARCHIVED"
     with session_scope() as db:
         assert db.query(Voice).count() == 0
+
+
+# ---- assign, split (sửa người nói từng câu, docs/adr/1005) ----
+def test_assign_moves_segment_and_recuts_old_sample(
+    client: TestClient, owner: Any, make_job: Callable[..., str], redis_client: Any
+) -> None:
+    job_id = seed_review_job(make_job, owner)
+    res = client.post(_url(job_id, "/spk_0/assign"), json={"segment_ids": ["seg_00004"]})
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["removed_ids"] == [] and body["affected_segments"] == 1
+    assert body["speaker"]["id"] == "spk_0" and body["speaker"]["segment_count"] == 4
+    with session_scope() as db:
+        seg4 = db.get(Segment, (job_id, 4))
+        seg2 = db.get(Segment, (job_id, 2))
+        matrix = db.get(JobAddressMatrix, job_id)
+        sp1 = db.get(Speaker, (job_id, "SPK_1"))
+        assert seg4 is not None and seg4.speaker_label == "SPK_0"
+        assert seg4.addressee is None                      # từng nói với SPK_0, nay là chính mình
+        assert seg4.vi_stale is True and seg4.version == 2
+        assert matrix is not None and matrix.version == 4
+        # mẫu auto của SPK_1 có span 12-16 (câu 4 vừa chuyển đi): cắt lại từ câu 2 (câu 6 chồng câu 5)
+        assert sp1 is not None and sp1.segment_count == 2
+        assert sp1.ref_spans == [{"start": 4.5, "end": 7.5}] and sp1.ref_source == "auto"
+        assert abs(sp1.ref_duration - 3.0) < 0.05 and sp1.ref_text == "路上堵车了，对不起。"
+        assert seg2 is not None and seg2.tts_stale is True   # SPK_1 clone: câu đã có giọng phải sinh lại
+    assert wav_info(storage.ref_audio_path(job_id, "SPK_1"))[1] == pytest.approx(3.0, abs=0.05)
+    updated = {e["speaker_id"]: e for e in stream_events(redis_client, job_id, "speaker.updated")}
+    assert "ref" in updated["spk_1"]["fields"] and updated["spk_0"]["affected_segments"] == 1
+    seg_events = stream_events(redis_client, job_id, "segment.updated")
+    assert {e["segment_id"] for e in seg_events} == {"seg_00002", "seg_00004"}
+    assert stream_events(redis_client, job_id, "address_matrix.updated")[-1]["version"] == 4
+
+
+def test_assign_all_segments_removes_old_speaker(
+    client: TestClient, owner: Any, make_job: Callable[..., str], redis_client: Any
+) -> None:
+    job_id = seed_review_job(make_job, owner)
+    ids = ["seg_00002", "seg_00004", "seg_00006", "seg_00001"]   # câu 1 đã thuộc spk_0: bỏ qua
+    res = client.post(_url(job_id, "/spk_0/assign"), json={"segment_ids": ids})
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["removed_ids"] == ["spk_1"] and body["affected_segments"] == 3
+    assert body["speaker"]["segment_count"] == 6
+    assert _speaker(job_id, "SPK_1") is None
+    assert not storage.ref_audio_path(job_id, "SPK_1").exists()
+    with session_scope() as db:
+        seg1 = db.get(Segment, (job_id, 1))
+        matrix = db.get(JobAddressMatrix, job_id)
+        assert seg1 is not None and seg1.addressee is None    # từng nói với SPK_1 (đã gộp vào chính mình)
+        assert matrix is not None and all("SPK_1" not in (c["from"], c["to"]) for c in matrix.cells)
+    removed = [e for e in stream_events(redis_client, job_id, "speaker.updated") if e["speaker"] is None]
+    assert [e["speaker_id"] for e in removed] == ["spk_1"]
+
+
+def test_split_creates_speaker_with_auto_sample(
+    client: TestClient, owner: Any, make_job: Callable[..., str], redis_client: Any
+) -> None:
+    job_id = seed_review_job(make_job, owner)
+    res = client.post(_url(job_id, "/split"), json={"segment_ids": ["seg_00004"], "name": "Bà chủ quán"})
+    assert res.status_code == 201, res.text
+    body = res.json()
+    new = body["speaker"]
+    assert new["id"] == "spk_2" and new["label"] == "SPK_2" and new["name"] == "Bà chủ quán"
+    assert new["segment_count"] == 1 and new["voice_mode"] == "clone" and new["relation"] is None
+    assert new["ref"]["spans"] == [{"start": 12.0, "end": 16.0}] and new["ref"]["source"] == "auto"
+    assert new["ref"]["duration"] == pytest.approx(4.0, abs=0.05)
+    assert body["removed_ids"] == [] and body["affected_segments"] == 1
+    assert storage.ref_audio_path(job_id, "SPK_2").is_file()
+    sp2 = _speaker(job_id, "SPK_2")
+    assert sp2 is not None and sp2.ref_text == "今天真冷啊。"
+    listed = client.get(_url(job_id)).json()["items"]
+    assert [item["id"] for item in listed] == ["spk_0", "spk_1", "spk_2"]
+    events = stream_events(redis_client, job_id, "speaker.updated")
+    created = [e for e in events if e["speaker_id"] == "spk_2"]
+    assert created and "created" in created[0]["fields"]
+
+
+def test_split_without_clean_speech_has_no_sample(
+    client: TestClient, owner: Any, make_job: Callable[..., str]
+) -> None:
+    job_id = seed_review_job(make_job, owner)
+    # câu 6 (24-26 s) chồng câu 5 (20-24,5 s): không có lời sạch để làm mẫu
+    res = client.post(_url(job_id, "/split"), json={"segment_ids": ["seg_00006"]})
+    assert res.status_code == 201, res.text
+    new = res.json()["speaker"]
+    assert new["name"] == "Nhân vật 3" and new["ref"]["duration"] == 0 and new["ref"]["spans"] == []
+    assert not storage.ref_audio_path(job_id, "SPK_2").exists()
+
+
+def test_assign_split_errors(client: TestClient, owner: Any, make_job: Callable[..., str]) -> None:
+    job_id = seed_review_job(make_job, owner)
+    for body in ({"segment_ids": []}, {"segment_ids": ["seg_00001", "seg_00001"]},
+                 {"segment_ids": ["seg_00001"], "speaker": "spk_0"}):
+        assert client.post(_url(job_id, "/spk_0/assign"), json=body).status_code == 400
+        assert client.post(_url(job_id, "/split"), json=body).status_code == 400
+    blank = client.post(_url(job_id, "/split"), json={"segment_ids": ["seg_00001"], "name": " "})
+    assert blank.status_code == 400
+    res = client.post(_url(job_id, "/spk_0/assign"), json={"segment_ids": ["seg_00002", "seg_00099", "x"]})
+    assert res.status_code == 404 and res.json()["error"]["code"] == "SEGMENT_NOT_FOUND"
+    assert res.json()["error"]["details"] == {"segment_ids": ["seg_00099", "x"]}
+    res = client.post(_url(job_id, "/spk_7/assign"), json={"segment_ids": ["seg_00002"]})
+    assert res.status_code == 404 and res.json()["error"]["code"] == "SPEAKER_NOT_FOUND"
+    with session_scope() as db:
+        seg2 = db.get(Segment, (job_id, 2))
+        assert seg2 is not None and seg2.speaker_label == "SPK_1"   # lỗi thì không đổi gì
+    running = seed_review_job(make_job, owner, status="running")
+    for url, body in ((_url(running, "/spk_0/assign"), {"segment_ids": ["seg_00002"]}),
+                      (_url(running, "/split"), {"segment_ids": ["seg_00002"]})):
+        res = client.post(url, json=body)
+        assert res.status_code == 409 and res.json()["error"]["code"] == "JOB_NOT_REVIEWABLE"
+    archived = seed_review_job(make_job, owner, archived=True)
+    res = client.post(_url(archived, "/split"), json={"segment_ids": ["seg_00002"]})
+    assert res.status_code == 409 and res.json()["error"]["code"] == "JOB_ARCHIVED"

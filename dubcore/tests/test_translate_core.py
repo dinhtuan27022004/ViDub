@@ -187,6 +187,7 @@ def test_batches_order_progress_and_on_batch() -> None:
         "en",
         address_for(segs),
         batch_size=8,
+        min_fill=0.7,
         on_batch=batches.append,
         progress=lambda f, m=None: events.append((f, m)),
     )
@@ -202,7 +203,7 @@ def test_batches_order_progress_and_on_batch() -> None:
 def test_items_carry_address_and_budget() -> None:
     segs = make_segments(2)
     tr = Scripted(lambda it, n, c: "Anh ơi.")
-    translate_segments(tr, segs, "en", address_for(segs), max_cps=10)
+    translate_segments(tr, segs, "en", address_for(segs), max_cps=10, min_fill=0.7)
     it = tr.calls[0]["items"][0]
     assert (it.id, it.max_chars, it.speaker, it.addressee, it.address_term, it.self_term) == (
         1,
@@ -275,7 +276,7 @@ def test_address_retry_with_strict_reminder_fixes_line() -> None:
         return f"Cậu đi đâu {it.id}?" if it.id == 2 else f"Anh đi {it.id}."
 
     tr = Scripted(fn)
-    out = translate_segments(tr, segs, "en", address_for(segs), max_expand=0)
+    out = translate_segments(tr, segs, "en", address_for(segs), max_expand=0, min_fill=0.7)
     assert [c["context"].strict_address for c in tr.calls] == [False, True]
     assert [it.id for it in tr.calls[1]["items"]] == [2]
     assert out[1] == {"id": 2, "vi": "Anh đi đâu 2?", "vi_max_chars": 46, "vi_max_syllables": 11,
@@ -306,7 +307,7 @@ def test_shorten_up_to_two_attempts_keeps_fewest_syllables() -> None:
         return {1: "Anh đi đâu vậy hả anh?", 2: "Anh đi đâu vậy hả?"}[n] if it.id == 1 else "Anh đi đâu?"
 
     tr = ScriptedSuggester(lambda it, n, c: LONG_VI, shorten_fn)
-    out = translate_segments(tr, segs, "en", address_for(segs))
+    out = translate_segments(tr, segs, "en", address_for(segs), min_fill=0.7)
     shorten_calls = [c for c in tr.calls if c["kind"] == "shorten"]
     assert [[it.id for it in c["items"]] for c in shorten_calls] == [[1, 2], [1]]
     assert shorten_calls[1]["current"] == ["Anh đi đâu vậy hả anh?"]  # lần 2 rút từ bản ít âm tiết nhất
@@ -320,7 +321,7 @@ def test_shorten_counts_syllables_not_characters() -> None:
     segs = make_segments(1, dur=1.0)  # tối đa 4 âm tiết
     tr = ScriptedSuggester(lambda it, n, c: "Có 19 người ở đó.",   # 6 âm tiết
                            lambda it, vi, n: "Có 19 người." if n == 1 else "Mười chín người.")
-    out = translate_segments(tr, segs, "en", {}, max_expand=0)
+    out = translate_segments(tr, segs, "en", {}, max_expand=0, min_fill=0.7)
     assert out[0]["vi"] == "Có 19 người." and count_syllables(out[0]["vi"]) == 4
     item = [c for c in tr.calls if c["kind"] == "shorten"][0]["items"][0]
     assert (item.min_syllables, item.max_syllables) == (3, 4)
@@ -336,7 +337,7 @@ def test_shorten_candidate_breaking_address_is_rejected() -> None:
 def test_shorten_via_translate_when_not_suggester() -> None:
     segs = make_segments(1, dur=1.0)
     tr = Scripted(lambda it, n, c: "Anh đi đâu?" if SHORTER_NOTE in c.notes else LONG_VI)
-    out = translate_segments(tr, segs, "en", address_for(segs))
+    out = translate_segments(tr, segs, "en", address_for(segs), min_fill=0.7)
     assert out[0]["vi"] == "Anh đi đâu?" and len(tr.calls) == 2
 
 
@@ -364,12 +365,12 @@ def test_too_short_line_is_retranslated_fuller_once() -> None:
         return "Anh đi đâu?" if it.id == 2 else "Cả đêm nay anh đã đi đâu thế?"  # 3 và 8 âm tiết
 
     tr = Scripted(fn)
-    out = translate_segments(tr, segs, "en", address_for(segs))
+    out = translate_segments(tr, segs, "en", address_for(segs), min_fill=0.7, max_expand=1)
     assert len(tr.calls) == 2
     retry = tr.calls[1]
     assert [it.id for it in retry["items"]] == [2]
     assert FULLER_NOTE in retry["context"].notes
-    assert "[2] bản trước 3 âm tiết (cần khoảng 8–11): Anh đi đâu?" in retry["context"].notes
+    assert "[2] bản trước 3 âm tiết (cần khoảng 11, tối đa 11): Anh đi đâu?" in retry["context"].notes
     assert out[1]["vi"] == "Cả đêm qua anh đã đi đâu vậy hả?" and out[1]["too_short"] is False
     assert out[0]["too_short"] is False and out[2]["too_short"] is False
 
@@ -377,12 +378,12 @@ def test_too_short_line_is_retranslated_fuller_once() -> None:
 def test_too_short_still_short_is_kept_and_flagged() -> None:
     segs = make_segments(2)
     tr = Scripted(lambda it, n, c: "Ừ." if FULLER_NOTE not in c.notes else "Ừ, được.")
-    out = translate_segments(tr, segs, "en", {})
+    out = translate_segments(tr, segs, "en", {}, min_fill=0.7, max_expand=1)
     assert len(tr.calls) == 2  # chỉ một lần dịch lại
     assert [r["vi"] for r in out] == ["Ừ, được.", "Ừ, được."]  # nhiều âm tiết hơn thì nhận, vẫn gắn cờ
     assert all(r["too_short"] is True and r["too_long"] is False for r in out)
     same = Scripted(lambda it, n, c: "Ừ.")
-    out2 = translate_segments(same, segs, "en", {})
+    out2 = translate_segments(same, segs, "en", {}, min_fill=0.7, max_expand=1)
     assert len(same.calls) == 2 and [r["vi"] for r in out2] == ["Ừ.", "Ừ."]
     assert all(r["too_short"] is True for r in out2)
 
@@ -407,7 +408,7 @@ def test_fuller_retry_can_follow_shortening() -> None:
         lambda it, n, c: "Anh đi đâu vậy hả?" if FULLER_NOTE in c.notes else LONG_VI,
         lambda it, vi, n: "Anh đi?",
     )
-    out = translate_segments(tr, segs, "en", address_for(segs))
+    out = translate_segments(tr, segs, "en", address_for(segs), min_fill=0.7, max_expand=1)
     assert [c["kind"] for c in tr.calls] == ["translate", "shorten", "translate"]
     assert out[0]["vi"] == "Anh đi đâu vậy hả?" and not out[0]["too_long"] and not out[0]["too_short"]
 
@@ -513,3 +514,23 @@ def test_shorten_one_errors() -> None:
     with pytest.raises(StageError) as ei:
         shorten_one(Plain(lambda it: ""), {**seg, "vi": "dài quá đi mất thôi"}, [], None, 5)
     assert ei.value.details["adapter_code"] == "SHORTEN_UNSUPPORTED"
+
+
+def test_default_expands_twice_and_names_target() -> None:
+    """Mặc định (docs/adr/1008): min_fill 0,85, câu quá ngắn được dịch lại đầy đủ hơn tối đa hai lần, lời nhắc
+    nêu số âm tiết nhắm tới; item mang số âm tiết mục tiêu."""
+    segs = make_segments(1)  # 2,68 giây: tối thiểu 10, tối đa 11, nhắm 11
+
+    def fn(it: TranslateItem, n: int, ctx: Any) -> str:
+        if FULLER_NOTE not in ctx.notes:
+            return "Anh đi đâu?"                          # 3 âm tiết
+        if n == 2:
+            return "Cả đêm qua anh đi đâu thế?"           # 7 âm tiết: dài hơn nhưng vẫn ngắn
+        return "Cả đêm qua anh đã đi đâu vậy hả anh?"     # 10 âm tiết
+
+    tr = Scripted(fn)
+    out = translate_segments(tr, segs, "en", address_for(segs))
+    assert len(tr.calls) == 3
+    first = tr.calls[0]["items"][0]
+    assert (first.min_syllables, first.max_syllables, first.target_syllables) == (10, 11, 11)
+    assert out[0]["vi"] == "Cả đêm qua anh đã đi đâu vậy hả anh?" and out[0]["too_short"] is False

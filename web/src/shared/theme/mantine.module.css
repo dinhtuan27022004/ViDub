@@ -178,19 +178,19 @@
 }
 
 .label {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--vd-color-text);
   margin-bottom: 8px;
 }
 
 .description {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
 }
 
 .error {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-danger);
 }
 
@@ -213,13 +213,13 @@
 }
 
 .segmentedLabel {
-  min-height: 44px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 0 18px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--vd-color-muted);
   transition: color calc(var(--vd-motion-k) * 200ms);
@@ -327,7 +327,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--vd-color-muted);
   white-space: nowrap;
@@ -389,7 +389,7 @@
   min-height: 48px;
   padding: 0 12px;
   border-radius: 10px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--vd-color-text);
 }
@@ -432,7 +432,7 @@
 }
 
 .modalTitle {
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -452,7 +452,7 @@
 /* ---------- Bảng ---------- */
 .tableTh {
   background-color: var(--vd-color-bg);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--vd-color-muted);
   padding: 14px 16px;

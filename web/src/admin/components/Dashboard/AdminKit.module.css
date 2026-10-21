@@ -52,7 +52,7 @@
 /* Tiêu đề thẻ (h2/h3) 22px đậm. */
 .title {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.25;
   font-weight: 900;
   letter-spacing: -0.01em;
@@ -61,13 +61,13 @@
 
 .sub {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
 .text {
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
@@ -118,7 +118,7 @@
 }
 
 .tileLabel {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
   color: var(--vd-color-muted);
@@ -141,7 +141,7 @@
 }
 
 .tileValue {
-  font-size: var(--tile-fz, clamp(28px, 2.4vw, 36px));
+  font-size: var(--tile-fz, clamp(25px, 2.1vw, 32px));
   line-height: 1.1;
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -151,14 +151,14 @@
 
 .tileUnit {
   margin-left: 6px;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0;
   color: var(--vd-color-muted);
 }
 
 .tileNote {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -179,7 +179,7 @@
   border: 1px solid var(--vd-tone-neutral-border);
   background: var(--vd-tone-neutral-bg);
   color: var(--vd-tone-neutral-color);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -246,7 +246,7 @@
   padding: 0 7px;
   box-sizing: border-box;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   background: var(--vd-tone-warning-bg);
@@ -285,7 +285,7 @@
   border-radius: 12px 12px 0 0;
   background: transparent;
   color: var(--vd-color-muted);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   transition:
     color calc(var(--vd-motion-k) * 200ms),
@@ -365,7 +365,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   background: var(--vd-color-neutral-soft);
   color: var(--vd-color-neutral);

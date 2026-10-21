@@ -13,7 +13,7 @@ video hoàn chỉnh.
 
 ```
 video ─► 1 extract ─► 2 separate ─► 3 asr ─► 4 diarize ─► [Thông tin nhân vật + Ma trận xưng hô]
-          ffmpeg       Demucs        Whisper   pyannote        người dùng duyệt (awaiting_speakers)
+          ffmpeg       Demucs        Whisper   Nemotron-3      người dùng duyệt (awaiting_speakers)
                                      WhisperX
       ─► 5 translate ─► [Duyệt phụ đề] ─► 6 tts ─► 7 mix ─► dubbed.mp4
           Qwen2.5-7B     (awaiting_review)  IndexTTS2   ffmpeg: atempo, ducking, -16 LUFS

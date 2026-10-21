@@ -379,17 +379,17 @@ def test_batch_settings_reads_config() -> None:
 
 def test_length_settings(tmp_path: Path, pipeline_cfg: dict[str, Any]) -> None:
     """sec_per_syllable lấy từ cfg do dubcore.run ghi, rồi stages.tts, rồi file cấu hình theo profile và
-    preset TTS của job; min_fill theo options.translation.min_fill (mặc định 0,7)."""
-    assert translate_stage.length_settings({"tts_sec_per_syllable": 0.27}) == (0.27, 0.7)
+    preset TTS của job; min_fill theo options.translation.min_fill (mặc định 0,85, docs/adr/1008)."""
+    assert translate_stage.length_settings({"tts_sec_per_syllable": 0.27}) == (0.27, 0.85)
     own = {"stages": {"tts": {"duration": {"sec_per_syllable": 0.22}}},
            "options": {"translation": {"min_fill": 0.5}}}
     assert translate_stage.length_settings(own) == (0.22, 0.5)
-    assert translate_stage.length_settings({}) == (0.24, 0.7)
+    assert translate_stage.length_settings({}) == (0.24, 0.85)
     from dubcore.core.config import default_config_path
 
     cfg = {"config_path": str(default_config_path()), "profile": "gpu12",
            "options": {"tts": {"adapter": "indextts2_vi"}}}
-    assert translate_stage.length_settings(cfg) == (0.27, 0.7)
+    assert translate_stage.length_settings(cfg) == (0.27, 0.85)
 
 
 def test_run_uses_tts_pace_and_min_fill(

@@ -26,7 +26,7 @@ fi
 export UV_LINK_MODE="${UV_LINK_MODE:-hardlink}"
 export PYTHONNOUSERSITE=1
 
-ALL_ENVS=(demucs speech llm gguf f5tts indextts xtts bench)
+ALL_ENVS=(demucs speech llm gguf f5tts indextts xtts nemo moss bench)
 TORCH_INDEX="https://download.pytorch.org/whl/cu128"
 # Mọi khoá được sinh cho Linux x86_64 glibc >= 2.28 (bánh xe torch cu128 là manylinux_2_28).
 LOCK_PLATFORM="x86_64-manylinux_2_28"
@@ -233,6 +233,12 @@ CHECKS: dict[str, tuple[list[str], list[str]]] = {
                  ["torch", "torchaudio", "indextts", "transformers"]),
     "xtts": (["torch", "torchaudio", "TTS", "TTS.tts.models.xtts", "TTS.tts.configs.xtts_config", "vinorm"],
              ["torch", "torchaudio", "TTS", "transformers", "vinorm", "numpy"]),
+    # NeMo nhánh main ghim commit (docs/adr/1002): đường nạp SortformerEncLabelModel của diarize.nemotron3.
+    "nemo": (["torch", "torchaudio", "nemo.collections.asr.models"],
+             ["torch", "torchaudio", "nemo-toolkit", "lightning", "lhotse", "transformers"]),
+    # MOSS-Transcribe-Diarize ghim commit GitHub (docs/adr/1005): tiện ích sinh và đọc kết quả của diarize.moss.
+    "moss": (["torch", "torchaudio", "transformers", "moss_transcribe_diarize.inference_utils"],
+             ["torch", "torchaudio", "moss-transcribe-diarize", "transformers", "accelerate"]),
     "bench": (["torch", "torchaudio", "comet", "jiwer", "sacrebleu", "pyannote.metrics.diarization",
                "torchmetrics.audio", "speechbrain.inference.speaker", "transformers", "pyloudnorm",
                "whisper.normalizers", "opencc", "scipy.stats"],

@@ -14,7 +14,7 @@ bằng số âm tiết đọc ra chứ không bằng số ký tự:
 - ``vi_max_syllables(start, end, sec_per_syllable)`` = floor(độ dài khe / sec_per_syllable), ít nhất 1: trần
   cứng để lời Việt không lấn sang câu sau.
 - ``vi_min_syllables(max, min_fill)`` = max(1, ceil(min_fill × max)); min_fill là
-  ``options.translation.min_fill`` (mặc định 0,7): câu dịch nên lấp khoảng thời gian câu gốc nói, không ngắn
+  ``options.translation.min_fill`` (mặc định 0,85, docs/adr/1008): câu dịch nên lấp khoảng thời gian câu gốc nói, không ngắn
   hơn nhiều.
 - ``compute_syllable_budget(seg, ...)``: ngân sách của một câu, tính trên THỜI GIAN NÓI THẬT của câu gốc
   (``speech_seconds``: theo mốc từng từ của asr, bỏ khoảng lặng từ 1 giây trở lên giữa hai từ; không có mốc
@@ -41,7 +41,7 @@ from typing import Any, Mapping
 from dubcore.tts.vi_normalize import normalize_vi
 
 DEFAULT_SEC_PER_SYLLABLE = 0.24   # indextts25_vi (configs/pipeline.yaml stages.tts.duration.sec_per_syllable)
-DEFAULT_MIN_FILL = 0.7            # options.translation.min_fill mặc định
+DEFAULT_MIN_FILL = 0.85            # options.translation.min_fill mặc định
 LONG_PAUSE_S = 1.0                # khoảng lặng giữa hai từ từ 1 giây trở lên không phải thời gian nói
 CONTENT_RATIO = 1.5               # tối thiểu không quá 1,5 lần số âm tiết của câu gốc
 MAX_RATE_GAIN = 1.3               # diễn viên nói nhanh: giọng Việt theo nhịp đó tới 1,3 lần nhịp tự nhiên
@@ -194,6 +194,24 @@ def compute_syllable_budget(seg: Mapping[str, Any], sec_per_syllable: float = DE
                            speech=speech_seconds(seg), source_syllables=source or None)
 
 
+def syllable_target(seg: Mapping[str, Any], low: int, top: int,
+                    sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE) -> int:
+    """Số âm tiết nên nhắm tới (docs/adr/1008): số âm tiết giọng Việt đọc vừa hết thời gian nói thật của câu gốc ở
+    nhịp tự nhiên (floor(speech / sec_per_syllable)), kẹp trong [low, top]."""
+    slot = slot_seconds(seg["start"], seg["end"])
+    said = min(slot, speech_seconds(seg)) if slot > 0 else 0.0
+    want = int(math.floor(said / _sps(sec_per_syllable) + _EPS))
+    return max(int(low), min(int(top), want))
+
+
+def compute_syllable_plan(seg: Mapping[str, Any], sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE,
+                          min_fill: float = DEFAULT_MIN_FILL) -> tuple[int, int, int]:
+    """(vi_min_syllables, vi_max_syllables, số âm tiết mục tiêu) của một câu: ngân sách của
+    compute_syllable_budget kèm syllable_target để prompt nêu một con số cụ thể cần nhắm tới."""
+    low, top = compute_syllable_budget(seg, sec_per_syllable, min_fill)
+    return low, top, syllable_target(seg, low, top, sec_per_syllable)
+
+
 def segment_syllable_budget(seg: Mapping[str, Any], sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE,
                             min_fill: float = DEFAULT_MIN_FILL) -> tuple[int, int]:
     """(min, max) đã lưu trong job.json (vi_min_syllables, vi_max_syllables), thiếu thì tính mới."""
@@ -218,7 +236,7 @@ def _positive_int(value: Any) -> bool:
 
 
 def min_fill_of(options: Mapping[str, Any] | None) -> float:
-    """options.translation.min_fill (0 < x <= 1), không có hoặc sai thì 0,7."""
+    """options.translation.min_fill (0 < x <= 1), không có hoặc sai thì DEFAULT_MIN_FILL (0,85)."""
     value = (((options or {}).get("translation") or {}).get("min_fill"))
     if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < float(value) <= 1:
         return float(value)
@@ -249,7 +267,7 @@ def resolve_sec_per_syllable(cfg: Mapping[str, Any], profile: str,
 
 __all__ = [
     "CONTENT_RATIO", "DEFAULT_MIN_FILL", "DEFAULT_SEC_PER_SYLLABLE", "LONG_PAUSE_S", "MAX_RATE_GAIN",
-    "compute_syllable_budget", "count_syllables", "is_vietnamese_syllable", "length_flags", "min_fill_of",
-    "resolve_sec_per_syllable", "sec_per_syllable_of", "segment_syllable_budget", "slot_seconds",
+    "compute_syllable_budget", "compute_syllable_plan", "count_syllables", "is_vietnamese_syllable", "length_flags", "min_fill_of",
+    "resolve_sec_per_syllable", "sec_per_syllable_of", "segment_syllable_budget", "slot_seconds", "syllable_target",
     "speech_seconds", "syllable_budget", "vi_max_syllables", "vi_min_syllables", "word_syllables",
 ]

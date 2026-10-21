@@ -11,7 +11,7 @@
   border: 1px solid var(--vd-tone-info-border);
   background: var(--vd-tone-info-bg);
   color: var(--vd-color-text);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -106,7 +106,7 @@
 }
 
 .title {
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.4;
   font-weight: 800;
   color: var(--notice-ink);
@@ -114,7 +114,7 @@
 }
 
 .text {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-neutral);
   overflow-wrap: anywhere;
 }
@@ -122,7 +122,7 @@
 .aside {
   margin-left: auto;
   align-self: center;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--vd-color-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

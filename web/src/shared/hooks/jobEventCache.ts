@@ -118,6 +118,8 @@ function applyJobStatus(client: QueryClient, e: JobStatusEvent): void {
     error_code: e.error?.code ?? null,
   });
   if (prev?.status !== e.status) {
+    // Trường sự kiện không mang (review_approved đổi khi duyệt hoặc chạy lại) đọc lại từ chi tiết job.
+    if (prev) invalidate(client, key, true);
     // status_counts của danh sách và Trang chủ đổi theo.
     invalidate(client, qk.jobs.lists());
     invalidate(client, qk.dashboard());

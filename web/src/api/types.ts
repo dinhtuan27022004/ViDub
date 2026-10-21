@@ -183,6 +183,11 @@ export interface Job {
   detected_lang_prob: number | null;
   run_no: number;
   outputs_stale: boolean;
+  /**
+   * Lượt chạy này đã được duyệt phụ đề (bấm Tiếp tục) hoặc không cần duyệt. false khi khâu tts đang lồng tiếng sẵn
+   * mọi câu trước khi dừng chờ duyệt (ADR 1007).
+   */
+  review_approved: boolean;
   has_video: boolean;
   is_sample: boolean;
   archived: boolean;

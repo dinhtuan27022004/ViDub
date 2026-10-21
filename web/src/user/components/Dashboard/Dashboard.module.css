@@ -94,7 +94,7 @@
 }
 
 .balanceLabel {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 600;
   color: #a1a1aa;
 }
@@ -139,7 +139,7 @@
 
 .balanceValue {
   display: inline-block;
-  font-size: clamp(56px, 5vw, 76px);
+  font-size: clamp(49px, 4.4vw, 67px);
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -152,7 +152,7 @@
 }
 
 .balanceUnit {
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 600;
   color: #a1a1aa;
 }
@@ -185,7 +185,7 @@
   border-radius: 999px;
   background: var(--vd-gradient-brand);
   color: #ffffff;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   white-space: nowrap;
   pointer-events: none;
@@ -204,7 +204,7 @@
 }
 
 .balanceName {
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0.18em;
   color: #71717a;
 }
@@ -220,7 +220,7 @@
   border: 1px solid rgba(255, 255, 255, 0.25);
   background: rgba(255, 255, 255, 0.08);
   color: #ffffff;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
   transition:
@@ -272,7 +272,7 @@
 }
 
 .statLabel {
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--vd-color-muted);
 }
@@ -317,14 +317,14 @@
 
 .statValue {
   display: inline-block;
-  font-size: clamp(48px, 4vw, 64px);
+  font-size: clamp(42px, 3.5vw, 56px);
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1;
 }
 
 .statUnit {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--vd-color-muted);
 }
@@ -377,7 +377,7 @@
 
 .promoTitle {
   margin: 0;
-  font-size: 30px;
+  font-size: 26px;
   line-height: 1.15;
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -386,7 +386,7 @@
 
 .promoText {
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
   color: #e4e4e7;
 }
 
@@ -415,14 +415,14 @@
 
 .panelTitle {
   margin: 0;
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.02em;
 }
 
 .panelAside {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-muted);
 }
 
@@ -433,7 +433,7 @@
 
 .panelNote {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 
@@ -535,7 +535,7 @@
 }
 
 .todoTitle {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -545,7 +545,7 @@
 }
 
 .todoText {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--vd-color-neutral);
 }
 
@@ -596,7 +596,7 @@
   border: 1px solid var(--vd-color-border-strong);
   background: var(--vd-color-surface);
   color: var(--vd-color-text);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -667,7 +667,7 @@
 }
 
 .barValue {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--vd-color-text-chart);
 }
@@ -710,7 +710,7 @@
 
 .barDay {
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--vd-color-subtle);
 }
 
@@ -766,7 +766,7 @@
   gap: 12px;
   min-height: 46px;
   border-top: 1px solid var(--vd-color-divider);
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .mixRow:first-child {
@@ -791,7 +791,7 @@
 .mixPercent {
   width: 52px;
   text-align: right;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-subtle);
 }
 
@@ -812,7 +812,7 @@
 }
 
 .recentTitleHead {
-  font-size: 28px;
+  font-size: 24px;
 }
 
 .recentHead .moreLink {
@@ -916,7 +916,7 @@
   border-radius: 6px;
   background: rgba(20, 17, 10, 0.72);
   color: #ffffff;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -930,7 +930,7 @@
 }
 
 .recentTitle {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -949,7 +949,7 @@
 }
 
 .recentCreated {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--vd-color-muted);
 }
 

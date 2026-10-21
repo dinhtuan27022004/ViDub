@@ -41,7 +41,7 @@
   background: transparent;
   color: #bdb6a9;
   font: inherit;
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   transition: color calc(var(--k) * 240ms);
@@ -65,7 +65,7 @@
   padding: 0 12px 0 6px;
   border-radius: 10px;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
   transition: background calc(var(--k) * 160ms);
@@ -143,7 +143,7 @@
 }
 
 .label {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: #e4dddc;
 }
@@ -159,7 +159,7 @@
   padding: 0 10px;
   border-radius: 10px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   transition:
     background calc(var(--k) * 160ms),
@@ -220,7 +220,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   color: #fc7d8c;
   animation: fade-up calc(var(--k) * 240ms) var(--ease) both;
@@ -239,7 +239,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .meter[data-level='1'] {
@@ -311,7 +311,7 @@
 
 .agreeError {
   margin-left: 34px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.45;
   color: #ff9c95;
 }
@@ -321,7 +321,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 6px;
-  font-size: 15px;
+  font-size: 14px;
   color: #a7a29a;
   animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
 }
@@ -335,7 +335,7 @@
 
 .note {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: #a7a29a;
   text-align: center;
   animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
@@ -357,7 +357,7 @@
   align-items: center;
   justify-content: center;
   gap: 4px 6px;
-  font-size: 16px;
+  font-size: 15px;
   color: #a7a29a;
   text-align: center;
 }
@@ -371,7 +371,7 @@
   padding: 0 10px;
   border-radius: 10px;
   color: #fff;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1.2;
   transition: background calc(var(--k) * 160ms);
@@ -393,7 +393,7 @@
   border-radius: 999px;
   background: var(--ga);
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -421,7 +421,7 @@
 .resent {
   display: block;
   margin-top: 4px;
-  font-size: 15px;
+  font-size: 14px;
   color: #a7a29a;
   animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
 }
