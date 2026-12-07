@@ -71,6 +71,7 @@ def test_registered_and_created_from_yaml(cfg: dict[str, Any], name: str) -> Non
     assert DC.TOKENS in caps.duration_controls and DC.NONE in caps.duration_controls
     assert caps.duration_embedding is False                       # checkpoint chính chưa có mức 3
     assert caps.max_ref_seconds == 15.0 and caps.seed_deterministic
+    assert caps.emotion_ref                                       # emo_audio_prompt (docs/adr/1020)
     assert caps.vram_measured is True                             # số đo NVML thật (docs/adr/0733)
 
 
@@ -413,6 +414,60 @@ def test_request_errors(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ref_wav
     with pytest.raises(AdapterError) as ei:
         it.IndexTTS2Vi("/x").synthesize(TTSRequest(text="a", out_path=tmp_path / "7.wav"))
     assert ei.value.code == "MODEL_NOT_LOADED"
+
+
+def test_emotion_ref_passed_as_emo_audio_prompt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                                ref_wav: Path) -> None:
+    """docs/adr/1020: extra emotion_ref, emotion_alpha thành emo_audio_prompt, emo_alpha của infer; mẫu giọng
+    giữ nguyên; alpha 0 hay không có khoá thì không gửi mẫu cảm xúc (upstream lấy cảm xúc từ mẫu giọng)."""
+    emo = tmp_path / "emo" / "3.wav"
+    emo.parent.mkdir()
+    emo.write_bytes(ref_wav.read_bytes())
+    for cls in (it.IndexTTS2Vi, it.IndexTTS25Vi):
+        adapter = _fake_adapter(cls, monkeypatch)
+        res = adapter.synthesize(TTSRequest(text="trời ơi!", out_path=tmp_path / "a.wav",
+                                            ref=VoiceRef(ref_wav),
+                                            extra={"emotion_ref": str(emo), "emotion_alpha": 0.7}))
+        call = adapter._tts.calls[-1]
+        assert call["ref"] == str(ref_wav.resolve())
+        assert call["gen"]["emo_audio_prompt"] == str(emo.resolve()) and call["gen"]["emo_alpha"] == 0.7
+        assert res.meta["emo_alpha"] == 0.7
+        adapter.synthesize(TTSRequest(text="trời ơi!", out_path=tmp_path / "b.wav", ref=VoiceRef(ref_wav),
+                                      extra={"emotion_ref": str(emo), "emotion_alpha": 0.0}))
+        adapter.synthesize(TTSRequest(text="trời ơi!", out_path=tmp_path / "c.wav", ref=VoiceRef(ref_wav)))
+        for call in adapter._tts.calls[-2:]:
+            assert "emo_audio_prompt" not in call["gen"] and "emo_alpha" not in call["gen"]
+    adapter = _fake_adapter(it.IndexTTS25Vi, monkeypatch)
+    with pytest.raises(AdapterError) as ei:
+        adapter.synthesize(TTSRequest(text="một", out_path=tmp_path / "d.wav", ref=VoiceRef(ref_wav),
+                                      extra={"emotion_ref": str(tmp_path / "khong-co.wav")}))
+    assert ei.value.code == "TTS_FAILED"
+    for bad in (1.5, -0.1, True, "0.5"):
+        with pytest.raises(AdapterError) as ei:
+            adapter.synthesize(TTSRequest(text="một", out_path=tmp_path / "e.wav", ref=VoiceRef(ref_wav),
+                                          extra={"emotion_ref": str(emo), "emotion_alpha": bad}))
+        assert ei.value.code == "INVALID_ADAPTER_PARAMS"
+
+
+def test_generation_overrides_for_retake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                         ref_wav: Path) -> None:
+    """docs/adr/1027: extra generation đổi tham số lấy mẫu của riêng lần sinh đó, ghi vào meta; lần sau trở
+    lại mặc định; khoá lạ hay giá trị ngoài khoảng báo INVALID_ADAPTER_PARAMS."""
+    adapter = _fake_adapter(it.IndexTTS25Vi, monkeypatch)
+    default_t = adapter.generation["temperature"]
+    res = adapter.synthesize(TTSRequest(text="một", out_path=tmp_path / "a.wav", ref=VoiceRef(ref_wav),
+                                        extra={"generation": {"temperature": 0.5, "top_k": 10}}))
+    gen = adapter._tts.calls[-1]["gen"]
+    assert gen["temperature"] == 0.5 and gen["top_k"] == 10
+    assert res.meta["generation"] == {"temperature": 0.5, "top_k": 10}
+    res = adapter.synthesize(TTSRequest(text="hai", out_path=tmp_path / "b.wav", ref=VoiceRef(ref_wav)))
+    assert adapter._tts.calls[-1]["gen"]["temperature"] == default_t and "generation" not in res.meta
+    for bad in ({"temperature": 0}, {"temperature": 3.0}, {"top_p": 1.5}, {"top_k": 2.5}, {"num_beams": 1},
+                {"temperature": True}, "nóng"):
+        with pytest.raises(AdapterError) as ei:
+            adapter.synthesize(TTSRequest(text="ba", out_path=tmp_path / "c.wav", ref=VoiceRef(ref_wav),
+                                          extra={"generation": bad}))
+        assert ei.value.code == "INVALID_ADAPTER_PARAMS", bad
 
 
 def test_stale_ref_cache_is_invalidated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,

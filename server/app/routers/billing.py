@@ -2,7 +2,7 @@
 
 Endpoint: GET /billing/packs (công khai), POST /billing/orders, GET /billing/orders/{order_id},
 POST /billing/orders/{order_id}/confirm, GET /billing/orders/{order_id}/invoice (CurrentUser, OwnedOrder),
-POST /billing/webhook (công khai, chỉ khi PAYMENT_PROVIDER là sandbox).
+POST /billing/webhook (công khai, chỉ khi PAYMENT_PROVIDER là sandbox hoặc sepay).
 Nghiệp vụ ở app.billing.service; cổng thanh toán ở app.billing.providers.
 """
 
@@ -177,16 +177,19 @@ def invoice(
 @router.post(
     "/billing/webhook",
     response_model=WebhookAck,
-    summary="Nhận kết quả từ cổng sandbox",
+    summary="Nhận kết quả từ cổng sandbox hoặc giao dịch ngân hàng từ SePay",
     responses=error_responses(400, 401),
     openapi_extra=_WEBHOOK_BODY,
 )
 async def webhook(request: Request, db: DbSession, x_signature: SignatureHeader = None) -> WebhookAck:
     """Đọc body thô (await request.body()) để kiểm chữ ký rồi đọc thành WebhookEvent. 200 kể cả sự kiện trùng;
     400 VALIDATION_ERROR khi body không đọc được; 401 WEBHOOK_SIGNATURE_INVALID khi sai chữ ký, timestamp lệch
-    quá 5 phút hoặc chưa cấu hình PAYMENT_WEBHOOK_SECRET. Chỉ khi PAYMENT_PROVIDER là sandbox (khác thì 404
-    NOT_FOUND). Phần CSDL chạy trong threadpool (billing.service.handle_webhook)."""
-    if get_settings().PAYMENT_PROVIDER != "sandbox":
+    quá 5 phút hoặc chưa cấu hình PAYMENT_WEBHOOK_SECRET. Chỉ khi PAYMENT_PROVIDER là sandbox hoặc sepay
+    (khác thì 404 NOT_FOUND). SePay (docs/adr/1029): body là SepayWebhook, xác thực bằng
+    "Authorization: Apikey <PAYMENT_WEBHOOK_SECRET>", trả {"received": true, "success": true} kể cả giao dịch
+    bỏ qua (tiền ra, không có mã đơn, thiếu tiền) để SePay không gửi lại. Phần CSDL chạy trong threadpool
+    (billing.service.handle_webhook)."""
+    if get_settings().PAYMENT_PROVIDER not in ("sandbox", "sepay"):
         raise ApiError("NOT_FOUND")
     body = await request.body()
     headers = dict(request.headers)

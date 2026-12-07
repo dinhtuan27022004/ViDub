@@ -2,9 +2,12 @@
  * Luồng nạp credit bằng thanh toán thử (Luồng 6 của kế hoạch): chọn gói → chọn cách thanh toán → tạo đơn
  * (POST /billing/orders) → "Tôi đã thanh toán" (POST /billing/orders/{id}/confirm) → xong. Trạng thái nằm ở trang
  * để banner đầu trang biết kết quả.
+ *
+ * Chuyển khoản thật qua SePay (docs/adr/1029): không có nút xác nhận; ngân hàng báo về qua webhook nên trang hỏi
+ * lại đơn (GET /billing/orders/{id}) mỗi POLL_MS tới khi đơn có kết quả.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { confirmOrder, createOrder, getOrder, newIdempotencyKey, type Order, type Pack, type PaymentMethod } from '@/api/billing';
 import { ApiError, hasErrorCode } from '@/api/client';
@@ -16,6 +19,8 @@ import type { CheckoutStep } from './creditsLogic';
 
 /** Thời gian tối thiểu của màn "Đang chờ xác nhận thanh toán" để người dùng kịp thấy. */
 const MIN_CHECKING_MS = 900;
+/** Chu kỳ hỏi lại đơn khi chờ ngân hàng báo tiền về (thanh toán thật). */
+const POLL_MS = 3000;
 
 export interface CheckoutState {
   step: CheckoutStep;
@@ -104,6 +109,34 @@ export function useCheckout(): Checkout {
       patch({ step: 'pay', order, checkingSince: null });
     }
   };
+
+  const applyRef = useRef(applyResult);
+  useEffect(() => {
+    applyRef.current = applyResult;
+  });
+
+  const waitingId = state.step === 'pay' && state.order && state.order.provider !== 'simulated' ? state.order.id : null;
+  useEffect(() => {
+    if (!waitingId) return undefined;
+    const controller = new AbortController();
+    let busy = false;
+    const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      getOrder(waitingId, controller.signal)
+        .then((order) => {
+          if (order.status !== 'pending') applyRef.current(order);
+        })
+        .catch(() => undefined) // mạng chập chờn: lần sau hỏi lại
+        .finally(() => {
+          busy = false;
+        });
+    }, POLL_MS);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [waitingId]);
 
   const createFor = async (pack: Pack, method: PaymentMethod) => {
     const current = keyRef.current;

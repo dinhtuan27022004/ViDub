@@ -303,7 +303,7 @@ def test_preset_switch_drops_old_params(pipeline_cfg: dict[str, Any]) -> None:
     assert st["adapter"] == "f5tts_vi"
     assert st["params"]["nfe_step"] == 16  # oom_fallback của preset
     assert "use_fp16" not in st["params"] and "max_text_tokens_per_segment" not in st["params"]
-    assert st["seed"] == 1234 and st["timeout_s"] == 3600
+    assert st["seed"] == 1234 and st["timeout_s"] == 7200  # khâu tts chờ tới 2 giờ (video tối đa 30 phút)
     assert st["duration"]["max_total_speedup"] == 1.3
     assert "oom_fallback" not in st
 

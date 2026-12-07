@@ -7,7 +7,7 @@ một chức năng thì chạy kịch bản của chức năng đó và ghi kế
 
 | Nhóm | Chức năng |
 |---|---|
-| [Tải lên và tạo job](01-tai-len-va-tao-job.md) | F01, F02, F03, F46, F44, F47 |
+| [Tải lên và tạo job](01-tai-len-va-tao-job.md) | F01, F02, F03, F46, F44 |
 | [Theo dõi tiến độ](02-theo-doi-tien-do.md) | F05, F06 |
 | [Biên tập phụ đề](03-bien-tap-phu-de.md) | F08, F70, F09, F12, F13, F15, F76 |
 | [Nhân vật, xưng hô và giọng nói](04-nhan-vat-xung-ho-giong-noi.md) | F18, F19, F20, F75, F21, F22, F23, F24, F25, F73, F74 |

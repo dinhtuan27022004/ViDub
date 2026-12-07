@@ -458,11 +458,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Nhận kết quả từ cổng sandbox
+         * Nhận kết quả từ cổng sandbox hoặc giao dịch ngân hàng từ SePay
          * @description Đọc body thô (await request.body()) để kiểm chữ ký rồi đọc thành WebhookEvent. 200 kể cả sự kiện trùng;
          *     400 VALIDATION_ERROR khi body không đọc được; 401 WEBHOOK_SIGNATURE_INVALID khi sai chữ ký, timestamp lệch
-         *     quá 5 phút hoặc chưa cấu hình PAYMENT_WEBHOOK_SECRET. Chỉ khi PAYMENT_PROVIDER là sandbox (khác thì 404
-         *     NOT_FOUND). Phần CSDL chạy trong threadpool (billing.service.handle_webhook).
+         *     quá 5 phút hoặc chưa cấu hình PAYMENT_WEBHOOK_SECRET. Chỉ khi PAYMENT_PROVIDER là sandbox hoặc sepay
+         *     (khác thì 404 NOT_FOUND). SePay (docs/adr/1029): body là SepayWebhook, xác thực bằng
+         *     "Authorization: Apikey <PAYMENT_WEBHOOK_SECRET>", trả {"received": true, "success": true} kể cả giao dịch
+         *     bỏ qua (tiền ra, không có mã đơn, thiếu tiền) để SePay không gửi lại. Phần CSDL chạy trong threadpool
+         *     (billing.service.handle_webhook).
          */
         post: operations["webhook_api_v1_billing_webhook_post"];
         delete?: never;
@@ -840,6 +843,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/billing/bank-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tiền vào ngân hàng SePay báo về, kể cả khoản chưa cộng được credit
+         * @description Mới nhất trước. summary trên khoảng ngày: tổng tiền vào, phần đã cộng credit, phần chưa khớp chưa xử lý
+         *     (billing.service.bank_transfers). from sau to: 400 VALIDATION_ERROR.
+         */
+        get: operations["list_bank_transfers_api_v1_admin_billing_bank_transfers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/billing/bank-transfers/{event_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đánh dấu đã xử lý tay một khoản tiền vào chưa cộng credit
+         * @description Dùng sau khi đã cộng credit tay (tab Điều chỉnh credit) hoặc đã chuyển trả tiền. Gọi lặp không đổi gì;
+         *     khoản đã cộng credit trả nguyên. 404 NOT_FOUND. Ghi audit payment.resolve.
+         */
+        post: operations["resolve_bank_transfer_api_v1_admin_billing_bank_transfers__event_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -871,32 +916,6 @@ export interface paths {
          *     không giữ credit. 201 kèm header Location: /api/v1/jobs/{job_id}.
          */
         post: operations["create_job_api_v1_jobs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/jobs/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Tạo job mới từ video và một job.json có sẵn (chỉ quản trị viên hoặc X-API-Key)
-         * @description multipart/form-data: file, job_json (tối đa 5 MB, sai job.schema.json thì 400 VALIDATION_ERROR với
-         *     details.fields như segments[3].start), options (gộp đè lên options trong file).
-         *
-         *     Job thuộc tài khoản hệ thống usr_00000001, billing_kind exempt, không ghi sổ credit. extract và separate
-         *     luôn chạy lại; asr skipped khi mọi câu có text, translate skipped khi mọi câu có vi; diarize chỉ cắt lại
-         *     refs theo speaker có sẵn; tts cũ trong file bị bỏ qua. translate skipped thì job bỏ qua awaiting_speakers
-         *     và ma trận xưng hô, đi thẳng tới awaiting_review. Kiểm hàng đợi và đĩa như POST /jobs.
-         */
-        post: operations["import_job_api_v1_jobs_import_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -966,8 +985,8 @@ export interface paths {
         /**
          * Chạy lại job từ khâu lỗi, hoặc lồng lại và tạo lại video từ khâu tts
          * @description Lỗi: 409 JOB_BUSY (queued hoặc running), TASK_ALREADY_PENDING (details.task_ids), JOB_ARCHIVED,
-         *     PRICE_CHANGED, ADDRESS_MATRIX_NOT_APPROVED (from_stage translate khi ma trận chưa duyệt); 402
-         *     INSUFFICIENT_CREDITS; 422 INVALID_OPTIONS (details.field); 429 QUEUE_FULL. Xem orchestrator.rerun.
+         *     PRICE_CHANGED; 402 INSUFFICIENT_CREDITS; 422 INVALID_OPTIONS (details.field); 429 QUEUE_FULL. Video đã trả
+         *     chạy lại cùng giọng từ khâu nào cũng miễn phí (docs/adr/1010). Xem orchestrator.rerun.
          */
         post: operations["rerun_job_api_v1_jobs__job_id__rerun_post"];
         delete?: never;
@@ -986,11 +1005,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Xác nhận đã duyệt phụ đề, bản dịch và giọng; job chạy tiếp tts rồi mix
+         * Tiếp tục lồng tiếng khi job dừng chờ sửa (pause_reason): job chạy tiếp tts rồi mix
          * @description Body tuỳ chọn (web gửi rỗng). Lỗi: 409 JOB_BUSY, TASK_ALREADY_PENDING; 422 INVALID_OPTIONS (job không ở
          *     awaiting_review, details.field "status"; adapter TTS available=false, details.field "tts.adapter"); 422
-         *     REVIEW_INCOMPLETE details {segments_missing_vi, segments_bad_time, speakers_without_voice}; 429
-         *     QUEUE_FULL. Câu quá dài chỉ sinh cảnh báo VI_TOO_LONG. Không giữ thêm credit. Xem
+         *     REVIEW_INCOMPLETE details {segments_missing_vi (luôn rỗng), segments_bad_time, speakers_without_voice};
+         *     429 QUEUE_FULL. Câu quá dài chỉ sinh cảnh báo VI_TOO_LONG. Không giữ thêm credit. Xem
          *     orchestrator.approve_review.
          */
         post: operations["approve_job_api_v1_jobs__job_id__approve_post"];
@@ -1108,8 +1127,9 @@ export interface paths {
          * Sửa lời tiếng Việt (vi) của một câu, hoặc giữ tiếng gốc cho câu không lời (keep_original)
          * @description Nhận vi và/hoặc keep_original cùng version. Lệch version: 409 VERSION_CONFLICT, details.current là
          *     Segment hiện tại. Sửa vi thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng
-         *     và lời đổi. keep_original=true (ADR 0997): vi=null, vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu
-         *     không lồng tiếng, video phát giọng gốc); keep_original=false: câu dịch bình thường lại, vi là lời gửi
+         *     và lời đổi; lời đổi thì bỏ vi_phrases (ADR 1016). keep_original=true (ADR 0997): vi=null,
+         *     vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu không lồng tiếng, video phát giọng gốc);
+         *     keep_original=false: câu dịch bình thường lại, vi là lời gửi
          *     kèm hoặc null (câu cần dịch lại: trang gọi retranslate), tts.stale=true nếu câu đã có giọng; gửi vi
          *     khác rỗng cho câu đang giữ tiếng gốc cũng là keep_original=false. Cả hai ghi keep_original_by="user".
          *     Version tăng, job completed thì outputs_stale=true khi có đổi; tăng jobs.data_version và phát
@@ -1238,9 +1258,10 @@ export interface paths {
         put?: never;
         /**
          * Gộp các nhân vật bị tách nhầm vào một nhân vật
-         * @description Một transaction: câu của nhân vật nguồn chuyển sang target (version tăng, câu đã có giọng tts.stale),
-         *     xoá dòng speaker nguồn và refs/SPK_n.wav (sau commit); ma trận (nếu có) bỏ ô của nguồn, addressee trỏ tới
-         *     nguồn chuyển sang target, version tăng; job đã dịch thì câu của các cặp bị ảnh hưởng translation.stale.
+         * @description Một transaction: câu của nhân vật nguồn chuyển sang target (version tăng, câu đã có giọng tts.stale,
+         *     speaker_source user và bỏ cờ speaker_conflict, docs/adr/1017), xoá dòng speaker nguồn và refs/SPK_n.wav
+         *     (sau commit); ma trận (nếu có) bỏ ô của nguồn, addressee trỏ tới nguồn chuyển sang target, version tăng;
+         *     job đã dịch thì câu của các cặp bị ảnh hưởng translation.stale.
          *     Phát speaker.updated (target và từng nguồn với speaker null), address_matrix.updated, segment.updated.
          */
         post: operations["merge_speakers_api_v1_jobs__job_id__speakers_merge_post"];
@@ -1262,7 +1283,8 @@ export interface paths {
         /**
          * Chuyển các câu đã chọn sang nhân vật này
          * @description Một transaction, cùng luật với merge (docs/adr/1005): câu chuyển sang nhân vật (version tăng, câu đã
-         *     có giọng tts.stale, job đã dịch thì translation.stale), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật
+         *     có giọng tts.stale, job đã dịch thì translation.stale, speaker_source user và bỏ cờ speaker_conflict theo
+         *     docs/adr/1017), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật
          *     cũ có câu vừa chuyển đi được cắt lại; ma trận (nếu có) tăng version. Câu đã thuộc nhân vật này được bỏ
          *     qua.
          */
@@ -1290,30 +1312,6 @@ export interface paths {
          *     chưa có mẫu (ref.duration 0).
          */
         post: operations["split_speaker_api_v1_jobs__job_id__speakers_split_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/jobs/{job_id}/speakers/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Lưu tên và giọng của mọi nhân vật rồi chạy gợi ý xưng hô (address_suggest)
-         * @description 409 JOB_NOT_AWAITING_SPEAKERS; 409 TASK_ALREADY_PENDING (address_suggest trước chưa xong,
-         *     details.task_ids); 404 SPEAKER_NOT_FOUND, VOICE_NOT_FOUND; 422 SPEAKER_VOICE_MISSING details {"speakers":
-         *     [{speaker_id, name}]} (voice mà voice_id null, hoặc clone/clone_per_line chưa có refs/SPK_n.wav); 503
-         *     GPU_UNAVAILABLE. Tạo hoặc giữ job_address_matrix với status suggesting (gọi lại: ô edited và tự xưng đã
-         *     sửa được giữ). Lỗi thì không lưu gì.
-         */
-        post: operations["confirm_speakers_api_v1_jobs__job_id__speakers_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2846,6 +2844,134 @@ export interface components {
             speakers_using_voice: number;
         };
         /**
+         * BankTransferItem
+         * @description Một giao dịch tiền vào SePay báo về (payment_events).
+         */
+        BankTransferItem: {
+            /**
+             * Id
+             * @example pev_4k8m2q7x
+             */
+            id: string;
+            /**
+             * Event Id
+             * @description Mã giao dịch trên SePay
+             * @example 92704
+             */
+            event_id: string;
+            /**
+             * Amount Vnd
+             * @description Số tiền tính bằng đồng (số nguyên)
+             * @example 279000
+             */
+            amount_vnd: number;
+            /**
+             * Content
+             * @example NGUYEN VAN A chuyen tien GD10567
+             */
+            content?: string | null;
+            /**
+             * Reference Code
+             * @description Mã tham chiếu ngân hàng
+             * @example FT2633
+             */
+            reference_code?: string | null;
+            /** Transferred At */
+            transferred_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             * @example 2026-10-07T10:35:02Z
+             */
+            created_at: string;
+            /**
+             * Result
+             * @description credited: đã cộng credit; already_paid: đơn đã trả trước đó; underpaid: thiếu tiền; no_code: không có mã GD; unknown_order: mã không khớp đơn; wrong_account: sai tài khoản nhận
+             * @example credited
+             * @enum {string}
+             */
+            result: "credited" | "already_paid" | "underpaid" | "no_code" | "unknown_order" | "wrong_account";
+            order?: components["schemas"]["BankTransferOrder"] | null;
+            /** Resolved At */
+            resolved_at?: string | null;
+            /**
+             * Resolved By
+             * @description Tên quản trị viên đã đánh dấu xử lý
+             */
+            resolved_by?: string | null;
+        };
+        /** BankTransferOrder */
+        BankTransferOrder: {
+            /**
+             * Id
+             * @example ord_3x7m2k9q
+             */
+            id: string;
+            /**
+             * Code
+             * @example GD-10567
+             */
+            code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed" | "expired" | "refunded";
+            user: components["schemas"]["TransactionUser"];
+        };
+        /** BankTransfersResponse */
+        BankTransfersResponse: {
+            summary: components["schemas"]["BankTransfersSummary"];
+            /** Items */
+            items: components["schemas"]["BankTransferItem"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * BankTransfersSummary
+         * @description Trên khoảng ngày (from, to): tổng tiền vào, phần đã cộng credit, phần chưa khớp chưa xử lý.
+         */
+        BankTransfersSummary: {
+            /**
+             * Count
+             * @example 12
+             */
+            count: number;
+            /**
+             * Received Vnd
+             * @description Số tiền tính bằng đồng (số nguyên)
+             * @example 3348000
+             */
+            received_vnd: number;
+            /**
+             * Credited Count
+             * @example 11
+             */
+            credited_count: number;
+            /**
+             * Credited Vnd
+             * @description Số tiền tính bằng đồng (số nguyên)
+             * @example 3069000
+             */
+            credited_vnd: number;
+            /**
+             * Unmatched Count
+             * @description Chưa cộng credit và chưa đánh dấu xử lý
+             * @example 1
+             */
+            unmatched_count: number;
+            /**
+             * Unmatched Vnd
+             * @description Số tiền tính bằng đồng (số nguyên)
+             * @example 279000
+             */
+            unmatched_vnd: number;
+        };
+        /**
          * BatchResultsResponse
          * @description Kết quả nhập zip: các khâu vừa đặt done và trạng thái job sau khi gọi orchestrator.advance_job.
          */
@@ -3172,35 +3298,6 @@ export interface components {
              * @example 8123456789
              */
             freed_bytes: number;
-        };
-        /**
-         * ConfirmTask
-         * @description Task address_suggest vừa xếp hàng (hàng gpu_interactive).
-         */
-        ConfirmTask: {
-            /**
-             * Task Id
-             * @example task_3r6t9w2y
-             */
-            task_id: string;
-            /**
-             * Action
-             * @default address_suggest
-             * @constant
-             */
-            action: "address_suggest";
-            status: components["schemas"]["TaskStatus"];
-            /**
-             * Queue Position
-             * @description Thứ tự trong hàng, từ 1
-             * @example 1
-             */
-            queue_position: number | null;
-            /**
-             * Eta Hint
-             * @example Đang nạp model dịch, khoảng 30 giây
-             */
-            eta_hint: string | null;
         };
         /**
          * CreditAdjustRequest
@@ -3578,6 +3675,26 @@ export interface components {
             over_max_atempo: number | null;
             /** Overflow Sec Mean */
             overflow_sec_mean: number | null;
+            /**
+             * Atempo Slowed
+             * @description Số câu được đọc chậm lại cho vừa đoạn nói gốc
+             */
+            atempo_slowed?: number | null;
+            /**
+             * End Error Mean
+             * @description Trung bình lệch chỗ dứt giọng Việt so với câu gốc (giây, âm là dứt sớm)
+             */
+            end_error_mean?: number | null;
+            /**
+             * End Error Abs Mean
+             * @description Trung bình trị tuyệt đối lệch chỗ dứt
+             */
+            end_error_abs_mean?: number | null;
+            /**
+             * End Within 200Ms
+             * @description Tỉ lệ câu dứt lệch không quá 0,2 giây
+             */
+            end_within_200ms?: number | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -3798,7 +3915,7 @@ export interface components {
         };
         /**
          * JobDetail
-         * @description Chi tiết job (GET /jobs/{job_id}); POST /jobs và POST /jobs/import trả cùng dạng.
+         * @description Chi tiết job (GET /jobs/{job_id}); POST /jobs trả cùng dạng.
          */
         JobDetail: {
             /**
@@ -3845,10 +3962,10 @@ export interface components {
             /** Outputs Stale */
             outputs_stale: boolean;
             /**
-             * Review Approved
-             * @description Lượt chạy này đã được duyệt phụ đề (POST approve) hoặc không cần duyệt (chạy lại từ tts/mix của job đã duyệt). false khi khâu tts đang lồng tiếng sẵn trước khi dừng chờ duyệt (docs/adr/1007)
+             * Pause Reason
+             * @description Job dừng ở awaiting_review vì chưa lồng tiếng tiếp được (docs/adr/1010): adapter TTS chưa sẵn sàng, có câu sai thời gian, hoặc nhân vật chưa có giọng. null khi job không dừng vì lý do này
              */
-            review_approved: boolean;
+            pause_reason: ("tts_unavailable" | "segments_bad_time" | "speakers_without_voice") | null;
             /** Has Video */
             has_video: boolean;
             /** Is Sample */
@@ -3858,8 +3975,15 @@ export interface components {
             options: components["schemas"]["JobOptions"];
             input: components["schemas"]["JobInputInfo"];
             counts: components["schemas"]["JobCounts"];
-            /** @description null trước speakers/confirm */
+            /** @description null trước khi khâu translate tự gợi ý */
             address_matrix: components["schemas"]["AddressMatrixBrief"] | null;
+            /** @description Máy đọc hiểu kịch bản và vai vế (docs/adr/1011); null khi chưa đọc */
+            story?: components["schemas"]["JobStory"] | null;
+            /**
+             * Uncovered Speech
+             * @description Đoạn có tiếng người mà máy chưa nhận ra lời (docs/adr/1013); video phát tiếng gốc ở đó
+             */
+            uncovered_speech?: components["schemas"]["SpeechSpan"][];
             /** Stages */
             stages: components["schemas"]["JobStageOut"][];
             /** @description Credit của lượt hiện tại */
@@ -4273,6 +4397,39 @@ export interface components {
             failed: number;
             /** Cancelled */
             cancelled: number;
+        };
+        /**
+         * JobStory
+         * @description Máy đọc hiểu kịch bản (docs/adr/1011): tóm tắt, bối cảnh, nhân vật và vai vế.
+         */
+        JobStory: {
+            /** Summary */
+            summary?: string | null;
+            /** Setting */
+            setting?: string | null;
+            /** Genre */
+            genre?: string | null;
+            /**
+             * Era
+             * @description ancient, early_modern, modern, future, fantasy
+             */
+            era?: string | null;
+            /**
+             * Tone
+             * @description formal, neutral, informal
+             */
+            tone?: string | null;
+            /** Address Style */
+            address_style?: string | null;
+            /**
+             * Characters
+             * @description Theo speaker_id
+             */
+            characters?: {
+                [key: string]: components["schemas"]["StoryCharacter"];
+            };
+            /** Relations */
+            relations?: components["schemas"]["StoryRelation"][];
         };
         /**
          * LedgerItem
@@ -4832,6 +4989,8 @@ export interface components {
          *
          *     Thanh toán thử: type qr, qr_payload "LTV-DEMO|GD-10567|279000", transfer_note "GD10567".
          *     Cổng sandbox (F59) có thể trả type redirect kèm redirect_url.
+         *     SePay (docs/adr/1029): type qr, qr_payload null, qr_image_url là ảnh VietQR thật (vietqr.app) đã điền số
+         *     tiền và nội dung, kèm tài khoản nhận để chuyển khoản tay; kết quả đến qua webhook, trang tự hỏi lại đơn.
          */
         NextAction: {
             /**
@@ -4855,6 +5014,28 @@ export interface components {
              * @example null
              */
             redirect_url?: string | null;
+            /**
+             * Qr Image Url
+             * @description Ảnh mã VietQR thật (chỉ SePay)
+             * @example https://vietqr.app/img?acc=0123456789&bank=MBBank&amount=279000&des=GD10567
+             */
+            qr_image_url?: string | null;
+            /**
+             * Bank Name
+             * @description Ngân hàng nhận (chỉ SePay)
+             * @example MBBank
+             */
+            bank_name?: string | null;
+            /**
+             * Account Number
+             * @example 0123456789
+             */
+            account_number?: string | null;
+            /**
+             * Account Name
+             * @example NGUYEN VAN A
+             */
+            account_name?: string | null;
         };
         /**
          * OrderConfirmRequest
@@ -4944,7 +5125,7 @@ export interface components {
              * @example simulated
              * @enum {string}
              */
-            provider: "simulated" | "sandbox";
+            provider: "simulated" | "sandbox" | "sepay";
             next_action?: components["schemas"]["NextAction"] | null;
             /**
              * Created At
@@ -5144,6 +5325,13 @@ export interface components {
              * @description true khi PAYMENT_PROVIDER là simulated (thanh toán thử)
              */
             simulated: boolean;
+            /**
+             * Provider
+             * @description Cổng thanh toán hiện hành (PAYMENT_PROVIDER)
+             * @example sepay
+             * @enum {string}
+             */
+            provider: "simulated" | "sandbox" | "sepay";
         };
         /** Page[AdminJobItem] */
         Page_AdminJobItem_: {
@@ -5573,6 +5761,22 @@ export interface components {
              */
             speaker: string | null;
             /**
+             * Speaker Source
+             * @description Ai quyết người nói: acoustic (model âm học), llm (LLM đọc kịch bản), user (người dùng); null khi chưa biết (docs/adr/1017)
+             */
+            speaker_source?: ("acoustic" | "llm" | "user") | null;
+            /**
+             * Speaker Confidence
+             * @description Độ tin của người nói đã gán; null khi chưa biết hoặc người dùng đã chọn
+             */
+            speaker_confidence?: number | null;
+            /**
+             * Speaker Reason
+             * @description Lý do ngắn của LLM khi đổi người nói hoặc khi mâu thuẫn với âm học
+             * @example Câu đáp lời Lão Trương ở câu trước
+             */
+            speaker_reason?: string | null;
+            /**
              * Addressee
              * @description Người nghe: speaker_id hoặc "all", null trước speakers/confirm
              * @example spk_1
@@ -5664,6 +5868,18 @@ export interface components {
              * @description Hậu kiểm xưng hô sau dịch báo lệch; trang hiện “Cần kiểm tra”
              */
             address_mismatch: boolean;
+            /**
+             * Voice Mismatch
+             * @description Máy nghe lại giọng Việt thấy vẫn đọc chưa khớp lời sau khi sinh lại (tts.verify.ok false, docs/adr/1014); false khi giọng đã cũ (tts.stale)
+             * @default false
+             */
+            voice_mismatch: boolean;
+            /**
+             * Speaker Conflict
+             * @description Model âm học chắc nhưng LLM đọc kịch bản cho là người khác: giữ âm học, cần người dùng duyệt (docs/adr/1017); false khi người dùng đã chọn người nói hoặc câu giữ tiếng gốc
+             * @default false
+             */
+            speaker_conflict: boolean;
         };
         /**
          * SegmentList
@@ -5702,6 +5918,40 @@ export interface components {
              * @example 3
              */
             version: number;
+        };
+        /**
+         * SegmentReview
+         * @description Đề nghị sửa của lượt LLM soát bản dịch (docs/adr/1012).
+         */
+        SegmentReview: {
+            /**
+             * Category
+             * @description Sai nghĩa, sai xưng hô, sót ý, tên riêng hay thuật ngữ, chưa tự nhiên
+             * @enum {string}
+             */
+            category: "meaning" | "address" | "omission" | "terminology" | "naturalness";
+            /**
+             * Applied
+             * @description true: máy đã thay lời Việt; false: chỉ gợi ý vì bản sửa vi phạm luật
+             */
+            applied: boolean;
+            /**
+             * Previous Vi
+             * @description Lời Việt trước khi máy sửa (khi applied)
+             */
+            previous_vi?: string | null;
+            /**
+             * Suggested Vi
+             * @description Bản sửa máy gợi ý (khi không applied)
+             */
+            suggested_vi?: string | null;
+            /** Reject Reason */
+            reject_reason?: ("too_long" | "too_short" | "address" | "glossary") | null;
+            /**
+             * Note
+             * @description Lý do ngắn của LLM
+             */
+            note?: string | null;
         };
         /**
          * SegmentTaskAccepted
@@ -5749,6 +5999,14 @@ export interface components {
              * @description true khi từ gọi hoặc tự xưng của cặp đổi sau khi dịch
              */
             stale: boolean;
+            /**
+             * Reviewed
+             * @description LLM đã soát câu này sau khi dịch (docs/adr/1012)
+             * @default false
+             */
+            reviewed: boolean;
+            /** @description null khi LLM không đề nghị sửa gì */
+            review?: components["schemas"]["SegmentReview"] | null;
         };
         /**
          * SegmentTts
@@ -5785,6 +6043,31 @@ export interface components {
              * @example 1
              */
             speed: number | null;
+            /** @description null khi chưa nghe lại */
+            verify?: components["schemas"]["SegmentTtsVerify"] | null;
+        };
+        /**
+         * SegmentTtsVerify
+         * @description Kết quả máy nghe lại giọng Việt của lần sinh được giữ (docs/adr/1014).
+         */
+        SegmentTtsVerify: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Cer
+             * @description Tỉ lệ ký tự sai so với lời Việt đã chuẩn hoá
+             */
+            cer: number;
+            /**
+             * Asr Text
+             * @description Câu máy nghe được
+             */
+            asr_text?: string | null;
+            /**
+             * Attempts
+             * @description Số lần sinh đã chấm
+             */
+            attempts: number;
         };
         /** ShortenBatchRequest */
         ShortenBatchRequest: {
@@ -5847,48 +6130,6 @@ export interface components {
         SpeakerAssignRequest: {
             /** Segment Ids */
             segment_ids: string[];
-        };
-        /**
-         * SpeakerConfirmItem
-         * @description Một nhân vật trong nút “Tiếp tục”; trường không gửi giữ giá trị đang lưu.
-         */
-        SpeakerConfirmItem: {
-            /**
-             * Id
-             * @description ID nhân vật trong job (label viết thường)
-             * @example spk_0
-             */
-            id: string;
-            /** Name */
-            name?: string | null;
-            /** Voice Mode */
-            voice_mode?: ("clone" | "clone_per_line" | "voice") | null;
-            /** Voice Id */
-            voice_id?: string | null;
-        };
-        /**
-         * SpeakerConfirmRequest
-         * @description speakers tuỳ chọn; nhân vật không có trong mảng giữ giá trị đang lưu.
-         */
-        SpeakerConfirmRequest: {
-            /** Speakers */
-            speakers?: components["schemas"]["SpeakerConfirmItem"][];
-        };
-        /** SpeakerConfirmResponse */
-        SpeakerConfirmResponse: {
-            /**
-             * Job Id
-             * @example job_7k2m9qxa
-             */
-            job_id: string;
-            /**
-             * Status
-             * @default awaiting_speakers
-             * @constant
-             */
-            status: "awaiting_speakers";
-            task: components["schemas"]["ConfirmTask"];
-            address_matrix: components["schemas"]["AddressMatrixBrief"];
         };
         /** SpeakerEditResponse */
         SpeakerEditResponse: {
@@ -6078,6 +6319,13 @@ export interface components {
              */
             affected_segments: number;
         };
+        /** SpeechSpan */
+        SpeechSpan: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
         /** SpeedMetrics */
         SpeedMetrics: {
             /** Min */
@@ -6256,6 +6504,69 @@ export interface components {
              * @example 2
              */
             jobs_failed_24h: number;
+        };
+        /**
+         * StoryCharacter
+         * @description Một nhân vật máy hiểu được từ kịch bản (docs/adr/1011).
+         */
+        StoryCharacter: {
+            /**
+             * Name
+             * @description Tên như được gọi trong lời thoại
+             */
+            name?: string | null;
+            /**
+             * Gender
+             * @description male, female; suy từ ngữ cảnh
+             */
+            gender?: string | null;
+            /**
+             * Age Group
+             * @description child, teen, young_adult, adult, middle_aged, elderly
+             */
+            age_group?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * StoryRelation
+         * @description Quan hệ và vai vế giữa hai nhân vật (docs/adr/1011).
+         */
+        StoryRelation: {
+            /**
+             * A
+             * @example spk_0
+             */
+            a: string;
+            /**
+             * B
+             * @example spk_1
+             */
+            b: string;
+            /**
+             * Type
+             * @description family, work, teacher_student, friends, romantic, hostile, strangers, other
+             */
+            type?: string | null;
+            /** Detail */
+            detail?: string | null;
+            /**
+             * Senior
+             * @description Người vai trên; null là ngang hàng hay chưa rõ
+             */
+            senior?: string | null;
+            /** Formality */
+            formality?: string | null;
+            /** A Calls B */
+            a_calls_b?: string | null;
+            /** B Calls A */
+            b_calls_a?: string | null;
+            /** A Self */
+            a_self?: string | null;
+            /** B Self */
+            b_self?: string | null;
         };
         /** SystemCpuWorker */
         SystemCpuWorker: {
@@ -6603,6 +6914,21 @@ export interface components {
              * @example 2026-10-07T10:35:02Z
              */
             created_at: string;
+            /**
+             * Provider
+             * @description Cổng của đơn: simulated (thử, không có tiền thật), sandbox, sepay (chuyển khoản thật)
+             * @example sepay
+             * @enum {string}
+             */
+            provider: "simulated" | "sandbox" | "sepay";
+            /**
+             * Provider Ref
+             * @description Mã giao dịch phía cổng (SEPAY-<id> của SePay)
+             * @example SEPAY-92704
+             */
+            provider_ref?: string | null;
+            /** Paid At */
+            paid_at?: string | null;
         };
         /** TransactionUser */
         TransactionUser: {
@@ -6635,6 +6961,9 @@ export interface components {
         /**
          * TransactionsSummary
          * @description Tính trên khoảng ngày (from, to) và các bộ lọc khác trừ status; revenue chỉ tính succeeded.
+         *
+         *     Khi cổng hiện hành là cổng thật (PAYMENT_PROVIDER khác simulated) và không lọc theo provider, summary bỏ
+         *     đơn thanh toán thử để doanh thu chỉ là tiền thật (docs/adr/1029); danh sách vẫn hiện mọi đơn.
          */
         TransactionsSummary: {
             /**
@@ -6725,9 +7054,9 @@ export interface components {
             max_chars_per_second: number;
             /**
              * Min Fill
-             * @description vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng thời gian câu gốc (ADR 0993)
-             * @default 0.7
-             * @example 0.7
+             * @description vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng thời gian câu gốc (ADR 0993; mặc định 0,85, ADR 1008)
+             * @default 0.85
+             * @example 0.85
              */
             min_fill: number;
             /** Glossary */
@@ -7027,7 +7356,10 @@ export interface components {
              */
             gender?: ("male" | "female") | null;
         };
-        /** WebhookAck */
+        /**
+         * WebhookAck
+         * @description received cho cổng sandbox; success: SePay chỉ coi là đã nhận khi body có {"success": true}.
+         */
         WebhookAck: {
             /**
              * Received
@@ -7035,6 +7367,12 @@ export interface components {
              * @constant
              */
             received: true;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
         };
         /**
          * Word
@@ -8926,6 +9264,8 @@ export interface operations {
                 user_id?: string | null;
                 /** @description Mã đơn, số hoá đơn, email hoặc tên */
                 q?: string | null;
+                /** @description Chỉ đơn của cổng này; bỏ trống khi cổng thật đang bật thì summary bỏ đơn thử */
+                provider?: ("simulated" | "sandbox" | "sepay") | null;
                 /** @description json (mặc định) hoặc csv (xuất toàn bộ theo bộ lọc) */
                 format?: "json" | "csv";
                 /** @description Trang, bắt đầu từ 1 */
@@ -9037,6 +9377,123 @@ export interface operations {
             };
             /** @description Lỗi (ADJUSTMENT_EXCEEDS_BALANCE, CONSENT_REQUIRED, IDEMPOTENCY_KEY_MISMATCH, INVALID_OPTIONS, MEDIA_PROBE_FAILED, MEDIA_TOO_LONG, REVIEW_INCOMPLETE, SPEAKER_VOICE_MISSING, VOICE_SAMPLE_INVALID, WEAK_PASSWORD) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_bank_transfers_api_v1_admin_billing_bank_transfers_get: {
+        parameters: {
+            query?: {
+                /** @description true: chỉ khoản chưa cộng credit và chưa đánh dấu đã xử lý */
+                unmatched?: boolean;
+                /** @description Từ ngày (YYYY-MM-DD, giờ Việt Nam) */
+                from?: string | null;
+                /** @description Đến ngày (YYYY-MM-DD, giờ Việt Nam, gồm ngày này) */
+                to?: string | null;
+                /** @description Trang, bắt đầu từ 1 */
+                page?: number;
+                /** @description Số mục mỗi trang, tối đa 100 */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransfersResponse"];
+                };
+            };
+            /** @description Lỗi (VALIDATION_ERROR) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi (ACCOUNT_LOCKED, FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_bank_transfer_api_v1_admin_billing_bank_transfers__event_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID giao dịch tiền vào, ví dụ pev_4k8m2q7x */
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransferItem"];
+                };
+            };
+            /** @description Dữ liệu gửi lên không hợp lệ (VALIDATION_ERROR, details.fields) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi (ACCOUNT_LOCKED, FORBIDDEN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lỗi (ADDRESS_MATRIX_NOT_FOUND, INVALID_OUTPUT_KIND, JOB_NOT_FOUND, MOS_SESSION_NOT_FOUND, NOT_FOUND, ORDER_NOT_FOUND, OUTPUT_NOT_FOUND, PACK_NOT_FOUND, SEGMENT_NOT_FOUND, SIMULATION_DISABLED, SPEAKER_NOT_FOUND, TASK_NOT_FOUND, USER_NOT_FOUND, VOICE_NOT_FOUND) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9214,173 +9671,6 @@ export interface operations {
             };
             /** @description Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE) */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (FILE_TOO_LARGE) */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (UNSUPPORTED_MEDIA_TYPE) */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (ADJUSTMENT_EXCEEDS_BALANCE, CONSENT_REQUIRED, IDEMPOTENCY_KEY_MISMATCH, INVALID_OPTIONS, MEDIA_PROBE_FAILED, MEDIA_TOO_LONG, REVIEW_INCOMPLETE, SPEAKER_VOICE_MISSING, VOICE_SAMPLE_INVALID, WEAK_PASSWORD) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (QUEUE_FULL, RATE_LIMITED) */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (DISK_FULL) */
-            507: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    import_job_api_v1_jobs_import_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": {
-                    /**
-                     * Format: binary
-                     * @description Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây
-                     */
-                    file: string;
-                    /**
-                     * Format: binary
-                     * @description File JSON chung theo job.schema.json, tối đa 5 MB
-                     */
-                    job_json: string;
-                    /**
-                     * JobOptionsInput
-                     * @description Chuỗi JSON, gộp đè lên options trong file
-                     */
-                    options?: {
-                        source_lang?: ("auto" | "en" | "zh") | null;
-                        diarize?: {
-                            /** Enabled */
-                            enabled?: boolean | null;
-                            /** Min Speakers */
-                            min_speakers?: number | null;
-                            /** Max Speakers */
-                            max_speakers?: number | null;
-                        } | null;
-                        translation?: {
-                            /**
-                             * Adapter
-                             * @example qwen25_hf
-                             */
-                            adapter?: string | null;
-                            /** Max Chars Per Second */
-                            max_chars_per_second?: number | null;
-                            /** Min Fill */
-                            min_fill?: number | null;
-                            /** Glossary */
-                            glossary?: {
-                                /**
-                                 * Src
-                                 * @example 老张
-                                 */
-                                src: string;
-                                /**
-                                 * Vi
-                                 * @example Lão Trương
-                                 */
-                                vi: string;
-                            }[] | null;
-                        } | null;
-                        tts?: {
-                            /**
-                             * Adapter
-                             * @example f5tts_vi
-                             */
-                            adapter?: string | null;
-                            /** Duration Mode */
-                            duration_mode?: (1 | 2 | 3) | null;
-                            /** Default Voice */
-                            default_voice?: string | null;
-                        } | null;
-                        mix?: {
-                            /** Ducking Db */
-                            ducking_db?: number | null;
-                            /** Max Atempo */
-                            max_atempo?: number | null;
-                            /** Burn Subtitles */
-                            burn_subtitles?: boolean | null;
-                        } | null;
-                    };
-                };
-            };
-        };
-        responses: {
-            /** @description Đã tạo job */
-            201: {
-                headers: {
-                    /** @description /api/v1/jobs/{job_id} của job vừa tạo */
-                    Location?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobDetail"];
-                };
-            };
-            /** @description Lỗi (VALIDATION_ERROR) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (ACCOUNT_LOCKED, FORBIDDEN) */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9969,7 +10259,7 @@ export interface operations {
                 /** @description Chỉ câu của nhân vật này, ví dụ spk_0 */
                 speaker?: string | null;
                 /** @description Chỉ câu có cờ này bật; keep_original: câu không lời giữ tiếng gốc */
-                flag?: ("too_long" | "too_short" | "overlap" | "low_confidence" | "address_mismatch" | "keep_original") | null;
+                flag?: ("too_long" | "too_short" | "overlap" | "low_confidence" | "address_mismatch" | "voice_mismatch" | "speaker_conflict" | "keep_original") | null;
                 /** @description true: câu có tts.stale hoặc translation.stale; false: câu không có cờ nào (ADR 0621) */
                 stale?: boolean | null;
                 /** @description Trang, bắt đầu từ 1 */
@@ -10728,87 +11018,6 @@ export interface operations {
             };
             /** @description Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE) */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    confirm_speakers_api_v1_jobs__job_id__speakers_confirm_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description ID job, ví dụ job_7k2m9qxa */
-                job_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SpeakerConfirmRequest"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SpeakerConfirmResponse"];
-                };
-            };
-            /** @description Lỗi (VALIDATION_ERROR) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (ADDRESS_MATRIX_NOT_FOUND, INVALID_OUTPUT_KIND, JOB_NOT_FOUND, MOS_SESSION_NOT_FOUND, NOT_FOUND, ORDER_NOT_FOUND, OUTPUT_NOT_FOUND, PACK_NOT_FOUND, SEGMENT_NOT_FOUND, SIMULATION_DISABLED, SPEAKER_NOT_FOUND, TASK_NOT_FOUND, USER_NOT_FOUND, VOICE_NOT_FOUND) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (ADJUSTMENT_EXCEEDS_BALANCE, CONSENT_REQUIRED, IDEMPOTENCY_KEY_MISMATCH, INVALID_OPTIONS, MEDIA_PROBE_FAILED, MEDIA_TOO_LONG, REVIEW_INCOMPLETE, SPEAKER_VOICE_MISSING, VOICE_SAMPLE_INVALID, WEAK_PASSWORD) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Lỗi (GPU_UNAVAILABLE) */
-            503: {
                 headers: {
                     [name: string]: unknown;
                 };

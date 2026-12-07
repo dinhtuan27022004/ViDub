@@ -148,6 +148,14 @@ class KeepOriginalBy(StrEnum):
     USER = "user"
 
 
+class SpeakerSource(StrEnum):
+    """Ai quyết người nói của câu (ADR 1017): model âm học, LLM đọc kịch bản hay người dùng."""
+
+    ACOUSTIC = "acoustic"
+    LLM = "llm"
+    USER = "user"
+
+
 class MatrixStatus(StrEnum):
     SUGGESTING = "suggesting"
     READY = "ready"
@@ -325,6 +333,18 @@ class OrderStatus(StrEnum):
 class PaymentProviderName(StrEnum):
     SIMULATED = "simulated"
     SANDBOX = "sandbox"
+    SEPAY = "sepay"  # chuyển khoản ngân hàng thật qua SePay (docs/adr/1029)
+
+
+class PaymentEventResult(StrEnum):
+    """payment_events.result: giao dịch tiền vào SePay báo về đã được xử lý ra sao (docs/adr/1029)."""
+
+    CREDITED = "credited"  # khớp đơn, đã cộng credit
+    ALREADY_PAID = "already_paid"  # đơn đã có kết quả từ trước (chuyển hai lần cho một đơn)
+    UNDERPAID = "underpaid"  # đúng đơn nhưng thiếu tiền
+    NO_CODE = "no_code"  # nội dung không có mã GD
+    UNKNOWN_ORDER = "unknown_order"  # có mã GD nhưng không phải đơn SePay nào
+    WRONG_ACCOUNT = "wrong_account"  # tiền vào tài khoản khác SEPAY_ACCOUNT_NUMBER
 
 
 class TokenPurpose(StrEnum):
@@ -337,6 +357,7 @@ class AuditAction(StrEnum):
 
     CREDIT_ADJUST = "credit.adjust"
     ORDER_REFUND = "order.refund"
+    PAYMENT_RESOLVE = "payment.resolve"
     USER_LOCK = "user.lock"
     USER_UNLOCK = "user.unlock"
     PRICING_UPDATE = "pricing.update"

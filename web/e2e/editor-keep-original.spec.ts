@@ -106,9 +106,8 @@ test.describe('Duyệt phụ đề: câu giữ tiếng gốc (tiếng hét, cả
     await expect(player.getByText('啊——！')).toBeVisible();
     await expect(player.getByText('[Chưa có lời tiếng Việt]')).toHaveCount(0);
 
-    // Tiếp tục: câu giữ tiếng gốc không bị tính là câu thiếu lời (chỉ còn câu 2).
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Còn 1 câu chưa có lời tiếng Việt' })).toBeVisible();
+    // Câu giữ tiếng gốc không bị tính là câu thiếu lời (chỉ còn câu 2).
+    await expect(page.getByText('4 câu · 1 câu chưa có lời')).toBeVisible();
 
     // Dịch câu này: bỏ giữ tiếng gốc rồi dịch lại câu đó.
     await note.getByRole('button', { name: 'Dịch câu này' }).click();
@@ -130,5 +129,31 @@ test.describe('Duyệt phụ đề: câu giữ tiếng gốc (tiếng hét, cả
     await expect(page.getByText(/seg_\d|spk_\d|job_7k2m9qxa|keep_original/)).toHaveCount(0);
     expect(api.unexpected).toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  test('lọc câu nên xem lại (?can-xem-lai) bỏ qua câu giữ tiếng gốc', async ({ page }) => {
+    const segments = reviewSegments();
+    segments[2] = {
+      ...segments[2]!,
+      text: '啊——！',
+      vi: null,
+      keep_original: true,
+      keep_original_by: 'rule',
+      flags: { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false },
+    };
+    const api = await mockApi(page, {
+      ...baseRoutes(makeJob('completed')),
+      [`GET ${API}/segments`]: { body: segmentList(segments) },
+      [`GET ${API}/outputs`]: { body: outputsList(true) },
+    });
+    await serveMedia(page, null);
+    await page.goto(`${EDITOR}?can-xem-lai=1`);
+    await expect(page.getByRole('status').filter({ hasText: 'Đang hiện 2 câu máy đánh dấu nên xem lại' })).toBeVisible();
+    // Câu 2 chưa có lời, câu 4 lệch xưng hô; câu 3 không lời giữ tiếng gốc nên không cần xem.
+    const rows = page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('listitem');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText('0:04');
+    await expect(rows.nth(1)).toContainText('0:09');
+    expect(api.unexpected).toEqual([]);
   });
 });

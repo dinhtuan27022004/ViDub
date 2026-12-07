@@ -53,6 +53,7 @@ def test_packs_public(client: TestClient) -> None:
         "pricing": {"credits_per_minute": 1, "signup_bonus": 10},
         "methods": ["bank_qr", "e_wallet", "card"],
         "simulated": True,
+        "provider": "simulated",
     }
 
 
@@ -82,6 +83,10 @@ def test_create_order(
         "qr_payload": f"LTV-DEMO|{body['code']}|279000",
         "transfer_note": f"GD{number}",
         "redirect_url": None,
+        "qr_image_url": None,
+        "bank_name": None,
+        "account_number": None,
+        "account_name": None,
     }
     created = fake_clock()
     assert body["created_at"] == created.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -322,7 +327,7 @@ def test_sandbox_webhook_flow(
         "provider_ref": "SBX-1",
     }
     first = _webhook(client, event)
-    assert first.status_code == 200 and first.json() == {"received": True}
+    assert first.status_code == 200 and first.json() == {"received": True, "success": True}
     duplicate = _webhook(client, event)
     assert duplicate.status_code == 200
     late_failure = _webhook(client, {**event, "event_id": "evt_2", "type": "payment.failed"})

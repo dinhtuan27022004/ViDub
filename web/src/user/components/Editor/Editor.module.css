@@ -696,6 +696,27 @@
   color: #fff;
 }
 
+/* Điện thoại: khung phim chỉ cao khoảng 200 px, phụ đề nhỏ lại để không đè lên nhãn nhân vật ở góc trên. */
+@media (max-width: 600px) {
+  .subtitles {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    gap: 3px;
+  }
+
+  .subOrig {
+    -webkit-line-clamp: 1;
+    font-size: 11px;
+  }
+
+  .subVi {
+    padding: 0 10px;
+    border-block-width: 2px;
+    font-size: 14px;
+  }
+}
+
 .scrub {
   height: 6px;
   background: var(--ed-player);

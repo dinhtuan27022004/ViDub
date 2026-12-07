@@ -54,7 +54,7 @@ describe('Trang chủ', () => {
   it('Cần bạn xem: việc của bạn trước, rồi sự cố, rồi tiến độ; không lộ mã lỗi', () => {
     const todo = todoItems(DASHBOARD.recent_jobs);
     expect(todo.map((t) => [t.title, t.action, t.to])).toEqual([
-      ['Phỏng vấn tiếng Anh', 'Chọn giọng nhân vật', '/jobs/job_6p9r2t5v/speakers'],
+      ['Phỏng vấn tiếng Anh', 'Lồng tiếng tiếp', '/jobs/job_6p9r2t5v'],
       ['Trailer mới', 'Xem và chạy lại', '/jobs/job_5r8t2w6y'],
       ['Clip tiếng Anh 03', 'Xem tiến độ', '/jobs/job_3t6w9y2b'],
     ]);

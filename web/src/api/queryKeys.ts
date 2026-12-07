@@ -132,6 +132,9 @@ export const qk = {
       packs: () => ['admin', 'billing', 'packs'] as const,
       settings: () => ['admin', 'billing', 'settings'] as const,
       transactions: (params?: AdminTransactionParams) => ['admin', 'billing', 'transactions', clean(params)] as const,
+      /** Tiền vào ngân hàng SePay báo về (docs/adr/1029). */
+      bankTransfers: (params?: { unmatched?: boolean; page?: number; from?: string; to?: string }) =>
+        ['admin', 'billing', 'bank-transfers', clean(params)] as const,
     },
     eval: {
       sets: () => ['admin', 'eval', 'sets'] as const,

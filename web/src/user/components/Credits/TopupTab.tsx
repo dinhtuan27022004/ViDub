@@ -87,6 +87,8 @@ export function TopupTab({
   const showPacks = step === 'pick' || (step !== 'done' && !pack);
   const price = pack ? formatMoney(pack.price_vnd) : '';
   const methods = packs?.methods ?? (['bank_qr', 'e_wallet', 'card'] as const);
+  /** Thanh toán thật (SePay, docs/adr/1029): không có nhãn và nút giả lập. */
+  const simulated = packs?.simulated ?? true;
   const refCost = reference ? creditsForDuration(reference.duration, cpm) : 0;
 
   const copyNote = async (text: string) => {
@@ -161,11 +163,14 @@ export function TopupTab({
           Tiếp tục thanh toán {price}
           <IconChevronRight size={20} strokeWidth={2.6} />
         </button>
-        <SimNote />
+        {simulated ? <SimNote /> : null}
       </div>
     );
   } else if (step === 'pay' && pack && order) {
     const isCard = order.method === 'card';
+    const real = order.provider === 'sepay';
+    const action = order.next_action;
+    const qrImage = action?.qr_image_url ?? null;
     const redirect = order.next_action?.type === 'redirect' ? order.next_action.redirect_url : null;
     const transferNote = order.method === 'bank_qr' ? (order.next_action?.transfer_note ?? null) : null;
     const amount = formatMoney(order.amount_vnd);
@@ -199,19 +204,35 @@ export function TopupTab({
         ) : (
           <div className={classes.qrbox}>
             <div className={classes.qrcol}>
-              <div
-                role="img"
-                aria-label={`Mã QR minh hoạ để thanh toán ${amount} cho đơn ${order.code}`}
-                className={cx(classes.qrframe, classes.pop)}
-              >
-                <div className={classes.qrgrid}>
-                  {illustrativeQr(order.next_action?.qr_payload ?? order.code).map((on, i) => (
-                    <span key={i} className={classes.qrCell} data-on={on || undefined} />
-                  ))}
+              {qrImage ? (
+                <div className={cx(classes.qrframe, classes.pop)}>
+                  <img
+                    className={classes.qrimg}
+                    src={qrImage}
+                    alt={`Mã VietQR chuyển khoản ${amount} cho đơn ${order.code}`}
+                    width={220}
+                    height={220}
+                  />
                 </div>
-                <span aria-hidden="true" className={classes.scan} />
-              </div>
-              <span className={classes.qrcap}>Mã QR minh hoạ · có hiệu lực trong {validMinutes} phút</span>
+              ) : (
+                <div
+                  role="img"
+                  aria-label={`Mã QR minh hoạ để thanh toán ${amount} cho đơn ${order.code}`}
+                  className={cx(classes.qrframe, classes.pop)}
+                >
+                  <div className={classes.qrgrid}>
+                    {illustrativeQr(action?.qr_payload ?? order.code).map((on, i) => (
+                      <span key={i} className={classes.qrCell} data-on={on || undefined} />
+                    ))}
+                  </div>
+                  <span aria-hidden="true" className={classes.scan} />
+                </div>
+              )}
+              <span className={classes.qrcap}>
+                {real
+                  ? `Mã VietQR · quét bằng ứng dụng ngân hàng · đơn giữ trong ${validMinutes} phút`
+                  : `Mã QR minh hoạ · có hiệu lực trong ${validMinutes} phút`}
+              </span>
             </div>
             <div className={classes.pinfo}>
               <dl className={classes.prows}>
@@ -240,41 +261,75 @@ export function TopupTab({
                     </dd>
                   </div>
                 ) : null}
+                {real && action?.bank_name ? (
+                  <div>
+                    <dt>Ngân hàng</dt>
+                    <dd>{action.bank_name}</dd>
+                  </div>
+                ) : null}
+                {real && action?.account_number ? (
+                  <div>
+                    <dt>Số tài khoản</dt>
+                    <dd className={classes.mono}>{action.account_number}</dd>
+                  </div>
+                ) : null}
+                {real && action?.account_name ? (
+                  <div>
+                    <dt>Chủ tài khoản</dt>
+                    <dd>{action.account_name}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Mã đơn hàng</dt>
                   <dd className={classes.mono}>{order.code}</dd>
                 </div>
               </dl>
               <ol className={classes.howto}>
-                {payHowto(order.method, amount, transferNote).map((t) => (
+                {payHowto(order.method, amount, transferNote, real).map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ol>
             </div>
           </div>
         )}
-        <div className={classes.pbtns}>
-          <button
-            type="button"
-            className={cx(classes.btn, classes.btnSm, classes.grow2)}
-            onClick={() => void checkout.confirm('succeeded')}
-          >
-            {isCard ? `Thanh toán thử ${amount}` : 'Tôi đã thanh toán'}
-          </button>
-          <button type="button" className={classes.btn2} onClick={checkout.backToMethod}>
-            Đổi cách thanh toán
-          </button>
-        </div>
-        <div>
-          <button
-            type="button"
-            className={cx(classes.link, classes.linkMuted)}
-            onClick={() => void checkout.confirm('failed')}
-          >
-            Giả lập thanh toán thất bại
-          </button>
-        </div>
-        <SimNote />
+        {real ? (
+          <>
+            <p role="status" className={classes.waitBank}>
+              <Spinner />
+              <span>Đang chờ ngân hàng báo tiền về. Bạn cứ để trang này mở, credit sẽ tự được cộng.</span>
+            </p>
+            <div>
+              <button type="button" className={cx(classes.link, classes.linkMuted)} onClick={checkout.changePack}>
+                Chọn gói khác
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className={classes.pbtns}>
+              <button
+                type="button"
+                className={cx(classes.btn, classes.btnSm, classes.grow2)}
+                onClick={() => void checkout.confirm('succeeded')}
+              >
+                {isCard ? `Thanh toán thử ${amount}` : 'Tôi đã thanh toán'}
+              </button>
+              <button type="button" className={classes.btn2} onClick={checkout.backToMethod}>
+                Đổi cách thanh toán
+              </button>
+            </div>
+            <div>
+              <button
+                type="button"
+                className={cx(classes.link, classes.linkMuted)}
+                onClick={() => void checkout.confirm('failed')}
+              >
+                Giả lập thanh toán thất bại
+              </button>
+            </div>
+            <SimNote />
+          </>
+        )}
       </div>
     );
   } else if (step === 'checking' && pack) {
@@ -354,7 +409,7 @@ export function TopupTab({
             <span className={classes.block}>
               Số dư mới của bạn là{' '}
               <strong className={cx(classes.dnum, gain > 0 && classes.bump)}>{formatNumber(shownBalance)}</strong> credit.
-              Bạn tải hoá đơn minh hoạ bên dưới.
+              {done.provider === 'sepay' ? 'Bạn tải biên nhận bên dưới.' : 'Bạn tải hoá đơn minh hoạ bên dưới.'}
             </span>
           </span>
         </div>
@@ -404,10 +459,12 @@ export function TopupTab({
         <h2 id="topup-title" className={classes.sectionTitle}>
           Nạp thêm credit
         </h2>
-        <span className={classes.badge} data-tone="warning">
-          <IconInfo size={16} strokeWidth={2.2} />
-          Thanh toán thử
-        </span>
+        {simulated ? (
+          <span className={classes.badge} data-tone="warning">
+            <IconInfo size={16} strokeWidth={2.2} />
+            Thanh toán thử
+          </span>
+        ) : null}
       </div>
 
       <ol aria-label="Các bước nạp credit" className={classes.steps}>

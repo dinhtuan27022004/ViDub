@@ -354,12 +354,15 @@
   white-space: nowrap;
 }
 
+/* Tên người dùng và cách thanh toán được xuống dòng: bảng giao dịch vừa khung ở desktop, không phải cuộn ngang
+   tới cột Chi tiết. */
 .user {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
   font-weight: 700;
+  white-space: normal;
 }
 
 .avatar {
@@ -371,7 +374,7 @@
 .method {
   font-size: 14px;
   color: var(--vd-color-text-chart);
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .when {

@@ -40,7 +40,9 @@ function inputId(from: string, to: string): string {
 
 /** Bề rộng tối thiểu của bảng: cột tên 200px, mỗi cột người nghe ít nhất 128px (bảng gọn ở artboard là 960px). */
 function tableMinWidth(columns: number): number {
-  return Math.max(960, 200 + columns * 128);
+  // Sàn 640 (trước là 960): trên điện thoại cột không bị kéo rộng tới mức vừa khít một cột, cột kế bên lộ mép
+  // để người dùng biết còn cuộn ngang được. Khung rộng hơn thì bảng vẫn giãn đủ 100%.
+  return Math.max(640, 200 + columns * 128);
 }
 
 /** Biểu tượng ↺ của nút "Về gợi ý". */

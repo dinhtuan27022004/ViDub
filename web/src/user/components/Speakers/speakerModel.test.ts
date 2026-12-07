@@ -4,7 +4,6 @@ import type { Voice } from '@/api/speakers';
 import type { Segment, Speaker } from '@/api/types';
 
 import {
-  confirmPayload,
   dirtyParts,
   draftOf,
   effectiveName,
@@ -113,16 +112,6 @@ describe('tên và bản nháp', () => {
       voice_mode: 'clone_per_line',
       voice_id: null,
     });
-  });
-
-  it('body của confirm có đủ mọi nhân vật, nhân vật chưa sửa giữ giá trị đang lưu', () => {
-    const a = speaker('spk_0');
-    const b = speaker('spk_1', { voice_mode: 'voice', voice_id: VOICE.id });
-    const body = confirmPayload([a, b], { spk_0: { name: 'Lão Trương', voice_mode: 'clone', voice_id: null } });
-    expect(body).toEqual([
-      { id: 'spk_0', name: 'Lão Trương', voice_mode: 'clone', voice_id: null },
-      { id: 'spk_1', name: 'Nhân vật 2', voice_mode: 'voice', voice_id: VOICE.id },
-    ]);
   });
 
   it('nhân vật chọn giọng có sẵn mà chưa chọn giọng bị chỉ ra', () => {

@@ -27,13 +27,18 @@ case "${1:-}" in
     cd "$DUB_ROOT/server"
     exec uvicorn app.main:app --host 127.0.0.1 --port "$DUB_API_PORT"
     ;;
+  # Worker chạy trong cgroup có trần RAM (scripts/mem-cap.sh): khâu nào ăn quá trần thì chỉ khâu đó chết và báo lỗi
+  # trên job, không kéo VSCode hay trình duyệt theo. worker-cpu chỉ chạy extract, mix (ffmpeg); worker-gpu chạy mọi
+  # model, kể cả khi oom_fallback đẩy về CPU (MOSS diarize trên CPU khoảng 6 GB).
   worker-cpu)
     cd "$DUB_ROOT/server"
-    exec python -m app.worker --queues cpu
+    exec "$DUB_ROOT/scripts/mem-cap.sh" --max "${DUB_MEM_MAX_WORKER_CPU:-6G}" --name vidub-worker-cpu -- \
+      python -m app.worker --queues cpu
     ;;
   worker-gpu)
     cd "$DUB_ROOT/server"
-    exec python -m app.worker --queues gpu_interactive,gpu
+    exec "$DUB_ROOT/scripts/mem-cap.sh" --max "${DUB_MEM_MAX_WORKER_GPU:-12G}" --name vidub-worker-gpu -- \
+      python -m app.worker --queues gpu_interactive,gpu
     ;;
   web)
     cd "$DUB_ROOT/web"

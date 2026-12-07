@@ -28,6 +28,7 @@ from dubcore.core.interfaces import AdapterBase, AdapterError, Stage, StageError
 from dubcore.core.registry import register
 from dubcore.translate import prompts
 from dubcore.translate.llm import ChatTranslator, chat_capabilities
+from dubcore.translate.story import DEFAULT_CHUNK_CHARS
 
 log = logging.getLogger(__name__)
 
@@ -53,9 +54,10 @@ class Qwen25GGUF(ChatTranslator, AdapterBase):
                  context_lines: int = 3, temperature: float = 0.3, max_new_tokens: int = 1024,
                  top_p: float = 0.8, top_k: int = 20, min_p: float = 0.0, repeat_penalty: float = 1.05,
                  seed: int | None = 1234, n_batch: int = 512, n_threads: int | None = None,
-                 flash_attn: bool = False, verbose: bool = False) -> None:
+                 flash_attn: bool = False, verbose: bool = False,
+                 story_chunk_chars: int = DEFAULT_CHUNK_CHARS) -> None:
         super().__init__(batch_lines=batch_lines, context_lines=context_lines, temperature=temperature,
-                         max_new_tokens=max_new_tokens)
+                         max_new_tokens=max_new_tokens, story_chunk_chars=story_chunk_chars)
         if not model_path or not str(model_path).strip():
             raise AdapterError("INVALID_ADAPTER_PARAMS", "qwen25_gguf cần model_path (file .gguf)")
         if int(n_ctx) < 512 or int(n_batch) < 1 or (n_threads is not None and int(n_threads) < 1):

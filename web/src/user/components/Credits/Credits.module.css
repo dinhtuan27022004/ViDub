@@ -1732,6 +1732,24 @@ main.page {
   }
 }
 
+.qrimg {
+  display: block;
+  width: 220px;
+  height: auto;
+  max-width: 100%;
+}
+
+.waitBank {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--vd-color-surface-alt);
+  color: var(--vd-color-text);
+}
+
 .qrcap {
   font-size: 13px;
   color: var(--vd-color-muted);

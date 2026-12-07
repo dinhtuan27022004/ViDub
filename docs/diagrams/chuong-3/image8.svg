@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="1190" viewBox="0 0 1344 1190">
+<defs>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#111111" stroke-width="1.8"/>
+  </marker>
+  <marker id="open-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#a9a89f" stroke-width="1.8"/>
+  </marker>
+  <marker id="filled" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L13,6 L1,11 Z" fill="#111111"/>
+  </marker>
+  <marker id="hollow" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="22" markerHeight="22" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L19,10 L1,19 Z" fill="#fff" stroke="#111111" stroke-width="1.6"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1344" height="1190" fill="#ffffff"/>
+<text x="42" y="47" font-family="'Be Vietnam Pro', sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#111111">Biểu đồ tuần tự UC09 – Chỉnh sửa phụ đề rồi tạo lại video</text>
+<circle cx="105" cy="98" r="15" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M105,113 L105,135" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M85,122 L125,122" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M105,135 L90,152" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M105,135 L120,152" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="105" y="176" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">Người dùng</text>
+<path d="M105,186 L105,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="204" y="85" width="164" height="56" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="286" y="120" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">:Web SPA</text>
+<path d="M286,141 L286,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="384" y="85" width="164" height="56" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="466" y="120" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">:API router</text>
+<path d="M466,141 L466,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="564" y="85" width="164" height="56" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="646" y="120" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">:orchestrator</text>
+<path d="M646,141 L646,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="745" y="85" width="164" height="56" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="827" y="120" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">:Redis</text>
+<path d="M827,141 L827,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="925" y="85" width="164" height="56" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1007" y="120" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">:StageRunner</text>
+<path d="M1007,141 L1007,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<rect x="1106" y="85" width="164" height="56" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1188" y="120" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">:dubcore.run</text>
+<path d="M1188,141 L1188,1160" fill="none" stroke="#bdbcb4" stroke-width="1.5" stroke-dasharray="6 6"/>
+<path d="M105,214 L279,214" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="192.0" y="204" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">sửa lời Việt</text>
+<rect x="459" y="228" width="14" height="102" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M293,248 L459,248" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="376.0" y="238" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">PATCH segment</text>
+<path d="M473,268 L517,268 L517,292 L479,292" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="529" y="286" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">ghi CSDL, tts.stale</text>
+<path d="M459,322 L293,322" fill="none" stroke="#6b6b66" stroke-width="2.0" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<text x="376.0" y="312" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">200 Segment</text>
+<path d="M105,380 L279,380" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="192.0" y="370" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">bấm Tạo lại video</text>
+<rect x="459" y="410" width="14" height="230" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M293,428 L459,428" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="376.0" y="418" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">POST /rerun</text>
+<rect x="639" y="462" width="14" height="78" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M473,478 L639,478" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="556.0" y="468" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">rerun()</text>
+<path d="M653,494 L697,494 L697,518 L659,518" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="709" y="512" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">rerender miễn phí, run_no + 1</text>
+<path d="M459,572 L293,572" fill="none" stroke="#6b6b66" stroke-width="2.0" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<text x="376.0" y="562" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">202 Accepted</text>
+<rect x="639" y="608" width="14" height="68" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M473,624 L639,624" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="556.0" y="614" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">advance_job()</text>
+<path d="M653,664 L821,664" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="749.0" y="654" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">enqueue_stage(tts)</text>
+<rect x="1000" y="700" width="14" height="188" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M835,716 L1000,716" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="917.5" y="706" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">run_stage(tts)</text>
+<rect x="1181" y="752" width="14" height="88" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M1014,766 L1181,766" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="1097.5" y="756" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">dubcore.run tts</text>
+<path d="M1181,828 L1014,828" fill="none" stroke="#6b6b66" stroke-width="2.0" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<text x="1097.5" y="818" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">tiến độ, thoát 0</text>
+<rect x="639" y="862" width="14" height="74" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M1000,878 L653,878" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="826.5" y="868" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">on_stage_finished(ok)</text>
+<path d="M653,924 L821,924" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#filled)"/>
+<text x="749.0" y="914" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">enqueue_stage(mix)</text>
+<rect x="212" y="958" width="1090" height="42" rx="0" fill="#ececea" stroke="#c9c9c4" stroke-width="1.5"/>
+<text x="757.0" y="985.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">tts chỉ đọc lại câu stale (mã băm đổi), nghe lại bằng PhoWhisper, đọc lại câu đọc sai</text>
+<rect x="212" y="1012" width="1090" height="42" rx="0" fill="#ececea" stroke="#c9c9c4" stroke-width="1.5"/>
+<text x="757.0" y="1039.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">khâu mix chạy tương tự run_stage → on_stage_finished; chỗ chưa có giọng Việt phát tiếng gốc</text>
+<rect x="212" y="1066" width="1090" height="42" rx="0" fill="#ececea" stroke="#c9c9c4" stroke-width="1.5"/>
+<text x="757.0" y="1093.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">mix xong: job completed, ra bản output r{n+1}, outputs_stale = false, ghi sự kiện job.status</text>
+<path d="M459,1140 L293,1140" fill="none" stroke="#6b6b66" stroke-width="2.0" stroke-dasharray="7 6" marker-end="url(#open)"/>
+<text x="376.0" y="1130" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">SSE job.status</text></svg>

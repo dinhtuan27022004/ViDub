@@ -48,6 +48,7 @@ GD1_TABLES = {
 }
 GD2_TABLES = {"credit_packs", "orders", "credit_holds", "credit_ledger", "admin_audit_log"}
 GD3_TABLES = {"pricing_settings", "auth_tokens"}
+PAYMENT_TABLES = {"payment_events"}  # 0011, docs/adr/1029
 
 
 def _compare_default(
@@ -76,11 +77,11 @@ def _compare_default(
     return None
 
 
-def test_all_23_tables(owner_engine: Engine) -> None:
+def test_all_24_tables(owner_engine: Engine) -> None:
     tables = set(inspect(owner_engine).get_table_names())
-    assert len(ALL_TABLES) == 23
+    assert len(ALL_TABLES) == 24
     assert tables == set(ALL_TABLES) | {"alembic_version"}
-    assert set(ALL_TABLES) == GD1_TABLES | GD2_TABLES | GD3_TABLES
+    assert set(ALL_TABLES) == GD1_TABLES | GD2_TABLES | GD3_TABLES | PAYMENT_TABLES
 
 
 def test_models_match_migrated_schema(owner_engine: Engine) -> None:

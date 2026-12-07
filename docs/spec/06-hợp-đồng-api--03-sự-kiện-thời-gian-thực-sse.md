@@ -48,7 +48,7 @@ Trình duyệt mở `GET /api/v1/jobs/{job_id}/events`. Mỗi sự kiện có id
 }
 ```
 
-##### ▸ stage.completedMột khâu kết thúc done, hoặc được đánh dấu skipped (asr, translate khi import). Khâu vừa xong là asr, diarize, translate hoặc tts thì frontend tải lại segments và speakers. Khâu translate xong thì summary có thêm address_mismatch (số câu lệch xưng hô).
+##### ▸ stage.completedMột khâu kết thúc done. Giá trị skipped còn trong hợp đồng nhưng không khâu nào phát (ADR 1019). Khâu vừa xong là asr, diarize, translate hoặc tts thì frontend tải lại segments và speakers. Khâu translate xong thì summary có thêm address_mismatch (số câu lệch xưng hô).
 
 ```
 {

@@ -38,7 +38,7 @@ data/                 DUB_DATA_DIR khi chạy trực tiếp trên máy dev (giti
 | CLI | `dubcore.core.run`; `python -m dubcore.run` qua `dubcore/run.py` | |
 | Hàm run của khâu | `dubcore.audio.extract.run`, `dubcore.audio.separate.run`, `dubcore.audio.asr.run`, `dubcore.audio.diarize.run`, `dubcore.translate.run`, `dubcore.tts.run`, `dubcore.mix.run` | |
 | Hàm chung theo "Giao diện nội bộ" | `dubcore.audio` (run_asr, run_diarization, extract_ref_samples), `dubcore.translate` (Translator, AddressCtx, suggest_address, check_address, translate_segments, translate_one, shorten_one), `dubcore.tts` (line_ref, DurationController), `dubcore.mix` (mix_and_render, render_subtitles) | |
-| Adapter | đúng `MANIFEST` của code khung: `dubcore.adapters.extract.ffmpeg_extract`, `.separate.demucs`, `.asr.faster_whisper`, `.asr.whisperx_align`, `.diarize.pyannote`, `.diarize.single_speaker`, `.translate.qwen25_hf`, `.translate.qwen25_gguf`, `.translate.nllb200`, `.tts.indextts` (indextts2_vi, indextts25_base, indextts25_vi), `.tts.f5tts_vi`, `.tts.vixtts`, `.tts.mms_tts_vie`, `.diarize.nemotron3` (thêm ở docs/adr/1002), `.diarize.moss` (thêm ở docs/adr/1005), `.mix.ffmpeg_mix`, mock ở `dubcore.adapters.mock.*` | |
+| Adapter | đúng `MANIFEST` của code khung: `dubcore.adapters.extract.ffmpeg_extract`, `.separate.demucs`, `.asr.faster_whisper`, `.asr.whisperx_align`, `.diarize.pyannote`, `.diarize.single_speaker`, `.translate.qwen25_hf`, `.translate.qwen25_gguf`, `.translate.nllb200`, `.tts.indextts` (indextts2_vi, indextts25_base, indextts25_vi), `.tts.f5tts_vi`, `.tts.vixtts`, `.tts.mms_tts_vie`, `.diarize.nemotron3` (thêm ở docs/adr/1002), `.diarize.moss` (thêm ở docs/adr/1005), `.mix.ffmpeg_mix`, giám khảo nghe lại giọng Việt `dubcore.adapters.judge.phowhisper` (docs/adr/1014), mock ở `dubcore.adapters.mock.*` | |
 | Benchmark | `python -m dubcore.bench run|score|report` | |
 
 Module adapter KHÔNG import thư viện nặng (torch, transformers, f5_tts, indextts, TTS, demucs, pyannote,
@@ -66,15 +66,25 @@ diarize, translate, tts; extract và mix vẫn là ffmpeg thật; dùng cho CI, 
 
 ## 5. Máy dev này (chạy trực tiếp, không Docker)
 
-- LUÔN `source scripts/dev-env.sh` trước khi chạy lệnh: đặt DUB_DATA_DIR=./data, DUB_VENVS_DIR=./.venvs, cache uv/pip/HF/
-  torch/playwright và TMPDIR vào ./.cache, cổng và DATABASE_URL/REDIS_URL.
-- Ổ hệ thống `/` chỉ còn khoảng 6 GB: KHÔNG ghi gì lớn ra ngoài `/data_hdd` (không pip/uv/npm/HF cache mặc định,
-  không `docker build` image lớn).
+- LUÔN `source scripts/dev-env.sh` trước khi chạy lệnh: nạp `.env` rồi đặt DUB_DATA_DIR, DUB_VENVS_DIR, cache
+  uv/pip/HF/torch/playwright, bản Python của uv, TMPDIR, cổng và DATABASE_URL/REDIS_URL. Không có `.env` thì mọi
+  thứ nằm trong `./data`, `./.venvs`, `./.cache` của repo.
+- Ổ dữ liệu là `/data2t` (HDD 1,8 TB, ext4). `.env` của máy này trỏ mọi thứ lớn vào `/data2t/ViDub/`: `data/` (job,
+  voice, model), `venvs/`, `cache/{uv,uv-python,pip,hf,torch,playwright,tmp}`, `checkpoints/`, `config/`
+  (DUB_CONFIG). Dữ liệu mới luôn ghi vào đây.
+- Ổ hệ thống `/` là NVMe 465 GB dùng chung với dự án khác (khoảng 60 GB trống): không ghi gì lớn lên `/` (không
+  pip/uv/npm/HF cache mặc định, không `docker build` image lớn). `./.cache/uv-python` trong repo là symlink sang
+  `/data2t/ViDub/cache/uv-python` vì các venv ghi đường dẫn cũ trong `pyvenv.cfg`: đừng xoá. Đường dẫn `/data_hdd`
+  trong ADR, models.lock.yaml và docker-compose.local.yml là của máy phát triển trước, máy này không có.
 - Cổng: Postgres 15432 (container `vidub-postgres`, DB `dub` và `dub_test`, owner `dub_owner`/`dub_owner`,
   role ứng dụng `dub_app`/`dub_app`), Redis 16379 (container `vidub-redis`), API 18000, Vite 15173. Cổng 80, 5432,
   6379, 8000, 5173, 5300 đã có dịch vụ khác dùng: không đụng tới.
 - GPU đang được dịch vụ khác dùng (khoảng 12,7/16 GB). Chạy test trên CPU. Chỉ dùng GPU cho smoke test ngắn khi
   `nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits` ≥ 6000, và không bao giờ kill tiến trình khác.
+- RAM chỉ có 31 GB (swap 4 GB), lúc rảnh đã dùng khoảng 10 GB. Lệnh nạp model chạy trên CPU (ASR, diarize, tách
+  giọng, TTS, bench, eval) phải chạy qua `scripts/mem-cap.sh [--max 10G] -- lệnh`, và chạy từng lệnh một, không
+  song song. Script đặt lệnh vào cgroup có trần RAM, nên vượt trần thì chỉ lệnh đó chết, VSCode không bị kill. Hai
+  worker PM2 đã tự chạy qua script này: trần `DUB_MEM_MAX_WORKER_GPU` 12G, `DUB_MEM_MAX_WORKER_CPU` 6G.
 - Model đã có sẵn trên máy: không tải lại, tạo symlink dưới `data/models/` (xem `scripts/fetch_models.py --link`):
   `~/.cache/huggingface/hub/models--{dinhthuan--index-tts-2-vietnamese, IndexTeam--IndexTTS-2.5,
   hynt--F5-TTS-Vietnamese-ViVoice, SWivid--F5-TTS, charactr--vocos-mel-24khz, Systran--faster-whisper-large-v3,

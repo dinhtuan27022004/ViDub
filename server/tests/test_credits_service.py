@@ -15,7 +15,7 @@ from app.core.enums import AuditAction, HoldStatus, StageName
 from app.core.pagination import PageParams
 from app.core.timeutil import FakeClock
 from app.credits import service as credits
-from app.db.models import ORDER_CODE_SEQ, AdminAuditLog, CreditHold, Job, JobStage, Order, User
+from app.db.models import ORDER_CODE_SEQ, AdminAuditLog, CreditHold, Job, Order, User
 from app.db.session import session_scope, unique_id
 from app.errors import ApiError
 from app.ids import SYSTEM_USER_ID, order_code
@@ -111,24 +111,16 @@ def test_quote_new_version_policy(
     assert (quote.kind, quote.credits, quote.free) == ("new_version", credits_, free)
 
 
-def test_quote_falls_back_to_dub(charged_job: tuple[str, str]) -> None:
+def test_quote_any_stage_after_paid(charged_job: tuple[str, str]) -> None:
+    """Lồng tiếng trước, sửa sau (docs/adr/1010): video đã trả thì chạy lại từ khâu nào cùng giọng cũng là
+    rerender; giọng khác là new_version, cũng từ khâu nào cũng vậy."""
     _, job_id = charged_job
-    assert _quote(job_id, StageName.MIX, "f5tts_vi_m1").kind == "dub"  # giọng mới mà chỉ chạy mix
-    assert _quote(job_id, StageName.TRANSLATE, "indextts25_vi_m2").credits == 6
-
-
-def test_quote_null_from_stage_follows_stages(charged_job: tuple[str, str]) -> None:
-    _, job_id = charged_job
-    # Mọi khâu pending (fixture): rơi vào extract -> dub.
-    assert _quote(job_id, None, None).kind == "dub"
-    with session_scope() as db:
-        for stage in db.scalars(select(JobStage).where(JobStage.job_id == job_id)):
-            stage.status = "done" if stage.stage not in ("tts", "mix") else "pending"
-    assert _quote(job_id, None, None).kind == "rerender"
-    with session_scope() as db:
-        for stage in db.scalars(select(JobStage).where(JobStage.job_id == job_id)):
-            stage.status = "done"
-    assert _quote(job_id, None, None).kind == "rerender"  # mọi khâu xong: coi như mix
+    for stage in (StageName.MIX, StageName.TRANSLATE, StageName.DIARIZE, StageName.EXTRACT, None):
+        same = _quote(job_id, stage, "indextts25_vi_m2")
+        assert (same.kind, same.credits, same.free) == ("rerender", 0, True), stage
+    for stage in (StageName.MIX, StageName.TRANSLATE):
+        other = _quote(job_id, stage, "f5tts_vi_m1")
+        assert (other.kind, other.credits) == ("new_version", 3), stage
 
 
 def test_quote_after_refunded_run_is_dub(make_user: Factory, make_job: Factory) -> None:

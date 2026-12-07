@@ -40,6 +40,7 @@ class IdPrefix(StrEnum):
     ORDER = "ord"
     PACK = "pack"
     AUDIT = "aud"
+    PAYMENT_EVENT = "pev"
 
 
 # Tài khoản hệ thống dùng cho X-API-Key, job import và script (tạo trong migration GĐ1).

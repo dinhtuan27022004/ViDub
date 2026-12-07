@@ -1,9 +1,10 @@
 """tts.hash: khi nào một câu phải sinh giọng lại (mục Giao diện nội bộ, dubcore.tts.run).
 
 Hash = hash(vi, voice_mode, đường dẫn và nội dung file giọng tham chiếu (với clone_per_line là file của
-từng câu), target_duration, duration_mode, adapter, checkpoint, seed). Đổi options.tts.adapter thì hash của
-mọi câu đổi nên mọi câu được sinh lại kể cả khi only_stale=true. Nội dung file mẫu băm bằng sha1 thay cho
-mtime để hash không đổi khi thư mục job được chép hay nén zip (chế độ bundle Colab), docs/adr/0175.
+từng câu), target_duration, duration_mode, adapter, checkpoint, seed, mẫu cảm xúc nếu có). Đổi
+options.tts.adapter thì hash của mọi câu đổi nên mọi câu được sinh lại kể cả khi only_stale=true. Nội dung
+file mẫu băm bằng sha1 thay cho mtime để hash không đổi khi thư mục job được chép hay nén zip (chế độ bundle
+Colab), docs/adr/0175.
 """
 
 from __future__ import annotations
@@ -29,8 +30,10 @@ def checkpoint_id(stage_cfg: Mapping[str, Any]) -> str:
 
 
 def tts_hash(*, vi: str, voice_mode: str | None, ref_path: str, ref_digest: str, target_duration: float,
-             duration_mode: int, adapter: str, checkpoint: str, seed: int | None) -> str:
-    """16 ký tự hex đầu của sha256 trên JSON có thứ tự của các thành phần."""
+             duration_mode: int, adapter: str, checkpoint: str, seed: int | None,
+             emotion: Mapping[str, Any] | None = None) -> str:
+    """16 ký tự hex đầu của sha256 trên JSON có thứ tự của các thành phần. emotion (băm mẫu cảm xúc và alpha,
+    docs/adr/1020) chỉ vào hash khi câu có mẫu cảm xúc, nên câu không có mẫu giữ nguyên hash cũ."""
     payload = {
         "vi": vi,
         "voice_mode": voice_mode,
@@ -42,6 +45,8 @@ def tts_hash(*, vi: str, voice_mode: str | None, ref_path: str, ref_digest: str,
         "checkpoint": checkpoint,
         "seed": seed,
     }
+    if emotion is not None:
+        payload["emotion"] = dict(emotion)
     raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:HASH_LEN]
 

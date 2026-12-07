@@ -1,6 +1,7 @@
 /**
  * Logic thuần của trang Tải lên và xử lý (prototype JobProgress.dc.html, F01, F05): kiểm tra file phía trình
- * duyệt, tracker 5 mục từ "Tải video lên" tới "Thông tin nhân vật", phần trăm tổng và thời gian còn lại.
+ * duyệt, tracker từ "Tải video lên" tới "Xem video lồng tiếng" (lồng tiếng trước, sửa sau: docs/adr/1010), phần
+ * trăm tổng và thời gian còn lại.
  */
 import type { Job, Stage, StageName } from '@/api/types';
 import { formatDuration, formatFileSize, formatRemaining } from '@/shared/format';
@@ -121,10 +122,10 @@ export interface TrackerItem {
 
 export interface TrackerView {
   title: string;
-  /** 0–100 (trung bình 4 mục đầu). */
+  /** 0–100. */
   percent: number;
   items: TrackerItem[];
-  /** Đã xử lý xong, sẵn sàng sang Thông tin nhân vật. */
+  /** Đã lồng tiếng xong, sẵn sàng xem video. */
   ready: boolean;
   tone: 'primary' | 'success' | 'danger' | 'neutral';
   /** Nhãn tròn trên tiêu đề ("Đang tải lên", "Đang xếp hàng", "Xong"...). */
@@ -139,15 +140,18 @@ const TONE_BADGE: Record<TrackerView['tone'], string> = {
   neutral: 'Đã dừng',
 };
 
-/** Ba nhóm khâu trước Thông tin nhân vật (mục 2–4 của tracker). */
+/** Các nhóm khâu từ sau khi tải lên tới khi có video lồng tiếng (mục 2–7 của tracker). */
 const GROUPS: readonly { label: string; stages: readonly StageName[] }[] = [
   { label: 'Tách lời khỏi nhạc nền', stages: ['extract', 'separate'] },
   { label: 'Nhận dạng lời thoại', stages: ['asr'] },
   { label: 'Nhận ra nhân vật', stages: ['diarize'] },
+  { label: 'Đọc hiểu và dịch phụ đề', stages: ['translate'] },
+  { label: 'Lồng giọng tiếng Việt', stages: ['tts'] },
+  { label: 'Ghép thành video', stages: ['mix'] },
 ];
 
 const UPLOAD_LABEL = 'Tải video lên';
-const SPEAKERS_LABEL = 'Thông tin nhân vật';
+const RESULT_LABEL = 'Xem video lồng tiếng';
 
 function isDone(stage: Stage | undefined): boolean {
   return stage?.status === 'done' || stage?.status === 'skipped';
@@ -174,9 +178,10 @@ function item(label: string, state: TrackerState, fraction: number, text?: strin
   return { label, state, fraction, stateText: text ?? stateText(state, fraction) };
 }
 
+/** Phần trăm khi chưa có job: trung bình các mục trừ mục cuối (Xem video). */
 function percentOf(items: readonly TrackerItem[]): number {
-  const firstFour = items.slice(0, 4);
-  return Math.round((firstFour.reduce((sum, x) => sum + (x.state === 'done' ? 1 : x.fraction), 0) / 4) * 100);
+  const work = items.slice(0, -1);
+  return Math.round((work.reduce((sum, x) => sum + (x.state === 'done' ? 1 : x.fraction), 0) / work.length) * 100);
 }
 
 export type UploadMoment =
@@ -211,7 +216,7 @@ export function uploadTracker(moment: UploadMoment): TrackerView {
       tone = 'neutral';
       break;
   }
-  const items = [first, ...rest, item(SPEAKERS_LABEL, 'pending', 0)];
+  const items = [first, ...rest, item(RESULT_LABEL, 'pending', 0)];
   const badge =
     moment.kind === 'uploading' || moment.kind === 'checking'
       ? 'Đang tải lên'
@@ -219,15 +224,6 @@ export function uploadTracker(moment: UploadMoment): TrackerView {
         ? 'Đã huỷ'
         : TONE_BADGE[tone];
   return { title, percent: percentOf(items), items, ready: false, tone, badge };
-}
-
-/** Job đã qua bước Thông tin nhân vật (đã xác nhận nhân vật, đang dịch, chờ duyệt, lồng giọng, xong). */
-export function pastSpeakers(job: Job): boolean {
-  if (job.status === 'awaiting_review' || job.status === 'completed') return true;
-  if (job.address_matrix !== null) return true;
-  return job.stages.some(
-    (s) => (s.name === 'translate' || s.name === 'tts' || s.name === 'mix') && s.status !== 'pending',
-  );
 }
 
 /** Tracker của một job đã tạo (theo stages và trạng thái, cập nhật qua SSE). */
@@ -244,12 +240,8 @@ export function jobTracker(job: Job): TrackerView {
     }
     return item(g.label, 'pending', 0);
   });
-  const ready = groupItems.every((x) => x.state === 'done');
-  let last: TrackerItem;
-  if (pastSpeakers(job)) last = item(SPEAKERS_LABEL, 'done', 1);
-  else if (job.status === 'awaiting_speakers' || (ready && job.status !== 'cancelled' && job.status !== 'failed')) {
-    last = item(SPEAKERS_LABEL, 'next', 0);
-  } else last = item(SPEAKERS_LABEL, 'pending', 0);
+  const ready = job.status === 'completed';
+  const last = ready ? item(RESULT_LABEL, 'next', 0) : item(RESULT_LABEL, 'pending', 0);
   const items = [item(UPLOAD_LABEL, 'done', 1), ...groupItems, last];
   const running = groupItems.find((x) => x.state === 'running');
   const anyFail = groupItems.some((x) => x.state === 'failed');
@@ -261,16 +253,16 @@ export function jobTracker(job: Job): TrackerView {
       title = 'Đang chờ xử lý';
       break;
     case 'running':
-      if (!ready) title = running ? `Hệ thống đang xử lý: ${running.label.toLowerCase()}` : 'Hệ thống đang xử lý';
-      else title = `Hệ thống đang làm tiếp: ${userStepOf(job.current_stage).label.toLowerCase()}`;
+      title = running ? `Hệ thống đang xử lý: ${running.label.toLowerCase()}` : 'Hệ thống đang xử lý';
       break;
     case 'awaiting_speakers':
-      title = 'Đã xử lý xong, sẵn sàng chọn giọng';
-      tone = 'success';
+      // Job cũ (trước docs/adr/1010) dừng chờ chọn giọng: bấm "Lồng tiếng tiếp" để chạy hết.
+      title = 'Video đang chờ bạn lồng tiếng tiếp';
+      tone = 'neutral';
       break;
     case 'awaiting_review':
-      title = 'Phụ đề đã sẵn sàng, đang chờ bạn duyệt';
-      tone = 'success';
+      title = job.pause_reason ? 'Cần bạn sửa một chút trước khi lồng giọng' : 'Phụ đề đã sẵn sàng, đang chờ bạn';
+      tone = 'neutral';
       break;
     case 'completed':
       title = 'Đã lồng tiếng xong';
@@ -287,33 +279,47 @@ export function jobTracker(job: Job): TrackerView {
   }
   const badge: Partial<Record<Job['status'], string>> = {
     queued: 'Đang xếp hàng',
-    awaiting_review: 'Chờ bạn duyệt',
+    awaiting_speakers: 'Chờ bạn',
+    awaiting_review: 'Chờ bạn sửa',
     completed: 'Xong',
     cancelled: 'Đã huỷ',
   };
-  return { title, percent: percentOf(items), items, ready, tone, badge: badge[job.status] ?? TONE_BADGE[tone] };
+  const percent = ready ? 100 : Math.round(Math.min(1, Math.max(0, job.progress)) * 100);
+  return { title, percent, items, ready, tone, badge: badge[job.status] ?? TONE_BADGE[tone] };
 }
 
 /* ------------------------------------------------------------------ thời gian còn lại */
 
-/** Thời gian (giây, GPU) của các khâu trước Thông tin nhân vật với video 5:12 (prototype TECH). */
-const REF_SECONDS: Partial<Record<StageName, number>> = { extract: 3, separate: 36, asr: 58, diarize: 25 };
+/**
+ * Thời gian (giây, GPU) của từng khâu với video 5:12: tách nhạc tới nhận ra nhân vật theo prototype TECH; dịch
+ * (LLM qua API, gồm đọc hiểu kịch bản và soát lại) ước 90 giây; lồng giọng khoảng 1,95 lần độ dài video (ADR 0999);
+ * ghép video 30 giây.
+ */
+const REF_SECONDS: Record<StageName, number> = {
+  extract: 3,
+  separate: 36,
+  asr: 58,
+  diarize: 25,
+  translate: 90,
+  tts: 609,
+  mix: 30,
+};
 const REF_DURATION = 312.48;
-const UNTIL_SPEAKERS: readonly StageName[] = ['extract', 'separate', 'asr', 'diarize'];
+const ALL_STAGES: readonly StageName[] = ['extract', 'separate', 'asr', 'diarize', 'translate', 'tts', 'mix'];
 
 /**
- * Số giây còn lại tới khi sẵn sàng chọn giọng: khâu đang chạy ước theo tốc độ thật (đã chạy / tiến độ),
- * khâu sau ước theo độ dài video. null khi không ước được (chưa chạy, đã qua bước này).
+ * Số giây còn lại tới khi video lồng tiếng xong: khâu đang chạy ước theo tốc độ thật (đã chạy / tiến độ), khâu sau
+ * ước theo độ dài video. null khi không ước được (job không chạy).
  */
-export function secondsUntilSpeakers(job: Job): number | null {
+export function secondsUntilDone(job: Job): number | null {
   if (job.status !== 'running') return null;
   const scale = (job.input.duration ?? REF_DURATION) / REF_DURATION;
   let total = 0;
   let counted = false;
-  for (const name of UNTIL_SPEAKERS) {
+  for (const name of ALL_STAGES) {
     const stage = job.stages.find((s) => s.name === name);
     if (!stage || isDone(stage)) continue;
-    const ref = (REF_SECONDS[name] ?? 0) * scale;
+    const ref = REF_SECONDS[name] * scale;
     if (stage.status === 'running') {
       const p = Math.min(0.99, Math.max(0, stage.progress));
       const measured = stage.elapsed_sec !== null && p >= 0.05 ? (stage.elapsed_sec * (1 - p)) / p : null;
@@ -335,8 +341,8 @@ export function trackerSubline(job: Job): string | null {
   }
   if (job.status !== 'running') return null;
   if (job.cancel_requested) return 'Hệ thống đang dừng trong vài giây.';
-  const left = secondsUntilSpeakers(job);
-  if (left !== null) return `${formatRemaining(left)}, rồi bạn chọn giọng cho từng nhân vật`;
+  const left = secondsUntilDone(job);
+  if (left !== null) return `${formatRemaining(left)}, rồi bạn xem được video lồng tiếng`;
   const step = userStepOf(job.current_stage);
   return `Bước ${step.n} trên 4 · ${step.label}`;
 }

@@ -54,10 +54,12 @@ from app.core.enums import (
     OrderMethod,
     OrderStatus,
     OutputKind,
+    PaymentEventResult,
     PaymentProviderName,
     RefSource,
     SettledReason,
     SourceLang,
+    SpeakerSource,
     StageName,
     StageQueue,
     StageStatus,
@@ -204,6 +206,10 @@ class Job(Base):
     run_no: Mapped[int] = mapped_column(server_default=sql_text("1"))
     # Khối "run" của lượt hiện tại (from_stage, only_stale, keep_manual_edits) để runner ghi ra job.json.
     run_params: Mapped[dict[str, Any] | None]
+    # Đọc hiểu kịch bản và vai vế do khâu translate ghi (docs/adr/1011); None khi chưa đọc.
+    story: Mapped[dict[str, Any] | None]
+    # Đoạn có tiếng người mà asr chưa chép được câu nào, [{start, end}] (docs/adr/1013).
+    uncovered_speech: Mapped[list[dict[str, Any]]] = mapped_column(server_default=_EMPTY_JSON_ARRAY)
     outputs_stale: Mapped[bool] = mapped_column(server_default=false())
     is_sample: Mapped[bool] = mapped_column(server_default=false())
     archived: Mapped[bool] = mapped_column(server_default=false())
@@ -317,6 +323,13 @@ class Segment(Base):
     start_sec: Mapped[float]
     end_sec: Mapped[float]
     speaker_label: Mapped[str | None]
+    # Ai quyết người nói của câu (docs/adr/1017): acoustic | llm | user, NULL khi chưa biết (job cũ, diarize
+    # không có bước LLM); speaker_confidence là độ tin 0..1; speaker_conflict: âm học chắc nhưng LLM đọc kịch
+    # bản cho là người khác (giữ âm học, cần người dùng duyệt); speaker_reason là lý do ngắn của LLM.
+    speaker_source: Mapped[str | None]
+    speaker_confidence: Mapped[float | None]
+    speaker_conflict: Mapped[bool] = mapped_column(server_default=false())
+    speaker_reason: Mapped[str | None]
     addressee: Mapped[str | None]
     text: Mapped[str]
     words: Mapped[list[dict[str, Any]]] = mapped_column(server_default=_EMPTY_JSON_ARRAY)
@@ -326,11 +339,18 @@ class Segment(Base):
     # Ngân sách âm tiết do khâu translate ghi (docs/adr/0993); NULL thì API tính từ mốc thời gian khi đọc.
     vi_max_syllables: Mapped[int | None]
     vi_min_syllables: Mapped[int | None]
+    # Câu Việt chia theo cụm lời gốc (chỗ diễn viên ngừng), nối bằng dấu cách đúng bằng vi (docs/adr/1016);
+    # NULL khi câu chỉ có một cụm hoặc người dùng đã sửa vi (khâu tts tự chia lại theo tỉ lệ thời lượng).
+    vi_phrases: Mapped[list[Any] | None]
     vi_edited: Mapped[bool] = mapped_column(server_default=false())
     vi_stale: Mapped[bool] = mapped_column(server_default=false())
     # translation.matrix_version của job.json: version ma trận xưng hô dùng khi dịch câu này.
     vi_matrix_version: Mapped[int | None]
     address_mismatch: Mapped[bool] = mapped_column(server_default=false())
+    # LLM đã soát câu này (docs/adr/1012) và đề nghị sửa gì: {category, applied, previous_vi, suggested_vi,
+    # reject_reason, note}; None khi không có đề nghị.
+    translation_reviewed: Mapped[bool] = mapped_column(server_default=false())
+    translation_review: Mapped[dict[str, Any] | None]
     timing_edited: Mapped[bool] = mapped_column(server_default=false())
     version: Mapped[int] = mapped_column(server_default=sql_text("1"))
     tts_status: Mapped[str | None]
@@ -359,6 +379,7 @@ class Segment(Base):
         CheckConstraint("idx >= 1", name="idx_positive"),
         check_in("tts_status", TtsStatus, "tts_status"),
         check_in("keep_original_by", KeepOriginalBy, "keep_original_by"),
+        check_in("speaker_source", SpeakerSource, "speaker_source"),
         check_in("tts_duration_mode", (1, 2, 3), "tts_duration_mode"),
         Index("ix_segments_job_id_start_sec", "job_id", "start_sec"),
     )
@@ -778,6 +799,38 @@ class AdminAuditLog(Base):
     created_at: Mapped[datetime] = _created_at()
 
 
+class PaymentEvent(Base):
+    """Mỗi giao dịch tiền vào cổng thanh toán báo về (SePay, docs/adr/1029), kể cả giao dịch không cộng được
+    credit, để quản trị viên đối soát. UNIQUE(provider, event_id) chống xử lý trùng khi SePay gửi lại."""
+
+    __tablename__ = "payment_events"
+    __id_prefix__: ClassVar[IdPrefix] = IdPrefix.PAYMENT_EVENT
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    provider: Mapped[str]
+    event_id: Mapped[str]
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"))
+    amount_vnd: Mapped[int]
+    content: Mapped[str | None]
+    reference_code: Mapped[str | None]
+    account_number: Mapped[str | None]
+    # Thời điểm ngân hàng ghi nhận (transactionDate của SePay, giờ Việt Nam); NULL khi không đọc được.
+    transferred_at: Mapped[datetime | None]
+    result: Mapped[str]
+    payload: Mapped[dict[str, Any]]
+    resolved_at: Mapped[datetime | None]
+    resolved_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _created_at()
+
+    __table_args__ = (
+        check_in("provider", PaymentProviderName, "provider"),
+        check_in("result", PaymentEventResult, "result"),
+        UniqueConstraint("provider", "event_id"),
+        Index("ix_payment_events_created_at", "created_at"),
+        Index("ix_payment_events_order_id", "order_id"),
+    )
+
+
 # Bảng chỉ thêm dòng: dub_app chỉ có SELECT, INSERT, kèm trigger chặn UPDATE và DELETE.
 APPEND_ONLY_TABLES: tuple[str, ...] = ("credit_ledger", "admin_audit_log", "pricing_settings")
 
@@ -805,4 +858,5 @@ ALL_TABLES: tuple[str, ...] = (
     "pricing_settings",
     "orders",
     "admin_audit_log",
+    "payment_events",
 )

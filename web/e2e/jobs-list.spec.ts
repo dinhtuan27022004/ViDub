@@ -81,6 +81,9 @@ test('Dự án của tôi: thẻ dự án, lọc có số video, tìm, sắp x�
 
   // Sắp xếp theo tên, rồi dạng Danh sách.
   await page.getByRole('searchbox', { name: 'Tìm theo tên video' }).fill('');
+  // Ô tìm trễ 300 ms rồi danh sách đổi (trang có thanh cuộn, ô chọn dời chỗ): chờ đủ thẻ rồi mới mở Sắp xếp.
+  await expect(page).toHaveURL('/jobs');
+  await expect(cards).toHaveCount(JOB_ITEMS.length);
   await page.getByRole('textbox', { name: 'Sắp xếp' }).click();
   await page.getByRole('option', { name: 'Theo tên, A đến Z' }).click();
   await expect.poll(() => seen.at(-1)).toContain('sort=title');
@@ -160,7 +163,7 @@ test('xoá video có hộp xác nhận ngay dưới nút, xong thì báo bằng 
   await expect(page.getByRole('article').filter({ hasText: 'Tập 2 cắt' })).toHaveCount(0);
 });
 
-test('huỷ lồng tiếng video đang chờ bạn duyệt: hoàn credit đang giữ', async ({ page }) => {
+test('huỷ lồng tiếng video cũ đang chờ bạn: hoàn credit đang giữ', async ({ page }) => {
   let cancelled = false;
   await mockApi(page, {
     ...shellRoutes(),
@@ -191,7 +194,8 @@ test('huỷ lồng tiếng video đang chờ bạn duyệt: hoàn credit đang g
   await page.goto('/jobs');
   const card = page.getByRole('article').filter({ hasText: 'Phỏng vấn tiếng Anh' });
   await card.getByRole('button', { name: 'Thao tác khác cho video Phỏng vấn tiếng Anh' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Chọn giọng cho từng nhân vật' })).toBeVisible();
+  // Video cũ dừng chờ chọn giọng (trước docs/adr/1010): lồng tiếng tiếp ở trang tiến độ.
+  await expect(page.getByRole('menuitem', { name: 'Lồng tiếng tiếp' })).toHaveAttribute('href', '/jobs/job_6p9r2t5v');
   await page.getByRole('menuitem', { name: /Huỷ lồng tiếng · Hoàn 3 credit/ }).click();
   const dialog = card.getByRole('alertdialog', { name: 'Huỷ lồng tiếng “Phỏng vấn tiếng Anh”?' });
   await expect(dialog.getByText('3 credit đang giữ tạm được hoàn lại cho bạn.')).toBeVisible();
@@ -200,6 +204,61 @@ test('huỷ lồng tiếng video đang chờ bạn duyệt: hoàn credit đang g
   await expect(
     page.getByText('Đã hoàn 3 credit vào tài khoản. Phụ đề và những câu bạn đã sửa vẫn được giữ để lồng lại sau.'),
   ).toBeVisible();
+});
+
+test('Thao tác khác theo trạng thái; video đang chạy lồng tiếng xong thì báo kèm Xem video', async ({ page }) => {
+  let done = false;
+  // Video Phỏng vấn tiếng Anh dừng chờ sửa trước khi lồng giọng (docs/adr/1010).
+  const items = () =>
+    JOB_ITEMS.map((j) => {
+      if (j.id === 'job_6p9r2t5v') return { ...j, status: 'awaiting_review' };
+      if (j.id === 'job_3t6w9y2b' && done) {
+        return { ...j, status: 'completed', progress: 1, current_stage: null, billing: { ...j.billing!, status: 'charged' } };
+      }
+      return j;
+    });
+  const api = await mockApi(page, {
+    ...shellRoutes(),
+    'GET /api/v1/jobs': () => ({ body: { ...JOB_LIST, items: items() } }),
+  });
+  await page.goto('/jobs');
+  await expect(page.getByRole('article')).toHaveCount(8);
+  done = true;
+  // Danh sách tự làm mới khi còn video đang chạy: video vừa lồng xong thì báo và mời xem video.
+  const toast = page.getByRole('status').filter({ hasText: '“Clip tiếng Anh 03” đã lồng tiếng xong' });
+  await expect(toast).toBeVisible({ timeout: 15_000 });
+  await expect(toast).toContainText('Đã trừ 2 credit giữ tạm cho video này.');
+  await expect(toast.getByRole('link', { name: 'Xem video' })).toHaveAttribute('href', '/jobs/job_3t6w9y2b/result');
+
+  const menuOf = async (title: string) => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    const name = `Thao tác khác cho video ${title}`;
+    await page.getByRole('article').filter({ hasText: title }).getByRole('button', { name }).click();
+    return page.getByRole('menu', { name });
+  };
+  // Video đã xong: xem video, sửa nhân vật và giọng hoặc sửa phụ đề rồi tạo lại (miễn phí).
+  let menu = await menuOf('Tập 2 cắt');
+  await expect(menu.getByRole('menuitem', { name: 'Xem video' })).toHaveAttribute('href', '/jobs/job_3p9x2w7e/result');
+  await expect(menu.getByRole('menuitem', { name: 'Sửa nhân vật và giọng · Miễn phí' })).toHaveAttribute(
+    'href',
+    '/jobs/job_3p9x2w7e/speakers',
+  );
+  await expect(menu.getByRole('menuitem', { name: 'Sửa phụ đề rồi tạo lại video · Miễn phí' })).toHaveAttribute(
+    'href',
+    '/jobs/job_3p9x2w7e/editor',
+  );
+  // Video ví dụ có sẵn: chỉ xem, không sửa.
+  menu = await menuOf('Phim mẫu 02');
+  await expect(menu.getByRole('menuitem', { name: 'Xem video' })).toHaveAttribute('href', '/jobs/job_9c3v6b2d/result');
+  await expect(menu.getByRole('menuitem', { name: /^Sửa/ })).toHaveCount(0);
+  // Dừng chờ sửa: mở phụ đề để sửa rồi lồng tiếp.
+  menu = await menuOf('Phỏng vấn tiếng Anh');
+  await expect(menu.getByRole('menuitem', { name: 'Sửa rồi lồng tiếp' })).toHaveAttribute(
+    'href',
+    '/jobs/job_6p9r2t5v/editor',
+  );
+  expect(api.unexpected).toEqual([]);
 });
 
 test('lồng lại video gặp sự cố: báo trước chi phí, gửi rerun kèm expected_credits', async ({ page }) => {

@@ -163,3 +163,22 @@ def test_estimate_speech_seconds_uses_normalized_syllables() -> None:
     # "21 con" -> "hai mươi mốt con": 4 âm tiết × 0,25 giây.
     assert estimate_speech_seconds("21 con", 0.25, normalize=normalize_vi) == pytest.approx(1.0)
     assert estimate_speech_seconds("Ừ.", 0.22, normalize=normalize_vi) == pytest.approx(0.3)  # min_s
+
+
+@pytest.mark.parametrize(
+    ("src", "expected"),
+    [
+        ("Hoà bình", "Hòa bình"),
+        ("khoẻ không, Thuỷ?", "khỏe không, Thủy?"),
+        ("tuỳ ý, huỷ bỏ, uỷ ban, thuý", "tùy ý, hủy bỏ, ủy ban, thúy"),
+        ("HOÀ", "HÒA"),
+        ("hòa, khỏe, thủy", "hòa, khỏe, thủy"),            # đã đúng kiểu cũ
+        ("quý, quỳ, quỷ", "quý, quỳ, quỷ"),                 # qu + y không phải vần uy
+        ("hoàn toàn, khuyết, khuya, hoạch", "hoàn toàn, khuyết, khuya, hoạch"),   # có âm cuối hoặc vần khác
+    ],
+)
+def test_old_style_tone_placement(src: str, expected: str) -> None:
+    """Dữ liệu fine-tune (PhoAudiobook) chỉ có kiểu cũ: dấu thanh của oa/oe/uy cuối âm tiết ở nguyên âm đầu
+    (docs/adr/1027)."""
+    assert normalize_vi(src) == expected
+    assert normalize_vi(expected) == expected

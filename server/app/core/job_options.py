@@ -1,6 +1,6 @@
 """Tuỳ chọn job (options): mặc định từ configs/pipeline.yaml, gộp sâu, kiểm adapter theo capabilities.
 
-Dùng chung cho POST /jobs, POST /jobs/import và rerun (Hợp đồng API, Schema Job; Adapter và so sánh TTS):
+Dùng chung cho POST /jobs và rerun (Hợp đồng API, Schema Job; Adapter và so sánh TTS):
 
 - `default_options()`: options đầy đủ mặc định; tts.adapter và translation.adapter là adapter của khối
   stages gốc trong cấu hình (dubcore.core.config.default_job_options), nên options lưu tên cụ thể và đổi cấu

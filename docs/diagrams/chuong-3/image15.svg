@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="860" viewBox="0 0 1344 860">
+<defs>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#111111" stroke-width="1.8"/>
+  </marker>
+  <marker id="open-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#a9a89f" stroke-width="1.8"/>
+  </marker>
+  <marker id="filled" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L13,6 L1,11 Z" fill="#111111"/>
+  </marker>
+  <marker id="hollow" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="22" markerHeight="22" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L19,10 L1,19 Z" fill="#fff" stroke="#111111" stroke-width="1.6"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1344" height="860" fill="#ffffff"/>
+<text x="42" y="47" font-family="'Be Vietnam Pro', sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#111111">Khung giao diện trang video và ngăn kéo Cài đặt</text>
+<rect x="42" y="70" width="1260" height="770" rx="16" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<rect x="42" y="70" width="1260" height="64" rx="16" fill="#ededeb" stroke="#111111" stroke-width="2"/>
+<rect x="64" y="84" width="98" height="36" rx="8" fill="#d6deea" stroke="#2f74d0" stroke-width="1.5"/>
+<text x="113" y="109" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">ViDub</text>
+<text x="192" y="109" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">Dự án của tôi · Giọng đọc · Credit</text>
+<text x="1280" y="109" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="end" fill="#6b6b66">sáng/tối · số dư credit · tài khoản</text>
+<circle cx="98" cy="186" r="26" fill="#1f9d63" stroke="#1f9d63" stroke-width="2.0"/>
+<path d="M86,187 L95,196 L111,177" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+<text x="140" y="180" font-family="'Be Vietnam Pro', sans-serif" font-size="22" font-weight="800" text-anchor="start" fill="#111111">Đã lồng tiếng xong</text>
+<text x="140" y="205" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">Tiếng Anh → Tiếng Việt · 5:12</text>
+<rect x="640" y="162" width="130" height="44" rx="10" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.6"/>
+<text x="705" y="191" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#111111">⚙ Cài đặt</text>
+<rect x="70" y="230" width="700" height="54" rx="10" fill="#e8f0fb" stroke="#b8cdea" stroke-width="1.4"/>
+<text x="88" y="263" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#111111">Máy đánh dấu 7 câu nên xem lại</text>
+<rect x="610" y="240" width="146" height="34" rx="8" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="683" y="263" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Xem các câu này</text>
+<rect x="70" y="302" width="700" height="400" rx="12" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1"/>
+<polygon points="398,470 448,497 398,524" fill="#e6e6e4" stroke="#e6e6e4" stroke-width="1"/>
+<text x="420" y="640" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#d6d6d2">lời gốc</text>
+<text x="420" y="666" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#ffffff">phụ đề tiếng Việt</text>
+<rect x="88" y="318" width="196" height="34" rx="17" fill="#3a3a3d" stroke="#3a3a3d" stroke-width="1"/>
+<text x="186" y="341" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#ffffff">Tiếng Việt · Tiếng gốc</text>
+<rect x="70" y="720" width="700" height="96" rx="12" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.6"/>
+<text x="90" y="756" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="700" text-anchor="start" fill="#111111">Tải về</text>
+<text x="90" y="786" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">phim_mau_01_vi.mp4 · 48,2 MB</text>
+<rect x="610" y="746" width="140" height="44" rx="10" fill="#2f74d0" stroke="#2f74d0" stroke-width="1"/>
+<text x="680" y="775" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Tải MP4</text>
+<rect x="43" y="135" width="1258" height="704" rx="0" fill="#000000" stroke="none" stroke-width="0" fill-opacity="0.08"/>
+<rect x="800" y="135" width="500" height="704" rx="0" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.6"/>
+<text x="828" y="178" font-family="'Be Vietnam Pro', sans-serif" font-size="22" font-weight="800" text-anchor="start" fill="#111111">Cài đặt video</text>
+<text x="1272" y="178" font-family="'Be Vietnam Pro', sans-serif" font-size="24" font-weight="400" text-anchor="end" fill="#6b6b66">×</text>
+<text x="828" y="214" font-family="'Be Vietnam Pro', sans-serif" font-size="13" font-weight="800" text-anchor="start" fill="#6b6b66">CHỈNH SỬA</text>
+<rect x="828" y="224" width="444" height="56" rx="12" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="846" y="248" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#111111">Nhân vật và giọng</text>
+<text x="846" y="269" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#6b6b66">Đổi tên, chọn giọng, gộp hoặc tách nhân vật</text>
+<text x="1252" y="259" font-family="'Be Vietnam Pro', sans-serif" font-size="24" font-weight="400" text-anchor="end" fill="#6b6b66">›</text>
+<rect x="828" y="288" width="444" height="56" rx="12" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="846" y="312" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#111111">Sửa phụ đề</text>
+<text x="846" y="333" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#6b6b66">Sửa lời Việt, nghe thử, rút gọn câu dài</text>
+<text x="1252" y="323" font-family="'Be Vietnam Pro', sans-serif" font-size="24" font-weight="400" text-anchor="end" fill="#6b6b66">›</text>
+<rect x="828" y="352" width="444" height="56" rx="12" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="846" y="376" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#111111">Cách xưng hô</text>
+<text x="846" y="397" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#6b6b66">Sửa cách gọi nhau, máy dịch lại câu liên quan</text>
+<text x="1252" y="387" font-family="'Be Vietnam Pro', sans-serif" font-size="24" font-weight="400" text-anchor="end" fill="#6b6b66">›</text>
+<text x="828" y="436" font-family="'Be Vietnam Pro', sans-serif" font-size="13" font-weight="800" text-anchor="start" fill="#6b6b66">CÂU NÊN XEM LẠI</text>
+<text x="828" y="462" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="700" text-anchor="start" fill="#111111">Máy đánh dấu 7 câu nên xem lại:</text>
+<text x="842" y="486" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#111111">• 2 câu giọng đọc chưa khớp lời</text>
+<text x="842" y="507" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#111111">• 3 câu xưng hô có thể chưa khớp</text>
+<text x="842" y="528" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#111111">• 2 câu dài so với lúc nhân vật nói</text>
+<rect x="828" y="546" width="150" height="32" rx="8" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="903" y="567" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="#111111">Xem các câu này</text>
+<text x="828" y="612" font-family="'Be Vietnam Pro', sans-serif" font-size="13" font-weight="800" text-anchor="start" fill="#6b6b66">LÀM LẠI</text>
+<rect x="828" y="622" width="444" height="56" rx="12" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="846" y="646" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#111111">Nhận lại nhân vật</text>
+<text x="846" y="667" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#6b6b66">Nhận lại người nói, dịch và lồng lại · miễn phí</text>
+<text x="1252" y="657" font-family="'Be Vietnam Pro', sans-serif" font-size="24" font-weight="400" text-anchor="end" fill="#6b6b66">›</text>
+<rect x="828" y="686" width="444" height="56" rx="12" fill="#ffffff" stroke="#c4c3bd" stroke-width="1.4"/>
+<text x="846" y="710" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="start" fill="#111111">Dịch lại cả video</text>
+<text x="846" y="731" font-family="'Be Vietnam Pro', sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="#6b6b66">Đọc lại kịch bản, dịch và lồng lại · miễn phí</text>
+<text x="1252" y="721" font-family="'Be Vietnam Pro', sans-serif" font-size="24" font-weight="400" text-anchor="end" fill="#6b6b66">›</text>
+<path d="M800,756 L1300,756" fill="none" stroke="#e2e2df" stroke-width="1.2"/>
+<rect x="828" y="772" width="444" height="46" rx="10" fill="#9fbbe3" stroke="#9fbbe3" stroke-width="1"/>
+<text x="1050" y="801" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">Tạo lại video với các thay đổi</text></svg>

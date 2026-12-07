@@ -259,7 +259,8 @@ def translate_segments(translator: Any, segments: Sequence[Mapping[str, Any]], s
                        max_shorten: int = MAX_SHORTEN_ATTEMPTS,
                        sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE, min_fill: float = DEFAULT_MIN_FILL,
                        max_expand: int = MAX_EXPAND_ATTEMPTS,
-                       allow_keep: bool = True) -> list[dict[str, Any]]:
+                       allow_keep: bool = True,
+                       story: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
     """Dịch mọi câu (trừ keep_ids, vẫn đưa vào ngữ cảnh) theo lô batch_size câu kèm context câu trước và sau.
 
     Mỗi lô: dịch; hậu kiểm xưng hô, lệch thì dịch lại một lần với nhắc rõ từ gọi và từ tự xưng (adapter
@@ -272,7 +273,9 @@ def translate_segments(translator: Any, segments: Sequence[Mapping[str, Any]], s
     allow_keep: LLM trả "<GIỮ>" cho câu gốc ngắn (llm_keep_allowed) mà người dùng chưa yêu cầu dịch thì
     câu được giữ tiếng gốc: {"id", "vi": None, "keep_original": True, "keep_original_by": "llm", ngân
     sách}; không đủ điều kiện thì hỏi lại riêng câu đó với lời nhắc phải dịch (vẫn "<GIỮ>" hay rỗng thì
-    lỗi EMPTY_TRANSLATION)."""
+    lỗi EMPTY_TRANSLATION).
+
+    story: khối story của job (docs/adr/1011), đưa vào ngữ cảnh mọi lô (TranslateContext.story)."""
     prog = progress or _null
     caps = capabilities_of(translator)
     pairs = glossary_pairs(glossary)
@@ -283,7 +286,8 @@ def translate_segments(translator: Any, segments: Sequence[Mapping[str, Any]], s
     vi_now: dict[int, str | None] = {int(s["id"]): (s.get("vi") if int(s["id"]) in keep else None)
                                      for s in ordered}
     other = set(other_terms or ())
-    base_ctx = TranslateContext(names=dict(names or {}), speakers=dict(speakers or {}), allow_keep=allow_keep)
+    base_ctx = TranslateContext(names=dict(names or {}), speakers=dict(speakers or {}), allow_keep=allow_keep,
+                                story=dict(story) if story else None)
     results: list[dict[str, Any]] = []
     total = len(todo)
     batch_size = max(1, int(batch_size))
@@ -379,11 +383,11 @@ def one_item(translator: Any, segment: Mapping[str, Any], address: AddressCtx | 
 
 def neighbors_context(segment: Mapping[str, Any], neighbors: Sequence[Mapping[str, Any]], *,
                       names: Mapping[str, str] | None = None, hint: str | None = None,
-                      strict: bool = False) -> TranslateContext:
-    """Ngữ cảnh của tác vụ một câu: tối đa 2 câu trước và 2 câu sau kèm vi hiện có."""
+                      strict: bool = False, story: Mapping[str, Any] | None = None) -> TranslateContext:
+    """Ngữ cảnh của tác vụ một câu: tối đa 2 câu trước và 2 câu sau kèm vi hiện có, story nếu có."""
     before, after = _split_neighbors(segment, neighbors)
     return TranslateContext(before=before, after=after, names=dict(names or {}), hint=hint or None,
-                            strict_address=strict, allow_keep=False)
+                            strict_address=strict, allow_keep=False, story=dict(story) if story else None)
 
 
 def translate_one(translator: Any, segment: Mapping[str, Any], neighbors: Sequence[Mapping[str, Any]],
@@ -392,14 +396,14 @@ def translate_one(translator: Any, segment: Mapping[str, Any], neighbors: Sequen
                   names: Mapping[str, str] | None = None, max_cps: float = DEFAULT_MAX_CPS,
                   strict: bool = False, syllables: tuple[int, ...] | None = None,
                   sec_per_syllable: float = DEFAULT_SEC_PER_SYLLABLE,
-                  min_fill: float = DEFAULT_MIN_FILL) -> str:
+                  min_fill: float = DEFAULT_MIN_FILL, story: Mapping[str, Any] | None = None) -> str:
     """Dịch một câu (lệnh retranslate, nút "Dịch giúp tôi"): neighbors là tối đa 2 câu trước và 2 câu sau kèm
     vi hiện có; max_chars mặc định là vi_max_chars của câu, syllables là (min, max) âm tiết (mặc định theo
     câu); address là ngữ cảnh xưng hô theo ma trận hiện tại. strict=True nhắc rõ từ gọi và từ tự xưng (dịch
     lại khi hậu kiểm lệch). Hậu kiểm độ dài do người gọi làm bằng fit_lengths."""
     item = one_item(translator, segment, address, max_chars, syllables, max_cps=max_cps,
                     sec_per_syllable=sec_per_syllable, min_fill=min_fill)
-    ctx = neighbors_context(segment, neighbors, names=names, hint=hint, strict=strict)
+    ctx = neighbors_context(segment, neighbors, names=names, hint=hint, strict=strict, story=story)
     out = call_translate(translator, [item], source_lang, glossary_pairs(glossary), ctx)[0]
     if is_keep_marker(out):        # người dùng đã yêu cầu dịch câu này: hỏi lại với lời nhắc phải dịch
         ctx = replace(ctx, notes=[*ctx.notes, MUST_TRANSLATE_NOTE])

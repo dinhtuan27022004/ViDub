@@ -6,7 +6,6 @@ import {
   job,
   JOB_ID,
   JOB_PATH,
-  matrix,
   segments,
   SHELL,
   speakers,
@@ -18,11 +17,14 @@ import { errorBody, mockApi, type MockRoutes } from './mockApi';
 
 const PAGE = `/jobs/${JOB_ID}/speakers`;
 
+/** Lồng tiếng trước, sửa sau (docs/adr/1010): trang Nhân vật và giọng mở từ trang video khi video đã lồng xong. */
+const DONE = job('completed');
+
 function routes(extra: MockRoutes = {}): MockRoutes {
   return {
     ...SHELL,
-    [`GET ${JOB_PATH}`]: { body: job() },
-    [`GET ${JOB_PATH}/events`]: sse(job()),
+    [`GET ${JOB_PATH}`]: { body: DONE },
+    [`GET ${JOB_PATH}/events`]: sse(DONE),
     [`GET ${JOB_PATH}/speakers`]: { body: speakers() },
     [`GET ${JOB_PATH}/segments`]: { body: segments() },
     'GET /api/v1/voices': { body: voices() },
@@ -111,68 +113,45 @@ test('đổi tên hiện "Chưa lưu" và chấm trên tab; Hoàn tác trả l�
   await expect(panel.getByLabel('Tên nhân vật')).toHaveValue('Nhân vật 1');
 });
 
-test('nhân vật chọn giọng có sẵn mà chưa chọn giọng thì Tiếp tục bị chặn và chỉ ra nhân vật đó', async ({ page }) => {
+test('nhân vật chọn giọng có sẵn mà chưa chọn giọng thì Lưu thay đổi bị chặn và chỉ ra nhân vật đó', async ({ page }) => {
   const api = await mockApi(page, routes());
   await page.goto(PAGE);
+  const save = page.getByRole('button', { name: 'Lưu thay đổi' });
+  // Chưa sửa gì thì chưa có gì để lưu.
+  await expect(save).toBeDisabled();
   await page.getByRole('tab', { name: 'Nhân vật 3' }).click();
   const panel = page.getByRole('tabpanel', { name: 'Nhân vật 3' });
   await panel.getByRole('radio', { name: /Chọn một giọng có sẵn/ }).click();
   await expect(
     panel.getByText('Bạn chọn một giọng bên dưới cho Nhân vật 3 nhé. Nghe thử trước khi chọn cũng được.'),
   ).toBeVisible();
+  await expect(save).toBeEnabled();
 
   await page.getByRole('tab', { name: /Nhân vật 1/ }).click();
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await save.click();
   const alert = page.getByRole('alert').filter({ hasText: 'Nhân vật 3 chưa có giọng nên chưa lưu được' });
   await expect(alert).toBeVisible();
   await alert.getByRole('button', { name: 'Mở Nhân vật 3' }).click();
   await expect(page.getByRole('tab', { name: /Nhân vật 3/ })).toHaveAttribute('aria-selected', 'true');
-  expect(api.calls).not.toContain(`POST ${JOB_PATH}/speakers/confirm`);
+  expect(api.calls.filter((c) => !c.startsWith('GET'))).toEqual([]);
 });
 
-test('Tiếp tục gửi speakers/confirm, theo task address_suggest rồi mở Ma trận xưng hô', async ({ page }) => {
-  let confirmBody: unknown = null;
-  let taskPolls = 0;
+test('Lưu thay đổi gửi PATCH cho từng nhân vật đã đổi rồi báo đã lưu; câu đổi giọng đọc lại khi tạo lại video', async ({
+  page,
+}) => {
+  const patches: { id: string; body: unknown }[] = [];
+  const patched = (index: number, affected: number) => (request: Request) => {
+    const body = json(request) as Record<string, unknown>;
+    const s = speakers().items[index]!;
+    patches.push({ id: s.id, body });
+    return { body: { ...s, ...body, affected_segments: affected } };
+  };
   const api = await mockApi(
     page,
     routes({
-      [`POST ${JOB_PATH}/speakers/confirm`]: (request) => {
-        confirmBody = json(request);
-        return {
-          status: 202,
-          body: {
-            job_id: JOB_ID,
-            status: 'awaiting_speakers',
-            task: {
-              task_id: 'task_3r6t9w2y',
-              action: 'address_suggest',
-              status: 'queued',
-              queue_position: 1,
-              eta_hint: 'Đang nạp model dịch, khoảng 30 giây',
-            },
-            address_matrix: { status: 'suggesting', version: 1, approved_version: null },
-          },
-        };
-      },
-      'GET /api/v1/tasks/task_3r6t9w2y': () => {
-        taskPolls += 1;
-        return {
-          body: {
-            task_id: 'task_3r6t9w2y',
-            action: 'address_suggest',
-            status: taskPolls > 1 ? 'done' : 'running',
-            job_id: JOB_ID,
-            segment_id: null,
-            result: taskPolls > 1 ? { version: 1, cells: 9, segments_with_addressee: 142 } : null,
-            error: null,
-            eta_hint: 'Đang nạp model, khoảng 30 giây',
-            progress: 0.5,
-            created_at: '2026-10-07T11:30:04Z',
-            finished_at: null,
-          },
-        };
-      },
-      [`GET ${JOB_PATH}/address-matrix`]: { body: matrix() },
+      [`PATCH ${JOB_PATH}/speakers/spk_0`]: patched(0, 0),
+      [`PATCH ${JOB_PATH}/speakers/spk_1`]: patched(1, 63),
+      [`PATCH ${JOB_PATH}/speakers/spk_2`]: patched(2, 38),
     }),
   );
   await page.goto(PAGE);
@@ -195,40 +174,66 @@ test('Tiếp tục gửi speakers/confirm, theo task address_suggest rồi mở 
   await expect(third.getByRole('button', { name: /^Nữ miền Bắc trầm/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(third.getByText('Quyền dùng giọng Nữ miền Bắc trầm:', { exact: false })).toBeVisible();
   await expect(page.getByRole('complementary').getByText('Giọng Nữ miền Bắc trầm')).toBeVisible();
+  await expect(page.getByRole('tab', { name: /\(chưa lưu\)$/ })).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Đang chuẩn bị ma trận xưng hô' });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Lưu tên và giọng nhân vật', { exact: true })).toBeVisible();
-  await expect(page).toHaveURL(`/jobs/${JOB_ID}/address`, { timeout: 15_000 });
+  const save = page.getByRole('button', { name: 'Lưu thay đổi' });
+  await save.click();
+  const saved = page.getByRole('status').filter({ hasText: 'Đã lưu tên và giọng nhân vật' });
+  await expect(saved).toBeVisible();
+  await expect(saved).toContainText('101 câu sẽ được đọc lại bằng giọng mới khi bạn tạo lại video.');
+  await expect(saved.getByRole('link', { name: 'Về video để tạo lại' })).toHaveAttribute('href', `/jobs/${JOB_ID}/result`);
+  // Lưu ngay trên trang: không có hộp xử lý, không chuyển trang; hết thay đổi chưa lưu.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(PAGE);
+  await expect(page.getByRole('tab', { name: /\(chưa lưu\)$/ })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Lão Trương', exact: true })).toBeVisible();
+  await expect(save).toBeDisabled();
 
-  expect(confirmBody).toEqual({
-    speakers: [
-      { id: 'spk_0', name: 'Lão Trương', voice_mode: 'clone', voice_id: null },
-      { id: 'spk_1', name: 'Nhân vật 2', voice_mode: 'clone_per_line', voice_id: null },
-      { id: 'spk_2', name: 'Nhân vật 3', voice_mode: 'voice', voice_id: VOICE_ID },
-    ],
-  });
-  expect(api.calls.filter((c) => c === `POST ${JOB_PATH}/speakers/confirm`)).toHaveLength(1);
+  expect(patches).toEqual([
+    { id: 'spk_0', body: { name: 'Lão Trương' } },
+    { id: 'spk_1', body: { voice_mode: 'clone_per_line', voice_id: null } },
+    { id: 'spk_2', body: { voice_mode: 'voice', voice_id: VOICE_ID } },
+  ]);
+  expect(api.calls).not.toContain(`POST ${JOB_PATH}/speakers/confirm`);
+  expect(api.unexpected).toEqual([]);
 });
 
-test('máy chủ báo 422 SPEAKER_VOICE_MISSING thì giữ thay đổi và báo bằng lời', async ({ page }) => {
+test('lưu lỗi giữa chừng (giọng đã bị xoá): nhân vật lưu được thì xong, nhân vật lỗi giữ thay đổi và báo bằng lời', async ({
+  page,
+}) => {
+  let voiceLoads = 0;
   await mockApi(
     page,
     routes({
-      [`POST ${JOB_PATH}/speakers/confirm`]: {
-        status: 422,
-        body: errorBody('SPEAKER_VOICE_MISSING', 'Thiếu giọng', { speakers: ['spk_2'] }),
+      'GET /api/v1/voices': () => {
+        voiceLoads += 1;
+        return { body: voices() };
+      },
+      [`PATCH ${JOB_PATH}/speakers/spk_0`]: { body: { ...speakers().items[0], name: 'Lão Trương', affected_segments: 0 } },
+      [`PATCH ${JOB_PATH}/speakers/spk_2`]: {
+        status: 404,
+        body: errorBody('VOICE_NOT_FOUND', 'Không tìm thấy giọng đọc này.'),
       },
     }),
   );
   await page.goto(PAGE);
   await page.getByRole('tabpanel', { name: 'Nhân vật 1' }).getByLabel('Tên nhân vật').fill('Lão Trương');
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Nhân vật 3 chưa có giọng nên chưa lưu được' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('tab', { name: 'Lão Trương (chưa lưu)' })).toBeVisible();
-  await expect(page.getByText('SPEAKER_VOICE_MISSING')).toHaveCount(0);
+  await page.getByRole('tab', { name: /Nhân vật 3/ }).click();
+  const third = page.getByRole('tabpanel', { name: 'Nhân vật 3' });
+  await third.getByRole('radio', { name: /Chọn một giọng có sẵn/ }).click();
+  await third.getByRole('button', { name: /^Nữ miền Bắc trầm/ }).click();
+  await expect(third.getByRole('button', { name: /^Nữ miền Bắc trầm/ })).toHaveAttribute('aria-pressed', 'true');
+  const loadsBefore = voiceLoads;
+
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'Không tìm thấy giọng này' });
+  await expect(alert).toContainText('Giọng có thể đã bị xoá. Bạn chọn giọng khác nhé.');
+  // Lão Trương đã lưu; Nhân vật 3 còn nguyên lựa chọn để chọn lại; danh sách giọng được tải lại.
+  await expect(page.getByRole('tab', { name: 'Lão Trương', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Nhân vật 3 (chưa lưu)' })).toBeVisible();
+  await expect.poll(() => voiceLoads).toBeGreaterThan(loadsBefore);
+  await expect(page.getByText('Đã lưu tên và giọng nhân vật')).toHaveCount(0);
+  await expect(page.getByText('VOICE_NOT_FOUND')).toHaveCount(0);
 });
 
 test('Thử nghe câu gửi tts/preview theo nhân vật rồi hỏi task tới khi có giọng', async ({ page }) => {
@@ -358,30 +363,33 @@ test('gộp nhân vật: xác nhận rồi mở tab của nhân vật được g
   expect(mergeBody).toEqual({ source_ids: ['spk_2'], target_id: 'spk_1' });
 });
 
-test('video đã dịch: Tiếp tục lưu bằng PATCH từng nhân vật rồi mở Ma trận xưng hô', async ({ page }) => {
+test('đổi tên rồi Lưu thay đổi: chỉ PATCH tên, báo đã lưu, không cần tạo lại video', async ({ page }) => {
   let patchBody: unknown = null;
-  const reviewed = job('awaiting_review');
-  await mockApi(
+  const api = await mockApi(
     page,
     routes({
-      [`GET ${JOB_PATH}`]: { body: reviewed },
-      [`GET ${JOB_PATH}/events`]: sse(reviewed),
       [`PATCH ${JOB_PATH}/speakers/spk_0`]: (request) => {
         patchBody = json(request);
         return { body: { ...speakers().items[0], name: 'Lão Trương', affected_segments: 0 } };
       },
-      [`GET ${JOB_PATH}/address-matrix`]: { body: matrix() },
     }),
   );
   await page.goto(PAGE);
   await page.getByRole('tabpanel', { name: 'Nhân vật 1' }).getByLabel('Tên nhân vật').fill('Lão Trương');
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page).toHaveURL(`/jobs/${JOB_ID}/address`);
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  const saved = page.getByRole('status').filter({ hasText: 'Đã lưu tên và giọng nhân vật' });
+  await expect(saved).toContainText('Thay đổi đã được lưu.');
+  // Đổi tên không làm câu nào phải đọc lại: không mời tạo lại video.
+  await expect(saved.getByRole('link', { name: 'Về video để tạo lại' })).toHaveCount(0);
+  await expect(page).toHaveURL(PAGE);
   expect(patchBody).toEqual({ name: 'Lão Trương' });
+  await saved.getByRole('button', { name: 'Đóng thông báo' }).click();
+  await expect(saved).toHaveCount(0);
+  expect(api.calls.filter((c) => !c.startsWith('GET'))).toEqual([`PATCH ${JOB_PATH}/speakers/spk_0`]);
 });
 
 test('video dùng Giọng đọc chuẩn: báo bằng lời và khoá các chế độ Giọng Việt', async ({ page }) => {
-  const std = job('awaiting_speakers', {
+  const std = job('completed', {
     options: { ...job().options, tts: { adapter: 'mms_tts_vie', duration_mode: 1, default_voice: 'clone' } },
   });
   await mockApi(
@@ -418,5 +426,7 @@ test('chưa có nhân vật (trước khâu nhận ra nhân vật) thì hiện l
   await page.goto(PAGE);
   await expect(page.getByRole('heading', { name: 'Hệ thống chưa nhận ra nhân vật' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Xem tiến độ' }).first()).toHaveAttribute('href', `/jobs/${JOB_ID}`);
-  await expect(page.getByRole('button', { name: 'Tiếp tục' })).toBeDisabled();
+  // Video đang chạy: chưa sửa được tên và giọng.
+  await expect(page.getByRole('status').filter({ hasText: 'Video đang được xử lý' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
 });

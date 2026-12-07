@@ -9,6 +9,8 @@ import {
   sse,
   statusEvent,
 } from './fixtures/jobs';
+import { outputsList, reviewSegments, segmentList } from './fixtures/editorResult';
+import { settle } from './fixtures/ui';
 import { errorBody, mockApi } from './mockApi';
 
 const NEW_ID = 'job_7k2m9qxa';
@@ -93,7 +95,10 @@ test('tải lên thành công: gửi multipart kèm ngôn ngữ và expected_cre
     /Tách lời khỏi nhạc nền\s*Chưa bắt đầu/,
     /Nhận dạng lời thoại\s*Chưa bắt đầu/,
     /Nhận ra nhân vật\s*Chưa bắt đầu/,
-    /Thông tin nhân vật\s*Chưa bắt đầu/,
+    /Đọc hiểu và dịch phụ đề\s*Chưa bắt đầu/,
+    /Lồng giọng tiếng Việt\s*Chưa bắt đầu/,
+    /Ghép thành video\s*Chưa bắt đầu/,
+    /Xem video lồng tiếng\s*Chưa bắt đầu/,
   ]);
   await expect(page.getByRole('button', { name: 'Huỷ lồng tiếng' })).toBeVisible();
 
@@ -145,39 +150,154 @@ test('video không đọc được (422): báo bằng lời, có Về Dự án c
   await expect(page.getByRole('heading', { level: 2, name: 'Chọn video và cách lồng tiếng' })).toBeVisible();
 });
 
-test('tiến độ theo SSE: các mục lần lượt xong, chờ thông tin nhân vật thì sau 1,5 giây tự chuyển trang', async ({
-  page,
-}) => {
-  const running = jobDetail(
-    NEW_ID,
-    'running',
-    { extract: DONE, separate: DONE, asr: { status: 'running', progress: 0.42, elapsed_sec: 42 } },
-    { current_stage: 'asr', progress: 0.23 },
-  );
-  const ready = jobDetail(NEW_ID, 'awaiting_speakers', { extract: DONE, separate: DONE, asr: DONE, diarize: DONE }, { progress: 0.45 });
+test('tiến độ theo SSE: chạy một mạch tới ghép video, lồng xong thì sau 1,5 giây tự mở trang video', async ({ page }) => {
+  // Lồng tiếng trước, sửa sau (docs/adr/1010): job không dừng chờ chọn giọng hay duyệt phụ đề.
+  const phases = [
+    jobDetail(
+      NEW_ID,
+      'running',
+      { extract: DONE, separate: DONE, asr: { status: 'running', progress: 0.42, elapsed_sec: 42 } },
+      { current_stage: 'asr', progress: 0.23 },
+    ),
+    jobDetail(
+      NEW_ID,
+      'running',
+      {
+        extract: DONE,
+        separate: DONE,
+        asr: DONE,
+        diarize: DONE,
+        translate: DONE,
+        tts: DONE,
+        mix: { status: 'running', progress: 0.5 },
+      },
+      { current_stage: 'mix', progress: 0.95 },
+    ),
+    jobDetail(
+      NEW_ID,
+      'completed',
+      { extract: DONE, separate: DONE, asr: DONE, diarize: DONE, translate: DONE, tts: DONE, mix: DONE },
+      { progress: 1, billing: { kind: 'dub', status: 'charged', credits: 6, run_no: 1, hold_id: 'hld_2m7q4w9c' } },
+    ),
+  ];
+  let phase = 0;
   await mockApi(page, {
     ...shellRoutes(),
     'GET /api/v1/system/capabilities': { body: CAPABILITIES },
-    [`GET /api/v1/jobs/${NEW_ID}`]: { body: running },
-    [`GET /api/v1/jobs/${NEW_ID}/events`]: async () => {
-      // Đợi trang vẽ trạng thái đang chạy rồi mới đẩy sự kiện xong khâu diarize.
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      return sse([
-        { event: 'job.status', data: statusEvent(running, null) },
-        { id: '1791306000000-0', event: 'job.status', data: statusEvent(ready, 'running') },
-      ]);
-    },
+    [`GET /api/v1/jobs/${NEW_ID}`]: () => ({ body: phases[phase] }),
+    // Trình duyệt nối lại sau 300 ms, mỗi lần nhận ảnh chụp của chặng hiện tại.
+    [`GET /api/v1/jobs/${NEW_ID}/events`]: () =>
+      sse([{ event: 'job.status', data: statusEvent(phases[phase]!, null) }], 300),
+    // Trang video mở sau khi lồng xong.
+    [`GET /api/v1/jobs/${NEW_ID}/outputs`]: { body: outputsList(true) },
+    [`GET /api/v1/jobs/${NEW_ID}/segments`]: { body: segmentList(reviewSegments()) },
   });
   await page.goto(`/jobs/${NEW_ID}`);
   await expect(page.getByRole('heading', { level: 2, name: 'Hệ thống đang xử lý: nhận dạng lời thoại' })).toBeVisible();
-  await expect(page.getByText('61%')).toBeVisible();
-  await expect(page.getByText('Còn khoảng 2 phút, rồi bạn chọn giọng cho từng nhân vật')).toBeVisible();
+  await expect(page.getByText('23%')).toBeVisible();
+  await expect(page.getByText('Còn khoảng 14 phút, rồi bạn xem được video lồng tiếng')).toBeVisible();
+  const steps = page.getByRole('list', { name: 'Các bước hệ thống xử lý' }).getByRole('listitem');
+  await expect(steps).toHaveText([
+    /Tải video lên\s*Xong/,
+    /Tách lời khỏi nhạc nền\s*Xong/,
+    /Nhận dạng lời thoại\s*42%/,
+    /Nhận ra nhân vật\s*Chưa bắt đầu/,
+    /Đọc hiểu và dịch phụ đề\s*Chưa bắt đầu/,
+    /Lồng giọng tiếng Việt\s*Chưa bắt đầu/,
+    /Ghép thành video\s*Chưa bắt đầu/,
+    /Xem video lồng tiếng\s*Chưa bắt đầu/,
+  ]);
   await expect(page.locator('li[aria-current="step"]')).toHaveText(/Nhận dạng lời thoại\s*42%/);
 
-  await expect(page.getByRole('heading', { level: 2, name: 'Đã xử lý xong, sẵn sàng chọn giọng' })).toBeVisible();
-  await expect(page.getByText('Đang tự chuyển sang Thông tin nhân vật…')).toBeVisible();
-  await expect(page.locator('li[aria-current="step"]')).toHaveText(/Thông tin nhân vật\s*Sẵn sàng/);
-  await expect(page).toHaveURL(`/jobs/${NEW_ID}/speakers`, { timeout: 5000 });
+  // Qua nhận ra nhân vật, dịch và lồng giọng mà không dừng: đang ghép video.
+  phase = 1;
+  await expect(page.getByRole('heading', { level: 2, name: 'Hệ thống đang xử lý: ghép thành video' })).toBeVisible();
+  await expect(page.getByText('95%')).toBeVisible();
+  await expect(page.getByText('Còn chưa tới 1 phút, rồi bạn xem được video lồng tiếng')).toBeVisible();
+  await expect(steps.nth(3)).toHaveText(/Nhận ra nhân vật\s*Xong/);
+  await expect(steps.nth(5)).toHaveText(/Lồng giọng tiếng Việt\s*Xong/);
+  await expect(page.locator('li[aria-current="step"]')).toHaveText(/Ghép thành video\s*50%/);
+
+  phase = 2;
+  await expect(page.getByRole('heading', { level: 2, name: 'Đã lồng tiếng xong' })).toBeVisible();
+  await expect(page.getByText('Đang mở video lồng tiếng…')).toBeVisible();
+  await expect(page.getByText('100%')).toBeVisible();
+  await expect(page.locator('li[aria-current="step"]')).toHaveText(/Xem video lồng tiếng\s*Sẵn sàng/);
+  await expect(page.getByRole('link', { name: 'Xem video' })).toHaveAttribute('href', `/jobs/${NEW_ID}/result`);
+  await expect(page).toHaveURL(`/jobs/${NEW_ID}/result`, { timeout: 5000 });
+  await expect(page.getByText('Đã lồng tiếng xong', { exact: true })).toBeVisible();
+});
+
+test('video cũ còn dừng chờ chọn giọng: trang tiến độ có Lồng tiếng tiếp, chạy tiếp tới khi có video', async ({ page }) => {
+  let rerunBody: unknown = null;
+  let waiting = true;
+  const old = jobDetail(
+    NEW_ID,
+    'awaiting_speakers',
+    { extract: DONE, separate: DONE, asr: DONE, diarize: DONE },
+    { progress: 0.45 },
+  );
+  const queued = jobDetail(
+    NEW_ID,
+    'queued',
+    { extract: DONE, separate: DONE, asr: DONE, diarize: DONE },
+    { progress: 0.45, queue_position: 1 },
+  );
+  await mockApi(page, {
+    ...shellRoutes(),
+    'GET /api/v1/system/capabilities': { body: CAPABILITIES },
+    [`GET /api/v1/jobs/${NEW_ID}`]: () => ({ body: waiting ? old : queued }),
+    [`GET /api/v1/jobs/${NEW_ID}/events`]: sse([{ event: 'job.status', data: statusEvent(old, null) }]),
+    'GET /api/v1/credits/estimate': (request) => {
+      expect(new URL(request.url()).searchParams.get('job_id')).toBe(NEW_ID);
+      return { body: estimate(6, 12, 312.48) };
+    },
+    [`POST /api/v1/jobs/${NEW_ID}/rerun`]: (request) => {
+      rerunBody = request.postDataJSON();
+      waiting = false;
+      return {
+        status: 202,
+        body: {
+          id: NEW_ID,
+          status: 'queued',
+          from_stage: 'translate',
+          reset_stages: ['translate', 'tts', 'mix'],
+          stale_segments: 0,
+          queue_position: 1,
+          run_no: 1,
+          tts_adapter: 'indextts2_vi',
+          billing: { kind: 'dub', status: 'held', credits: 6, run_no: 1, hold_id: 'hld_2m7q4w9c' },
+        },
+      };
+    },
+  });
+  await page.goto(`/jobs/${NEW_ID}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Video đang chờ bạn lồng tiếng tiếp' })).toBeVisible();
+  await expect(page.getByText('Lồng tiếng tiếp: Dùng 6 credit (5:12 làm tròn lên thành 6 phút).', { exact: false })).toBeVisible();
+  // Không còn bước chọn giọng: không có lối sang Thông tin nhân vật.
+  await expect(page.getByRole('link', { name: 'Chọn giọng nhân vật' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lồng tiếng tiếp' }).click();
+  await expect.poll(() => rerunBody).toEqual({ from_stage: null, expected_credits: 6 });
+  await expect(page.getByRole('heading', { level: 2, name: 'Đang chờ xử lý' })).toBeVisible();
+});
+
+test('dừng chờ sửa trước khi lồng giọng: trang tiến độ mời Sửa rồi lồng tiếp', async ({ page }) => {
+  const paused = jobDetail(
+    NEW_ID,
+    'awaiting_review',
+    { extract: DONE, separate: DONE, asr: DONE, diarize: DONE, translate: DONE },
+    { progress: 0.6, pause_reason: 'segments_bad_time' },
+  );
+  await mockApi(page, {
+    ...shellRoutes(),
+    'GET /api/v1/system/capabilities': { body: CAPABILITIES },
+    [`GET /api/v1/jobs/${NEW_ID}`]: { body: paused },
+    [`GET /api/v1/jobs/${NEW_ID}/events`]: sse([{ event: 'job.status', data: statusEvent(paused, null) }]),
+  });
+  await page.goto(`/jobs/${NEW_ID}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Cần bạn sửa một chút trước khi lồng giọng' })).toBeVisible();
+  await expect(page.getByText('Chờ bạn sửa', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sửa rồi lồng tiếp' })).toHaveAttribute('href', `/jobs/${NEW_ID}/editor`);
 });
 
 test('huỷ lồng tiếng khi đang chạy: hộp xác nhận nổi dưới nút, đang dừng rồi báo đã hoàn credit', async ({ page }) => {
@@ -290,7 +410,10 @@ test('gặp sự cố ở bước lồng giọng: thẻ sự cố bằng lời, 
   await expect(page.getByText(/f5tts|TTS_FAILED|REF_TEXT|indextts|mms_tts/)).toHaveCount(0);
 
   await card.getByRole('button', { name: 'Lồng lại bằng giọng khác' }).click();
+  // Khung chọn giọng khác mở bằng hiệu ứng: đợi xong rồi mới mở danh sách giọng, nếu không danh sách đóng giữa chừng.
+  await settle(page);
   await page.getByRole('textbox', { name: 'Giọng lồng tiếng' }).click();
+  await settle(page);
   await expect(page.getByRole('option')).toHaveText([
     'Giọng đọc chuẩn',
     'Giữ giọng nhân vật · bản nhanh (vừa gặp sự cố)',

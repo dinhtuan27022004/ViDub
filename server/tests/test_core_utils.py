@@ -173,7 +173,6 @@ def test_settings_defaults_and_secret_rules(monkeypatch: pytest.MonkeyPatch) -> 
     assert settings.MAX_MEDIA_DURATION_SEC == 1800
     assert (settings.MAX_ACTIVE_JOBS, settings.MAX_ACTIVE_JOBS_PER_USER) == (5, 2)
     assert settings.voice_sample_max_bytes == 10 * 1024 * 1024
-    assert settings.job_json_max_bytes == 5 * 1024 * 1024
     assert settings.COOKIE_SECURE is None
     assert settings.api_key() is None
     with pytest.raises(RuntimeError, match="SECRET_KEY"):

@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core import storage
-from app.db.models import Job, JobAddressMatrix, Segment, Speaker, Task, Voice
+from app.db.models import Job, JobAddressMatrix, Segment, Speaker, Voice
 from app.db.session import session_scope
 from tests.review_support import (  # noqa: F401
     enqueued,
@@ -385,105 +385,6 @@ def test_merge_speakers_errors(client: TestClient, owner: Any, make_job: Callabl
     running = seed_review_job(make_job, owner, status="running")
     res = client.post(_url(running, "/merge"), json={"source_ids": ["spk_1"], "target_id": "spk_0"})
     assert res.status_code == 409 and res.json()["error"]["code"] == "JOB_NOT_REVIEWABLE"
-
-
-# ---- confirm ----
-@pytest.mark.usefixtures("gpu_online")
-def test_confirm_speakers(
-    client: TestClient,
-    owner: Any,
-    make_job: Callable[..., str],
-    enqueued: list[Any],  # noqa: F811
-    redis_client: Any,
-) -> None:
-    job_id = seed_review_job(
-        make_job, owner, status="awaiting_speakers", translated=False, with_tts=False, matrix=None
-    )
-    voice_id = _make_voice(owner.id)
-    res = client.post(
-        _url(job_id, "/confirm"),
-        json={"speakers": [{"id": "spk_1", "name": "Cô Lan", "voice_mode": "voice", "voice_id": voice_id}]},
-    )
-    assert res.status_code == 202, res.text
-    body = res.json()
-    assert body["job_id"] == job_id and body["status"] == "awaiting_speakers"
-    assert body["task"]["action"] == "address_suggest" and body["task"]["status"] == "queued"
-    assert body["task"]["queue_position"] == 1
-    assert body["task"]["eta_hint"] == "Đang nạp model dịch, khoảng 30 giây"
-    assert body["address_matrix"] == {"status": "suggesting", "version": 1, "approved_version": None}
-    with session_scope() as db:
-        matrix = db.get(JobAddressMatrix, job_id)
-        sp = db.get(Speaker, (job_id, "SPK_1"))
-        task = db.get(Task, body["task"]["task_id"])
-        assert matrix is not None and matrix.suggest_task_id == body["task"]["task_id"]
-        assert sp is not None and sp.name == "Cô Lan" and sp.voice_id == voice_id
-        assert task is not None and task.action == "address_suggest" and task.segment_idx is None
-    assert len(enqueued) == 1
-    assert client.get(f"/api/v1/jobs/{job_id}/address-matrix").json()["cells"] == []
-
-    again = client.post(_url(job_id, "/confirm"))
-    assert again.status_code == 409
-    assert again.json()["error"]["details"] == {"task_ids": [body["task"]["task_id"]]}
-
-
-@pytest.mark.usefixtures("gpu_online", "enqueued")
-def test_confirm_speakers_voice_missing(client: TestClient, owner: Any, make_job: Callable[..., str]) -> None:
-    job_id = seed_review_job(
-        make_job, owner, status="awaiting_speakers", translated=False, with_tts=False, matrix=None
-    )
-    storage.ref_audio_path(job_id, "SPK_0").unlink()
-    res = client.post(
-        _url(job_id, "/confirm"),
-        json={"speakers": [{"id": "spk_1", "name": "Cô Lan", "voice_mode": "voice", "voice_id": None}]},
-    )
-    assert res.status_code == 422
-    assert res.json()["error"]["code"] == "SPEAKER_VOICE_MISSING"
-    assert res.json()["error"]["details"] == {
-        "speakers": [{"speaker_id": "spk_0", "name": "Lão Trương"}, {"speaker_id": "spk_1", "name": "Cô Lan"}]
-    }
-    sp = _speaker(job_id, "SPK_1")
-    assert sp is not None and sp.name is None and sp.voice_mode == "clone"  # không lưu gì
-    with session_scope() as db:
-        assert db.get(JobAddressMatrix, job_id) is None
-
-
-def test_confirm_speakers_errors(
-    client: TestClient,
-    owner: Any,
-    make_job: Callable[..., str],
-    enqueued: list[Any],  # noqa: F811
-) -> None:
-    job_id = seed_review_job(
-        make_job, owner, status="awaiting_speakers", translated=False, with_tts=False, matrix=None
-    )
-    offline = client.post(_url(job_id, "/confirm"), json={"speakers": [{"id": "spk_1", "name": "Cô Lan"}]})
-    assert offline.status_code == 503 and offline.json()["error"]["code"] == "GPU_UNAVAILABLE"
-    sp = _speaker(job_id, "SPK_1")
-    assert sp is not None and sp.name is None
-    unknown = client.post(_url(job_id, "/confirm"), json={"speakers": [{"id": "spk_4"}]})
-    assert unknown.status_code == 404 and unknown.json()["error"]["code"] == "SPEAKER_NOT_FOUND"
-    bad_voice = client.post(
-        _url(job_id, "/confirm"),
-        json={"speakers": [{"id": "spk_1", "voice_mode": "voice", "voice_id": "voice_zzzzzzzz"}]},
-    )
-    assert bad_voice.status_code == 404 and bad_voice.json()["error"]["code"] == "VOICE_NOT_FOUND"
-    dup = client.post(_url(job_id, "/confirm"), json={"speakers": [{"id": "spk_1"}, {"id": "spk_1"}]})
-    assert dup.status_code == 400
-    reviewed = seed_review_job(make_job, owner)
-    res = client.post(_url(reviewed, "/confirm"))
-    assert res.status_code == 409 and res.json()["error"]["code"] == "JOB_NOT_AWAITING_SPEAKERS"
-    assert enqueued == []
-
-
-@pytest.mark.usefixtures("gpu_online", "enqueued")
-def test_confirm_again_keeps_matrix(client: TestClient, owner: Any, make_job: Callable[..., str]) -> None:
-    job_id = seed_review_job(make_job, owner, status="awaiting_speakers", translated=False, with_tts=False)
-    res = client.post(_url(job_id, "/confirm"), json={})
-    assert res.status_code == 202
-    assert res.json()["address_matrix"] == {"status": "suggesting", "version": 3, "approved_version": 3}
-    with session_scope() as db:
-        matrix = db.get(JobAddressMatrix, job_id)
-        assert matrix is not None and len(matrix.cells) == 4 and matrix.status == "suggesting"
 
 
 # ---- save-as-voice ----

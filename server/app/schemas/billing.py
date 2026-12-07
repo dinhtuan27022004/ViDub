@@ -18,13 +18,16 @@ from app.schemas.common import ApiModel, Credits, RequestModel, UtcDateTime, Vnd
 
 OrderMethodValue = Literal["bank_qr", "e_wallet", "card"]
 OrderStatusValue = Literal["pending", "succeeded", "failed", "expired", "refunded"]
-PaymentProviderValue = Literal["simulated", "sandbox"]
+PaymentProviderValue = Literal["simulated", "sandbox", "sepay"]
 ConfirmOutcome = Literal["succeeded", "failed"]
 InvoiceFormat = Literal["json", "html"]
 WebhookEventType = Literal["payment.succeeded", "payment.failed"]
 
 INVOICE_NOTE = "Hoá đơn minh hoạ của thanh toán thử, không phải hoá đơn thuế"
-"""Câu bắt buộc trên mọi hoá đơn (JSON và HTML)."""
+"""Câu bắt buộc trên hoá đơn của thanh toán thử và sandbox (JSON và HTML)."""
+
+RECEIPT_NOTE = "Biên nhận nạp credit qua chuyển khoản ngân hàng, không phải hoá đơn thuế"
+"""Câu trên biên nhận của đơn trả tiền thật qua SePay (docs/adr/1029)."""
 
 
 # ---- Gói và giá công khai ----
@@ -52,6 +55,9 @@ class PacksResponse(ApiModel):
     pricing: PricingPublic
     methods: list[OrderMethodValue] = Field(examples=[["bank_qr", "e_wallet", "card"]])
     simulated: bool = Field(description="true khi PAYMENT_PROVIDER là simulated (thanh toán thử)")
+    provider: PaymentProviderValue = Field(
+        description="Cổng thanh toán hiện hành (PAYMENT_PROVIDER)", examples=["sepay"]
+    )
 
 
 # ---- Đơn mua ----
@@ -76,12 +82,22 @@ class NextAction(ApiModel):
 
     Thanh toán thử: type qr, qr_payload "LTV-DEMO|GD-10567|279000", transfer_note "GD10567".
     Cổng sandbox (F59) có thể trả type redirect kèm redirect_url.
+    SePay (docs/adr/1029): type qr, qr_payload null, qr_image_url là ảnh VietQR thật (vietqr.app) đã điền số
+    tiền và nội dung, kèm tài khoản nhận để chuyển khoản tay; kết quả đến qua webhook, trang tự hỏi lại đơn.
     """
 
     type: Literal["qr", "redirect"] = Field(examples=["qr"])
     qr_payload: str | None = Field(default=None, examples=["LTV-DEMO|GD-10567|279000"])
     transfer_note: str | None = Field(default=None, examples=["GD10567"])
     redirect_url: str | None = Field(default=None, examples=[None])
+    qr_image_url: str | None = Field(
+        default=None,
+        description="Ảnh mã VietQR thật (chỉ SePay)",
+        examples=["https://vietqr.app/img?acc=0123456789&bank=MBBank&amount=279000&des=GD10567"],
+    )
+    bank_name: str | None = Field(default=None, description="Ngân hàng nhận (chỉ SePay)", examples=["MBBank"])
+    account_number: str | None = Field(default=None, examples=["0123456789"])
+    account_name: str | None = Field(default=None, examples=["NGUYEN VAN A"])
 
 
 class OrderResponse(ApiModel):
@@ -149,12 +165,37 @@ class WebhookEvent(ApiModel):
         return value.strip()
 
 
+class SepayWebhook(ApiModel):
+    """Body webhook SePay (docs.sepay.vn/tich-hop-webhooks.html), mỗi giao dịch ngân hàng một lần gọi.
+
+    id là mã giao dịch trên SePay (chống trùng theo id), code là mã thanh toán SePay nhận ra trong nội dung
+    (null khi chưa cấu hình), transferType "in" (tiền vào) hoặc "out". Trường lạ được bỏ qua.
+    """
+
+    id: int
+    gateway: str | None = None
+    transactionDate: str | None = None  # noqa: N815 - tên trường của SePay
+    accountNumber: str | None = None  # noqa: N815
+    subAccount: str | None = None  # noqa: N815
+    code: str | None = None
+    content: str | None = None
+    transferType: Literal["in", "out"]  # noqa: N815
+    transferAmount: int = Field(ge=0)  # noqa: N815
+    accumulated: int | None = None
+    referenceCode: str | None = None  # noqa: N815
+    description: str | None = None
+
+
 class WebhookAck(ApiModel):
+    """received cho cổng sandbox; success: SePay chỉ coi là đã nhận khi body có {"success": true}."""
+
     received: Literal[True] = True
+    success: Literal[True] = True
 
 
 __all__ = [
     "INVOICE_NOTE",
+    "RECEIPT_NOTE",
     "ConfirmOutcome",
     "InvoiceBuyer",
     "InvoiceFormat",
@@ -170,6 +211,7 @@ __all__ = [
     "PacksResponse",
     "PaymentProviderValue",
     "PricingPublic",
+    "SepayWebhook",
     "WebhookAck",
     "WebhookEvent",
     "WebhookEventType",

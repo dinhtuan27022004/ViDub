@@ -16,12 +16,11 @@ Nguyên tắc chung cho mọi hàm ở đây:
   khâu GPU không đẩy mà chờ chạy theo lô (app.worker.batch). Không dùng Celery beat: reconcile chạy lúc
   worker khởi động.
 - Chuyển trạng thái job (Trạng thái job): (chưa có) -> queued (POST /jobs, import); queued -> running
-  (khi pipeline rảnh, job queued cũ nhất); running -> awaiting_speakers (diarize done, trừ job import đã có
-  bản dịch; hoặc khâu kế là translate mà ma trận chưa duyệt); awaiting_speakers -> queued
-  (address-matrix/approve, rerun); running -> awaiting_review (tts done khi lượt chạy chưa được duyệt phụ đề:
-  dịch xong thì lồng tiếng sẵn mọi câu rồi mới dừng chờ duyệt, docs/adr/1007; hoặc translate done, diarize
-  done của job import đã có bản dịch khi chưa lồng tiếng sẵn được); awaiting_review -> queued (approve,
-  rerun); running -> completed (mix done);
+  (khi pipeline rảnh, job queued cũ nhất); lồng tiếng trước, sửa sau (docs/adr/1010): job chạy một mạch
+  extract -> ... -> mix không dừng chờ người dùng (khâu translate tự gợi ý và tự duyệt ma trận xưng hô);
+  running -> awaiting_review chỉ khi sắp tới khâu tts mà chưa lồng tiếng được (adapter TTS chưa sẵn sàng, câu
+  sai thời gian, nhân vật chưa có giọng; run_params.pause_reason); awaiting_review -> queued (approve,
+  rerun); awaiting_speakers chỉ còn ở job cũ, rerun đưa về queued; running -> completed (mix done);
   running -> failed (khâu lỗi); failed/completed/cancelled -> queued (rerun); queued/awaiting_* ->
   cancelled (cancel 200); running -> cancelled (khâu dở đã dừng sau cancel 202, hoặc khâu chưa được
   worker nhận: 200, docs/adr/0824).
@@ -70,7 +69,7 @@ from app.core.job_views import address_matrix_out, billing_for_job, segments_out
 from app.core.redis import get_redis
 from app.core.timeutil import utcnow
 from app.credits import service as credit_service
-from app.db.models import Job, JobAddressMatrix, JobStage, Segment, Speaker, Task, User
+from app.db.models import Job, JobAddressMatrix, JobStage, Segment, Speaker, Task, User, Voice
 from app.db.session import get_for_update, lock_job, run_after_commit, session_scope
 from app.errors import ApiError, stage_error_payload
 from app.ids import SYSTEM_USER_ID, segment_id
@@ -114,7 +113,6 @@ QUEUE_LOCK_KEY = 72026100802
 BATCH_WAIT_MESSAGE = "Đang chờ chạy theo lô trên máy GPU ngoài"
 CANCEL_FLAG_TTL_SEC = 24 * 3600
 WORKER_LOST_KEY = "worker_lost"
-ADDRESS_MATRIX_NOT_APPROVED = "ADDRESS_MATRIX_NOT_APPROVED"
 _TIME_TOLERANCE = 0.05
 
 
@@ -207,11 +205,6 @@ def _first_pending(stages: Mapping[StageName, JobStage]) -> StageName | None:
         if row is not None and row.status == StageStatus.PENDING:
             return name
     return None
-
-
-def _matrix_approved(db: Session, job_id: str) -> bool:
-    matrix = db.get(JobAddressMatrix, job_id)
-    return matrix is not None and matrix.is_approved
 
 
 def _emit_status(db: Session, job: Job, previous: str | None, *, note: str | None = None) -> None:
@@ -311,13 +304,11 @@ def create_job_record(
     media_info: Mapping[str, Any],
     options: Mapping[str, Any],
     billing_kind: BillingKind,
-    skipped_stages: Collection[StageName] = (),
     sample_id: str | None = None,
     is_sample: bool = False,
 ) -> Job:
-    """Tạo dòng jobs ở queued (run_no 1, progress tính theo khâu skipped, data_version 1, json_version 0) cùng
-    7 dòng job_stages theo STAGE_ORDER (seq 1..7, queue theo STAGE_QUEUE, status pending; khâu trong
-    skipped_stages, chỉ asr và translate của job import, là skipped với progress 1).
+    """Tạo dòng jobs ở queued (run_no 1, progress 0, data_version 1, json_version 0) cùng 7 dòng job_stages
+    theo STAGE_ORDER (seq 1..7, queue theo STAGE_QUEUE, status pending).
 
     job_id do endpoint cấp trước (thư mục /data/jobs/{job_id}/input đã có file). options là JobOptions đầy đủ
     (đã điền mặc định và adapter từ configs/pipeline.yaml); source_lang của jobs lấy từ options.source_lang.
@@ -325,17 +316,7 @@ def create_job_record(
     transaction), không ghi job.json (gọi jobfile_sync.export_job_json sau khi flush), không commit. Sau khi
     người gọi commit: phát job.status (previous null) và gọi advance_job.
     """
-    skipped = {StageName(stage) for stage in skipped_stages}
-    bad = skipped - {StageName.ASR, StageName.TRANSLATE}
-    if bad:
-        raise ValueError(f"chỉ asr và translate được bỏ qua: {sorted(bad)}")
-    stage_states = {
-        stage: (
-            StageStatus.SKIPPED if stage in skipped else StageStatus.PENDING,
-            1.0 if stage in skipped else 0.0,
-        )
-        for stage in STAGE_ORDER
-    }
+    stage_states = dict.fromkeys(STAGE_ORDER, (StageStatus.PENDING, 0.0))
     job = Job(
         id=job_id,
         title=title,
@@ -422,33 +403,6 @@ def _push_stage(db: Session, job: Job, row: JobStage) -> StageName | None:
     return stage
 
 
-def _emit_skipped(
-    db: Session, job: Job, stages: Mapping[StageName, JobStage], before: StageName | None
-) -> None:
-    """stage.completed (skipped) cho khâu bỏ qua đứng trước `before` mà chưa báo (asr, translate import)."""
-    reported: list[str] = list((job.run_params or {}).get("skipped_reported") or [])
-    changed = False
-    for name in STAGE_ORDER:
-        if before is not None and name == before:
-            break
-        row = stages.get(name)
-        if row is None or row.status != StageStatus.SKIPPED or name.value in reported:
-            continue
-        reported.append(name.value)
-        changed = True
-        events.stage_completed(
-            job.id,
-            stage=name.value,
-            status=StageStatus.SKIPPED.value,
-            elapsed_sec=None,
-            job_progress=_progress(stages),
-            summary={},
-            after_commit=db,
-        )
-    if changed:
-        job.run_params = {**(job.run_params or {}), "skipped_reported": reported}
-
-
 def _pause(db: Session, job: Job, stages: Mapping[StageName, JobStage], status: JobStatus) -> None:
     previous = job.status
     job.status = status.value
@@ -469,13 +423,6 @@ def _complete(db: Session, job: Job, stages: Mapping[StageName, JobStage]) -> No
     _emit_status(db, job, previous)
 
 
-def review_approved(job: Job) -> bool:
-    """Lượt chạy hiện tại đã được duyệt phụ đề (approve), hoặc không cần duyệt (rerun từ tts/mix của job đã
-    duyệt). false thì khâu tts đang lồng tiếng sẵn cho lúc duyệt và xong thì dừng chờ duyệt
-    (docs/adr/1007)."""
-    return bool((job.run_params or {}).get("review_approved"))
-
-
 def _reset_stage(row: JobStage) -> None:
     row.status = StageStatus.PENDING.value
     row.progress = 0.0
@@ -490,53 +437,74 @@ def _reset_stage(row: JobStage) -> None:
     row.metrics = None
 
 
-def _can_dub_before_review(db: Session, job: Job) -> bool:
-    """Lồng tiếng sẵn trước khi duyệt được khi adapter TTS sẵn sàng, mọi câu có thời gian hợp lệ và mọi nhân
-    vật có giọng (cùng các điều kiện approve kiểm, trừ câu thiếu lời: khâu tts bỏ qua câu đó). Không được thì
-    dừng chờ duyệt ngay như trước để người dùng sửa."""
+PAUSE_TTS_UNAVAILABLE = "tts_unavailable"
+PAUSE_BAD_TIME = "segments_bad_time"
+PAUSE_NO_VOICE = "speakers_without_voice"
+
+
+def _dub_blocker(db: Session, job: Job) -> str | None:
+    """Lý do chưa lồng tiếng tiếp được, kiểm ngay trước khâu tts (docs/adr/1010): adapter TTS chưa sẵn sàng,
+    có câu sai thời gian, hoặc nhân vật chưa có giọng. None là lồng được. Câu thiếu lời Việt không chặn: khâu
+    tts bỏ qua câu đó và khâu mix phát tiếng gốc ở khoảng đó."""
     cap = adapter_capabilities("tts").get(str((job.options.get("tts") or {}).get("adapter")))
     if cap is None or not cap.available:
-        return False
+        return PAUSE_TTS_UNAVAILABLE
     blockers = _review_blockers(db, job)
-    return not blockers["segments_bad_time"] and not blockers["speakers_without_voice"]
+    if blockers["segments_bad_time"]:
+        return PAUSE_BAD_TIME
+    if blockers["speakers_without_voice"]:
+        return PAUSE_NO_VOICE
+    return None
 
 
-def _dub_before_review(db: Session, job: Job, stages: Mapping[StageName, JobStage]) -> StageName | None:
-    """Đã có bản dịch (translate done, hoặc job import đã có lời Việt): đẩy khâu tts để mọi câu có giọng Việt
-    trước khi người dùng duyệt; không lồng sẵn được thì dừng chờ duyệt. Trả khâu vừa đẩy."""
-    tts = stages.get(StageName.TTS)
-    if tts is None or tts.status != StageStatus.PENDING or not _can_dub_before_review(db, job):
-        _pause(db, job, stages, JobStatus.AWAITING_REVIEW)
-        return None
-    job.progress = _progress(stages)
-    return _push_stage(db, job, tts)
+def _pause_for_fix(db: Session, job: Job, stages: Mapping[StageName, JobStage], reason: str) -> None:
+    """Dừng ở awaiting_review để người dùng sửa chỗ chặn (pause_reason); sửa xong bấm Tiếp tục (approve)."""
+    job.run_params = {**(job.run_params or {}), "pause_reason": reason}
+    _pause(db, job, stages, JobStatus.AWAITING_REVIEW)
+
+
+def _auto_prepare_speakers(db: Session, job: Job) -> None:
+    """diarize vừa xong: nhân vật chưa có giọng (không cắt được đoạn mẫu, hoặc giọng mặc định đã bị xoá) thì
+    máy gán một giọng có sẵn cùng giới tính, không có thì giọng có sẵn đầu tiên (docs/adr/1010). Thư viện
+    không có giọng có sẵn nào thì để nguyên: trước khâu tts job dừng chờ sửa (speakers_without_voice).
+    Adapter TTS không clone thì không cần giọng."""
+    if not adapter_clones(str((job.options.get("tts") or {}).get("adapter"))):
+        return
+    speakers = db.scalars(select(Speaker).where(Speaker.job_id == job.id).order_by(Speaker.label)).all()
+    missing = [sp for sp in speakers if not review.speaker_has_voice(job.id, sp)]
+    if not missing:
+        return
+    builtin = db.scalars(
+        select(Voice).where(Voice.owner_id.is_(None)).order_by(Voice.created_at, Voice.id)
+    ).all()
+    if not builtin:
+        return
+    for sp in missing:
+        voice = next((v for v in builtin if sp.gender is not None and v.gender == sp.gender), builtin[0])
+        sp.voice_mode = VoiceMode.VOICE.value
+        sp.voice_id = voice.id
+        logger.info("job %s: %s chưa có giọng, máy gán giọng có sẵn %s", job.id, sp.label, voice.id)
+    job.data_version = (job.data_version or 0) + 1
 
 
 def _advance_running(
     db: Session, job: Job, stages: Mapping[StageName, JobStage], just_finished: StageName | None
 ) -> StageName | None:
-    """Job running vừa xong khâu just_finished (None: vừa được chọn chạy): dừng chờ duyệt, hoàn tất hoặc đẩy
-    khâu pending kế tiếp. Trả khâu vừa đẩy."""
-    translate = stages.get(StageName.TRANSLATE)
+    """Job running vừa xong khâu just_finished (None: vừa được chọn chạy): đẩy khâu pending kế tiếp, hoặc
+    hoàn tất khi không còn khâu nào. Không dừng chờ người dùng (docs/adr/1010): diarize xong thì gán giọng dự
+    phòng cho nhân vật thiếu giọng; khâu kế là tts mà chưa lồng tiếng được thì dừng ở awaiting_review kèm
+    run_params.pause_reason. Trả khâu vừa đẩy."""
     if just_finished == StageName.DIARIZE:
-        if translate is not None and translate.status == StageStatus.SKIPPED:
-            _emit_skipped(db, job, stages, StageName.TTS)
-            return _dub_before_review(db, job, stages)
-        _pause(db, job, stages, JobStatus.AWAITING_SPEAKERS)
-        return None
-    if just_finished == StageName.TRANSLATE:
-        return _dub_before_review(db, job, stages)
-    if just_finished == StageName.TTS and not review_approved(job):
-        _pause(db, job, stages, JobStatus.AWAITING_REVIEW)
-        return None
+        _auto_prepare_speakers(db, job)
     following = _first_pending(stages)
-    _emit_skipped(db, job, stages, following)
     if following is None:
         _complete(db, job, stages)
         return None
-    if following == StageName.TRANSLATE and not _matrix_approved(db, job.id):
-        _pause(db, job, stages, JobStatus.AWAITING_SPEAKERS)
-        return None
+    if following == StageName.TTS:
+        reason = _dub_blocker(db, job)
+        if reason is not None:
+            _pause_for_fix(db, job, stages, reason)
+            return None
     job.progress = _progress(stages)
     return _push_stage(db, job, stages[following])
 
@@ -561,7 +529,7 @@ def _start_job(db: Session, job: Job) -> bool:
 def dispatch_next(db: Session) -> str | None:
     """Pipeline rảnh (không job nào running) thì lấy job queued có created_at nhỏ nhất (khoá FOR UPDATE SKIP
     LOCKED), đặt running, started_at nếu chưa có, đẩy khâu pending đầu tiên vào hàng đúng loại, phát
-    job.status sau commit. Job dừng ngay (khâu kế là translate mà ma trận chưa duyệt) thì xét job kế. Trả
+    job.status sau commit. Job dừng ngay (khâu kế là tts mà chưa lồng tiếng được) thì xét job kế. Trả
     job_id vừa chạy, hoặc None. Không commit."""
     _dispatch_lock(db)
     running = db.scalar(select(Job.id).where(Job.status == JobStatus.RUNNING.value).limit(1))
@@ -585,16 +553,13 @@ def dispatch_next(db: Session) -> str | None:
 def advance_job(db: Session, job_id: str) -> AdvanceResult:
     """Đưa job đi bước kế tiếp; API và worker cùng gọi. Khoá jobs FOR UPDATE (sau khoá điều phối).
 
-    - Job running mà khâu hiện tại đã done/skipped: chọn khâu pending kế tiếp theo STAGE_ORDER. Khâu vừa xong
-      là diarize: đặt awaiting_speakers (current_stage null, progress 0.45), không đẩy gì; job import đã có
-      bản dịch (translate skipped) thì như translate xong. Khâu kế là translate mà job_address_matrix chưa
-      duyệt: đặt awaiting_speakers. Khâu vừa xong là translate: đẩy tts để lồng tiếng sẵn mọi câu
-      (docs/adr/1007); adapter TTS chưa sẵn sàng, câu sai thời gian hoặc nhân vật chưa có giọng thì đặt
-      awaiting_review ngay (progress 0.60). Khâu vừa xong là tts mà lượt chạy chưa duyệt
-      (run_params.review_approved): đặt awaiting_review (progress 0.90), không đẩy gì. Không còn khâu pending
-      (mix done): đặt completed, progress 1, finished_at, outputs_stale false, settle_for_job (charge) cùng
-      transaction, phát job.status sau commit. Còn khâu pending khác: đẩy khâu
-      đó (attempt + 1, celery_task_id), current_stage = khâu đó.
+    - Job running mà khâu hiện tại đã done/skipped: chọn khâu pending kế tiếp theo STAGE_ORDER và đẩy khâu đó
+      (attempt + 1, celery_task_id), current_stage = khâu đó; không dừng chờ người dùng (docs/adr/1010).
+      Khâu vừa xong là diarize: gán giọng có sẵn cho nhân vật chưa có giọng. Khâu kế là tts mà chưa lồng
+      tiếng được (adapter TTS chưa sẵn sàng, câu sai thời gian, nhân vật chưa có giọng): đặt awaiting_review
+      với run_params.pause_reason, không đẩy gì. Không còn khâu pending (mix done): đặt completed, progress
+      1, finished_at, outputs_stale false, settle_for_job (charge) cùng transaction, phát job.status sau
+      commit.
     - Job queued: nếu không có job nào running thì gọi dispatch_next (job queued cũ nhất được chạy, có thể là
       job khác).
     - Job vừa rời running (awaiting_*, completed, failed, cancelled): gọi dispatch_next để chuyển lượt.
@@ -754,9 +719,11 @@ def on_stage_finished(
     ok=False: error là {code, message, details} với code là mã lỗi khâu (app.errors.STAGE_ERROR_CODES; mã
     riêng của adapter nằm trong details.adapter_code). Khâu failed với error; job failed, jobs.error = error
     kèm details.stage, current_stage null, finished_at; settle_for_job (release theo auto_refund_failed) cùng
-    transaction; phát stage.failed, job.status, credit.updated sau commit; rồi dispatch_next. Riêng
-    translate báo ADDRESS_MATRIX_NOT_APPROVED: khâu về pending, job về awaiting_speakers. Gọi lại cho khâu
-    không còn running (đã xử lý) thì bỏ qua (idempotent).
+    transaction; phát stage.failed, job.status, credit.updated sau commit; rồi dispatch_next. Gọi lại cho
+    khâu không còn running (đã xử lý) thì bỏ qua (idempotent).
+
+    Khâu translate tự gợi ý hoặc tự duyệt ma trận xưng hô (docs/adr/1010): nhập xong thì phát thêm
+    address_matrix.updated (reason approved).
     """
     stage = StageName(stage)
     with session_scope() as db:
@@ -790,19 +757,7 @@ def on_stage_finished(
         else:
             failure = _stage_error(error)
         if failure is not None:
-            details = failure.get("details") or {}
-            if stage == StageName.TRANSLATE and ADDRESS_MATRIX_NOT_APPROVED in (
-                failure.get("code"),
-                details.get("adapter_code"),
-            ):
-                row.status = StageStatus.PENDING.value
-                row.progress = 0.0
-                row.started_at = None
-                row.finished_at = None
-                row.message = None
-                _pause(db, job, stages, JobStatus.AWAITING_SPEAKERS)
-            else:
-                _fail(db, job, stages, row, failure)
+            _fail(db, job, stages, row, failure)
             dispatch_next(db)
             return
         assert imported is not None
@@ -822,6 +777,8 @@ def on_stage_finished(
             summary=_summary(stage, imported),
             after_commit=db,
         )
+        if imported.matrix_changed:
+            _emit_matrix_approved(db, job)
         if job.cancel_requested:
             _finalize_cancel(db, job, stages)
             dispatch_next(db)
@@ -832,6 +789,22 @@ def on_stage_finished(
                 dispatch_next(db)
         else:
             advance_job(db, job_id)
+
+
+def _emit_matrix_approved(db: Session, job: Job) -> None:
+    matrix = db.get(JobAddressMatrix, job.id)
+    if matrix is None:
+        return
+    events.address_matrix_updated(
+        job.id,
+        reason="approved",
+        version=matrix.version,
+        status=matrix.status,
+        approved_version=matrix.approved_version,
+        stale_segments=[],
+        matrix=address_matrix_out(db, job, matrix).model_dump(mode="json", by_alias=True),
+        after_commit=db,
+    )
 
 
 def on_stage_cancelled(job_id: str, stage: StageName) -> None:
@@ -884,6 +857,32 @@ def _restore_matrix_after_failed_suggest(db: Session, job: Job, task: Task) -> N
         matrix=address_matrix_out(db, job, matrix).model_dump(mode="json", by_alias=True),
         after_commit=db,
     )
+
+
+def _approve_matrix_and_queue(db: Session, job: Job, matrix: JobAddressMatrix, version: int) -> None:
+    """Duyệt ma trận cho job awaiting_speakers (job cũ) rồi đưa job về queued (khâu kế translate):
+    approved_version, approved_at; phát address_matrix.updated (reason approved) và job.status sau commit.
+    Không kiểm hàng đợi, không commit, không advance_job: người gọi lo (approve_address_matrix)."""
+    matrix.approved_version = version
+    matrix.approved_at = utcnow()
+    stages = _stage_rows(db, job.id)
+    previous = job.status
+    job.status = JobStatus.QUEUED.value
+    job.current_stage = None
+    job.cancel_requested = False
+    job.progress = _progress(stages)
+    job.data_version = (job.data_version or 0) + 1
+    events.address_matrix_updated(
+        job.id,
+        reason="approved",
+        version=matrix.version,
+        status=matrix.status,
+        approved_version=matrix.approved_version,
+        stale_segments=[],
+        matrix=address_matrix_out(db, job, matrix).model_dump(mode="json", by_alias=True),
+        after_commit=db,
+    )
+    _emit_status(db, job, previous)
 
 
 _TASK_FIELDS: dict[TaskAction, list[str]] = {
@@ -1082,10 +1081,13 @@ def _clear_translations(db: Session, job: Job, *, keep_manual_edits: bool) -> No
         if seg.vi_edited and keep_manual_edits:
             continue
         seg.vi = None
+        seg.vi_phrases = None
         seg.vi_edited = False
         seg.vi_stale = False
         seg.vi_matrix_version = None
         seg.address_mismatch = False
+        seg.translation_reviewed = False
+        seg.translation_review = None
         if seg.tts_audio:
             seg.tts_stale = True
         seg.version = (seg.version or 1) + 1
@@ -1126,10 +1128,11 @@ def rerun(
     Kiểm theo thứ tự: archived (409 JOB_ARCHIVED); queued/running (409 JOB_BUSY); task lẻ queued/running (409
     TASK_ALREADY_PENDING, details.task_ids); options và from_stage (422 INVALID_OPTIONS với details.field:
     only_stale khi from_stage khác tts; khâu trước from_stage chưa done/skipped; awaiting_review mà from_stage
-    sau translate; awaiting_speakers mà from_stage sau diarize; from_stage null mà không còn khâu failed hoặc
+    sau translate; awaiting_speakers (job cũ) mà from_stage sau translate; from_stage null mà không còn khâu
+    failed hoặc
     pending; adapter không có hoặc available=false; duration_mode ngoài duration_modes của adapter TTS mới;
-    đổi tts.adapter khi from_stage là mix; đổi translation.adapter khi from_stage sau translate); from_stage
-    translate mà ma trận chưa duyệt (409 ADDRESS_MATRIX_NOT_APPROVED); hàng đợi (check_queue_capacity, 429);
+    đổi tts.adapter khi from_stage là mix; đổi translation.adapter khi from_stage sau translate); hàng đợi
+    (check_queue_capacity, 429);
     giá (quote theo khoá giọng <adapter>_m<mức>; lớn hơn expected_credits: 409 PRICE_CHANGED details
     {expected, actual}; thiếu credit: 402 INSUFFICIENT_CREDITS).
 
@@ -1161,8 +1164,8 @@ def rerun(
             raise invalid_options("from_stage", f"khâu {name.value} chưa xong")
     if job.status == JobStatus.AWAITING_REVIEW and _stage_index(start) > _stage_index(StageName.TRANSLATE):
         raise invalid_options("from_stage", "job đang chờ duyệt phụ đề: dùng approve để chạy tiếp")
-    if job.status == JobStatus.AWAITING_SPEAKERS and _stage_index(start) > _stage_index(StageName.DIARIZE):
-        raise invalid_options("from_stage", "job đang chờ thông tin nhân vật")
+    if job.status == JobStatus.AWAITING_SPEAKERS and _stage_index(start) > _stage_index(StageName.TRANSLATE):
+        raise invalid_options("from_stage", "job chưa dịch phụ đề: chạy lại từ khâu translate trở về trước")
     sent = input_dump(options)
     new_options = merge_options(job.options, options)
     validate_adapters(new_options, explicit=sent)
@@ -1177,8 +1180,6 @@ def rerun(
         start
     ) > _stage_index(StageName.TRANSLATE):
         raise invalid_options("translation.adapter", "đổi adapter dịch cần chạy lại từ khâu translate")
-    if start == StageName.TRANSLATE and not _matrix_approved(db, job.id):
-        raise ApiError("ADDRESS_MATRIX_NOT_APPROVED")
     owner = db.get(User, job.owner_id)
     if owner is None:
         raise ApiError("JOB_NOT_FOUND")
@@ -1198,11 +1199,6 @@ def rerun(
         if start == StageName.TTS
         else 0
     )
-    # Đã duyệt phụ đề trước đó (cờ của lượt trước, hoặc job từng ghép xong video) mà chạy lại từ sau translate
-    # thì không dừng chờ duyệt nữa; chạy lại từ translate trở về trước thì lồng tiếng sẵn rồi chờ duyệt lại.
-    mix_row = stages.get(StageName.MIX)
-    approved_before = review_approved(job) or (mix_row is not None and mix_row.status == StageStatus.DONE)
-    keep_approval = approved_before and _stage_index(start) > _stage_index(StageName.TRANSLATE)
     reset: list[StageName] = list(STAGE_ORDER[_stage_index(start) :])
     for name in reset:
         _reset_stage(stages[name])
@@ -1216,7 +1212,6 @@ def rerun(
         "from_stage": start.value,
         "only_stale": only_stale,
         "keep_manual_edits": keep_manual_edits,
-        "review_approved": keep_approval,
     }
     job.error = None
     job.status = JobStatus.QUEUED.value
@@ -1246,6 +1241,7 @@ def rerun(
 
 
 def _review_blockers(db: Session, job: Job) -> dict[str, list[str]]:
+    """Câu thiếu lời Việt, câu sai thời gian, nhân vật chưa có giọng (adapter không clone: bỏ qua giọng)."""
     segments = db.scalars(select(Segment).where(Segment.job_id == job.id).order_by(Segment.idx)).all()
     missing_vi: list[str] = []
     bad_time: list[str] = []
@@ -1272,22 +1268,23 @@ def _review_blockers(db: Session, job: Job) -> dict[str, list[str]]:
 
 
 def approve_review(db: Session, job: Job, *, actor: User, note: str | None) -> ApproveResponse:
-    """POST /jobs/{job_id}/approve: awaiting_review -> queued, khâu kế là tts. Khoá jobs.
+    """POST /jobs/{job_id}/approve: tiếp tục lồng tiếng khi job dừng ở awaiting_review vì chưa lồng được
+    (run_params.pause_reason, docs/adr/1010) hoặc job cũ đang chờ duyệt: awaiting_review -> queued, khâu kế là
+    tts. Khoá jobs.
 
-    Khâu tts đã lồng tiếng sẵn trước khi duyệt (docs/adr/1007) thì được đặt lại pending: lượt này chỉ sinh lại
-    câu đã sửa (câu còn khớp hash được bỏ qua, không nạp model khi không còn câu nào) rồi ghép video. Ghi
-    run_params.review_approved để tts xong thì chạy tiếp mix thay vì dừng chờ duyệt.
+    Khâu tts đã xong thì đặt lại pending: lượt này chỉ sinh lại câu đã đổi (câu còn khớp hash được bỏ qua,
+    không nạp model khi không còn câu nào) rồi ghép video. Xoá pause_reason.
 
     Kiểm theo thứ tự: queued/running (409 JOB_BUSY); trạng thái khác awaiting_review (422 INVALID_OPTIONS,
     details.field "status"); task lẻ queued/running (409 TASK_ALREADY_PENDING, details.task_ids); adapter
     options.tts.adapter available=false (422 INVALID_OPTIONS, details.field "tts.adapter"); lỗi chặn (422
-    REVIEW_INCOMPLETE details {segments_missing_vi, segments_bad_time, speakers_without_voice}: câu thiếu vi,
-    câu start >= end hoặc ngoài độ dài video, nhân vật clone/clone_per_line chưa có refs/SPK_n.wav, nhân vật
-    voice mà voice_id null; adapter không clone thì bỏ qua kiểm giọng); hàng đợi (429 QUEUE_FULL). Câu nhiều
-    âm tiết hơn vi_max_syllables chỉ sinh cảnh báo VI_TOO_LONG ("Bản dịch 14 âm tiết, vượt tối đa 11 âm tiết",
-    ADR 0993);
-    flags.address_mismatch không chặn. Không giữ thêm credit. note lưu vào job_events qua
-    job.status(note=...). Sau commit: job.status, advance_job.
+    REVIEW_INCOMPLETE details {segments_missing_vi: [] (không còn chặn: câu thiếu lời phát tiếng gốc),
+    segments_bad_time, speakers_without_voice}: câu start >= end hoặc ngoài độ dài video, nhân vật
+    clone/clone_per_line chưa có refs/SPK_n.wav, nhân vật voice mà voice_id null; adapter không clone thì bỏ
+    qua kiểm giọng); hàng đợi (429 QUEUE_FULL). Câu nhiều âm tiết hơn vi_max_syllables chỉ sinh cảnh báo
+    VI_TOO_LONG ("Bản dịch 14 âm tiết, vượt tối đa 11 âm tiết", ADR 0993); flags.address_mismatch không chặn.
+    Không giữ thêm credit. note lưu vào job_events qua job.status(note=...). Sau commit: job.status,
+    advance_job.
     """
     locked = lock_job(db, job.id)
     if locked is None:
@@ -1299,7 +1296,7 @@ def approve_review(db: Session, job: Job, *, actor: User, note: str | None) -> A
         raise invalid_options("status", f"job đang ở {job.status}, không có gì để duyệt")
     task_service.ensure_no_pending_tasks(db, job.id)
     check_adapter_available("tts", str((job.options.get("tts") or {}).get("adapter")), "tts.adapter")
-    blockers = _review_blockers(db, job)
+    blockers = {**_review_blockers(db, job), "segments_missing_vi": []}
     if any(blockers.values()):
         raise ApiError("REVIEW_INCOMPLETE", details=blockers)
     owner = db.get(User, job.owner_id)
@@ -1329,7 +1326,7 @@ def approve_review(db: Session, job: Job, *, actor: User, note: str | None) -> A
     tts = stages.get(StageName.TTS)
     if tts is not None and tts.status in (StageStatus.DONE, StageStatus.SKIPPED):
         _reset_stage(tts)
-    job.run_params = {**(job.run_params or {}), "review_approved": True}
+    job.run_params = {k: v for k, v in (job.run_params or {}).items() if k != "pause_reason"}
     previous = job.status
     job.status = JobStatus.QUEUED.value
     job.current_stage = None
@@ -1409,17 +1406,7 @@ def approve_address_matrix(
 
     if job.status == JobStatus.AWAITING_SPEAKERS:
         check_queue_capacity(db, owner)
-        matrix.approved_version = version
-        matrix.approved_at = utcnow()
-        stages = _stage_rows(db, job.id)
-        previous = job.status
-        job.status = JobStatus.QUEUED.value
-        job.current_stage = None
-        job.cancel_requested = False
-        job.progress = _progress(stages)
-        job.data_version = (job.data_version or 0) + 1
-        _emit_matrix([])
-        _emit_status(db, job, previous)
+        _approve_matrix_and_queue(db, job, matrix, version)
         return AddressApproveQueued(
             job_id=job.id, approved_version=version, queue_position=queue_position(db, job.id)
         )

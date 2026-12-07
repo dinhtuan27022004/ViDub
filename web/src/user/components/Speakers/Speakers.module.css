@@ -1364,3 +1364,32 @@
     position: static;
   }
 }
+
+/* Thẻ "Máy hiểu kịch bản" (docs/adr/1011). */
+.storyCard {
+  margin-top: 20px;
+}
+
+.storyMeta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+  line-height: 1.5;
+}
+
+.storySub {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.storyList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--vd-color-text);
+}

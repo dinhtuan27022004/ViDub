@@ -1,13 +1,13 @@
 /**
  * Nhân vật của một job (trang Thông tin nhân vật) theo docs/spec/06-hợp-đồng-api--02-endpoint.md, mục Speakers:
- * PATCH speaker, PUT ref-audio, merge, assign và split (sửa người nói từng câu, ADR 1005), confirm, save-as-voice; cùng danh sách giọng cho ô "Chọn một giọng có sẵn"
+ * PATCH speaker, PUT ref-audio, merge, assign và split (sửa người nói từng câu, ADR 1005), save-as-voice; cùng danh sách giọng cho ô "Chọn một giọng có sẵn"
  * (GET /voices, page_size 200 như hợp đồng gợi ý) và capabilities (adapter TTS của job có clone hay không).
  *
  * GET /jobs/{job_id}/speakers dùng `speakersQuery` có sẵn trong queries.ts; các hàm ở đây vá đúng cache đó.
  */
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
-import { api, apiPath, request } from './client';
+import { api, apiPath } from './client';
 import { qk } from './queryKeys';
 import type { ApiSchemas, Paginated, Speaker, SpeakerList, VoiceMode } from './types';
 
@@ -27,7 +27,6 @@ export interface SpeakerEditResponse {
   affected_segments: number;
 }
 
-export type SpeakerConfirmResponse = ApiSchemas['SpeakerConfirmResponse'];
 
 /** Một giọng trong thư viện (GET /voices, POST save-as-voice). */
 export type Voice = ApiSchemas['VoiceOut'];
@@ -40,14 +39,6 @@ export interface SpeakerPatch {
   name?: string;
   voice_mode?: VoiceMode;
   voice_id?: string | null;
-}
-
-/** Một mục trong body của speakers/confirm. */
-export interface SpeakerConfirmItem {
-  id: string;
-  name: string;
-  voice_mode: VoiceMode;
-  voice_id: string | null;
 }
 
 /** Thư viện giọng nhỏ: lấy một lần 200 giọng. */
@@ -128,18 +119,6 @@ export function splitSegments(jobId: string, segmentIds: readonly string[], name
     segment_ids: segmentIds,
     ...(name ? { name } : {}),
   });
-}
-
-/** POST /api/v1/jobs/{job_id}/speakers/confirm (202 kèm task address_suggest). */
-export async function confirmSpeakers(
-  jobId: string,
-  speakers: readonly SpeakerConfirmItem[],
-): Promise<SpeakerConfirmResponse> {
-  const res = await request<SpeakerConfirmResponse>(apiPath`/jobs/${jobId}/speakers/confirm`, {
-    method: 'POST',
-    json: { speakers },
-  });
-  return res.data;
 }
 
 /** POST /api/v1/jobs/{job_id}/speakers/{speaker_id}/save-as-voice (201). */

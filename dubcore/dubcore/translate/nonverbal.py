@@ -46,6 +46,7 @@ EN_INTERJECTIONS: frozenset[str] = frozenset({
     "mhm", "mm", "mmm", "nngh", "ngh", "o", "oh", "ohh", "oo", "ooh", "oof", "ouch", "ow", "oww",
     "phew", "pfft", "psst", "sh", "shh", "tsk", "ugh", "uh", "uhh", "um", "umm", "urgh", "whoa", "woah",
     "woo", "whoo", "woohoo", "wow", "yikes", "hmmm", "uggh", "eek", "ahhh", "oooh",
+    "sigh", "sighs", "whew", "pff", "huff",           # tiếng thở dài ASR chép thành chữ (docs/adr/1023)
 })
 # Tiếng cười lặp: haha, hahaha, hehe, hihi, hoho, ahaha, muahaha, bwahaha (sau khi gộp chữ kéo dài).
 _LAUGH = re.compile(r"^(?:bw|mu|mw)?a?(?:h[aeiou]){2,}h?$")
@@ -54,7 +55,7 @@ _LAUGH = re.compile(r"^(?:bw|mu|mw)?a?(?:h[aeiou]){2,}h?$")
 ZH_INTERJECTIONS: tuple[str, ...] = tuple(sorted({
     "哎呀", "哎哟", "哎呦", "哎喲", "唉呀", "哈哈", "呵呵", "嘻嘻", "嘿嘿",
     "啊", "阿", "哦", "噢", "喔", "嗯", "呃", "额", "哎", "唉", "哇", "呀", "哈", "呵", "嘻", "哼",
-    "呜", "嗚", "嘘", "噓", "嗷", "噗", "咦", "嘶", "呼", "嚯", "吼",
+    "呜", "嗚", "嘘", "噓", "嗷", "噗", "咦", "嘶", "呼", "嚯", "吼", "嗐",
 }, key=lambda w: (-len(w), w)))
 _ZH_ALONE_ONLY = frozenset({"嘿"})   # chỉ tính khi cả câu chỉ có chữ này (lặp)
 
@@ -140,6 +141,58 @@ def is_nonverbal(text: str | None) -> bool:
     return True
 
 
+# Thán từ tiếng Việt (chữ thường, NFC). Câu dịch chỉ gồm các từ này ("Ha ha ha!", "A a a!", "Hừ.") là tiếng
+# cười, tiếng hét, tiếng thở: không lồng tiếng mà giữ tiếng gốc (góp ý 24/11/2026, docs/adr/1017). "Dạ",
+# "Vâng",
+# "Ừ" mang nghĩa trả lời nên không có trong bảng.
+VI_INTERJECTIONS: frozenset[str] = frozenset({
+    "a", "á", "à", "ả", "ã", "ha", "há", "hà", "hả", "hã", "hah", "haha", "hahaha", "hê", "hế", "hề", "hehe",
+    "hi", "hí", "hì", "hihi", "hô", "hố", "hồ", "hoho", "hơ", "hớ", "hờ", "hừ", "hứ", "hử", "hự", "hư", "hừm",
+    "khà", "khì", "khặc", "ô", "ồ", "ố", "ôi", "ối", "ơ", "ớ", "ờ", "ư", "ứ", "ưm", "ừm", "hm", "hmm", "ui",
+    "úi", "ái", "oái", "ây", "ê", "ế", "ehe", "ah", "aha", "oh", "uh", "ugh", "chậc", "chà", "xì",
+    "phì", "suỵt", "hộc", "khụ",
+})
+
+
+def is_vi_interjection(text: str | None) -> bool:
+    """Lời Việt chỉ gồm thán từ (tiếng cười, tiếng kêu, tiếng thở), kể cả dạng kéo dài ("Aaaa!", "Hừừ").
+    Câu rỗng trả False."""
+    raw = _norm(text).lower()
+    rest, _ = _strip_descriptions(raw)
+    tokens = re.findall(r"[^\W\d_]+", rest, re.UNICODE)
+    if not tokens:
+        return False
+    for tok in tokens:
+        if tok in VI_INTERJECTIONS:
+            continue
+        once, twice = _RUN2.sub(r"\1", tok), _RUN3.sub(r"\1\1", tok)
+        if once in VI_INTERJECTIONS or twice in VI_INTERJECTIONS:
+            continue
+        if tok.isascii() and _en_interjection(tok):
+            continue
+        return False
+    return True
+
+
+_ZH_RUN_CHARS = "哈呵嘻嘿啊呜嗚哇呀哎唉嗯呃哦噢喔"
+_ZH_RUN = re.compile(rf"[{_ZH_RUN_CHARS}]{{2,}}")
+
+
+def has_nonverbal_run(text: str | None) -> bool:
+    """Câu có một đoạn tiếng cười, tiếng kêu kéo dài nằm lẫn với lời ("...说的哈哈哈哈", "No! Hahaha"):
+    hai chữ thán từ tiếng Trung liền nhau trở lên, hoặc một từ tiếng cười tiếng Anh."""
+    raw = _norm(text)
+    if _ZH_RUN.search(raw):
+        return True
+    return any(_LAUGH.match(_RUN2.sub(r"\1", w.lower())) for w in re.findall(r"[A-Za-z]+", raw))
+
+
+def vi_keep_allowed(source: str | None, vi: str | None) -> bool:
+    """Câu dịch toàn thán từ được chuyển về giữ tiếng gốc khi câu gốc cũng là âm thanh (is_nonverbal) hoặc
+    ngắn (llm_keep_allowed). Câu gốc dài mà dịch ra toàn thán từ là dịch hỏng, không phải câu không lời."""
+    return is_vi_interjection(vi) and (is_nonverbal(source) or llm_keep_allowed(source))
+
+
 def source_size(text: str | None) -> tuple[int, int]:
     """(số từ Latin, số chữ Hán) của câu gốc sau khi bỏ mô tả trong ngoặc."""
     rest, _ = _strip_descriptions(_norm(text))
@@ -161,6 +214,7 @@ def is_keep_marker(text: str | None) -> bool:
 
 __all__ = [
     "BY_LLM", "BY_RULE", "BY_USER", "EN_INTERJECTIONS", "KEEP_BY", "KEEP_MARKER", "LLM_MAX_HAN",
-    "LLM_MAX_WORDS", "REASON_NONVERBAL", "ZH_INTERJECTIONS", "is_keep_marker", "is_nonverbal",
-    "llm_keep_allowed", "source_size",
+    "LLM_MAX_WORDS", "REASON_NONVERBAL", "VI_INTERJECTIONS", "ZH_INTERJECTIONS", "is_keep_marker",
+    "has_nonverbal_run", "is_nonverbal", "is_vi_interjection", "llm_keep_allowed", "source_size",
+    "vi_keep_allowed",
 ]

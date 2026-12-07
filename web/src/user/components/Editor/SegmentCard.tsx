@@ -206,7 +206,7 @@ export function SegmentCard(props: SegmentCardProps) {
   };
 
   const flagAction = (key: FlagKey, which: 1 | 2) => {
-    if (key === 'check' && which === 2) {
+    if ((key === 'check' || key === 'speaker') && which === 2) {
       props.onMarkChecked();
       return;
     }
@@ -218,6 +218,7 @@ export function SegmentCard(props: SegmentCardProps) {
         props.onShorten();
         return;
       case 'check':
+      case 'speaker':
       case 'overlap':
         play('source');
         return;
@@ -225,6 +226,19 @@ export function SegmentCard(props: SegmentCardProps) {
       case 'new_voice':
         onTtsButton();
         return;
+      case 'voice':
+        if (!locked) props.onSynthesize();
+        return;
+      case 'machine_fixed': {
+        const previous = props.segment.translation.review?.previous_vi;
+        if (previous && !locked) props.onChangeVi(previous);
+        return;
+      }
+      case 'machine_suggests': {
+        const suggested = props.segment.translation.review?.suggested_vi;
+        if (suggested && !locked) props.onChangeVi(suggested);
+        return;
+      }
       case 'edited':
         return;
     }

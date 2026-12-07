@@ -6,7 +6,8 @@ jobfile_sync) để mọi nơi trả cùng một dạng:
 
 - `segments_out` / `segment_out`: dòng `segments` -> `Segment` của API (flags tính khi đọc: too_long,
   too_short theo số âm tiết của vi so với vi_max_syllables/vi_min_syllables, overlap, low_confidence;
-  address_mismatch là cột). `segment_event_payload` cho segment.updated. Ngân sách âm tiết (ADR 0993):
+  address_mismatch, speaker_conflict là cột; speaker_conflict false ở câu giữ tiếng gốc).
+  `segment_event_payload` cho segment.updated. Ngân sách âm tiết (ADR 0993):
   `length_budget`, `syllable_budget_of`; số âm tiết đếm bằng dubcore.translate.budget.count_syllables (cùng
   luật với khâu dịch và trang Duyệt phụ đề).
 - `speaker_out`: dòng `speakers` -> `Speaker` (tên mặc định “Nhân vật n+1”).
@@ -40,7 +41,14 @@ from app.errors import ApiError
 from app.ids import is_speaker_label, segment_id, speaker_id
 from app.schemas.address import AddressCell, AddressMatrix, AddressSpeaker
 from app.schemas.segments import Segment as SegmentOut
-from app.schemas.segments import SegmentFlags, SegmentTranslation, SegmentTts, Word
+from app.schemas.segments import (
+    SegmentFlags,
+    SegmentReview,
+    SegmentTranslation,
+    SegmentTts,
+    SegmentTtsVerify,
+    Word,
+)
 from app.schemas.speakers import AddressMatrixBrief, SpeakerRef, SpeakerRelation, SpeakerUpdated, TimeSpan
 from app.schemas.speakers import Speaker as SpeakerOut
 
@@ -274,6 +282,34 @@ def _tts_file_exists(job_id: str, rel_path: str | None) -> bool:
         return False
 
 
+def tts_verify_out(seg: Segment) -> SegmentTtsVerify | None:
+    """tts_meta.verify của lần sinh được giữ (docs/adr/1014); khối hỏng thì coi như chưa nghe lại."""
+    raw = (seg.tts_meta or {}).get("verify")
+    if not isinstance(raw, Mapping):
+        return None
+    try:
+        text = raw.get("asr_text")
+        return SegmentTtsVerify(
+            ok=bool(raw["ok"]),
+            cer=round(float(raw["cer"]), 4),
+            asr_text=text if isinstance(text, str) else None,
+            attempts=int(raw.get("attempts") or 1),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def review_out(seg: Segment) -> SegmentReview | None:
+    """segments.translation_review (docs/adr/1012); khối hỏng thì bỏ qua."""
+    raw = seg.translation_review
+    if not isinstance(raw, Mapping):
+        return None
+    try:
+        return SegmentReview.model_validate(dict(raw))
+    except ValueError:
+        return None
+
+
 def _tts_block(job_id: str, seg: Segment) -> SegmentTts | None:
     """Khối tts của câu; audio_url null khi file tts/{idx}.wav chưa có (hoặc đã bị dọn)."""
     if not segment_has_tts(seg):
@@ -283,6 +319,7 @@ def _tts_block(job_id: str, seg: Segment) -> SegmentTts | None:
     return SegmentTts(
         status=status,  # type: ignore[arg-type]
         stale=bool(seg.tts_stale),
+        verify=tts_verify_out(seg),
         audio_url=(
             f"/api/v1/jobs/{job_id}/segments/{segment_id(seg.idx)}/audio?kind=tts"
             if _tts_file_exists(job_id, seg.tts_audio)
@@ -316,6 +353,7 @@ def segment_out(
     too_long = text_long or _voice_too_long(seg)
     kept = bool(seg.keep_original)  # câu giữ tiếng gốc: không có lời Việt để đo (ADR 0997)
     confidence = seg.asr_confidence
+    tts = _tts_block(job.id, seg)
     return SegmentOut(
         id=segment_id(seg.idx),
         idx=seg.idx,
@@ -323,6 +361,9 @@ def segment_out(
         end=end,
         duration=round(end - start, 2),
         speaker=to_api_ref(seg.speaker_label) if seg.speaker_label else None,
+        speaker_source=seg.speaker_source,  # type: ignore[arg-type]
+        speaker_confidence=seg.speaker_confidence,
+        speaker_reason=seg.speaker_reason,
         addressee=to_api_ref(seg.addressee) if seg.addressee else None,
         text=seg.text,
         words=_words(seg.words),
@@ -337,12 +378,17 @@ def segment_out(
             overlap=overlap,
             low_confidence=confidence is not None and confidence < LOW_CONFIDENCE_THRESHOLD,
             address_mismatch=bool(seg.address_mismatch) and not kept,
+            voice_mismatch=not kept and tts is not None and not tts.stale and tts.verify is not None
+            and not tts.verify.ok,
+            speaker_conflict=bool(seg.speaker_conflict) and not kept,
         ),
         vi_edited=bool(seg.vi_edited),
         timing_edited=bool(seg.timing_edited),
-        translation=SegmentTranslation(stale=bool(seg.vi_stale)),
+        translation=SegmentTranslation(
+            stale=bool(seg.vi_stale), reviewed=bool(seg.translation_reviewed), review=review_out(seg)
+        ),
         version=int(seg.version or 1),
-        tts=_tts_block(job.id, seg),
+        tts=tts,
         keep_original=kept,
         keep_original_by=seg.keep_original_by,  # type: ignore[arg-type]
     )

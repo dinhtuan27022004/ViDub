@@ -203,7 +203,7 @@ Response
   "detected_lang_prob": null,
   "run_no": 1,
   "outputs_stale": false,
-  "review_approved": true,
+  "pause_reason": null,
   "has_video": true,
   "is_sample": false,
   "archived": false,
@@ -339,7 +339,7 @@ Mã trả về
 - 429 QUEUE_FULL: toàn hệ thống đã có 5 job queued hoặc running, hoặc tài khoản đã có 2 (details.scope system hoặc user); kiểm trước khi giữ credit
 - 507 DISK_FULL: ổ /data không đủ chỗ trống
 
-Trước khi đọc body, API kiểm hàng đợi (429 QUEUE_FULL) và chỗ trống của ổ /data (507 DISK_FULL), nên hai lỗi này trả về ngay khi file chưa được nhận. API lưu file vào /data/jobs/{job_id}/input/source.mp4, chạy ffprobe, tạo dòng jobs cùng 7 khâu pending, ghi job.json ban đầu rồi báo orchestrator. Thiếu tts.adapter hoặc translation.adapter thì API điền mặc định từ configs/pipeline.yaml (indextts2_vi, qwen25_hf) trước khi lưu vào jobs.options và job.json. Job thuộc tài khoản đang đăng nhập (owner_id). Sau ffprobe, trong một transaction: kiểm lại hàng đợi (429 QUEUE_FULL, phòng khi hàng đầy trong lúc đang tải), tính giá bằng quote, giá lớn hơn expected_credits thì 409 PRICE_CHANGED, khoá dòng users FOR UPDATE và giữ tạm credit (thiếu thì 402 INSUFFICIENT_CREDITS), rồi tạo job queued; response có billing. Lỗi file và options không giữ credit. Không có tuỳ chọn duyệt: mọi job dừng ở awaiting_speakers sau diarize, rồi ở awaiting_review sau translate. Trang Tải lên và xử lý (/jobs/new) chỉ gửi file, options.source_lang (auto, en hoặc zh theo ô “Ngôn ngữ trong video”; “Ngôn ngữ lồng tiếng” chỉ có Tiếng Việt) và expected_credits tính từ độ dài video; trang không hiện dòng chi phí và không gửi tts.adapter. Request gửi bằng XHR để mục “Tải video lên” của tracker có thanh phần trăm. Nhận 201 thì cùng trang đổi URL sang /jobs/{job_id} (Tiến độ). Nút “Huỷ tải lên” chỉ có khi request chưa xong: trình duyệt gọi abort(), API bỏ phần file đã nhận, không tạo job và không giữ credit; job đã tạo được huỷ bằng POST /api/v1/jobs/{job_id}/cancel (“Huỷ lồng tiếng”). Trang báo bằng lời, không hiện mã lỗi: 402 là thiếu credit kèm nút “Nạp thêm credit”; request đứt giữa chừng thì nút “Tải lên lại” gửi lại từ đầu; 429 QUEUE_FULL là “Hệ thống đang bận, chưa nhận thêm video” với nút “Thử lại”; 422 MEDIA_PROBE_FAILED hoặc MEDIA_TOO_LONG thì trang báo video chưa dùng được, có nút “Về Dự án của tôi”. 413 và 415 hiếm khi tới đây vì form đã kiểm đuôi (MP4, MKV, MOV, WEBM) và dung lượng trước khi gửi.
+Trước khi đọc body, API kiểm hàng đợi (429 QUEUE_FULL) và chỗ trống của ổ /data (507 DISK_FULL), nên hai lỗi này trả về ngay khi file chưa được nhận. API lưu file vào /data/jobs/{job_id}/input/source.mp4, chạy ffprobe, tạo dòng jobs cùng 7 khâu pending, ghi job.json ban đầu rồi báo orchestrator. Thiếu tts.adapter hoặc translation.adapter thì API điền mặc định từ configs/pipeline.yaml (indextts2_vi, qwen25_hf) trước khi lưu vào jobs.options và job.json. Job thuộc tài khoản đang đăng nhập (owner_id). Sau ffprobe, trong một transaction: kiểm lại hàng đợi (429 QUEUE_FULL, phòng khi hàng đầy trong lúc đang tải), tính giá bằng quote, giá lớn hơn expected_credits thì 409 PRICE_CHANGED, khoá dòng users FOR UPDATE và giữ tạm credit (thiếu thì 402 INSUFFICIENT_CREDITS), rồi tạo job queued; response có billing. Lỗi file và options không giữ credit. Không có tuỳ chọn duyệt: lồng tiếng trước, sửa sau (docs/adr/1010), job chạy một mạch tới completed; chỉ dừng ở awaiting_review khi chưa lồng tiếng được (pause_reason). Trang Tải lên và xử lý (/jobs/new) chỉ gửi file, options.source_lang (auto, en hoặc zh theo ô “Ngôn ngữ trong video”; “Ngôn ngữ lồng tiếng” chỉ có Tiếng Việt) và expected_credits tính từ độ dài video; trang không hiện dòng chi phí và không gửi tts.adapter. Request gửi bằng XHR để mục “Tải video lên” của tracker có thanh phần trăm. Nhận 201 thì cùng trang đổi URL sang /jobs/{job_id} (Tiến độ). Nút “Huỷ tải lên” chỉ có khi request chưa xong: trình duyệt gọi abort(), API bỏ phần file đã nhận, không tạo job và không giữ credit; job đã tạo được huỷ bằng POST /api/v1/jobs/{job_id}/cancel (“Huỷ lồng tiếng”). Trang báo bằng lời, không hiện mã lỗi: 402 là thiếu credit kèm nút “Nạp thêm credit”; request đứt giữa chừng thì nút “Tải lên lại” gửi lại từ đầu; 429 QUEUE_FULL là “Hệ thống đang bận, chưa nhận thêm video” với nút “Thử lại”; 422 MEDIA_PROBE_FAILED hoặc MEDIA_TOO_LONG thì trang báo video chưa dùng được, có nút “Về Dự án của tôi”. 413 và 415 hiếm khi tới đây vì form đã kiểm đuôi (MP4, MKV, MOV, WEBM) và dung lượng trước khi gửi.
 
 ##### ▸ GET /api/v1/jobsLiệt kê lịch sử job có phân trang, lọc theo trạng thái, tìm theo tên và sắp xếp. [Must] cần đăng nhập
 
@@ -561,7 +561,7 @@ Mã trả về
 - 401 UNAUTHORIZED
 - 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác, kể cả job mẫu
 
-stages luôn đủ 7 phần tử theo thứ tự khâu, elapsed_sec của khâu đang chạy là thời gian đã chạy tới lúc đọc. Khi job failed, error của job và của khâu lỗi có dạng {code, message, details} với code là mã lỗi khâu, error của job có thêm details.stage. detected_lang và detected_lang_prob là null cho tới khi asr xong. options.tts.adapter và options.translation.adapter là adapter của lượt hiện tại; adapter của các lượt cũ xem ở outputs và GET /api/v1/jobs/{job_id}/metrics?run_no=. address_matrix là {status, version, approved_version}, null trước speakers/confirm; ví dụ job awaiting_review có {"status": "ready", "version": 4, "approved_version": 4}. Có thêm owner_id, billing (kind, status, credits, run_no, hold_id của lượt hiện tại) và credits_spent.
+stages luôn đủ 7 phần tử theo thứ tự khâu, elapsed_sec của khâu đang chạy là thời gian đã chạy tới lúc đọc. Khi job failed, error của job và của khâu lỗi có dạng {code, message, details} với code là mã lỗi khâu, error của job có thêm details.stage. detected_lang và detected_lang_prob là null cho tới khi asr xong. options.tts.adapter và options.translation.adapter là adapter của lượt hiện tại; adapter của các lượt cũ xem ở outputs và GET /api/v1/jobs/{job_id}/metrics?run_no=. address_matrix là {status, version, approved_version}, null trước khi khâu translate tự gợi ý; pause_reason là lý do job dừng chờ sửa trước khâu tts (tts_unavailable, segments_bad_time, speakers_without_voice), null khi không dừng vì lý do này (docs/adr/1010); ví dụ job awaiting_review có {"status": "ready", "version": 4, "approved_version": 4}. Có thêm owner_id, billing (kind, status, credits, run_no, hold_id của lượt hiện tại) và credits_spent.
 
 ##### ▸ POST /api/v1/jobs/{job_id}/cancelHuỷ job đang chờ, đang chạy, đang chờ thông tin nhân vật hoặc đang chờ duyệt phụ đề. [Must] cần đăng nhập
 
@@ -642,10 +642,10 @@ Mã trả về
 - 409 JOB_ARCHIVED: job đã dọn sâu, stems/, tts/ và refs/ đã bị xoá nên không đủ file để chạy lại
 - 409 PRICE_CHANGED: giá máy chủ tính cao hơn expected_credits, details {expected, actual}
 - 409 ADDRESS_MATRIX_NOT_APPROVED: from_stage là translate mà ma trận xưng hô chưa duyệt (approved_version null)
-- 422 INVALID_OPTIONS: only_stale khi from_stage khác tts; khâu trước from_stage chưa done hoặc skipped; job awaiting_review mà from_stage đứng sau translate; job awaiting_speakers mà from_stage đứng sau diarize; from_stage null mà không còn khâu failed hoặc pending; options sai schema; tts.adapter hoặc translation.adapter không có trong capabilities.adapters hoặc available=false; duration_mode không thuộc duration_modes của adapter TTS mới; đổi tts.adapter khi from_stage là mix, hoặc đổi translation.adapter khi from_stage đứng sau translate (details.field chỉ trường lỗi)
+- 422 INVALID_OPTIONS: only_stale khi from_stage khác tts; khâu trước from_stage chưa done hoặc skipped; job awaiting_review mà from_stage đứng sau translate; job awaiting_speakers (job cũ) mà from_stage đứng sau translate; from_stage null mà không còn khâu failed hoặc pending; options sai schema; tts.adapter hoặc translation.adapter không có trong capabilities.adapters hoặc available=false; duration_mode không thuộc duration_modes của adapter TTS mới; đổi tts.adapter khi from_stage là mix, hoặc đổi translation.adapter khi from_stage đứng sau translate (details.field chỉ trường lỗi)
 - 429 QUEUE_FULL: kiểm trước khi giữ credit, details.scope system hoặc user
 
-from_stage null thì chạy từ khâu failed hoặc pending đầu tiên; khâu from_stage và các khâu sau về pending, options được gộp sâu vào options cũ, run_no tăng 1 nên mix ghi ra output/r{run_no}/ mới và giữ bản cũ. Rerun từ tts với only_stale=true giữ nguyên tts/*.wav và chỉ sinh lại câu tts.stale=true hoặc tts_hash khác; tts_hash = hash(vi, đường dẫn và mtime của file giọng tham chiếu, target_duration, duration_mode, adapter, checkpoint, seed). Gửi options.tts.adapter khác adapter cũ (ví dụ f5tts_vi) thì tts_hash của mọi câu đổi, nên cả video được sinh lại bằng TTS mới kể cả khi only_stale=true; stale_segments là số câu sẽ sinh lại. Các bản output/r{n}/ cũ vẫn giữ tới khi dọn dẹp, và mỗi output cùng job_metrics ghi tts_adapter, nên chương đánh giá so được nhiều TTS trên cùng video; giao diện không có chip chọn bản và chỉ hiện bản mới nhất. Rerun từ translate với keep_manual_edits=true giữ vi của câu vi_edited=true, có thể kèm options.translation.adapter để dịch bằng model khác; rerun từ asr hoặc diarize dựng lại toàn bộ segments, nhân vật và ma trận xưng hô, rồi job dừng ở awaiting_speakers; rerun từ translate dùng ma trận đã duyệt. Giao diện không có nút chạy lại từ một khâu tự chọn: web chỉ gọi rerun với from_stage null (“Thử lại”), hoặc từ tts (“Lồng lại bằng giọng khác”, “Lồng lại bằng “Giữ giọng nhân vật”” và “Tạo lại video” với only_stale=true); các dạng khác dùng qua script. Credit theo hàm quote (xem api1.credit_flow): job chờ duyệt dùng lại khoản giữ đang mở; chạy từ tts hoặc mix (kể cả from_stage null rơi vào đó) với khoá giọng <adapter>_m<mức> đã có lượt được trừ trên video này thì tính theo cài đặt rerun_edited (mặc định miễn phí: kind rerender, billing.status free); chạy từ tts với khoá giọng mới thì tính theo cài đặt extra_version (Tính như lồng mới, Giảm một nửa hoặc Miễn phí; kind new_version); còn lại tính như video mới (kind dub). Giá lớn hơn expected_credits thì 409 PRICE_CHANGED.
+from_stage null thì chạy từ khâu failed hoặc pending đầu tiên; khâu from_stage và các khâu sau về pending, options được gộp sâu vào options cũ, run_no tăng 1 nên mix ghi ra output/r{run_no}/ mới và giữ bản cũ. Rerun từ tts với only_stale=true giữ nguyên tts/*.wav và chỉ sinh lại câu tts.stale=true hoặc tts_hash khác; tts_hash = hash(vi, đường dẫn và mtime của file giọng tham chiếu, target_duration, duration_mode, adapter, checkpoint, seed). Gửi options.tts.adapter khác adapter cũ (ví dụ f5tts_vi) thì tts_hash của mọi câu đổi, nên cả video được sinh lại bằng TTS mới kể cả khi only_stale=true; stale_segments là số câu sẽ sinh lại. Các bản output/r{n}/ cũ vẫn giữ tới khi dọn dẹp, và mỗi output cùng job_metrics ghi tts_adapter, nên chương đánh giá so được nhiều TTS trên cùng video; giao diện không có chip chọn bản và chỉ hiện bản mới nhất. Rerun từ translate với keep_manual_edits=true giữ vi của câu vi_edited=true, có thể kèm options.translation.adapter để dịch bằng model khác; rerun từ asr hoặc diarize dựng lại toàn bộ segments, nhân vật và ma trận xưng hô, khâu translate tự gợi ý lại ma trận rồi job chạy tới completed; rerun từ translate tự duyệt ma trận hiện tại (docs/adr/1010). Giao diện không có nút chạy lại từ một khâu tự chọn: web chỉ gọi rerun với from_stage null (“Thử lại”), hoặc từ tts (“Lồng lại bằng giọng khác”, “Lồng lại bằng “Giữ giọng nhân vật”” và “Tạo lại video” với only_stale=true); các dạng khác dùng qua script. Credit theo hàm quote (xem api1.credit_flow): job chờ sửa dùng lại khoản giữ đang mở; chạy lại từ bất kỳ khâu nào với khoá giọng <adapter>_m<mức> đã có lượt được trừ trên video này thì tính theo cài đặt rerun_edited (mặc định miễn phí: kind rerender, billing.status free; docs/adr/1010); chạy lại với khoá giọng mới trên video đã trả thì tính theo cài đặt extra_version (Tính như lồng mới, Giảm một nửa hoặc Miễn phí; kind new_version); còn lại tính như video mới (kind dub). Giá lớn hơn expected_credits thì 409 PRICE_CHANGED.
 
 ##### ▸ POST /api/v1/jobs/{job_id}/approveXác nhận đã duyệt phụ đề, bản dịch và giọng, cho job chạy tiếp tts rồi mix. [Must] cần đăng nhập
 
@@ -689,8 +689,8 @@ Mã trả về
 - 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
 - 409 JOB_BUSY: job đang queued hoặc running
 - 409 TASK_ALREADY_PENDING: còn task lẻ queued hoặc running, details.task_ids
-- 422 INVALID_OPTIONS: job ở awaiting_speakers (ma trận xưng hô chưa duyệt, chưa có bản dịch), completed, failed hoặc cancelled nên không có gì để duyệt, details.field là "status"; hoặc adapter trong options.tts.adapter đã chuyển available=false, details.field là "tts.adapter"
-- 422 REVIEW_INCOMPLETE: details {"segments_missing_vi": ["seg_00143"], "segments_bad_time": [], "speakers_without_voice": []}
+- 422 INVALID_OPTIONS: job không ở awaiting_review (completed, failed, cancelled, hoặc job cũ awaiting_speakers) nên không có gì để tiếp tục, details.field là "status"; hoặc adapter trong options.tts.adapter đã chuyển available=false, details.field là "tts.adapter"
+- 422 REVIEW_INCOMPLETE: details {"segments_missing_vi": [], "segments_bad_time": [], "speakers_without_voice": ["spk_1"]}; segments_missing_vi luôn rỗng vì câu thiếu lời Việt không còn chặn (khâu mix phát tiếng gốc ở câu đó, docs/adr/1010)
 - 429 QUEUE_FULL
 
 Body tuỳ chọn: nút “Tiếp tục” ở trang Duyệt phụ đề gửi body rỗng vì giao diện không có ô ghi chú, rồi mở hộp “Đang lồng tiếng” (4 bước: “Lưu phụ đề”, “Lồng giọng tiếng Việt”, “Ghép với nhạc nền”, “Xuất video MP4”) theo stage.progress và tự mở trang Hoàn thành khi job completed, không qua trang Tiến độ; note chỉ dùng khi gọi bằng script và được lưu vào job_events để lưu vết. Lỗi chặn gồm câu thiếu vi, câu có start >= end hoặc ngoài độ dài video, nhân vật clone hoặc clone_per_line chưa có refs/SPK_n.wav và nhân vật voice mà voice_id null; câu có vi quá dài chỉ sinh cảnh báo VI_TOO_LONG; trang Duyệt phụ đề nhắc các câu này trước khi gọi, người dùng bấm “Rút gọn giúp tôi” (shorten) hoặc vẫn lồng tiếng. Câu có flags.address_mismatch không chặn, trang hiện “Cần kiểm tra”. Adapter TTS của job không clone (clone=false, ví dụ mms_tts_vie) thì bỏ qua kiểm tra giọng của nhân vật. Khâu tts sau đó chạy bằng options.tts.adapter của job. Không giữ thêm credit vì dùng khoản giữ lúc tạo job, nên không trả 402. Áp cả giới hạn 2 job mỗi tài khoản của hàng đợi (429 QUEUE_FULL với details.scope user).
@@ -904,171 +904,6 @@ Mã trả về
 
 API dựng job.json từ CSDL lúc gọi nên luôn có chỉnh sửa mới nhất, schema theo job.schema.json và mọi đường dẫn tương đối với /data/jobs/{job_id}/. Segment có vi_edited, vi_max_chars, tts_stale, và khối tts có target_duration, duration_mode, hash, vì các khâu đọc và ghi những trường này; version, timing_edited, flags, tts.status không xuất ra file. options gồm tts.adapter và translation.adapter của lượt hiện tại. speakers có relation, segment có addressee, address_mismatch và translation.stale, address_matrix rút gọn còn 2 trong 9 ô. Ví dụ rút gọn còn 2 trong 142 câu; khâu chưa chạy thì trường tương ứng là null (vi null, tts null). Giao diện người dùng không có nút tải job.json; endpoint này dùng qua API và script (F44).
 
-##### ▸ POST /api/v1/jobs/importTạo job mới từ video và một job.json có sẵn, bỏ qua asr và translate khi file đã có dữ liệu. [Could] chỉ quản trị viên
-
-Request
-
-```
-multipart/form-data
-- file: phim_mau_01.mp4 (video/mp4, tối đa 500 MB và 600 giây)
-- job_json: phim_mau_01.json (application/json, file JSON chung, tối đa 5 MB)
-- options (tuỳ chọn): chuỗi JSON, gộp đè lên options trong file
-{
-  "tts": {
-    "duration_mode": 1
-  }
-}
-```
-
-Response
-
-```
-{
-  "id": "job_2b8n4r1t",
-  "title": "phim_mau_01",
-  "status": "queued",
-  "current_stage": null,
-  "progress": 0.35,
-  "queue_position": 2,
-  "cancel_requested": false,
-  "detected_lang": "zh",
-  "detected_lang_prob": null,
-  "run_no": 1,
-  "outputs_stale": false,
-  "has_video": true,
-  "is_sample": false,
-  "archived": false,
-  "options": {
-    "source_lang": "zh",
-    "diarize": {
-      "enabled": true,
-      "min_speakers": null,
-      "max_speakers": 4
-    },
-    "translation": {
-      "adapter": "qwen25_hf",
-      "max_chars_per_second": 17,
-      "glossary": [
-        {"src": "老张", "vi": "Lão Trương"}
-      ]
-    },
-    "tts": {
-      "adapter": "indextts2_vi",
-      "duration_mode": 1,
-      "default_voice": "clone"
-    },
-    "mix": {
-      "ducking_db": -12,
-      "max_atempo": 1.3,
-      "burn_subtitles": false
-    }
-  },
-  "input": {
-    "filename": "phim_mau_01.mp4",
-    "size_bytes": 48211967,
-    "duration": 312.48
-  },
-  "counts": {
-    "segments": 142,
-    "speakers": 3
-  },
-  "stages": [
-    {
-      "name": "extract",
-      "status": "pending",
-      "progress": 0.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    },
-    {
-      "name": "separate",
-      "status": "pending",
-      "progress": 0.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    },
-    {
-      "name": "asr",
-      "status": "skipped",
-      "progress": 1.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    },
-    {
-      "name": "diarize",
-      "status": "pending",
-      "progress": 0.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    },
-    {
-      "name": "translate",
-      "status": "skipped",
-      "progress": 1.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    },
-    {
-      "name": "tts",
-      "status": "pending",
-      "progress": 0.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    },
-    {
-      "name": "mix",
-      "status": "pending",
-      "progress": 0.0,
-      "started_at": null,
-      "finished_at": null,
-      "elapsed_sec": null,
-      "message": null,
-      "error": null
-    }
-  ],
-  "error": null,
-  "thumbnail_url": null,
-  "created_at": "2026-10-07T11:02:15Z",
-  "started_at": null,
-  "finished_at": null,
-  "updated_at": "2026-10-07T11:02:15Z"
-}
-```
-
-Mã trả về
-
-- 201 Đã tạo job; header Location: /api/v1/jobs/job_2b8n4r1t
-- 400 VALIDATION_ERROR: job_json sai job.schema.json, details.fields chỉ đường dẫn trường lỗi như segments[3].start
-- 401 UNAUTHORIZED
-- 403 FORBIDDEN: có phiên nhưng không phải quản trị viên
-- 413 FILE_TOO_LARGE: video trên 500 MB hoặc job_json trên 5 MB
-- 415 UNSUPPORTED_MEDIA_TYPE
-- 422 INVALID_OPTIONS
-- 422 MEDIA_TOO_LONG
-- 422 MEDIA_PROBE_FAILED
-- 429 QUEUE_FULL
-- 507 DISK_FULL
-
-Dùng để nạp kết quả chạy ngoài web hoặc so sánh A/B trên cùng bản dịch; extract và separate luôn chạy lại để có stems, asr skipped khi mọi câu có text, translate skipped khi mọi câu có vi. diarize chỉ cắt lại refs theo speaker có sẵn trong file và kết thúc done, tts cũ trong file bị bỏ qua. Nếu translate skipped thì job bỏ qua awaiting_speakers và ma trận xưng hô, đi thẳng tới awaiting_review; nếu translate phải chạy thì job dừng ở awaiting_speakers như job thường. options trong file hoặc trong form thiếu tts.adapter, translation.adapter thì lấy mặc định từ configs/pipeline.yaml. Chỉ gọi bằng X-API-Key hoặc phiên quản trị (admin_session); job thuộc tài khoản hệ thống usr_00000001, billing_kind exempt, không ghi sổ credit.
-
 ##### ▸ GET /api/v1/jobs/{job_id}/metricsXem chỉ số tự động của một lượt chạy: adapter TTS, thời gian từng khâu, sai lệch thời lượng giọng, tốc độ atempo, độ to, UTMOS, độ giống giọng và CER tiếng Việt. [Should] cần đăng nhập
 
 Request
@@ -1152,7 +987,7 @@ Segments
 Request
 
 ```
-Query tuỳ chọn: page (mặc định 1), page_size (mặc định và tối đa 1000), speaker=spk_0, flag=too_long|overlap|low_confidence|address_mismatch, stale=true|false.
+Query tuỳ chọn: page (mặc định 1), page_size (mặc định và tối đa 1000), speaker=spk_0, flag=too_long|overlap|low_confidence|address_mismatch|speaker_conflict, stale=true|false.
 Ví dụ: ?page=1&page_size=1000
 ```
 
@@ -1184,8 +1019,12 @@ Response
         "too_long": false,
         "overlap": false,
         "low_confidence": false,
-        "address_mismatch": false
+        "address_mismatch": false,
+        "speaker_conflict": false
       },
+      "speaker_source": "acoustic",
+      "speaker_confidence": 0.92,
+      "speaker_reason": null,
       "vi_edited": false,
       "timing_edited": false,
       "translation": {"stale": false},
@@ -1253,6 +1092,8 @@ Mã trả về
 - 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
 
 Sắp theo start tăng dần; câu có sau khâu asr, trước diarize thì speaker null, trước translate thì vi null, câu chưa từng sinh giọng thì tts null, trước speakers/confirm thì addressee null. Job awaiting_speakers vẫn đọc được danh sách (vi null) để trang Thông tin nhân vật hiện lời của từng nhân vật. Ví dụ rút gọn còn 2 trong 142 câu; trình sửa tải hết một lần, hiển thị bằng danh sách ảo và áp segment.updated vào cache TanStack Query.
+
+speaker_source cho biết ai quyết người nói của câu: acoustic (model nghe giọng), llm (LLM đọc kịch bản quyết ở chỗ âm học yếu) hoặc user (người dùng đổi ở trang Nhân vật hay Duyệt phụ đề); speaker_confidence 0–1, null khi người dùng đã chọn. flags.speaker_conflict: model nghe giọng chắc nhưng LLM cho là người khác, câu giữ nhãn âm học và Duyệt phụ đề hiện cờ "Người nói chưa chắc" kèm speaker_reason (docs/adr/1017). Đổi người nói qua API thì speaker_source thành user và bỏ cờ. Khối tts có thể kèm pieces (mảnh giọng Việt theo cụm lời gốc, docs/adr/1016) và mix_gain_db (số dB khâu mix cộng để khớp mức giọng gốc, docs/adr/1015).
 
 ##### ▸ GET /api/v1/jobs/{job_id}/segments/{seg_id}Xem một câu thoại. [Should] cần đăng nhập
 
@@ -1925,53 +1766,7 @@ Mã trả về
 
 Nhân vật mới nhận nhãn SPK_<lớn nhất + 1>, giọng theo options.tts.default_voice như khâu diarize, relation null; các câu chuyển sang theo đúng luật của assign. Mẫu giọng auto cắt từ stems/vocals.wav, lấy câu của nhân vật mới không chồng lời người khác, dài nhất trước, tối đa 10 giây; dưới 3 giây lời thì ref.duration 0 và trang Thông tin nhân vật báo chưa có đoạn mẫu. speaker.updated của nhân vật mới có fields chứa "created".
 
-##### ▸ POST /api/v1/jobs/{job_id}/speakers/confirmLưu tên và giọng của mọi nhân vật (nút “Tiếp tục” ở Thông tin nhân vật) rồi chạy gợi ý xưng hô address_suggest. [Must] cần đăng nhập
-
-Request
-
-```
-{
-  "speakers": [
-    {"id": "spk_0", "name": "Lão Trương", "voice_mode": "clone", "voice_id": null},
-    {"id": "spk_1", "name": "Nhân vật 2", "voice_mode": "voice", "voice_id": "voice_3h8d1x7k"},
-    {"id": "spk_2", "name": "Nhân vật 3", "voice_mode": "clone_per_line", "voice_id": null}
-  ]
-}
-
-speakers tuỳ chọn; nhân vật không có trong mảng giữ giá trị đang lưu.
-```
-
-Response
-
-```
-{
-  "job_id": "job_7k2m9qxa",
-  "status": "awaiting_speakers",
-  "task": {
-    "task_id": "task_3r6t9w2y",
-    "action": "address_suggest",
-    "status": "queued",
-    "queue_position": 1,
-    "eta_hint": "Đang nạp model dịch, khoảng 30 giây"
-  },
-  "address_matrix": {"status": "suggesting", "version": 1, "approved_version": null}
-}
-```
-
-Mã trả về
-
-- 202 Đã lưu nhân vật và xếp hàng task address_suggest
-- 400 VALIDATION_ERROR: id trùng, voice_mode lạ, name rỗng hoặc dài hơn 40 ký tự
-- 401 UNAUTHORIZED
-- 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
-- 404 SPEAKER_NOT_FOUND: id không thuộc job
-- 404 VOICE_NOT_FOUND: voice_id không phải giọng có sẵn hay giọng của người gọi
-- 409 JOB_NOT_AWAITING_SPEAKERS: job không ở awaiting_speakers (đã dịch thì sửa nhân vật bằng PATCH speaker và sửa ma trận bằng PUT address-matrix)
-- 409 TASK_ALREADY_PENDING: address_suggest trước chưa xong, details.task_ids
-- 422 SPEAKER_VOICE_MISSING: nhân vật voice mà voice_id null, hoặc clone mà chưa có refs/SPK_n.wav, details {"speakers": ["spk_2"]}; trang báo “Nhân vật 3 chưa có giọng nên chưa lưu được”
-- 503 GPU_UNAVAILABLE: GPU worker offline
-
-Một transaction ghi tên và giọng của các nhân vật trong body, kiểm mọi nhân vật đã có giọng, rồi tạo task address_suggest (hàng gpu_interactive, cùng cơ chế với retranslate). Task chạy bằng adapter dịch hiện hành (qwen25_hf, Qwen2.5-7B): đọc lời gốc có nhãn người nói, suy ra người nghe từng câu (segments[].addressee là speaker_id hoặc "all"), suy ra quan hệ (speakers[].relation), đếm số câu từng cặp, gợi ý từ gọi cho từng cặp và từ tự xưng, rồi ghi address_matrix với status ready và phát address_matrix.updated. Web mở hộp “Đang chuẩn bị ma trận xưng hô” (3 bước: “Lưu tên và giọng nhân vật”, “Phân tích quan hệ giữa các nhân vật”, “Gợi ý cách xưng hô”) theo task.updated rồi tự mở /jobs/{job_id}/address. Gọi lại khi job còn awaiting_speakers (người dùng quay về bước 1) thì chạy lại gợi ý: ô đã sửa tay (edited=true) và tự xưng đã sửa được giữ, chỉ suggested_term và line_count đổi. Job vẫn ở awaiting_speakers cho tới address-matrix/approve. Không tốn credit.
+POST /api/v1/jobs/{job_id}/speakers/confirm đã bỏ (docs/adr/1010): lồng tiếng trước, sửa sau, job không dừng chờ Thông tin nhân vật nữa; khâu translate tự gợi ý và tự duyệt ma trận xưng hô, nhân vật sửa bằng PATCH speaker.
 
 ##### ▸ POST /api/v1/jobs/{job_id}/speakers/{speaker_id}/save-as-voiceLưu đoạn mẫu của một nhân vật thành giọng trong thư viện để dùng lại cho video khác. [Should] cần đăng nhập
 
@@ -3537,7 +3332,7 @@ Không có body.
 Response
 
 ```
-{"packs": [{"id": "pack_2d4f6h8k", "name": "Gói Dùng thử", "credits": 30, "price_vnd": 99000, "badge": null}, {"id": "pack_3p5r7t9v", "name": "Gói Phổ biến", "credits": 100, "price_vnd": 279000, "badge": "Tiết kiệm 15%"}, {"id": "pack_4w6x8y0z", "name": "Gói Lớn", "credits": 300, "price_vnd": 749000, "badge": null}], "pricing": {"credits_per_minute": 1, "signup_bonus": 10}, "methods": ["bank_qr", "e_wallet", "card"], "simulated": true}
+{"packs": [{"id": "pack_2d4f6h8k", "name": "Gói Dùng thử", "credits": 30, "price_vnd": 99000, "badge": null}, {"id": "pack_3p5r7t9v", "name": "Gói Phổ biến", "credits": 100, "price_vnd": 279000, "badge": "Tiết kiệm 15%"}, {"id": "pack_4w6x8y0z", "name": "Gói Lớn", "credits": 300, "price_vnd": 749000, "badge": null}], "pricing": {"credits_per_minute": 1, "signup_bonus": 10}, "methods": ["bank_qr", "e_wallet", "card"], "simulated": true, "provider": "simulated"}
 ```
 
 Mã trả về
@@ -4051,13 +3846,13 @@ Thêm một dòng pricing_settings, không sửa dòng cũ; áp dụng cho video
 Request
 
 ```
-Query: ?status=succeeded&method=bank_qr&pack_id=&from=2026-10-01&to=2026-10-31&user_id=&q=&page=1&page_size=20&format=json (format=csv xuất toàn bộ theo bộ lọc)
+Query: ?status=succeeded&method=bank_qr&pack_id=&from=2026-10-01&to=2026-10-31&user_id=&q=&provider=&page=1&page_size=20&format=json (format=csv xuất toàn bộ theo bộ lọc)
 ```
 
 Response
 
 ```
-{"summary": {"total": 66, "succeeded": 60, "pending": 1, "failed": 3, "expired": 0, "refunded": 2, "revenue_vnd": 8640000, "success_rate": 0.91}, "items": [{"id": "ord_8c4v6b2n", "code": "GD-10507", "invoice_no": "HĐ-10507", "user": {"id": "usr_4k8m2q7x", "display_name": "Minh Anh"}, "pack_name": "Gói Dùng thử", "amount_vnd": 99000, "method": "bank_qr", "status": "succeeded", "created_at": "2026-10-03T02:14:31Z"}], "page": 1, "page_size": 20, "total": 60}
+{"summary": {"total": 66, "succeeded": 60, "pending": 1, "failed": 3, "expired": 0, "refunded": 2, "revenue_vnd": 8640000, "success_rate": 0.91}, "items": [{"id": "ord_8c4v6b2n", "code": "GD-10507", "invoice_no": "HĐ-10507", "user": {"id": "usr_4k8m2q7x", "display_name": "Minh Anh"}, "pack_name": "Gói Dùng thử", "amount_vnd": 99000, "method": "bank_qr", "status": "succeeded", "created_at": "2026-10-03T02:14:31Z", "provider": "sepay", "provider_ref": "SEPAY-92704", "paid_at": "2026-10-03T02:15:00Z"}], "page": 1, "page_size": 20, "total": 60}
 format=csv: text/csv; charset=utf-8 có BOM, Content-Disposition: attachment; filename=giao-dich-2026-10.csv
 ```
 
@@ -4068,7 +3863,53 @@ Mã trả về
 - 401 UNAUTHORIZED
 - 403 FORBIDDEN
 
-summary tính trên khoảng ngày, không theo status: success_rate = succeeded / total = 60/66 ≈ 0.91. revenue chỉ tính succeeded: 45 Gói Dùng thử × 99.000đ + 15 Gói Phổ biến × 279.000đ = 8.640.000đ. Mở trang thì đơn pending quá hạn được chuyển expired trước khi đếm. CSV: số tiền là số nguyên, cột code, invoice_no, email, pack, credits, amount_vnd, method, status, created_at.
+summary tính trên khoảng ngày, không theo status: success_rate = succeeded / total = 60/66 ≈ 0.91. revenue chỉ tính succeeded: 45 Gói Dùng thử × 99.000đ + 15 Gói Phổ biến × 279.000đ = 8.640.000đ. Mở trang thì đơn pending quá hạn được chuyển expired trước khi đếm. CSV: số tiền là số nguyên, cột code, invoice_no, email, pack, credits, amount_vnd, method, status, created_at, provider, provider_ref, paid_at. Khi cổng thật đang bật (PAYMENT_PROVIDER khác simulated) và không lọc provider, summary bỏ đơn thanh toán thử để doanh thu chỉ là tiền thật; danh sách vẫn hiện mọi đơn kèm provider (docs/adr/1029).
+
+##### ▸ GET /api/v1/admin/billing/bank-transfersTiền vào ngân hàng SePay báo về, kể cả khoản chưa cộng được credit. [Should] chỉ quản trị viên
+
+Request
+
+```
+Query: ?unmatched=false&from=2026-12-01&to=2026-12-31&page=1&page_size=20
+```
+
+Response
+
+```
+{"summary": {"count": 12, "received_vnd": 3348000, "credited_count": 11, "credited_vnd": 3069000, "unmatched_count": 1, "unmatched_vnd": 279000}, "items": [{"id": "pev_4k8m2q7x", "event_id": "92704", "amount_vnd": 279000, "content": "NGUYEN VAN A chuyen tien GD10567", "reference_code": "FT26339123456", "transferred_at": "2026-12-05T04:08:33Z", "created_at": "2026-12-05T04:08:35Z", "result": "credited", "order": {"id": "ord_3x7m2k9q", "code": "GD-10567", "status": "succeeded", "user": {"id": "usr_4k8m2q7x", "display_name": "Minh Anh"}}, "resolved_at": null, "resolved_by": null}], "page": 1, "page_size": 20, "total": 12}
+```
+
+Mã trả về
+
+- 200 Thành công
+- 400 VALIDATION_ERROR: from sau to
+- 401 UNAUTHORIZED
+- 403 FORBIDDEN
+
+Mỗi giao dịch tiền vào SePay báo về là một dòng payment_events (docs/adr/1029). result: credited (đã cộng credit), already_paid (đơn đã trả trước đó, chuyển hai lần), underpaid (thiếu tiền), no_code (không có mã GD), unknown_order (mã không khớp đơn SePay), wrong_account (sai tài khoản nhận). Khoản chưa khớp là khoản khác credited và chưa đánh dấu đã xử lý; unmatched=true chỉ lấy các khoản này (summary không đổi).
+
+##### ▸ POST /api/v1/admin/billing/bank-transfers/{event_id}/resolveĐánh dấu đã xử lý tay một khoản tiền vào chưa cộng credit. [Should] chỉ quản trị viên
+
+Request
+
+```
+Không có body.
+```
+
+Response
+
+```
+{"id": "pev_4k8m2q7x", "event_id": "92705", "amount_vnd": 200000, "content": "GD10568", "reference_code": "FT26339123457", "transferred_at": "2026-12-05T04:10:00Z", "created_at": "2026-12-05T04:10:02Z", "result": "underpaid", "order": {"id": "ord_5n7p9r2t", "code": "GD-10568", "status": "pending", "user": {"id": "usr_4k8m2q7x", "display_name": "Minh Anh"}}, "resolved_at": "2026-12-05T05:00:00Z", "resolved_by": "Quản trị"}
+```
+
+Mã trả về
+
+- 200 Thành công
+- 401 UNAUTHORIZED
+- 403 FORBIDDEN
+- 404 NOT_FOUND
+
+Dùng sau khi đã cộng credit tay hoặc đã chuyển trả tiền. Gọi lặp không đổi gì; khoản đã cộng credit trả nguyên. Ghi audit payment.resolve.
 
 ##### ▸ POST /api/v1/admin/billing/transactions/{order_id}/refundĐánh dấu hoàn tiền một đơn và thu lại credit của gói. [Should] chỉ quản trị viên
 

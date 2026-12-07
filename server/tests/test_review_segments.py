@@ -49,13 +49,14 @@ def test_list_segments_full_shape(client: TestClient, owner: Any, make_job: Call
     assert first["vi_max_chars"] == 51  # round(3.00 × 17)
     # ngân sách âm tiết (ADR 0993, 0998): profile dev đọc bằng mock 0,22 s/âm tiết; câu gốc 7 âm tiết nói
     # 1,6 giây (4,4/giây, chậm hơn giọng 4,5/giây) trong khe 3 giây: tối đa floor(1,6 / 0,22) = 7, tối thiểu
-    # ceil(0,7 × 7) = 5.
-    assert (first["vi_min_syllables"], first["vi_max_syllables"]) == (5, 7)
-    assert first["flags"]["too_short"] is False and first["flags"]["too_long"] is False
+    # ceil(0,85 × 7) = 6 (min_fill 0,85, ADR 1008).
+    assert (first["vi_min_syllables"], first["vi_max_syllables"]) == (6, 7)
+    # lời 5 âm tiết dưới tối thiểu 6 nên too_short (ADR 1008)
+    assert first["flags"]["too_short"] is True and first["flags"]["too_long"] is False
     assert first["words"] == [{"w": "你怎", "start": 1.0, "end": 2.6}]
     assert first["tts"]["audio_url"] == f"/api/v1/jobs/{job_id}/segments/seg_00001/audio?kind=tts"
     assert first["tts"]["status"] == "done" and first["tts"]["stale"] is False
-    assert first["translation"] == {"stale": False}
+    assert first["translation"] == {"stale": False, "reviewed": False, "review": None}
     by_id = {item["id"]: item for item in body["items"]}
     assert by_id["seg_00003"]["tts"] is None
     assert by_id["seg_00005"]["addressee"] == "all"
@@ -109,8 +110,10 @@ def test_list_segments_filters(client: TestClient, owner: Any, make_job: Callabl
     assert ids(client.get(_url(job_id), params={"speaker": "bogus"})) == []
     assert ids(client.get(_url(job_id), params={"flag": "too_long"})) == ["seg_00003"]
     assert ids(client.get(_url(job_id), params={"flag": "low_confidence"})) == ["seg_00004"]
-    # too_short: câu 1 nói cả khe 3 giây (10–13 âm tiết) mà lời chỉ 5 âm tiết
-    assert ids(client.get(_url(job_id), params={"flag": "too_short"})) == ["seg_00001"]
+    # too_short: câu 1 nói cả khe 3 giây (11–13 âm tiết) mà lời chỉ 5 âm tiết; với min_fill 0,85 (ADR 1008)
+    # câu 4 và 5 cũng dưới tối thiểu
+    too_short = ["seg_00001", "seg_00004", "seg_00005"]
+    assert ids(client.get(_url(job_id), params={"flag": "too_short"})) == too_short
     assert ids(client.get(_url(job_id), params={"stale": "true"})) == ["seg_00002", "seg_00003"]
     assert len(ids(client.get(_url(job_id), params={"stale": "false"}))) == 4
     page = client.get(_url(job_id), params={"page": 2, "page_size": 4}).json()
@@ -205,7 +208,7 @@ def test_patch_segment_flags_follow_syllable_count(
         seg.words = [{"w": "你怎么现在才来", "start": 1.0, "end": 4.0}]
     cases = [
         ("Sao giờ anh mới tới?", False, True),  # 5 âm tiết
-        ("Sao giờ này anh mới chịu tới đây vậy hả?", False, False),  # 10
+        ("Sao giờ này anh mới chịu tới đây vậy hả?", False, True),  # 10 < 11 (min_fill 0,85, ADR 1008)
         ("Anh đến lúc 19 giờ 45, trễ cả tiếng!", False, False),  # 19 = 2, 45 = 3: 12
         ("Có 2024 người đang chờ anh.", False, False),  # 2024 = 7 âm tiết: 12
         ("Có 2024 người đang chờ anh ở ngoài.", True, False),  # 14 > 13
@@ -214,7 +217,7 @@ def test_patch_segment_flags_follow_syllable_count(
         res = client.patch(_url(job_id, "/seg_00001"), json={"vi": vi, "version": version})
         assert res.status_code == 200, res.text
         body = res.json()
-        assert (body["vi_min_syllables"], body["vi_max_syllables"]) == (10, 13)
+        assert (body["vi_min_syllables"], body["vi_max_syllables"]) == (11, 13)
         assert (body["flags"]["too_long"], body["flags"]["too_short"]) == (too_long, too_short), vi
     events = stream_events(redis_client, job_id, "segment.updated")
     assert events[-1]["segment"]["flags"]["too_long"] is True
@@ -504,7 +507,8 @@ def test_synthesize(
         task = db.get(Task, body["task_id"])
         assert task is not None
         assert task.params["duration_mode"] == 2
-        assert task.params["target_duration"] == 4.0
+        # độ dài mục tiêu là cửa sổ nói thật theo mốc từ (0,6 giây), không phải cả khe (ADR 1008)
+        assert task.params["target_duration"] == 0.6
         assert isinstance(task.params["seed"], int)
     again = client.post(_url(job_id, "/seg_00003/synthesize"))
     assert again.status_code == 409 and again.json()["error"]["code"] == "TASK_ALREADY_PENDING"

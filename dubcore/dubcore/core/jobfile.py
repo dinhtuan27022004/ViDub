@@ -31,7 +31,9 @@ SPEAKER_LABEL_RE = re.compile(r"^SPK_(\d+)$")
 SPEAKER_ID_RE = re.compile(r"^spk_(\d+)$")
 ADDRESSEE_ALL = "all"
 # Cờ của câu; job.json mẫu của mục "Định dạng dữ liệu chung" ghi trong khối flags (docs/adr/0102).
-FLAG_NAMES = ("too_long", "too_short", "overlap", "low_confidence", "address_mismatch")
+# voice_mismatch: giọng Việt đọc chưa khớp lời sau khi nghe lại (khâu tts, docs/adr/1014).
+FLAG_NAMES = ("too_long", "too_short", "overlap", "low_confidence", "address_mismatch", "voice_mismatch",
+              "speaker_conflict")
 TIME_TOLERANCE = 0.05   # giây; mốc làm tròn 10 ms nên cho lệch nhỏ khi so với độ dài media
 
 # Đường dẫn chuẩn trong thư mục job (07-thiết-kế-hệ-thống, Thư mục dữ liệu).
@@ -44,6 +46,7 @@ VOCALS = "stems/vocals.wav"
 BACKGROUND = "stems/bgm.wav"
 REFS_DIR = "refs"
 REF_LINES_DIR = "refs/lines"
+REF_EMO_DIR = "refs/emo"
 TTS_DIR = "tts"
 TTS_TMP_DIR = "tts/tmp"
 MIX_DIR = "mix"
@@ -153,6 +156,11 @@ def input_rel(ext: str) -> str:
 def ref_rel(label: str) -> str:
     """refs/SPK_0.wav: mẫu giọng của nhân vật."""
     return f"{REFS_DIR}/{speaker_label(label)}.wav"
+
+
+def emo_ref_rel(idx: int | str) -> str:
+    """refs/emo/12.wav: mẫu cảm xúc của câu (đoạn vocals gốc của câu, docs/adr/1020)."""
+    return f"{REF_EMO_DIR}/{seg_idx(idx)}.wav"
 
 
 def line_ref_rel(idx: int | str) -> str:
@@ -318,7 +326,7 @@ def get_flag(seg: Mapping[str, Any], name: str) -> bool:
 
 
 def set_flag(seg: dict[str, Any], name: str, value: bool) -> None:
-    """Ghi cờ vào khối flags (too_long, too_short, overlap, low_confidence, address_mismatch)."""
+    """Ghi cờ vào khối flags (FLAG_NAMES)."""
     if name not in FLAG_NAMES:
         raise ValueError(f"cờ lạ: {name}")
     flags = seg.get("flags")
@@ -495,7 +503,7 @@ __all__ = [
     "OUTPUT_AUDIO", "OUTPUT_DIR", "OUTPUT_PREVIEW", "OUTPUT_VIDEO", "REFS_DIR", "REF_LINES_DIR",
     "SOURCE_PREVIEW", "THUMBNAIL", "TTS_DIR", "TTS_TMP_DIR", "VOCALS", "JobFileError", "JobSchemaError",
     "SegmentNotFoundError", "abs_path", "atomic_write_text", "dumps", "edit", "exists", "find_segments",
-    "format_field", "get_flag", "input_rel",
+    "format_field", "get_flag", "input_rel", "emo_ref_rel",
     "job_path", "line_ref_rel", "load", "load_schema", "locked", "log_rel", "merge_segment", "output_rel",
     "ref_rel", "rel_path", "save", "schema_path", "seg_id", "seg_idx", "segment_map", "set_flag",
     "speaker_id", "speaker_label", "task_params_for", "tts_rel", "update_segments", "validate_job",

@@ -11,6 +11,7 @@ import type {
   PricingSettings,
   PricingSettingsBody,
   RerunEdited,
+  TransactionItem,
 } from '@/api/adminBilling';
 import type { FriendlyError } from '@/shared/errors';
 import type { Tone } from '@/shared/theme/tokens';
@@ -48,6 +49,13 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   bank_qr: 'Quét mã QR ngân hàng',
   e_wallet: 'Ví điện tử',
   card: 'Thẻ quốc tế',
+};
+
+/** Cổng của đơn (docs/adr/1029): đơn thanh toán thử không có tiền thật, không tính vào doanh thu khi đã bật SePay. */
+export const PROVIDER_LABEL: Record<TransactionItem['provider'], string> = {
+  simulated: 'Thanh toán thử',
+  sandbox: 'Cổng sandbox',
+  sepay: 'SePay',
 };
 
 export const EXTRA_LABEL: Record<ExtraVersion, string> = {

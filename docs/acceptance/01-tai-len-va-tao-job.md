@@ -52,13 +52,3 @@ Tải job.json của một job qua API để chạy module ngoài web hoặc là
 **Kịch bản:** Minh Anh gọi GET /api/v1/jobs/job_7k2m9qxa/export bằng phiên đăng nhập: 200 application/json, Content-Disposition đặt tên theo tên video (phim_mau_01.json), nội dung qua kiểm tra schemas/job.schema.json, có chỉnh sửa lời Việt mới nhất và chạy được `python -m dubcore.run tts --job-dir <thư mục chứa file> --profile dev`. Minh Anh gọi cho job của người khác: 404 JOB_NOT_FOUND. Trên giao diện người dùng không có nút tải job.json. *(Kế hoạch không ghi kịch bản; viết từ mô tả, ADR 0963.)*
 
 - [ ] Đạt (ngày, người chạy, commit, máy):
-
-## F47. Nhập job từ job.json
-
-Tạo job từ video kèm job.json, bỏ qua nhận dạng hoặc dịch khi các câu đã có sẵn lời. Chỉ gọi bằng API key hoặc phiên quản trị, không ghi sổ credit, dùng để dựng dữ liệu đánh giá.
-
-**Endpoint:** POST /api/v1/jobs/import
-
-**Kịch bản:** Quản trị viên gửi POST /api/v1/jobs/import với video phim_mau_01.mp4 và job.json đã có text và vi ở mọi câu: 201, job mới đi qua extract rồi bỏ qua asr và translate (khâu ở trạng thái skipped), sổ credit của mọi người không đổi (reconcile --check sạch). Gửi bằng phiên của Minh Anh: 403 FORBIDDEN. job.json sai schema: 400 VALIDATION_ERROR kèm danh sách trường lỗi. *(Kế hoạch không ghi kịch bản; viết từ mô tả, ADR 0963.)*
-
-- [ ] Đạt (ngày, người chạy, commit, máy):

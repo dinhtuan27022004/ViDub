@@ -14,12 +14,15 @@ chưa có chỗ truyền (docs/adr/0170):
   đúng lời gọi của code khung.
 - ``generate(prompt, max_new_tokens)`` của Hợp đồng API là lời gọi tự do, có ở ChatTranslator
   (dubcore.translate.llm) nhưng khâu không cần tới.
+- ``StoryReader.read_story`` (docs/adr/1011) và ``TranslationReviewer.review`` (docs/adr/1012): hai việc chỉ
+  adapter có LLM làm được (ChatTranslator, mock); khâu kiểm bằng isinstance và bỏ qua với adapter không có
+  (nllb200).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Protocol, Sequence, TypedDict, runtime_checkable
+from typing import Any, Collection, Mapping, Protocol, Sequence, TypedDict, runtime_checkable
 
 from dubcore.core.interfaces import (
     AddressSuggester,
@@ -77,6 +80,9 @@ class TranslateContext:
     # Cho phép LLM trả "<GIỮ>" (câu chỉ là âm thanh, giữ tiếng gốc; docs/adr/0997). Khâu translate bật; tác vụ
     # retranslate tắt vì người dùng đã yêu cầu dịch câu đó.
     allow_keep: bool = True
+    # Khối story của job.json (tóm tắt, nhân vật, vai vế) do LLM đọc hiểu cả kịch bản (docs/adr/1011);
+    # None khi chưa có hay đã cũ. Prompt dịch, soát, suy người nghe và chọn từ gọi đọc khối này.
+    story: dict[str, Any] | None = None
 
     def name_of(self, label: str | None) -> str:
         if label is None:
@@ -101,6 +107,38 @@ class GenerativeTranslator(Protocol):
     """generate(prompt, max_new_tokens) của Hợp đồng API: lời gọi tự do của adapter LLM."""
 
     def generate(self, prompt: str, max_new_tokens: int = 512) -> str: ...
+
+
+@runtime_checkable
+class StoryReader(Protocol):
+    """Adapter đọc hiểu cả kịch bản (docs/adr/1011): items là mọi câu theo thời gian, speakers là các nhãn
+    SPK_n. Trả khối story thô (summary, setting, genre, era, tone, address_style, characters, relations) hoặc
+    None khi không đọc được; khâu làm sạch bằng dubcore.translate.story.clean_story."""
+
+    def read_story(self, items: Sequence[TranslateItem], speakers: Sequence[str], src_lang: str,
+                   progress: ProgressFn, *, context: TranslateContext | None = None
+                   ) -> dict[str, Any] | None: ...
+
+
+@runtime_checkable
+class TranslationReviewer(Protocol):
+    """Adapter soát lại bản dịch (docs/adr/1012): items và current_vi là một cửa sổ câu theo thời gian, câu
+    có id trong fixed chỉ để làm ngữ cảnh. Trả danh sách bản sửa thô [{"id", "vi", "category", "note"}];
+    khâu kiểm từng bản sửa (dubcore.translate.review.validate_correction) trước khi nhận."""
+
+    def review(self, items: Sequence[TranslateItem], current_vi: Sequence[str | None], src_lang: str,
+               progress: ProgressFn, *, context: TranslateContext | None = None,
+               fixed: Collection[int] = ()) -> list[dict[str, Any]]: ...
+
+
+def is_story_reader(translator: Any) -> bool:
+    """Adapter có read_story (ChatTranslator, mock); nllb200 là False."""
+    return translator is not None and isinstance(translator, StoryReader)
+
+
+def is_reviewer(translator: Any) -> bool:
+    """Adapter có review (ChatTranslator, mock); nllb200 là False."""
+    return translator is not None and isinstance(translator, TranslationReviewer)
 
 
 def capabilities_of(translator: Any) -> TranslateCapabilities:
@@ -251,8 +289,9 @@ def context_line(seg: Mapping[str, Any], vi: str | None = None) -> ContextLine:
 __all__ = [
     "ADDRESSEE_ALL", "DEFAULT_GROUP_TERM", "DEFAULT_SELF_TERM", "LANG_NAMES", "SOURCE_LANGS", "AddressCtx",
     "AddressSuggester", "AddressSuggestion", "ContextLine", "ContextTranslator", "GenerativeTranslator",
-    "SpeakerInfo", "TranslateCapabilities", "TranslateContext", "TranslateItem", "Translator",
-    "build_address_ctx", "capabilities_of", "context_line", "glossary_pairs", "is_suggester", "lookup_ctx",
-    "make_item", "matrix_cell_terms", "matrix_is_approved", "respects_max_chars", "self_term_of",
-    "speaker_infos", "speaker_names", "uses_address", "uses_context",
+    "SpeakerInfo", "StoryReader", "TranslateCapabilities", "TranslateContext", "TranslateItem",
+    "TranslationReviewer", "Translator", "build_address_ctx", "capabilities_of", "context_line",
+    "glossary_pairs", "is_reviewer", "is_story_reader", "is_suggester", "lookup_ctx", "make_item",
+    "matrix_cell_terms", "matrix_is_approved", "respects_max_chars", "self_term_of", "speaker_infos",
+    "speaker_names", "uses_address", "uses_context",
 ]

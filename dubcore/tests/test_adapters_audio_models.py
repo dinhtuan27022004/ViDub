@@ -224,6 +224,69 @@ def test_asr_music_and_foreign_language(speech_pair: tuple[Any, Any]) -> None:
     assert code == 13 and error["details"]["detected_lang"] == "ja"
 
 
+@pytest.mark.parametrize("lang", ["en", "zh"])
+def test_asr_relaxed_pass_recovers_dropped_line(lang: str, speech_pair: tuple[Any, Any],
+                                                clips: dict[str, Path],
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    """Không bỏ sót lời thoại (docs/adr/1013), model thật: lượt theo lô "đánh rơi" câu 3 của ground truth và
+    lượt một không chép lại; lượt hai phải chép lại đúng câu đó (WER/CER thấp, mốc trong câu thật) và không
+    thêm câu nào khác. Tắt lượt hai thì câu đó nằm trong uncovered_speech. Clip đủ lời: uncovered_speech gần
+    như rỗng. Kiểm trên câu của adapter (trước bước chia lại câu của run_asr)."""
+    from dubcore.adapters.asr import faster_whisper as fw
+    from dubcore.audio.asr import uncovered_speech
+
+    asr, _aligner = speech_pair
+    truth = _truth(lang)["utterances"]
+    gone = truth[2]
+    audio = clips[f"{lang}16"]
+    duration = sf.info(str(audio)).duration
+
+    def run() -> tuple[Any, list[dict[str, float]]]:
+        with asr:
+            res = asr.transcribe(audio, lang, lambda *_: None)
+        segs = [{"start": s.start, "end": s.end} for s in res.segments]
+        return res, uncovered_speech(res.speech, segs, duration)
+
+    res, missed = run()
+    assert len(res.segments) == len(truth) and res.speech
+    assert sum(u["end"] - u["start"] for u in missed) < 1.0, missed
+
+    real_load = asr.load
+
+    def load() -> None:
+        real_load()
+        pipe = asr._pipeline
+
+        class DropLine:
+            last_speech_timestamp = 0.0
+
+            def transcribe(self, samples: Any, **kw: Any) -> Any:
+                pipe.last_speech_timestamp = self.last_speech_timestamp
+                it, info = pipe.transcribe(samples, **kw)
+                if kw.get("clip_timestamps"):
+                    return it, info
+                return [s for s in it if not (s.start < gone["end"] and s.end > gone["start"])], info
+
+        asr._pipeline = DropLine()
+
+    monkeypatch.setattr(asr, "load", load)
+    monkeypatch.setattr(fw.FasterWhisperASR, "_recover", lambda self, *a, **k: [])
+    res, missed = run()
+    found = [s for s in res.segments if s.start < gone["end"] and s.end > gone["start"]]
+    got = [(s.start, s.end, s.text) for s in res.segments]
+    assert len(res.segments) == len(truth) and len(found) == 1, got
+    assert gone["start"] - 0.8 < found[0].start < found[0].end < gone["end"] + 0.8
+    assert error_rate(found[0].text, gone["text"], lang) < 0.35, found[0].text
+    assert found[0].words and found[0].asr_confidence is not None and found[0].asr_confidence > 0.5
+    assert not any(u["start"] < gone["end"] and u["end"] > gone["start"] for u in missed)
+    monkeypatch.setattr(asr, "recover_relaxed", False)
+    res, missed = run()
+    assert len(res.segments) == len(truth) - 1
+    lost = sum(min(u["end"], gone["end"]) - max(u["start"], gone["start"]) for u in missed
+               if u["start"] < gone["end"] and u["end"] > gone["start"])
+    assert lost > 0.7 * (gone["end"] - gone["start"]), missed
+
+
 # ---- diarize.nemotron3 ----
 
 @pytest.mark.parametrize("clip", ["en16", "en44"])

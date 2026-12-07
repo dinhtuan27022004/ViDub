@@ -41,7 +41,7 @@ function makeJob(overrides: Partial<Job> = {}): Job {
     detected_lang_prob: null,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,

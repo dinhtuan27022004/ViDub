@@ -311,7 +311,11 @@ def test_transactions_summary_and_filters(admin_client: TestClient, october: dic
         "method": "bank_qr",
         "status": "succeeded",
         "created_at": "2026-10-03T02:14:31Z",
+        "provider": "simulated",
+        "provider_ref": trial["provider_ref"],
+        "paid_at": "2026-10-03T02:14:31Z",
     }
+    assert trial["provider_ref"].startswith("SIM-")
     # summary không theo status, items và total thì có.
     only_ok = admin_client.get(
         f"{ADMIN}/transactions", params={"from": "2026-10-01", "to": "2026-10-31", "status": "succeeded"}
@@ -377,6 +381,9 @@ def test_transactions_csv(admin_client: TestClient, october: dict[str, Any]) -> 
         "method",
         "status",
         "created_at",
+        "provider",
+        "provider_ref",
+        "paid_at",
     ]
     assert len(rows) == 5
     trial = rows[4]
@@ -390,7 +397,11 @@ def test_transactions_csv(admin_client: TestClient, october: dict[str, Any]) -> 
         "bank_qr",
         "succeeded",
         "2026-10-03T02:14:31Z",
+        "simulated",
+        trial[10],
+        "2026-10-03T02:14:31Z",
     ]
+    assert trial[10].startswith("SIM-")
     assert "\r\n" in raw
 
 

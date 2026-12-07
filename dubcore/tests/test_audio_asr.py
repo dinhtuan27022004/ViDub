@@ -209,6 +209,134 @@ def test_run_asr_cleans_messy_segments(vocals: Path) -> None:
     assert last["words"][-1]["end"] == DUR
 
 
+def test_uncovered_speech_pads_merges_and_drops_short() -> None:
+    """Đoạn có tiếng không câu nào phủ (docs/adr/1013): câu nới 0,2 s mỗi bên, nối đoạn cách nhau <= 0,3 s,
+    bỏ đoạn ngắn hơn 0,3 s, kẹp trong độ dài audio, làm tròn 10 ms."""
+    from dubcore.audio.asr import uncovered_speech
+
+    speech = [(0.5, 2.0), (3.0, 3.2), (5.0, 7.0), (7.2, 7.5), (11.8, 12.6), (9.0, float("nan"))]
+    segs = [{"start": 1.0, "end": 1.8}, {"start": 5.5, "end": 6.0}]
+    assert uncovered_speech(speech, segs, 12.0) == [
+        {"start": 0.5, "end": 0.8},          # trước câu 1 (câu phủ từ 0,8)
+        {"start": 5.0, "end": 5.3},          # trước câu 2
+        {"start": 6.2, "end": 7.5},          # sau câu 2, nối với (7,2; 7,5); (3,0; 3,2) ngắn quá
+    ]                                        # (11,8; 12,6) kẹp còn (11,8; 12,0): ngắn quá
+    assert uncovered_speech(speech, segs, None)[-1] == {"start": 11.8, "end": 12.6}
+    assert uncovered_speech(None, segs, 12.0) == [] and uncovered_speech([], [], 12.0) == []
+    assert uncovered_speech([(1.0, 2.0)], [{"start": 1.0, "end": 2.0}], 12.0) == []
+
+
+class _VadASR(_FakeASR):
+    """ASR giả trả thêm vùng có tiếng theo VAD như WhisperAsrResult của faster_whisper."""
+
+    def __init__(self, rec: _Recorder, segments: list[Segment], speech: list[tuple[float, float]]) -> None:
+        super().__init__(rec, segments)
+        self.speech = speech
+
+    def transcribe(self, audio: Path, language: str | None, progress: Any) -> AsrResult:
+        from dubcore.adapters.asr.faster_whisper import WhisperAsrResult
+
+        res = super().transcribe(audio, language, progress)
+        return WhisperAsrResult(segments=res.segments, language=res.language, language_prob=res.language_prob,
+                                speech=list(self.speech))
+
+
+def test_run_asr_reports_uncovered_speech_after_alignment(vocals: Path) -> None:
+    """uncovered_speech tính trên câu cuối cùng (sau căn mốc và chia lại câu), không phải câu thô của ASR."""
+    words = [Word("hello", 0.6, 1.0, 0.9), Word("there.", 1.1, 1.6, 0.9)]
+    segs = [Segment(id=1, start=0.5, end=2.5, text="hello there.", words=words, asr_confidence=0.9)]
+    speech = [(0.55, 1.7), (2.2, 2.6), (6.0, 7.0), (11.0, 11.1)]
+    out = run_asr(_VadASR(_Recorder(), segs, speech), None, str(vocals), "en")
+    assert [(s["start"], s["end"]) for s in out["segments"]] == [(0.5, 1.75)]   # bó vào từ, đệm 0,15 s
+    # (2,2; 2,6) không còn câu nào phủ sau khi bó mốc; (11,0; 11,1) ngắn quá
+    assert out["uncovered_speech"] == [{"start": 2.2, "end": 2.6}, {"start": 6.0, "end": 7.0}]
+    plain = run_asr(_FakeASR(_Recorder(), segs), None, str(vocals), "en")
+    assert plain["uncovered_speech"] == []      # adapter không có VAD
+
+
+class _GapASR(_FakeASR):
+    """ASR giả có bước lấp lỗ (docs/adr/1021): transcribe_gaps trả các câu của `found` nằm trong lỗ được
+    đưa."""
+
+    def __init__(self, rec: _Recorder, segments: list[Segment], found: list[Segment],
+                 fill_gaps: bool = True) -> None:
+        super().__init__(rec, segments)
+        self.found, self.fill_gaps = found, fill_gaps
+        self.gaps_seen: list[tuple[float, float]] = []
+
+    def transcribe_gaps(self, audio: Path, gaps: list[tuple[float, float]], language: str,
+                        segments: list[Segment], progress: Any = None) -> list[Segment]:
+        info = sf.info(str(audio))
+        self.rec.audio_info.append((int(info.samplerate), int(info.channels)))
+        self.rec.calls.append(f"asr.gaps:{language}")
+        self.gaps_seen = list(gaps)
+        return [s for s in self.found if any(a - 0.3 <= s.start and s.end <= b + 0.3 for a, b in gaps)]
+
+
+def test_run_asr_fills_gaps_inside_a_segment(vocals: Path) -> None:
+    """Câu 0,5-6,5 s trải qua lời 3,5-6,5 s nhưng từ chỉ có ở hai đầu (chế độ theo lô đã cắt đoạn giữa): sau
+    căn mốc, lỗ theo mốc từ + năng lượng được chép lại (nạp lại ASR, rồi căn mốc câu mới), câu cũ được tách
+    quanh câu mới nên chia lại câu nối lời đúng thứ tự (docs/adr/1021)."""
+    words = [Word("one", 0.6, 1.2, 0.9), Word("two", 1.3, 2.3, 0.9), Word("five", 5.6, 6.0, 0.9),
+             Word("six.", 6.0, 6.4, 0.9)]
+    seg1 = Segment(id=1, start=0.5, end=6.5, text="one two five six.", words=words, asr_confidence=0.9)
+    seg2 = Segment(id=2, start=7.5, end=11.0, text="seven eight nine.", asr_confidence=0.9,
+                   words=[Word("seven", 7.6, 8.8), Word("eight", 8.8, 9.9), Word("nine.", 9.9, 10.9)])
+    found = [Segment(id=0, start=3.6, end=5.2, text="three four", asr_confidence=0.8,
+                     words=[Word("three", 3.6, 4.3, 0.8), Word("four", 4.3, 5.2, 0.8)])]
+    rec = _Recorder()
+    asr = _GapASR(rec, [seg1, seg2], found)
+    out = run_asr(asr, _FakeAligner(rec), str(vocals), "en")
+    assert [s["text"] for s in out["segments"]] == ["one two three four five six.", "seven eight nine."]
+    assert [w["w"] for w in out["segments"][0]["words"]] == ["one", "two", "three", "four", "five", "six."]
+    assert len(asr.gaps_seen) == 1
+    a, b = asr.gaps_seen[0]
+    assert 3.3 <= a <= 3.7 and 5.2 <= b <= 5.6          # lời 3,5-6,5 s trừ từ "five" (nới 0,2 s)
+    assert rec.calls == ["asr.load", "asr.transcribe:en", "asr.unload", "align.load", "align.align:en",
+                         "align.unload", "asr.load", "asr.gaps:en", "asr.unload", "align.load",
+                         "align.align:en", "align.unload"]
+    assert set(rec.audio_info) == {(16_000, 1)}
+    # tắt fill_gaps: không nghe lại, lời giữa câu vẫn sót
+    rec2 = _Recorder()
+    off = run_asr(_GapASR(rec2, [seg1, seg2], found, fill_gaps=False), _FakeAligner(rec2), str(vocals), "en")
+    assert "asr.gaps:en" not in rec2.calls and "three" not in " ".join(s["text"] for s in off["segments"])
+    # không còn lỗ: không nạp lại model
+    full = [Segment(id=1, start=0.5, end=2.5, text="a.", words=[Word("a.", 0.5, 2.5)]),
+            Segment(id=2, start=3.5, end=6.5, text="b.", words=[Word("b.", 3.5, 6.5)]),
+            Segment(id=3, start=7.5, end=11.0, text="c.", words=[Word("c.", 7.5, 11.0)])]
+    rec3 = _Recorder()
+    run_asr(_GapASR(rec3, full, found), _FakeAligner(rec3), str(vocals), "en")
+    assert rec3.calls.count("asr.load") == 1
+
+
+def test_run_asr_voice_timing_extends_squeezed_words(vocals: Path) -> None:
+    """voice_timing (ADR 1021): chữ cuối câu bị căn mốc ép còn 20 ms trong khi giọng còn tới 2,5 s; sau căn
+    mốc, mốc từ được kéo theo năng lượng vocals nên câu (và cửa sổ nói của các khâu sau) không ngắn hơn lời
+    thật."""
+    words = [Word("hello", 0.5, 1.0, 0.9), Word("there.", 1.2, 1.22, 0.9)]
+    segs = [Segment(id=1, start=0.5, end=1.3, text="hello there.", words=words, asr_confidence=0.9)]
+    rec = _Recorder()
+    plain = run_asr(_FakeASR(rec, segs), _FakeAligner(rec), str(vocals), "en")
+    assert plain["segments"][0]["words"][-1]["end"] == 1.22
+    snapped = run_asr(_FakeASR(_Recorder(), segs), _FakeAligner(_Recorder()), str(vocals), "en",
+                      voice_timing={"enabled": True, "rel_db": -18, "tail": 2.0})
+    last = snapped["segments"][0]["words"][-1]
+    assert 2.3 <= last["end"] <= 2.6                     # câu 1 của file mẫu có tiếng 0,5-2,5 s
+    assert snapped["segments"][0]["end"] >= last["end"]
+    off = run_asr(_FakeASR(_Recorder(), segs), None, str(vocals), "en", voice_timing={"enabled": False})
+    assert off["segments"][0]["words"][-1]["end"] == 1.22
+
+
+def test_voice_timing_params() -> None:
+    assert asr_stage.voice_timing_params(None) is None
+    assert asr_stage.voice_timing_params({"enabled": False, "rel_db": -18}) is None
+    assert asr_stage.voice_timing_params({"enabled": True, "rel_db": -18, "tail": 1}) == {"rel_db": -18.0,
+                                                                                         "tail": 1.0}
+    for bad in ({"rel_db": "x"}, {"unknown": 1.0}):
+        with pytest.raises(StageError):
+            asr_stage.voice_timing_params(bad)
+
+
 def test_run_asr_nullable_confidence(vocals: Path) -> None:
     out = run_asr(_FakeASR(_Recorder(), [Segment(1, 1.0, 2.0, "x", asr_confidence=None)]), None, str(vocals))
     assert out["segments"][0]["asr_confidence"] is None and out["segments"][0]["words"] == []
@@ -241,6 +369,7 @@ def test_asr_stage_writes_job_json(work: Path, vocals: Path, pipeline_cfg: dict[
     assert len(segs) == 3 and all("speaker" not in s and "vi" not in s for s in segs)
     assert [s["flags"]["low_confidence"] for s in segs] == [False, False, True]
     assert all(set(s) >= {"id", "start", "end", "text", "words", "asr_confidence", "flags"} for s in segs)
+    assert job["uncovered_speech"] == []       # adapter mock không có VAD (docs/adr/1013)
 
 
 def test_asr_stage_explicit_language_and_rerun_replaces_segments(work: Path, vocals: Path,
@@ -256,6 +385,31 @@ def test_asr_stage_explicit_language_and_rerun_replaces_segments(work: Path, voc
     first = jobfile.load(job_dir)["segments"]
     _run(job_dir, pipeline_cfg)
     assert jobfile.load(job_dir)["segments"] == first   # chạy lại cho cùng kết quả
+
+
+def test_asr_stage_writes_uncovered_speech(work: Path, vocals: Path, pipeline_cfg: dict[str, Any],
+                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    """job.json có uncovered_speech [{start, end}] hợp schema; chạy lại asr thì thay (docs/adr/1013)."""
+    from dubcore.core.interfaces import Stage
+
+    words = [Word("hello", 0.6, 1.0, 0.9), Word("there.", 1.1, 1.8, 0.9)]
+    segs = [Segment(id=1, start=0.5, end=2.0, text="hello there.", words=words, asr_confidence=0.9)]
+    speech = [(0.6, 1.8), (4.0, 5.0)]
+    real = registry.create_from_config
+
+    def create(stage: Any, cfg: Any) -> Any:
+        if Stage(stage) is Stage.ASR:
+            return _VadASR(_Recorder(), segs, speech)
+        return real(stage, cfg)
+
+    monkeypatch.setattr(registry, "create_from_config", create)
+    job_dir = _job(work, "uncovered", vocals)
+    _run(job_dir, pipeline_cfg)
+    job = jobfile.load(job_dir, validate=True)
+    assert job["uncovered_speech"] == [{"start": 4.0, "end": 5.0}]
+    speech[1] = (4.0, 4.1)                    # chạy lại: thay, không cộng dồn
+    _run(job_dir, pipeline_cfg)
+    assert jobfile.load(job_dir)["uncovered_speech"] == []
 
 
 def test_asr_stage_errors_leave_job_untouched(work: Path, pipeline_cfg: dict[str, Any]) -> None:

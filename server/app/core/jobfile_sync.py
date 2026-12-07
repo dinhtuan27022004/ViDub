@@ -14,16 +14,18 @@ ra file trước khâu (khi jobs.data_version > jobs.json_version) và nhập k�
   -> hash, tts_adapter -> adapter, tts_pre_speed -> pre_speed, tts_overflow_sec -> overflow_sec, phần còn lại
   của khối tts nằm trong tts_meta. version, timing_edited, tts_status là trường riêng của API, không xuất.
   keep_original, keep_original_by giữ tên (câu không lời giữ tiếng gốc, ADR 0997); câu keep_original xuất thêm
-  translation.reason "nonverbal".
+  translation.reason "nonverbal". vi_phrases giữ tên, chỉ xuất khi khác null (câu Việt chia theo cụm lời
+  gốc, ADR 1016). speaker_source, speaker_confidence, speaker_reason giữ tên; speaker_conflict ->
+  flags.speaker_conflict (gán người nói có LLM đọc kịch bản, ADR 1017). Khối attribution ở gốc không có cột:
+  lần xuất giữ nguyên.
 - Speaker: label là khoá trong speakers; name, relation, gender, voice_mode, voice_id; ref_audio
   ("refs/SPK_0.wav"), ref_spans, ref_duration, ref_text, ref_lang, ref_source.
 - address_matrix {version, approved_version, self_terms, cells} theo nhãn SPK_n. Cột job_address_matrix lưu
   cells và self_terms theo đúng dạng job.json (from/to là SPK_n hoặc "all"); khi đọc, nhãn spk_n cũng được
   nhận và đổi về SPK_n.
 - Gốc: "video": input/source.{ext}, "background": "stems/bgm.wav" (sau separate), options (gồm tts.adapter,
-  translation.adapter của lượt hiện tại), run_no, run (jobs.run_params; thêm keep_speakers true với job import
-  đã có người nói ở mọi câu, docs/adr/0828), status, source_lang, detected_lang, detected_lang_prob, duration,
-  has_video; task_params khi xuất cho tác vụ lẻ.
+  translation.adapter của lượt hiện tại), run_no, run (jobs.run_params), status, source_lang, detected_lang,
+  detected_lang_prob, duration, has_video; task_params khi xuất cho tác vụ lẻ.
 
 Ghi file luôn qua dubcore.core.jobfile.save (file tạm rồi os.replace, giữ nguyên trường lạ) dưới khoá
 jobfile.locked(job_dir). Nhập luôn kiểm schemas/job.schema.json và luật ngữ nghĩa
@@ -32,9 +34,9 @@ jobfile.locked(job_dir). Nhập luôn kiểm schemas/job.schema.json và luật 
 
 from __future__ import annotations
 
-import json
 import logging
 import math
+import re
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,17 +52,18 @@ from app.core.enums import (
     MatrixStatus,
     OutputKind,
     SourceLang,
+    SpeakerSource,
     StageName,
     StageStatus,
     TaskAction,
     TtsStatus,
     VoiceMode,
 )
-from app.core.job_views import ADDRESSEE_ALL, default_speaker_name, label_of, label_sort_key
+from app.core.job_views import default_speaker_name, label_of, label_sort_key
 from app.core.media import MIME_MP4, MIME_WAV
 from app.core.timeutil import iso_utc, parse_iso_utc, utcnow
-from app.db.models import Job, JobAddressMatrix, JobMetrics, JobStage, Output, Segment, Speaker, Voice
-from app.errors import ApiError, validation_error
+from app.db.models import Job, JobAddressMatrix, JobMetrics, JobStage, Output, Segment, Speaker
+from app.errors import ApiError
 from app.ids import segment_id
 
 logger = logging.getLogger(__name__)
@@ -68,18 +71,16 @@ logger = logging.getLogger(__name__)
 # Câu không lời giữ tiếng gốc (ADR 0997): translation.reason trong job.json và giá trị của keep_original_by.
 NONVERBAL_REASON = "nonverbal"
 KEEP_ORIGINAL_BY = frozenset(item.value for item in KeepOriginalBy)
+SPEAKER_SOURCES = frozenset(item.value for item in SpeakerSource)
 
 __all__ = [
     "JOB_JSON_SCHEMA_VERSION",
     "ImportSummary",
     "JobImportError",
     "build_job_document",
-    "document_skips",
     "export_job_json",
     "import_job_json",
     "import_task_results",
-    "parse_import_document",
-    "seed_job_from_document",
     "sync_previews",
 ]
 
@@ -102,8 +103,6 @@ _TTS_COLUMNS: dict[str, str] = {
 _TTS_NULLABLE = frozenset({"seed", "target_duration"})
 # Hai mốc thời gian (giây) coi như bằng nhau khi lệch không quá chừng này.
 _TIME_EPS = 1e-6
-# Khoá trong jobs.run_params và khối run của job.json (docs/adr/0828).
-KEEP_SPEAKERS = "keep_speakers"
 DEFAULT_MAX_TOTAL_SPEEDUP = 1.3
 DEFAULT_LOUDNESS_LUFS = -16.0
 
@@ -121,7 +120,8 @@ class ImportSummary:
     """Kết quả nhập job.json sau một khâu hoặc tác vụ lẻ (dùng cho stage.completed.summary và sự kiện).
 
     segments, speakers: số câu và số nhân vật sau khi nhập; changed_segments: idx các câu có trường đổi (để
-    phát segment.updated); address_mismatch: số câu lệch xưng hô (sau translate).
+    phát segment.updated); address_mismatch: số câu lệch xưng hô (sau translate); matrix_changed: khâu
+    translate vừa tự gợi ý hoặc tự duyệt ma trận xưng hô (để phát address_matrix.updated, docs/adr/1010).
     """
 
     segments: int
@@ -129,6 +129,7 @@ class ImportSummary:
     changed_segments: tuple[int, ...] = ()
     address_mismatch: int | None = None
     extra: Mapping[str, Any] = field(default_factory=dict)
+    matrix_changed: bool = False
 
 
 # =====================================================================================================
@@ -235,8 +236,20 @@ def _segment_doc(seg: Segment, *, for_export: bool) -> dict[str, Any]:
         doc["translation"] = {"stale": bool(seg.vi_stale)}
     else:
         doc["asr_confidence"] = seg.asr_confidence
+        if seg.vi_phrases is not None:
+            doc["vi_phrases"] = [str(part) for part in seg.vi_phrases]
+        doc["speaker_source"] = seg.speaker_source
+        doc["speaker_confidence"] = seg.speaker_confidence
+        doc["speaker_reason"] = seg.speaker_reason
         doc["translation"] = {"stale": bool(seg.vi_stale), "matrix_version": seg.vi_matrix_version}
-        doc["flags"] = {"address_mismatch": bool(seg.address_mismatch)}
+        if seg.translation_reviewed:
+            doc["translation"]["reviewed"] = True
+        if seg.translation_review:
+            doc["translation"]["review"] = dict(seg.translation_review)
+        doc["flags"] = {
+            "address_mismatch": bool(seg.address_mismatch),
+            "speaker_conflict": bool(seg.speaker_conflict),
+        }
     doc["keep_original"] = bool(seg.keep_original)
     doc["keep_original_by"] = seg.keep_original_by
     if seg.keep_original:
@@ -312,12 +325,13 @@ def build_job_document(db: Session, job: Job, *, for_export: bool) -> dict[str, 
             "only_stale": bool(run.get("only_stale", False)),
             "keep_manual_edits": bool(run.get("keep_manual_edits", True)),
         }
-        if run.get(KEEP_SPEAKERS):
-            # Job import đã có người nói ở mọi câu: diarize chỉ cắt lại refs theo nhân vật có sẵn.
-            doc["run"][KEEP_SPEAKERS] = True
     doc["options"] = dict(job.options)
     doc["speakers"] = {sp.label: _speaker_doc(sp, for_export=for_export) for sp in _speakers(db, job.id)}
     doc["address_matrix"] = _matrix_doc(matrix, for_export=for_export) if matrix is not None else None
+    if job.story:
+        doc["story"] = dict(job.story)
+    if job.uncovered_speech:
+        doc["uncovered_speech"] = [dict(span) for span in job.uncovered_speech]
     doc["segments"] = [_segment_doc(seg, for_export=for_export) for seg in _segments(db, job.id)]
     return doc
 
@@ -338,7 +352,7 @@ def export_job_json(
     json_version = data_version. stage translate: xuất ma trận đã duyệt (approved_version); rerun từ translate
     với keep_manual_edits=false đã xoá vi trước đó. task_params: khoá seg_00012 -> tham số từng câu
     (synthesize {task_id, seed, duration_mode, target_duration[, duration_factor]}, retranslate {task_id,
-    hint}, shorten {task_id, max_chars}). stage None: chỉ đồng bộ (tạo job, import). Không commit (người gọi
+    hint}, shorten {task_id, max_chars}). stage None: chỉ đồng bộ (tạo job). Không commit (người gọi
     commit việc đổi json_version). Trả đường dẫn job.json.
     """
     from dubcore.core import jobfile
@@ -389,11 +403,16 @@ def _load_validated(job_id: str) -> dict[str, Any]:
     return doc
 
 
+# Cờ còn đọc được ở cấp segment khi không có trong flags (dạng export, và speaker_conflict trước khi khâu
+# diarize chuyển vào flags).
+_SEGMENT_LEVEL_FLAGS = frozenset({"address_mismatch", "speaker_conflict"})
+
+
 def _flag(seg: Mapping[str, Any], name: str) -> bool:
     flags = seg.get("flags")
     if isinstance(flags, Mapping) and name in flags:
         return bool(flags[name])
-    return bool(seg.get(name, False)) if name == "address_mismatch" else False
+    return bool(seg.get(name, False)) if name in _SEGMENT_LEVEL_FLAGS else False
 
 
 def _speaker_stats(segments: Iterable[Mapping[str, Any]]) -> dict[str, tuple[int, float]]:
@@ -504,8 +523,61 @@ def _import_asr(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
         job.detected_lang = doc.get("detected_lang") if isinstance(doc.get("detected_lang"), str) else None
         prob = doc.get("detected_lang_prob")
         job.detected_lang_prob = float(prob) if isinstance(prob, int | float) else None
+    job.uncovered_speech = _uncovered_speech(doc)
+    job.story = None  # câu đổi hết: kịch bản cần đọc lại
     db.flush()
     return changed
+
+
+def _uncovered_speech(doc: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Đoạn có tiếng người mà khâu asr chưa chép được câu nào (docs/adr/1013), [{start, end}] làm tròn 2 chữ
+    số."""
+    spans: list[dict[str, Any]] = []
+    for raw in doc.get("uncovered_speech") or []:
+        if not isinstance(raw, Mapping):
+            continue
+        try:
+            start, end = float(raw["start"]), float(raw["end"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if end > start:
+            spans.append({"start": round(start, 2), "end": round(end, 2)})
+    return spans
+
+
+STORY_NAME_KEY = "name"
+
+
+def _import_story(db: Session, job: Job, doc: Mapping[str, Any]) -> bool:
+    """Khối story của khâu translate hoặc task address_suggest (docs/adr/1011): ghi jobs.story (null khi kịch
+    bản đổi mà chưa đọc lại). Nhân vật còn tên mặc định (“Nhân vật n”) nhận tên máy đọc được từ lời thoại; tên
+    người dùng đã đặt không bị đổi. Trả True khi có nhân vật được đặt tên."""
+    if "story" not in doc:
+        return False
+    story = doc.get("story")
+    job.story = dict(story) if isinstance(story, Mapping) else None
+    characters = (story or {}).get("characters") if isinstance(story, Mapping) else None
+    if not isinstance(characters, Mapping):
+        return False
+    renamed = False
+    for sp in _speakers(db, job.id):
+        info = characters.get(sp.label)
+        suggested = info.get(STORY_NAME_KEY) if isinstance(info, Mapping) else None
+        if not isinstance(suggested, str) or not suggested.strip():
+            continue
+        if sp.name and sp.name not in (default_speaker_name(sp.label), sp.label):
+            continue
+        sp.name = suggested.strip()[:60]
+        renamed = True
+    return renamed
+
+
+def _apply_review(seg: Segment, raw: Mapping[str, Any]) -> None:
+    """translation.reviewed, translation.review của câu (docs/adr/1012)."""
+    translation = raw.get("translation") if isinstance(raw.get("translation"), Mapping) else {}
+    seg.translation_reviewed = bool(translation.get("reviewed", False))
+    review = translation.get("review")
+    seg.translation_review = dict(review) if isinstance(review, Mapping) else None
 
 
 def _syllable_budget(raw: Mapping[str, Any]) -> tuple[int | None, int | None]:
@@ -533,6 +605,43 @@ def _apply_keep_original(seg: Segment, raw: Mapping[str, Any]) -> None:
         seg.address_mismatch = False
 
 
+def _vi_phrases(raw: Mapping[str, Any]) -> list[str] | None:
+    """vi_phrases của câu trong job.json (ADR 1016): danh sách chuỗi; thiếu, null hay sai dạng thì None
+    (khâu tts tự chia lại theo tỉ lệ thời lượng)."""
+    parts = raw.get("vi_phrases")
+    if not isinstance(parts, list) or not parts or not all(isinstance(part, str) for part in parts):
+        return None
+    return list(parts)
+
+
+def _apply_speaker_attribution(seg: Segment, raw: Mapping[str, Any]) -> None:
+    """speaker_source, speaker_confidence, speaker_reason, flags.speaker_conflict khâu diarize ghi (ADR 1017);
+    file không có thì NULL và false (diarize không có bước LLM)."""
+    source = raw.get("speaker_source")
+    seg.speaker_source = source if source in SPEAKER_SOURCES else None
+    confidence = raw.get("speaker_confidence")
+    seg.speaker_confidence = (
+        float(confidence)
+        if isinstance(confidence, int | float) and not isinstance(confidence, bool) and 0 <= confidence <= 1
+        else None
+    )
+    reason = raw.get("speaker_reason")
+    seg.speaker_reason = reason.strip() if isinstance(reason, str) and reason.strip() else None
+    seg.speaker_conflict = _flag(raw, "speaker_conflict")
+
+
+def _apply_diarize_keep(seg: Segment, raw: Mapping[str, Any]) -> None:
+    """Đơn vị không lời (tiếng cười, tiếng hét) khâu diarize tách thành câu keep_original (ADR 1017): ghi
+    theo file khi file nói giữ tiếng gốc; quyết định của người dùng (keep_original_by user) không bị đổi, file
+    không nói gì thì giữ giá trị cũ."""
+    if raw.get("keep_original") is not True or seg.keep_original_by == KeepOriginalBy.USER:
+        return
+    by = raw.get("keep_original_by")
+    seg.keep_original = True
+    seg.keep_original_by = by if by in KEEP_ORIGINAL_BY else None
+    seg.address_mismatch = False
+
+
 def _apply_syllable_budget(seg: Segment, raw: Mapping[str, Any]) -> None:
     """Ghi ngân sách âm tiết khâu dịch hoặc tác vụ lẻ trả về; file không có thì giữ giá trị cũ."""
     high, low = _syllable_budget(raw)
@@ -545,13 +654,19 @@ def _doc_geometry(raw: Mapping[str, Any]) -> tuple[float, float, str, list[dict[
     return (float(raw["start"]), float(raw["end"]), str(raw.get("text") or ""), words)
 
 
+def _bare_text(text: str) -> str:
+    """Lời bỏ dấu câu, khoảng trắng và hoa thường (như dubcore.audio.attribution.punctuated_text)."""
+    return re.sub(r"[\W_]+", "", text, flags=re.UNICODE).lower()
+
+
 def _was_split(seg: Segment, raw: Mapping[str, Any]) -> bool:
-    """Câu trong file khác câu trong CSDL về mốc hoặc lời gốc (diarize đã tách câu này)."""
+    """Câu trong file khác câu trong CSDL về mốc hoặc lời gốc (diarize đã tách hoặc gộp câu này). Lời chỉ khác
+    dấu câu (LLM của khâu diarize thêm dấu câu, ADR 1017) không tính là đổi: bản dịch vẫn đúng."""
     start, end, text, _words = _doc_geometry(raw)
     return (
         abs(float(seg.start_sec) - start) > _TIME_EPS
         or abs(float(seg.end_sec) - end) > _TIME_EPS
-        or seg.text != text
+        or _bare_text(seg.text) != _bare_text(text)
     )
 
 
@@ -563,10 +678,13 @@ def _reset_after_split(seg: Segment, raw: Mapping[str, Any]) -> None:
     seg.vi = raw.get("vi") if isinstance(raw.get("vi"), str) else None
     seg.vi_max_chars = raw.get("vi_max_chars") if isinstance(raw.get("vi_max_chars"), int) else None
     seg.vi_max_syllables, seg.vi_min_syllables = _syllable_budget(raw)
+    seg.vi_phrases = None
     seg.vi_edited = False
     seg.vi_stale = False
     seg.vi_matrix_version = None
     seg.address_mismatch = False
+    seg.translation_reviewed = False
+    seg.translation_review = None
     seg.keep_original = False
     seg.keep_original_by = None
     seg.timing_edited = False
@@ -578,29 +696,20 @@ def _reset_after_split(seg: Segment, raw: Mapping[str, Any]) -> None:
 
 
 def _import_diarize(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
-    """Nhân vật và nhãn người nói của câu theo file. diarize có thể tách câu chứa lời hai người: phần đầu giữ
-    id cũ với mốc và lời gốc mới, phần sau là câu mới (id lớn nhất + 1) nên câu trong CSDL được dựng theo
-    đúng danh sách của file (thêm câu mới, câu đổi mốc bỏ bản dịch và giọng cũ, câu không còn thì xoá)."""
+    """Nhân vật và nhãn người nói của câu theo file. diarize có thể tách câu chứa lời hai người (phần đầu giữ
+    id cũ với mốc và lời gốc mới, phần sau là câu mới id lớn nhất + 1) hoặc gộp câu (docs/adr/1017) nên câu
+    trong CSDL được dựng theo đúng danh sách của file (thêm câu mới, câu đổi mốc hoặc lời bỏ bản dịch và
+    giọng cũ, câu không còn thì xoá). Mọi câu nhận speaker_source, speaker_confidence, speaker_reason,
+    flags.speaker_conflict của file; câu không lời file đánh keep_original (keep_original_by llm hoặc rule)
+    được giữ tiếng gốc, trừ câu người dùng đã quyết."""
     raw_segments = [seg for seg in doc.get("segments") or [] if isinstance(seg, Mapping)]
     speakers_doc = doc.get("speakers") or {}
     stats = _speaker_stats(raw_segments)
     rows = {seg.idx: seg for seg in _segments(db, job.id)}
     labels = sorted({*speakers_doc.keys(), *stats.keys()}, key=label_sort_key)
-    old_labels = set(db.scalars(select(Speaker.label).where(Speaker.job_id == job.id)).all())
-    # Job import giữ nhân vật trong file: ma trận xưng hô của file còn đúng khi nhân vật và người nói của từng
-    # câu không đổi.
-    keep_matrix = (
-        bool((job.run_params or {}).get(KEEP_SPEAKERS))
-        and set(labels) == old_labels
-        and all(
-            raw.get("speaker") == rows[int(raw["id"])].speaker_label
-            for raw in raw_segments
-            if int(raw["id"]) in rows
-        )
-    )
     db.execute(update(Segment).where(Segment.job_id == job.id).values(speaker_label=None))
-    if not keep_matrix:
-        db.execute(delete(JobAddressMatrix).where(JobAddressMatrix.job_id == job.id))
+    db.execute(delete(JobAddressMatrix).where(JobAddressMatrix.job_id == job.id))
+    job.story = None  # nhân vật đổi: kịch bản cần đọc lại (docs/adr/1011)
     db.execute(delete(Speaker).where(Speaker.job_id == job.id))
     db.flush()
     for label in labels:
@@ -620,24 +729,31 @@ def _import_diarize(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
         if seg is None:
             start, end, text, words = _doc_geometry(raw)
             confidence = raw.get("asr_confidence")
-            db.add(
-                Segment(
-                    job_id=job.id,
-                    idx=idx,
-                    start_sec=start,
-                    end_sec=end,
-                    speaker_label=label,
-                    addressee=raw.get("addressee") if isinstance(raw.get("addressee"), str) else None,
-                    text=text,
-                    words=words,
-                    asr_confidence=float(confidence) if isinstance(confidence, int | float) else None,
-                    version=1,
-                )
+            fresh = Segment(
+                job_id=job.id,
+                idx=idx,
+                start_sec=start,
+                end_sec=end,
+                speaker_label=label,
+                addressee=raw.get("addressee") if isinstance(raw.get("addressee"), str) else None,
+                text=text,
+                words=words,
+                asr_confidence=float(confidence) if isinstance(confidence, int | float) else None,
+                keep_original=False,
+                version=1,
             )
+            _apply_speaker_attribution(fresh, raw)
+            _apply_diarize_keep(fresh, raw)
+            db.add(fresh)
             changed.append(idx)
             continue
         if _was_split(seg, raw):
             _reset_after_split(seg, raw)
+        else:
+            # Lời chỉ khác dấu câu: nhận lời có dấu câu của file, giữ bản dịch và giọng.
+            seg.text = str(raw.get("text") or "")
+        _apply_speaker_attribution(seg, raw)
+        _apply_diarize_keep(seg, raw)
         seg.speaker_label = label
         if "addressee" in raw:
             seg.addressee = raw.get("addressee") if isinstance(raw.get("addressee"), str) else None
@@ -645,6 +761,34 @@ def _import_diarize(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
         changed.append(idx)
     db.flush()
     return changed
+
+
+def _import_translate_matrix(db: Session, job: Job, doc: Mapping[str, Any]) -> bool:
+    """Khâu translate tự lo ma trận xưng hô (docs/adr/1010): file có ma trận đã duyệt mà CSDL chưa có, còn
+    suggesting hoặc khác version thì nhập như kết quả address_suggest (addressee, relation, ô, tự xưng) rồi
+    duyệt; cùng version mà CSDL chưa duyệt thì chỉ ghi approved_version, approved_at. Trả True khi ma trận
+    trong CSDL đổi."""
+    file_matrix = doc.get("address_matrix") if isinstance(doc.get("address_matrix"), Mapping) else None
+    if file_matrix is None:
+        return False
+    version, approved = file_matrix.get("version"), file_matrix.get("approved_version")
+    if not isinstance(version, int) or approved != version:
+        return False
+    matrix = db.get(JobAddressMatrix, job.id)
+    if matrix is not None and matrix.status == MatrixStatus.READY and matrix.version == version:
+        if matrix.approved_version == version:
+            return False
+    else:
+        _import_address_suggest(db, job, doc)
+        matrix = db.get(JobAddressMatrix, job.id)
+        assert matrix is not None
+    matrix.version = version
+    matrix.approved_version = version
+    approved_at = file_matrix.get("approved_at")
+    matrix.approved_at = parse_iso_utc(approved_at) if isinstance(approved_at, str) else utcnow()
+    matrix.suggest_task_id = None
+    db.flush()
+    return True
 
 
 def _import_translate(db: Session, job: Job, doc: Mapping[str, Any]) -> tuple[list[int], int]:
@@ -661,9 +805,13 @@ def _import_translate(db: Session, job: Job, doc: Mapping[str, Any]) -> tuple[li
         before = (seg.vi, seg.vi_max_chars, seg.address_mismatch, seg.vi_stale, seg.vi_edited)
         before_syllables = (seg.vi_max_syllables, seg.vi_min_syllables)
         before_keep = (seg.keep_original, seg.keep_original_by)
+        before_review = (seg.translation_reviewed, seg.translation_review)
+        before_phrases = seg.vi_phrases
         vi_changed = vi != seg.vi
         _apply_keep_original(seg, raw)
+        _apply_review(seg, raw)
         seg.vi = vi
+        seg.vi_phrases = _vi_phrases(raw)
         if isinstance(raw.get("vi_max_chars"), int):
             seg.vi_max_chars = raw["vi_max_chars"]
         _apply_syllable_budget(seg, raw)
@@ -683,6 +831,8 @@ def _import_translate(db: Session, job: Job, doc: Mapping[str, Any]) -> tuple[li
             before != (seg.vi, seg.vi_max_chars, seg.address_mismatch, seg.vi_stale, seg.vi_edited)
             or before_syllables != (seg.vi_max_syllables, seg.vi_min_syllables)
             or before_keep != (seg.keep_original, seg.keep_original_by)
+            or before_review != (seg.translation_reviewed, seg.translation_review)
+            or before_phrases != seg.vi_phrases
         ):
             _bump(seg)
             changed.append(seg.idx)
@@ -960,10 +1110,12 @@ def import_job_json(db: Session, job_id: str, stage: StageName) -> ImportSummary
     - asr: dựng lại segments (idx từ 1, start, end, text, words, asr_confidence), xoá speaker, vi, tts cũ;
       jobs.detected_lang, detected_lang_prob khi source_lang auto.
     - diarize: speakers (label, name mặc định “Nhân vật n+1”, voice_mode/voice_id theo default_voice, ref_*,
-      gender gợi ý, segment_count, total_speech) và segments.speaker_label; xoá job_address_matrix cũ khi dựng
-      lại nhân vật; câu diarize tách ra (id mới) được thêm, câu bị tách đổi mốc và bỏ bản dịch, giọng cũ.
-    - translate: vi (trừ câu giữ), vi_max_chars, vi_max_syllables, vi_min_syllables, address_mismatch,
-      vi_stale=false, vi_matrix_version; tts_stale cho câu đã có giọng mà vi đổi.
+      gender gợi ý, segment_count, total_speech) và segments.speaker_label, speaker_source,
+      speaker_confidence, speaker_reason, speaker_conflict; xoá job_address_matrix cũ khi dựng lại nhân vật;
+      câu diarize tách ra (id mới) được thêm, câu bị tách hoặc gộp đổi mốc và bỏ bản dịch, giọng cũ, câu không
+      còn thì xoá; câu không lời nhận keep_original, keep_original_by của file (trừ câu người dùng đã quyết).
+    - translate: vi (trừ câu giữ), vi_phrases, vi_max_chars, vi_max_syllables, vi_min_syllables,
+      address_mismatch, vi_stale=false, vi_matrix_version; tts_stale cho câu đã có giọng mà vi đổi.
     - tts: khối tts (tts_status done, tts_audio, duration, target_duration, duration_mode, seed, hash,
       adapter, pre_speed, overflow_sec, tts_meta), tts_stale=false.
     - mix: tts_speed theo atempo thực dùng, overflow; dòng outputs (video, dubbed_audio, và preview khi có bản
@@ -978,6 +1130,7 @@ def import_job_json(db: Session, job_id: str, stage: StageName) -> ImportSummary
     doc = _load_validated(job_id)
     changed: list[int] = []
     mismatch: int | None = None
+    matrix_changed = False
     if stage == StageName.EXTRACT:
         _import_extract(job, doc)
     elif stage == StageName.SEPARATE:
@@ -987,6 +1140,8 @@ def import_job_json(db: Session, job_id: str, stage: StageName) -> ImportSummary
     elif stage == StageName.DIARIZE:
         changed = _import_diarize(db, job, doc)
     elif stage == StageName.TRANSLATE:
+        _import_story(db, job, doc)
+        matrix_changed = _import_translate_matrix(db, job, doc)
         changed, mismatch = _import_translate(db, job, doc)
     elif stage == StageName.TTS:
         changed = _import_tts(db, job, doc)
@@ -1002,6 +1157,7 @@ def import_job_json(db: Session, job_id: str, stage: StageName) -> ImportSummary
         speakers=speakers,
         changed_segments=tuple(changed),
         address_mismatch=mismatch,
+        matrix_changed=matrix_changed,
     )
 
 
@@ -1085,11 +1241,11 @@ def import_task_results(
     db: Session, job_id: str, action: TaskAction, segment_idxs: Collection[int]
 ) -> ImportSummary:
     """Nhập kết quả tác vụ lẻ từ job.json, chỉ cho các câu segment_idxs, không ghi đè sửa khác: retranslate và
-    shorten: vi, translation (stale false, matrix_version), flags.address_mismatch, vi_edited=false,
-    tts_stale=true nếu câu đã có giọng; synthesize: khối tts (status done, stale false); address_suggest:
-    segments.addressee, speakers.relation, job_address_matrix (status ready, cells và suggested_self_terms
-    mới; ô edited=true và tự xưng đã sửa tay được giữ, chỉ suggested_term và line_count đổi). Câu đổi tăng
-    version. Không commit."""
+    shorten: vi, vi_phrases, translation (stale false, matrix_version), flags.address_mismatch,
+    vi_edited=false, tts_stale=true nếu câu đã có giọng; synthesize: khối tts (status done, stale false);
+    address_suggest: segments.addressee, speakers.relation, job_address_matrix (status ready, cells và
+    suggested_self_terms mới; ô edited=true và tự xưng đã sửa tay được giữ, chỉ suggested_term và line_count
+    đổi). Câu đổi tăng version. Không commit."""
     job = db.get(Job, job_id)
     if job is None:
         raise ApiError("JOB_NOT_FOUND")
@@ -1107,7 +1263,9 @@ def import_task_results(
             translation = raw.get("translation") if isinstance(raw.get("translation"), Mapping) else {}
             vi_changed = raw["vi"] != seg.vi
             _apply_keep_original(seg, raw)
+            _apply_review(seg, raw)
             seg.vi = raw["vi"]
+            seg.vi_phrases = _vi_phrases(raw)
             seg.vi_edited = False
             seg.vi_stale = bool(translation.get("stale", False))
             matrix_version = translation.get("matrix_version")
@@ -1132,6 +1290,7 @@ def import_task_results(
             _bump(seg)
             changed.append(idx)
     elif action == TaskAction.ADDRESS_SUGGEST:
+        _import_story(db, job, doc)
         changed = _import_address_suggest(db, job, doc)
     if changed or action == TaskAction.ADDRESS_SUGGEST:
         # CSDL đã khớp file cho các câu này nhưng có thể có sửa khác chưa xuất: lần chạy sau xuất lại.
@@ -1142,194 +1301,6 @@ def import_task_results(
         speakers=len(_speakers(db, job_id)),
         changed_segments=tuple(changed),
     )
-
-
-# =====================================================================================================
-# Import job (POST /jobs/import)
-# =====================================================================================================
-def _normalize_label(value: Any) -> Any:
-    if isinstance(value, str) and value != ADDRESSEE_ALL and value.lower().startswith("spk_"):
-        return value.upper()
-    return value
-
-
-def _normalize_document(doc: dict[str, Any]) -> dict[str, Any]:
-    """Nhận cả dạng id API (seg_00012, spk_0) và null ở các trường file chưa có; trả dạng job.json chuẩn."""
-    for key in ("background", "vocals"):
-        if key in doc and doc[key] is None:
-            del doc[key]
-    speakers = doc.get("speakers")
-    if isinstance(speakers, dict):
-        doc["speakers"] = {_normalize_label(label): data for label, data in speakers.items()}
-    matrix = doc.get("address_matrix")
-    if isinstance(matrix, dict):
-        if isinstance(matrix.get("self_terms"), dict):
-            matrix["self_terms"] = {_normalize_label(k): v for k, v in matrix["self_terms"].items()}
-        if isinstance(matrix.get("suggested_self_terms"), dict):
-            matrix["suggested_self_terms"] = {
-                _normalize_label(k): v for k, v in matrix["suggested_self_terms"].items()
-            }
-        for cell in matrix.get("cells") or []:
-            if isinstance(cell, dict):
-                cell["from"] = _normalize_label(cell.get("from"))
-                cell["to"] = _normalize_label(cell.get("to"))
-    for seg in doc.get("segments") or []:
-        if not isinstance(seg, dict):
-            continue
-        sid = seg.get("id")
-        if isinstance(sid, str) and sid.startswith("seg_") and sid[4:].isdigit():
-            seg["id"] = int(sid[4:])
-        seg["speaker"] = _normalize_label(seg.get("speaker"))
-        seg["addressee"] = _normalize_label(seg.get("addressee"))
-        tts = seg.get("tts")
-        if isinstance(tts, dict):
-            for key in [k for k, v in tts.items() if v is None and k not in _TTS_NULLABLE]:
-                del tts[key]
-    return doc
-
-
-def parse_import_document(raw: bytes) -> dict[str, Any]:
-    """Đọc job_json của POST /jobs/import: JSON hợp lệ, đúng schemas/job.schema.json và luật ngữ nghĩa; sai
-    thì 400 VALIDATION_ERROR với details.fields [{field: "segments[3].start", issue}]. Trả document đã chuẩn
-    hoá (nhãn SPK_n, id số)."""
-    from dubcore.core import jobfile
-
-    try:
-        doc = json.loads(raw.decode("utf-8-sig"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise validation_error([("job_json", f"không phải JSON hợp lệ: {exc}")]) from None
-    if not isinstance(doc, dict):
-        raise validation_error([("job_json", "phải là một object JSON")])
-    doc = _normalize_document(doc)
-    errors = jobfile.validation_errors(doc)
-    if errors:
-        raise validation_error(errors)
-    if not doc.get("segments"):
-        raise validation_error([("segments", "cần ít nhất một câu")])
-    return doc
-
-
-def document_skips(document: Mapping[str, Any]) -> tuple[bool, bool]:
-    """(asr_skipped, translate_skipped): mọi câu có text / mọi câu có vi (danh sách câu không rỗng)."""
-    segments = [seg for seg in document.get("segments") or [] if isinstance(seg, Mapping)]
-    if not segments:
-        return False, False
-    asr = all(isinstance(seg.get("text"), str) and seg["text"].strip() for seg in segments)
-    translate = all(isinstance(seg.get("vi"), str) and seg["vi"].strip() for seg in segments)
-    return asr, translate
-
-
-def seed_job_from_document(db: Session, job: Job, document: Mapping[str, Any]) -> tuple[bool, bool]:
-    """Tạo segments, speakers (và ma trận nếu file có) cho job import từ document đã kiểm. tts cũ trong file
-    bị bỏ qua. Trả (asr_skipped, translate_skipped): asr skipped khi mọi câu có text, translate skipped khi
-    mọi câu có vi (khi đó job bỏ qua awaiting_speakers và ma trận xưng hô). Không commit."""
-    segments = [seg for seg in document.get("segments") or [] if isinstance(seg, Mapping)]
-    speakers_doc = document.get("speakers") if isinstance(document.get("speakers"), Mapping) else {}
-    stats = _speaker_stats(segments)
-    labels = sorted({*speakers_doc.keys(), *stats.keys()}, key=label_sort_key)
-    voice_ids = {
-        str(data.get("voice_id"))
-        for data in speakers_doc.values()
-        if isinstance(data, Mapping) and data.get("voice_mode") == VoiceMode.VOICE and data.get("voice_id")
-    }
-    if voice_ids:
-        found = set(
-            db.scalars(
-                select(Voice.id).where(
-                    Voice.id.in_(voice_ids), (Voice.owner_id.is_(None)) | (Voice.owner_id == job.owner_id)
-                )
-            ).all()
-        )
-        missing = sorted(voice_ids - found)
-        if missing:
-            raise validation_error(
-                [
-                    (f"speakers.{label}.voice_id", f"không có giọng {data.get('voice_id')}")
-                    for label, data in speakers_doc.items()
-                    if isinstance(data, Mapping) and data.get("voice_id") in missing
-                ]
-            )
-    for label in labels:
-        data = speakers_doc.get(label) if isinstance(speakers_doc.get(label), Mapping) else {}
-        db.add(_speaker_row(job.id, label, data or {}, stats.get(label, (0, 0.0))))
-    db.flush()
-    max_cps = float(((job.options.get("translation") or {}).get("max_chars_per_second")) or 17.0)
-    for raw in segments:
-        translation = raw.get("translation") if isinstance(raw.get("translation"), Mapping) else {}
-        vi = raw.get("vi") if isinstance(raw.get("vi"), str) and raw["vi"].strip() else None
-        start, end = float(raw["start"]), float(raw["end"])
-        vi_max = raw.get("vi_max_chars")
-        matrix_version = translation.get("matrix_version")
-        db.add(
-            Segment(
-                job_id=job.id,
-                idx=int(raw["id"]),
-                start_sec=start,
-                end_sec=end,
-                speaker_label=raw.get("speaker") if isinstance(raw.get("speaker"), str) else None,
-                addressee=raw.get("addressee") if isinstance(raw.get("addressee"), str) else None,
-                text=str(raw.get("text") or ""),
-                words=[dict(word) for word in raw.get("words") or [] if isinstance(word, Mapping)],
-                asr_confidence=raw.get("asr_confidence"),
-                vi=vi,
-                vi_max_chars=vi_max if isinstance(vi_max, int) else round((end - start) * max_cps),
-                vi_max_syllables=_syllable_budget(raw)[0],
-                vi_min_syllables=_syllable_budget(raw)[1],
-                vi_edited=bool(raw.get("vi_edited", False)) and vi is not None,
-                vi_stale=bool(translation.get("stale", False)),
-                vi_matrix_version=matrix_version if isinstance(matrix_version, int) else None,
-                address_mismatch=_flag(raw, "address_mismatch") and not raw.get("keep_original"),
-                keep_original=raw.get("keep_original") is True,
-                keep_original_by=raw.get("keep_original_by")
-                if raw.get("keep_original_by") in KEEP_ORIGINAL_BY
-                else None,
-                version=1,
-            )
-        )
-    matrix = document.get("address_matrix")
-    if isinstance(matrix, Mapping):
-        approved_at = matrix.get("approved_at")
-        db.add(
-            JobAddressMatrix(
-                job_id=job.id,
-                status=MatrixStatus.READY.value,
-                version=int(matrix.get("version") or 1),
-                self_terms={label_of(str(k)): str(v) for k, v in (matrix.get("self_terms") or {}).items()},
-                suggested_self_terms={
-                    label_of(str(k)): str(v)
-                    for k, v in (matrix.get("suggested_self_terms") or matrix.get("self_terms") or {}).items()
-                },
-                cells=[
-                    {
-                        "from": label_of(str(cell["from"])),
-                        "to": label_of(str(cell["to"])),
-                        "term": cell.get("term"),
-                        "suggested_term": cell.get("suggested_term", cell.get("term")),
-                        "edited": bool(cell.get("edited", False)),
-                        "line_count": int(cell.get("line_count") or 0),
-                    }
-                    for cell in matrix.get("cells") or []
-                    if isinstance(cell, Mapping)
-                ],
-                approved_version=matrix.get("approved_version")
-                if isinstance(matrix.get("approved_version"), int)
-                else None,
-                approved_at=parse_iso_utc(approved_at) if isinstance(approved_at, str) else None,
-            )
-        )
-    detected = document.get("detected_lang")
-    if isinstance(detected, str):
-        job.detected_lang = detected
-    elif document.get("source_lang") in (SourceLang.EN, SourceLang.ZH):
-        job.detected_lang = str(document["source_lang"])
-    prob = document.get("detected_lang_prob")
-    job.detected_lang_prob = float(prob) if isinstance(prob, int | float) else None
-    if segments and all(isinstance(seg.get("speaker"), str) and seg["speaker"] for seg in segments):
-        # Mọi câu đã có người nói: diarize chỉ cắt lại refs theo nhân vật trong file (docs/adr/0828).
-        job.run_params = {**(job.run_params or {}), KEEP_SPEAKERS: True}
-    job.data_version = (job.data_version or 0) + 1
-    db.flush()
-    return document_skips(document)
 
 
 def task_params_key(idx: int) -> str:

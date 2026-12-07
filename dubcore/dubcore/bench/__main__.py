@@ -1,5 +1,8 @@
 """python -m dubcore.bench run|score|report --suite <tên> ... (một CLI, mục Bộ metric).
 
+    python -m dubcore.bench sync --job-dir /data/jobs/job_xxx [--labels nhan.csv] [--out DIR]
+        đo độ khớp nhịp, mức giọng, nhạc nền và người nói của một job đã mix (dubcore.bench.sync, venv core)
+
 Hiện có suite diarize (docs/adr/1001). Chạy bằng python của venv bench (có pyannote.metrics):
     .venvs/bench/bin/python -m dubcore.bench run --suite diarize --presets default,pyannote_mix \
         --profile gpu12
@@ -52,7 +55,15 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--runs", required=True, help="run_id, phân cách bằng dấu phẩy")
             p.add_argument("--baseline", default=None)
             p.add_argument("--out", type=Path, default=None, help="mặc định <run đầu>/report.md")
+    p = sub.add_parser("sync", help="đo độ khớp của một job đã mix (dubcore.bench.sync)")
+    p.add_argument("--job-dir", type=Path, required=True)
+    p.add_argument("--out", type=Path, default=None, help="mặc định <job-dir>/eval")
+    p.add_argument("--labels", type=Path, default=None, help="nhãn tay người nói theo từ (CSV)")
+    p.add_argument("--write-label-template", type=Path, default=None,
+                   help="ghi CSV mọi từ kèm người nói hiện tại để người nghe sửa, rồi thoát")
     a = ap.parse_args(argv)
+    if a.cmd == "sync":
+        return _sync(a)
     config_path = a.config or (Path(os.environ["DUB_CONFIG"]) if os.environ.get("DUB_CONFIG") else None)
     cfg = load_config(config_path)
     try:
@@ -83,6 +94,21 @@ def main(argv: list[str] | None = None) -> int:
     except BenchError as e:
         print(f"Lỗi: {e}", file=sys.stderr)
         return 2
+    return 0
+
+
+def _sync(a: argparse.Namespace) -> int:
+    from dubcore.bench import sync
+    from dubcore.core import jobfile
+
+    if a.write_label_template is not None:
+        n = sync.write_label_template(jobfile.load(a.job_dir), a.write_label_template)
+        print(f"Đã ghi {n} từ vào {a.write_label_template}: sửa cột speaker rồi chạy lại với --labels")
+        return 0
+    summary, rows = sync.sync_report(a.job_dir, a.labels)
+    out = sync.write_report(summary, rows, a.out or Path(a.job_dir) / "eval")
+    print(sync.format_summary(summary))
+    print(f"Kết quả: {out}")
     return 0
 
 

@@ -1398,8 +1398,8 @@
         "tags": [
           "billing"
         ],
-        "summary": "Nhận kết quả từ cổng sandbox",
-        "description": "Đọc body thô (await request.body()) để kiểm chữ ký rồi đọc thành WebhookEvent. 200 kể cả sự kiện trùng;\n400 VALIDATION_ERROR khi body không đọc được; 401 WEBHOOK_SIGNATURE_INVALID khi sai chữ ký, timestamp lệch\nquá 5 phút hoặc chưa cấu hình PAYMENT_WEBHOOK_SECRET. Chỉ khi PAYMENT_PROVIDER là sandbox (khác thì 404\nNOT_FOUND). Phần CSDL chạy trong threadpool (billing.service.handle_webhook).",
+        "summary": "Nhận kết quả từ cổng sandbox hoặc giao dịch ngân hàng từ SePay",
+        "description": "Đọc body thô (await request.body()) để kiểm chữ ký rồi đọc thành WebhookEvent. 200 kể cả sự kiện trùng;\n400 VALIDATION_ERROR khi body không đọc được; 401 WEBHOOK_SIGNATURE_INVALID khi sai chữ ký, timestamp lệch\nquá 5 phút hoặc chưa cấu hình PAYMENT_WEBHOOK_SECRET. Chỉ khi PAYMENT_PROVIDER là sandbox hoặc sepay\n(khác thì 404 NOT_FOUND). SePay (docs/adr/1029): body là SepayWebhook, xác thực bằng\n\"Authorization: Apikey <PAYMENT_WEBHOOK_SECRET>\", trả {\"received\": true, \"success\": true} kể cả giao dịch\nbỏ qua (tiền ra, không có mã đơn, thiếu tiền) để SePay không gửi lại. Phần CSDL chạy trong threadpool\n(billing.service.handle_webhook).",
         "operationId": "webhook_api_v1_billing_webhook_post",
         "parameters": [
           {
@@ -3187,6 +3187,29 @@
             "description": "Mã đơn, số hoá đơn, email hoặc tên"
           },
           {
+            "name": "provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "simulated",
+                    "sandbox",
+                    "sepay"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Chỉ đơn của cổng này; bỏ trống khi cổng thật đang bật thì summary bỏ đơn thử",
+              "title": "Provider"
+            },
+            "description": "Chỉ đơn của cổng này; bỏ trống khi cổng thật đang bật thì summary bỏ đơn thử"
+          },
+          {
             "name": "format",
             "in": "query",
             "required": false,
@@ -3364,6 +3387,234 @@
           },
           "422": {
             "description": "Lỗi (ADJUSTMENT_EXCEEDS_BALANCE, CONSENT_REQUIRED, IDEMPOTENCY_KEY_MISMATCH, INVALID_OPTIONS, MEDIA_PROBE_FAILED, MEDIA_TOO_LONG, REVIEW_INCOMPLETE, SPEAKER_VOICE_MISSING, VOICE_SAMPLE_INVALID, WEAK_PASSWORD)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/billing/bank-transfers": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Tiền vào ngân hàng SePay báo về, kể cả khoản chưa cộng được credit",
+        "description": "Mới nhất trước. summary trên khoảng ngày: tổng tiền vào, phần đã cộng credit, phần chưa khớp chưa xử lý\n(billing.service.bank_transfers). from sau to: 400 VALIDATION_ERROR.",
+        "operationId": "list_bank_transfers_api_v1_admin_billing_bank_transfers_get",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "AdminSession": []
+          },
+          {
+            "UserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "unmatched",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "true: chỉ khoản chưa cộng credit và chưa đánh dấu đã xử lý",
+              "default": false,
+              "title": "Unmatched"
+            },
+            "description": "true: chỉ khoản chưa cộng credit và chưa đánh dấu đã xử lý"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Từ ngày (YYYY-MM-DD, giờ Việt Nam)",
+              "title": "From"
+            },
+            "description": "Từ ngày (YYYY-MM-DD, giờ Việt Nam)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Đến ngày (YYYY-MM-DD, giờ Việt Nam, gồm ngày này)",
+              "title": "To"
+            },
+            "description": "Đến ngày (YYYY-MM-DD, giờ Việt Nam, gồm ngày này)"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Trang, bắt đầu từ 1",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Trang, bắt đầu từ 1"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Số mục mỗi trang, tối đa 100",
+              "default": 20,
+              "title": "Page Size"
+            },
+            "description": "Số mục mỗi trang, tối đa 100"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransfersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (ACCOUNT_LOCKED, FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/billing/bank-transfers/{event_id}/resolve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Đánh dấu đã xử lý tay một khoản tiền vào chưa cộng credit",
+        "description": "Dùng sau khi đã cộng credit tay (tab Điều chỉnh credit) hoặc đã chuyển trả tiền. Gọi lặp không đổi gì;\nkhoản đã cộng credit trả nguyên. 404 NOT_FOUND. Ghi audit payment.resolve.",
+        "operationId": "resolve_bank_transfer_api_v1_admin_billing_bank_transfers__event_id__resolve_post",
+        "security": [
+          {
+            "ApiKey": []
+          },
+          {
+            "AdminSession": []
+          },
+          {
+            "UserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "ID giao dịch tiền vào, ví dụ pev_4k8m2q7x",
+              "title": "Event Id"
+            },
+            "description": "ID giao dịch tiền vào, ví dụ pev_4k8m2q7x"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankTransferItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên không hợp lệ (VALIDATION_ERROR, details.fields)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lỗi (ACCOUNT_LOCKED, FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Lỗi (ADDRESS_MATRIX_NOT_FOUND, INVALID_OUTPUT_KIND, JOB_NOT_FOUND, MOS_SESSION_NOT_FOUND, NOT_FOUND, ORDER_NOT_FOUND, OUTPUT_NOT_FOUND, PACK_NOT_FOUND, SEGMENT_NOT_FOUND, SIMULATION_DISABLED, SPEAKER_NOT_FOUND, TASK_NOT_FOUND, USER_NOT_FOUND, VOICE_NOT_FOUND)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3955,448 +4206,6 @@
         }
       }
     },
-    "/api/v1/jobs/import": {
-      "post": {
-        "tags": [
-          "jobs"
-        ],
-        "summary": "Tạo job mới từ video và một job.json có sẵn (chỉ quản trị viên hoặc X-API-Key)",
-        "description": "multipart/form-data: file, job_json (tối đa 5 MB, sai job.schema.json thì 400 VALIDATION_ERROR với\ndetails.fields như segments[3].start), options (gộp đè lên options trong file).\n\nJob thuộc tài khoản hệ thống usr_00000001, billing_kind exempt, không ghi sổ credit. extract và separate\nluôn chạy lại; asr skipped khi mọi câu có text, translate skipped khi mọi câu có vi; diarize chỉ cắt lại\nrefs theo speaker có sẵn; tts cũ trong file bị bỏ qua. translate skipped thì job bỏ qua awaiting_speakers\nvà ma trận xưng hô, đi thẳng tới awaiting_review. Kiểm hàng đợi và đĩa như POST /jobs.",
-        "operationId": "import_job_api_v1_jobs_import_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây"
-                  },
-                  "job_json": {
-                    "type": "string",
-                    "format": "binary",
-                    "description": "File JSON chung theo job.schema.json, tối đa 5 MB"
-                  },
-                  "options": {
-                    "properties": {
-                      "source_lang": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "enum": [
-                              "auto",
-                              "en",
-                              "zh"
-                            ],
-                            "title": "SourceLang"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "diarize": {
-                        "anyOf": [
-                          {
-                            "properties": {
-                              "enabled": {
-                                "anyOf": [
-                                  {
-                                    "type": "boolean"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Enabled"
-                              },
-                              "min_speakers": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer",
-                                    "maximum": 20,
-                                    "minimum": 1
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Min Speakers"
-                              },
-                              "max_speakers": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer",
-                                    "maximum": 20,
-                                    "minimum": 1
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Max Speakers"
-                              }
-                            },
-                            "additionalProperties": false,
-                            "type": "object",
-                            "title": "DiarizeOptionsInput"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "translation": {
-                        "anyOf": [
-                          {
-                            "properties": {
-                              "adapter": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "maxLength": 64,
-                                    "pattern": "^[A-Za-z0-9_.-]+$",
-                                    "description": "Tên adapter trong registry (xem GET /system/capabilities)"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Adapter",
-                                "examples": [
-                                  "qwen25_hf"
-                                ]
-                              },
-                              "max_chars_per_second": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "maximum": 50,
-                                    "exclusiveMinimum": 0
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Max Chars Per Second"
-                              },
-                              "min_fill": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "maximum": 1,
-                                    "exclusiveMinimum": 0
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Min Fill"
-                              },
-                              "glossary": {
-                                "anyOf": [
-                                  {
-                                    "items": {
-                                      "properties": {
-                                        "src": {
-                                          "type": "string",
-                                          "maxLength": 100,
-                                          "minLength": 1,
-                                          "title": "Src",
-                                          "examples": [
-                                            "老张"
-                                          ]
-                                        },
-                                        "vi": {
-                                          "type": "string",
-                                          "maxLength": 100,
-                                          "title": "Vi",
-                                          "examples": [
-                                            "Lão Trương"
-                                          ]
-                                        }
-                                      },
-                                      "additionalProperties": false,
-                                      "type": "object",
-                                      "required": [
-                                        "src",
-                                        "vi"
-                                      ],
-                                      "title": "GlossaryEntry",
-                                      "description": "Một mục bảng thuật ngữ: từ gốc và cách dịch cố định."
-                                    },
-                                    "type": "array",
-                                    "maxItems": 500
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Glossary"
-                              }
-                            },
-                            "additionalProperties": false,
-                            "type": "object",
-                            "title": "TranslationOptionsInput"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "tts": {
-                        "anyOf": [
-                          {
-                            "properties": {
-                              "adapter": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "maxLength": 64,
-                                    "pattern": "^[A-Za-z0-9_.-]+$",
-                                    "description": "Tên adapter trong registry (xem GET /system/capabilities)"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Adapter",
-                                "examples": [
-                                  "f5tts_vi"
-                                ]
-                              },
-                              "duration_mode": {
-                                "anyOf": [
-                                  {
-                                    "type": "integer",
-                                    "enum": [
-                                      1,
-                                      2,
-                                      3
-                                    ]
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Duration Mode"
-                              },
-                              "default_voice": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "pattern": "^(clone|voice_[0-9a-hjkmnp-tv-z]{8})$",
-                                    "description": "\"clone\" hoặc một voice_id: giọng ban đầu của mọi nhân vật",
-                                    "examples": [
-                                      "clone"
-                                    ]
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Default Voice"
-                              }
-                            },
-                            "additionalProperties": false,
-                            "type": "object",
-                            "title": "TtsOptionsInput"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "mix": {
-                        "anyOf": [
-                          {
-                            "properties": {
-                              "ducking_db": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "maximum": 0,
-                                    "minimum": -60
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Ducking Db"
-                              },
-                              "max_atempo": {
-                                "anyOf": [
-                                  {
-                                    "type": "number",
-                                    "maximum": 2,
-                                    "minimum": 1
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Max Atempo"
-                              },
-                              "burn_subtitles": {
-                                "anyOf": [
-                                  {
-                                    "type": "boolean"
-                                  },
-                                  {
-                                    "type": "null"
-                                  }
-                                ],
-                                "title": "Burn Subtitles"
-                              }
-                            },
-                            "additionalProperties": false,
-                            "type": "object",
-                            "title": "MixOptionsInput"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "additionalProperties": false,
-                    "type": "object",
-                    "title": "JobOptionsInput",
-                    "description": "Chuỗi JSON, gộp đè lên options trong file"
-                  }
-                },
-                "type": "object",
-                "required": [
-                  "file",
-                  "job_json"
-                ]
-              },
-              "encoding": {
-                "job_json": {
-                  "contentType": "application/json"
-                },
-                "options": {
-                  "contentType": "application/json"
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Đã tạo job",
-            "headers": {
-              "Location": {
-                "description": "/api/v1/jobs/{job_id} của job vừa tạo",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JobDetail"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Lỗi (VALIDATION_ERROR)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Lỗi (ACCOUNT_LOCKED, FORBIDDEN)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Lỗi (FILE_TOO_LARGE)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Lỗi (UNSUPPORTED_MEDIA_TYPE)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Lỗi (ADJUSTMENT_EXCEEDS_BALANCE, CONSENT_REQUIRED, IDEMPOTENCY_KEY_MISMATCH, INVALID_OPTIONS, MEDIA_PROBE_FAILED, MEDIA_TOO_LONG, REVIEW_INCOMPLETE, SPEAKER_VOICE_MISSING, VOICE_SAMPLE_INVALID, WEAK_PASSWORD)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Lỗi (QUEUE_FULL, RATE_LIMITED)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "507": {
-            "description": "Lỗi (DISK_FULL)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "ApiKey": []
-          },
-          {
-            "AdminSession": []
-          },
-          {
-            "UserSession": []
-          }
-        ]
-      }
-    },
     "/api/v1/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -4643,7 +4452,7 @@
           "jobs"
         ],
         "summary": "Chạy lại job từ khâu lỗi, hoặc lồng lại và tạo lại video từ khâu tts",
-        "description": "Lỗi: 409 JOB_BUSY (queued hoặc running), TASK_ALREADY_PENDING (details.task_ids), JOB_ARCHIVED,\nPRICE_CHANGED, ADDRESS_MATRIX_NOT_APPROVED (from_stage translate khi ma trận chưa duyệt); 402\nINSUFFICIENT_CREDITS; 422 INVALID_OPTIONS (details.field); 429 QUEUE_FULL. Xem orchestrator.rerun.",
+        "description": "Lỗi: 409 JOB_BUSY (queued hoặc running), TASK_ALREADY_PENDING (details.task_ids), JOB_ARCHIVED,\nPRICE_CHANGED; 402 INSUFFICIENT_CREDITS; 422 INVALID_OPTIONS (details.field); 429 QUEUE_FULL. Video đã trả\nchạy lại cùng giọng từ khâu nào cũng miễn phí (docs/adr/1010). Xem orchestrator.rerun.",
         "operationId": "rerun_job_api_v1_jobs__job_id__rerun_post",
         "security": [
           {
@@ -5103,8 +4912,8 @@
         "tags": [
           "jobs"
         ],
-        "summary": "Xác nhận đã duyệt phụ đề, bản dịch và giọng; job chạy tiếp tts rồi mix",
-        "description": "Body tuỳ chọn (web gửi rỗng). Lỗi: 409 JOB_BUSY, TASK_ALREADY_PENDING; 422 INVALID_OPTIONS (job không ở\nawaiting_review, details.field \"status\"; adapter TTS available=false, details.field \"tts.adapter\"); 422\nREVIEW_INCOMPLETE details {segments_missing_vi, segments_bad_time, speakers_without_voice}; 429\nQUEUE_FULL. Câu quá dài chỉ sinh cảnh báo VI_TOO_LONG. Không giữ thêm credit. Xem\norchestrator.approve_review.",
+        "summary": "Tiếp tục lồng tiếng khi job dừng chờ sửa (pause_reason): job chạy tiếp tts rồi mix",
+        "description": "Body tuỳ chọn (web gửi rỗng). Lỗi: 409 JOB_BUSY, TASK_ALREADY_PENDING; 422 INVALID_OPTIONS (job không ở\nawaiting_review, details.field \"status\"; adapter TTS available=false, details.field \"tts.adapter\"); 422\nREVIEW_INCOMPLETE details {segments_missing_vi (luôn rỗng), segments_bad_time, speakers_without_voice};\n429 QUEUE_FULL. Câu quá dài chỉ sinh cảnh báo VI_TOO_LONG. Không giữ thêm credit. Xem\norchestrator.approve_review.",
         "operationId": "approve_job_api_v1_jobs__job_id__approve_post",
         "security": [
           {
@@ -5449,6 +5258,8 @@
                     "overlap",
                     "low_confidence",
                     "address_mismatch",
+                    "voice_mismatch",
+                    "speaker_conflict",
                     "keep_original"
                   ],
                   "type": "string"
@@ -5753,7 +5564,7 @@
           "segments"
         ],
         "summary": "Sửa lời tiếng Việt (vi) của một câu, hoặc giữ tiếng gốc cho câu không lời (keep_original)",
-        "description": "Nhận vi và/hoặc keep_original cùng version. Lệch version: 409 VERSION_CONFLICT, details.current là\nSegment hiện tại. Sửa vi thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng\nvà lời đổi. keep_original=true (ADR 0997): vi=null, vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu\nkhông lồng tiếng, video phát giọng gốc); keep_original=false: câu dịch bình thường lại, vi là lời gửi\nkèm hoặc null (câu cần dịch lại: trang gọi retranslate), tts.stale=true nếu câu đã có giọng; gửi vi\nkhác rỗng cho câu đang giữ tiếng gốc cũng là keep_original=false. Cả hai ghi keep_original_by=\"user\".\nVersion tăng, job completed thì outputs_stale=true khi có đổi; tăng jobs.data_version và phát\nsegment.updated sau commit.",
+        "description": "Nhận vi và/hoặc keep_original cùng version. Lệch version: 409 VERSION_CONFLICT, details.current là\nSegment hiện tại. Sửa vi thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng\nvà lời đổi; lời đổi thì bỏ vi_phrases (ADR 1016). keep_original=true (ADR 0997): vi=null,\nvi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu không lồng tiếng, video phát giọng gốc);\nkeep_original=false: câu dịch bình thường lại, vi là lời gửi\nkèm hoặc null (câu cần dịch lại: trang gọi retranslate), tts.stale=true nếu câu đã có giọng; gửi vi\nkhác rỗng cho câu đang giữ tiếng gốc cũng là keep_original=false. Cả hai ghi keep_original_by=\"user\".\nVersion tăng, job completed thì outputs_stale=true khi có đổi; tăng jobs.data_version và phát\nsegment.updated sau commit.",
         "operationId": "patch_segment_api_v1_jobs__job_id__segments__seg_id__patch",
         "security": [
           {
@@ -6355,7 +6166,7 @@
           "speakers"
         ],
         "summary": "Gộp các nhân vật bị tách nhầm vào một nhân vật",
-        "description": "Một transaction: câu của nhân vật nguồn chuyển sang target (version tăng, câu đã có giọng tts.stale),\nxoá dòng speaker nguồn và refs/SPK_n.wav (sau commit); ma trận (nếu có) bỏ ô của nguồn, addressee trỏ tới\nnguồn chuyển sang target, version tăng; job đã dịch thì câu của các cặp bị ảnh hưởng translation.stale.\nPhát speaker.updated (target và từng nguồn với speaker null), address_matrix.updated, segment.updated.",
+        "description": "Một transaction: câu của nhân vật nguồn chuyển sang target (version tăng, câu đã có giọng tts.stale,\nspeaker_source user và bỏ cờ speaker_conflict, docs/adr/1017), xoá dòng speaker nguồn và refs/SPK_n.wav\n(sau commit); ma trận (nếu có) bỏ ô của nguồn, addressee trỏ tới nguồn chuyển sang target, version tăng;\njob đã dịch thì câu của các cặp bị ảnh hưởng translation.stale.\nPhát speaker.updated (target và từng nguồn với speaker null), address_matrix.updated, segment.updated.",
         "operationId": "merge_speakers_api_v1_jobs__job_id__speakers_merge_post",
         "security": [
           {
@@ -6448,7 +6259,7 @@
           "speakers"
         ],
         "summary": "Chuyển các câu đã chọn sang nhân vật này",
-        "description": "Một transaction, cùng luật với merge (docs/adr/1005): câu chuyển sang nhân vật (version tăng, câu đã\ncó giọng tts.stale, job đã dịch thì translation.stale), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật\ncũ có câu vừa chuyển đi được cắt lại; ma trận (nếu có) tăng version. Câu đã thuộc nhân vật này được bỏ\nqua.",
+        "description": "Một transaction, cùng luật với merge (docs/adr/1005): câu chuyển sang nhân vật (version tăng, câu đã\ncó giọng tts.stale, job đã dịch thì translation.stale, speaker_source user và bỏ cờ speaker_conflict theo\ndocs/adr/1017), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật\ncũ có câu vừa chuyển đi được cắt lại; ma trận (nếu có) tăng version. Câu đã thuộc nhân vật này được bỏ\nqua.",
         "operationId": "assign_segments_api_v1_jobs__job_id__speakers__speaker_id__assign_post",
         "security": [
           {
@@ -6628,126 +6439,6 @@
           },
           "409": {
             "description": "Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/jobs/{job_id}/speakers/confirm": {
-      "post": {
-        "tags": [
-          "speakers"
-        ],
-        "summary": "Lưu tên và giọng của mọi nhân vật rồi chạy gợi ý xưng hô (address_suggest)",
-        "description": "409 JOB_NOT_AWAITING_SPEAKERS; 409 TASK_ALREADY_PENDING (address_suggest trước chưa xong,\ndetails.task_ids); 404 SPEAKER_NOT_FOUND, VOICE_NOT_FOUND; 422 SPEAKER_VOICE_MISSING details {\"speakers\":\n[{speaker_id, name}]} (voice mà voice_id null, hoặc clone/clone_per_line chưa có refs/SPK_n.wav); 503\nGPU_UNAVAILABLE. Tạo hoặc giữ job_address_matrix với status suggesting (gọi lại: ô edited và tự xưng đã\nsửa được giữ). Lỗi thì không lưu gì.",
-        "operationId": "confirm_speakers_api_v1_jobs__job_id__speakers_confirm_post",
-        "security": [
-          {
-            "ApiKey": []
-          },
-          {
-            "UserSession": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "job_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "ID job, ví dụ job_7k2m9qxa",
-              "title": "Job Id"
-            },
-            "description": "ID job, ví dụ job_7k2m9qxa"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/SpeakerConfirmRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpeakerConfirmResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Lỗi (VALIDATION_ERROR)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Lỗi (INVALID_CREDENTIALS, TOTP_INVALID, TOTP_REQUIRED, UNAUTHORIZED, WEBHOOK_SIGNATURE_INVALID)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Lỗi (ADDRESS_MATRIX_NOT_FOUND, INVALID_OUTPUT_KIND, JOB_NOT_FOUND, MOS_SESSION_NOT_FOUND, NOT_FOUND, ORDER_NOT_FOUND, OUTPUT_NOT_FOUND, PACK_NOT_FOUND, SEGMENT_NOT_FOUND, SIMULATION_DISABLED, SPEAKER_NOT_FOUND, TASK_NOT_FOUND, USER_NOT_FOUND, VOICE_NOT_FOUND)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Lỗi (ADDRESS_MATRIX_NOT_APPROVED, EMAIL_TAKEN, INVOICE_NOT_AVAILABLE, JOB_ARCHIVED, JOB_BUSY, JOB_NOT_AWAITING_SPEAKERS, JOB_NOT_CANCELLABLE, JOB_NOT_REVIEWABLE, MOS_SET_CLOSED, ORDER_NOT_PENDING, ORDER_NOT_REFUNDABLE, PACK_INACTIVE, PRICE_CHANGED, RECEIPT_NOT_AVAILABLE, SAMPLE_JOB_PROTECTED, TASK_ALREADY_PENDING, VERSION_CONFLICT, VOICE_IN_USE)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Lỗi (ADJUSTMENT_EXCEEDS_BALANCE, CONSENT_REQUIRED, IDEMPOTENCY_KEY_MISMATCH, INVALID_OPTIONS, MEDIA_PROBE_FAILED, MEDIA_TOO_LONG, REVIEW_INCOMPLETE, SPEAKER_VOICE_MISSING, VOICE_SAMPLE_INVALID, WEAK_PASSWORD)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Lỗi (GPU_UNAVAILABLE)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11357,6 +11048,294 @@
         ],
         "title": "ApproveSummary"
       },
+      "BankTransferItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "pev_4k8m2q7x"
+            ]
+          },
+          "event_id": {
+            "type": "string",
+            "title": "Event Id",
+            "description": "Mã giao dịch trên SePay",
+            "examples": [
+              "92704"
+            ]
+          },
+          "amount_vnd": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Amount Vnd",
+            "description": "Số tiền tính bằng đồng (số nguyên)",
+            "examples": [
+              279000
+            ]
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content",
+            "examples": [
+              "NGUYEN VAN A chuyen tien GD10567"
+            ]
+          },
+          "reference_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Code",
+            "description": "Mã tham chiếu ngân hàng",
+            "examples": [
+              "FT2633"
+            ]
+          },
+          "transferred_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "examples": [
+                  "2026-10-07T10:35:02Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transferred At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "examples": [
+              "2026-10-07T10:35:02Z"
+            ]
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "credited",
+              "already_paid",
+              "underpaid",
+              "no_code",
+              "unknown_order",
+              "wrong_account"
+            ],
+            "title": "Result",
+            "description": "credited: đã cộng credit; already_paid: đơn đã trả trước đó; underpaid: thiếu tiền; no_code: không có mã GD; unknown_order: mã không khớp đơn; wrong_account: sai tài khoản nhận",
+            "examples": [
+              "credited"
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BankTransferOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "examples": [
+                  "2026-10-07T10:35:02Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By",
+            "description": "Tên quản trị viên đã đánh dấu xử lý"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "event_id",
+          "amount_vnd",
+          "created_at",
+          "result"
+        ],
+        "title": "BankTransferItem",
+        "description": "Một giao dịch tiền vào SePay báo về (payment_events)."
+      },
+      "BankTransferOrder": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "ord_3x7m2k9q"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "GD-10567"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed",
+              "expired",
+              "refunded"
+            ],
+            "title": "Status"
+          },
+          "user": {
+            "$ref": "#/components/schemas/TransactionUser"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "status",
+          "user"
+        ],
+        "title": "BankTransferOrder"
+      },
+      "BankTransfersResponse": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/BankTransfersSummary"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BankTransferItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Page Size"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "items",
+          "page",
+          "page_size",
+          "total"
+        ],
+        "title": "BankTransfersResponse"
+      },
+      "BankTransfersSummary": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Count",
+            "examples": [
+              12
+            ]
+          },
+          "received_vnd": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Received Vnd",
+            "description": "Số tiền tính bằng đồng (số nguyên)",
+            "examples": [
+              3348000
+            ]
+          },
+          "credited_count": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Credited Count",
+            "examples": [
+              11
+            ]
+          },
+          "credited_vnd": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Credited Vnd",
+            "description": "Số tiền tính bằng đồng (số nguyên)",
+            "examples": [
+              3069000
+            ]
+          },
+          "unmatched_count": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Unmatched Count",
+            "description": "Chưa cộng credit và chưa đánh dấu xử lý",
+            "examples": [
+              1
+            ]
+          },
+          "unmatched_vnd": {
+            "type": "integer",
+            "minimum": 0,
+            "title": "Unmatched Vnd",
+            "description": "Số tiền tính bằng đồng (số nguyên)",
+            "examples": [
+              279000
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "received_vnd",
+          "credited_count",
+          "credited_vnd",
+          "unmatched_count",
+          "unmatched_vnd"
+        ],
+        "title": "BankTransfersSummary",
+        "description": "Trên khoảng ngày (from, to): tổng tiền vào, phần đã cộng credit, phần chưa khớp chưa xử lý."
+      },
       "BatchResultsResponse": {
         "properties": {
           "job_id": {
@@ -12026,65 +12005,6 @@
           "freed_bytes"
         ],
         "title": "CleanupResponse"
-      },
-      "ConfirmTask": {
-        "properties": {
-          "task_id": {
-            "type": "string",
-            "title": "Task Id",
-            "examples": [
-              "task_3r6t9w2y"
-            ]
-          },
-          "action": {
-            "type": "string",
-            "const": "address_suggest",
-            "title": "Action",
-            "default": "address_suggest"
-          },
-          "status": {
-            "$ref": "#/components/schemas/TaskStatus"
-          },
-          "queue_position": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Queue Position",
-            "description": "Thứ tự trong hàng, từ 1",
-            "examples": [
-              1
-            ]
-          },
-          "eta_hint": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Eta Hint",
-            "examples": [
-              "Đang nạp model dịch, khoảng 30 giây"
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "task_id",
-          "status",
-          "queue_position",
-          "eta_hint"
-        ],
-        "title": "ConfirmTask",
-        "description": "Task address_suggest vừa xếp hàng (hàng gpu_interactive)."
       },
       "CreditAdjustRequest": {
         "properties": {
@@ -12830,6 +12750,54 @@
               }
             ],
             "title": "Overflow Sec Mean"
+          },
+          "atempo_slowed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atempo Slowed",
+            "description": "Số câu được đọc chậm lại cho vừa đoạn nói gốc"
+          },
+          "end_error_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Error Mean",
+            "description": "Trung bình lệch chỗ dứt giọng Việt so với câu gốc (giây, âm là dứt sớm)"
+          },
+          "end_error_abs_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Error Abs Mean",
+            "description": "Trung bình trị tuyệt đối lệch chỗ dứt"
+          },
+          "end_within_200ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Within 200Ms",
+            "description": "Tỉ lệ câu dứt lệch không quá 0,2 giây"
           }
         },
         "type": "object",
@@ -13360,10 +13328,22 @@
             "type": "boolean",
             "title": "Outputs Stale"
           },
-          "review_approved": {
-            "type": "boolean",
-            "title": "Review Approved",
-            "description": "Lượt chạy này đã được duyệt phụ đề (POST approve) hoặc không cần duyệt (chạy lại từ tts/mix của job đã duyệt). false khi khâu tts đang lồng tiếng sẵn trước khi dừng chờ duyệt (docs/adr/1007)"
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "tts_unavailable",
+                  "segments_bad_time",
+                  "speakers_without_voice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason",
+            "description": "Job dừng ở awaiting_review vì chưa lồng tiếng tiếp được (docs/adr/1010): adapter TTS chưa sẵn sàng, có câu sai thời gian, hoặc nhân vật chưa có giọng. null khi job không dừng vì lý do này"
           },
           "has_video": {
             "type": "boolean",
@@ -13395,7 +13375,26 @@
                 "type": "null"
               }
             ],
-            "description": "null trước speakers/confirm"
+            "description": "null trước khi khâu translate tự gợi ý"
+          },
+          "story": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Máy đọc hiểu kịch bản và vai vế (docs/adr/1011); null khi chưa đọc"
+          },
+          "uncovered_speech": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechSpan"
+            },
+            "type": "array",
+            "title": "Uncovered Speech",
+            "description": "Đoạn có tiếng người mà máy chưa nhận ra lời (docs/adr/1013); video phát tiếng gốc ở đó"
           },
           "stages": {
             "items": {
@@ -13511,7 +13510,7 @@
           "detected_lang_prob",
           "run_no",
           "outputs_stale",
-          "review_approved",
+          "pause_reason",
           "has_video",
           "is_sample",
           "archived",
@@ -13530,7 +13529,7 @@
           "updated_at"
         ],
         "title": "JobDetail",
-        "description": "Chi tiết job (GET /jobs/{job_id}); POST /jobs và POST /jobs/import trả cùng dạng."
+        "description": "Chi tiết job (GET /jobs/{job_id}); POST /jobs trả cùng dạng."
       },
       "JobFileAddressCell": {
         "properties": {
@@ -14665,6 +14664,96 @@
         ],
         "title": "JobStatusCounts",
         "description": "Số job của người gọi theo từng trạng thái, không phụ thuộc bộ lọc và trang."
+      },
+      "JobStory": {
+        "properties": {
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "setting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Setting"
+          },
+          "genre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Genre"
+          },
+          "era": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Era",
+            "description": "ancient, early_modern, modern, future, fantasy"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone",
+            "description": "formal, neutral, informal"
+          },
+          "address_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Style"
+          },
+          "characters": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/StoryCharacter"
+            },
+            "type": "object",
+            "title": "Characters",
+            "description": "Theo speaker_id"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/StoryRelation"
+            },
+            "type": "array",
+            "title": "Relations"
+          }
+        },
+        "type": "object",
+        "title": "JobStory",
+        "description": "Máy đọc hiểu kịch bản (docs/adr/1011): tóm tắt, bối cảnh, nhân vật và vai vế."
       },
       "LedgerItem": {
         "properties": {
@@ -15868,6 +15957,64 @@
             "examples": [
               null
             ]
+          },
+          "qr_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Image Url",
+            "description": "Ảnh mã VietQR thật (chỉ SePay)",
+            "examples": [
+              "https://vietqr.app/img?acc=0123456789&bank=MBBank&amount=279000&des=GD10567"
+            ]
+          },
+          "bank_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Name",
+            "description": "Ngân hàng nhận (chỉ SePay)",
+            "examples": [
+              "MBBank"
+            ]
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number",
+            "examples": [
+              "0123456789"
+            ]
+          },
+          "account_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Name",
+            "examples": [
+              "NGUYEN VAN A"
+            ]
           }
         },
         "type": "object",
@@ -15875,7 +16022,7 @@
           "type"
         ],
         "title": "NextAction",
-        "description": "Bước tiếp theo của người mua khi đơn còn pending.\n\nThanh toán thử: type qr, qr_payload \"LTV-DEMO|GD-10567|279000\", transfer_note \"GD10567\".\nCổng sandbox (F59) có thể trả type redirect kèm redirect_url."
+        "description": "Bước tiếp theo của người mua khi đơn còn pending.\n\nThanh toán thử: type qr, qr_payload \"LTV-DEMO|GD-10567|279000\", transfer_note \"GD10567\".\nCổng sandbox (F59) có thể trả type redirect kèm redirect_url.\nSePay (docs/adr/1029): type qr, qr_payload null, qr_image_url là ảnh VietQR thật (vietqr.app) đã điền số\ntiền và nội dung, kèm tài khoản nhận để chuyển khoản tay; kết quả đến qua webhook, trang tự hỏi lại đơn."
       },
       "OrderConfirmRequest": {
         "properties": {
@@ -16021,7 +16168,8 @@
             "type": "string",
             "enum": [
               "simulated",
-              "sandbox"
+              "sandbox",
+              "sepay"
             ],
             "title": "Provider",
             "examples": [
@@ -16503,6 +16651,19 @@
             "type": "boolean",
             "title": "Simulated",
             "description": "true khi PAYMENT_PROVIDER là simulated (thanh toán thử)"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "sandbox",
+              "sepay"
+            ],
+            "title": "Provider",
+            "description": "Cổng thanh toán hiện hành (PAYMENT_PROVIDER)",
+            "examples": [
+              "sepay"
+            ]
           }
         },
         "type": "object",
@@ -16510,7 +16671,8 @@
           "packs",
           "pricing",
           "methods",
-          "simulated"
+          "simulated",
+          "provider"
         ],
         "title": "PacksResponse",
         "description": "Chỉ gói is_active, sắp theo sort_order."
@@ -17359,6 +17521,52 @@
               "spk_0"
             ]
           },
+          "speaker_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "acoustic",
+                  "llm",
+                  "user"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Source",
+            "description": "Ai quyết người nói: acoustic (model âm học), llm (LLM đọc kịch bản), user (người dùng); null khi chưa biết (docs/adr/1017)"
+          },
+          "speaker_confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1,
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Confidence",
+            "description": "Độ tin của người nói đã gán; null khi chưa biết hoặc người dùng đã chọn"
+          },
+          "speaker_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker Reason",
+            "description": "Lý do ngắn của LLM khi đổi người nói hoặc khi mâu thuẫn với âm học",
+            "examples": [
+              "Câu đáp lời Lão Trương ở câu trước"
+            ]
+          },
           "addressee": {
             "anyOf": [
               {
@@ -17555,6 +17763,18 @@
             "type": "boolean",
             "title": "Address Mismatch",
             "description": "Hậu kiểm xưng hô sau dịch báo lệch; trang hiện “Cần kiểm tra”"
+          },
+          "voice_mismatch": {
+            "type": "boolean",
+            "title": "Voice Mismatch",
+            "description": "Máy nghe lại giọng Việt thấy vẫn đọc chưa khớp lời sau khi sinh lại (tts.verify.ok false, docs/adr/1014); false khi giọng đã cũ (tts.stale)",
+            "default": false
+          },
+          "speaker_conflict": {
+            "type": "boolean",
+            "title": "Speaker Conflict",
+            "description": "Model âm học chắc nhưng LLM đọc kịch bản cho là người khác: giữ âm học, cần người dùng duyệt (docs/adr/1017); false khi người dùng đã chọn người nói hoặc câu giữ tiếng gốc",
+            "default": false
           }
         },
         "type": "object",
@@ -17648,6 +17868,87 @@
         "title": "SegmentPatch",
         "description": "PATCH nhận vi và/hoặc keep_original cùng version; gửi trường khác (text, start, end, speaker, words) là\n400. keep_original=true xoá vi (câu không lời giữ tiếng gốc) nên không gửi kèm vi; keep_original=false đưa\ncâu về dịch bình thường (kèm vi nếu người dùng đã gõ, không thì vi null và câu cần dịch lại)."
       },
+      "SegmentReview": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "meaning",
+              "address",
+              "omission",
+              "terminology",
+              "naturalness"
+            ],
+            "title": "Category",
+            "description": "Sai nghĩa, sai xưng hô, sót ý, tên riêng hay thuật ngữ, chưa tự nhiên"
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "description": "true: máy đã thay lời Việt; false: chỉ gợi ý vì bản sửa vi phạm luật"
+          },
+          "previous_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Vi",
+            "description": "Lời Việt trước khi máy sửa (khi applied)"
+          },
+          "suggested_vi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Vi",
+            "description": "Bản sửa máy gợi ý (khi không applied)"
+          },
+          "reject_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "too_long",
+                  "too_short",
+                  "address",
+                  "glossary"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Reason"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Lý do ngắn của LLM"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "applied"
+        ],
+        "title": "SegmentReview",
+        "description": "Đề nghị sửa của lượt LLM soát bản dịch (docs/adr/1012)."
+      },
       "SegmentTaskAccepted": {
         "properties": {
           "task_id": {
@@ -17735,6 +18036,23 @@
             "type": "boolean",
             "title": "Stale",
             "description": "true khi từ gọi hoặc tự xưng của cặp đổi sau khi dịch"
+          },
+          "reviewed": {
+            "type": "boolean",
+            "title": "Reviewed",
+            "description": "LLM đã soát câu này sau khi dịch (docs/adr/1012)",
+            "default": false
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentReview"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null khi LLM không đề nghị sửa gì"
           }
         },
         "type": "object",
@@ -17830,6 +18148,17 @@
             "examples": [
               1
             ]
+          },
+          "verify": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SegmentTtsVerify"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null khi chưa nghe lại"
           }
         },
         "type": "object",
@@ -17844,6 +18173,46 @@
         ],
         "title": "SegmentTts",
         "description": "Giọng Việt của câu; null ở cấp Segment khi câu chưa từng sinh giọng."
+      },
+      "SegmentTtsVerify": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "cer": {
+            "type": "number",
+            "minimum": 0,
+            "title": "Cer",
+            "description": "Tỉ lệ ký tự sai so với lời Việt đã chuẩn hoá"
+          },
+          "asr_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asr Text",
+            "description": "Câu máy nghe được"
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 1,
+            "title": "Attempts",
+            "description": "Số lần sinh đã chấm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "cer",
+          "attempts"
+        ],
+        "title": "SegmentTtsVerify",
+        "description": "Kết quả máy nghe lại giọng Việt của lần sinh được giữ (docs/adr/1014)."
       },
       "ShortenBatchRequest": {
         "properties": {
@@ -17990,119 +18359,6 @@
         ],
         "title": "SpeakerAssignRequest",
         "description": "Chuyển các câu sang nhân vật {speaker_id} (câu đã thuộc nhân vật này được bỏ qua)."
-      },
-      "SpeakerConfirmItem": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id",
-            "description": "ID nhân vật trong job (label viết thường)",
-            "examples": [
-              "spk_0"
-            ]
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 40,
-                "minLength": 1,
-                "description": "Tên nhân vật, 1 đến 40 ký tự",
-                "examples": [
-                  "Lão Trương"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "voice_mode": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "clone",
-                  "clone_per_line",
-                  "voice"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Voice Mode"
-          },
-          "voice_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^voice_[0-9a-hjkmnp-tv-z]{8}$",
-                "description": "ID giọng trong thư viện (giọng có sẵn hoặc của chính người gọi)",
-                "examples": [
-                  "voice_3h8d1x7k"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Voice Id"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "id"
-        ],
-        "title": "SpeakerConfirmItem",
-        "description": "Một nhân vật trong nút “Tiếp tục”; trường không gửi giữ giá trị đang lưu."
-      },
-      "SpeakerConfirmRequest": {
-        "properties": {
-          "speakers": {
-            "items": {
-              "$ref": "#/components/schemas/SpeakerConfirmItem"
-            },
-            "type": "array",
-            "title": "Speakers"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "SpeakerConfirmRequest",
-        "description": "speakers tuỳ chọn; nhân vật không có trong mảng giữ giá trị đang lưu."
-      },
-      "SpeakerConfirmResponse": {
-        "properties": {
-          "job_id": {
-            "type": "string",
-            "title": "Job Id",
-            "examples": [
-              "job_7k2m9qxa"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "const": "awaiting_speakers",
-            "title": "Status",
-            "default": "awaiting_speakers"
-          },
-          "task": {
-            "$ref": "#/components/schemas/ConfirmTask"
-          },
-          "address_matrix": {
-            "$ref": "#/components/schemas/AddressMatrixBrief"
-          }
-        },
-        "type": "object",
-        "required": [
-          "job_id",
-          "task",
-          "address_matrix"
-        ],
-        "title": "SpeakerConfirmResponse"
       },
       "SpeakerEditResponse": {
         "properties": {
@@ -18557,6 +18813,26 @@
         "title": "SpeakerUpdated",
         "description": "Response của PATCH speaker và PUT ref-audio: nhân vật sau khi lưu kèm số câu bị tts.stale=true."
       },
+      "SpeechSpan": {
+        "properties": {
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "SpeechSpan"
+      },
       "SpeedMetrics": {
         "properties": {
           "min": {
@@ -18968,6 +19244,186 @@
           "jobs_failed_24h"
         ],
         "title": "StatsTiles"
+      },
+      "StoryCharacter": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Tên như được gọi trong lời thoại"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender",
+            "description": "male, female; suy từ ngữ cảnh"
+          },
+          "age_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Group",
+            "description": "child, teen, young_adult, adult, middle_aged, elderly"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "title": "StoryCharacter",
+        "description": "Một nhân vật máy hiểu được từ kịch bản (docs/adr/1011)."
+      },
+      "StoryRelation": {
+        "properties": {
+          "a": {
+            "type": "string",
+            "title": "A",
+            "examples": [
+              "spk_0"
+            ]
+          },
+          "b": {
+            "type": "string",
+            "title": "B",
+            "examples": [
+              "spk_1"
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "description": "family, work, teacher_student, friends, romantic, hostile, strangers, other"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "senior": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senior",
+            "description": "Người vai trên; null là ngang hàng hay chưa rõ"
+          },
+          "formality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formality"
+          },
+          "a_calls_b": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Calls B"
+          },
+          "b_calls_a": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Calls A"
+          },
+          "a_self": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "A Self"
+          },
+          "b_self": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "B Self"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "title": "StoryRelation",
+        "description": "Quan hệ và vai vế giữa hai nhân vật (docs/adr/1011)."
       },
       "SystemCpuWorker": {
         "properties": {
@@ -19723,6 +20179,49 @@
             "examples": [
               "2026-10-07T10:35:02Z"
             ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "simulated",
+              "sandbox",
+              "sepay"
+            ],
+            "title": "Provider",
+            "description": "Cổng của đơn: simulated (thử, không có tiền thật), sandbox, sepay (chuyển khoản thật)",
+            "examples": [
+              "sepay"
+            ]
+          },
+          "provider_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Ref",
+            "description": "Mã giao dịch phía cổng (SEPAY-<id> của SePay)",
+            "examples": [
+              "SEPAY-92704"
+            ]
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "examples": [
+                  "2026-10-07T10:35:02Z"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
           }
         },
         "type": "object",
@@ -19734,7 +20233,8 @@
           "amount_vnd",
           "method",
           "status",
-          "created_at"
+          "created_at",
+          "provider"
         ],
         "title": "TransactionItem"
       },
@@ -19883,7 +20383,7 @@
           "success_rate"
         ],
         "title": "TransactionsSummary",
-        "description": "Tính trên khoảng ngày (from, to) và các bộ lọc khác trừ status; revenue chỉ tính succeeded."
+        "description": "Tính trên khoảng ngày (from, to) và các bộ lọc khác trừ status; revenue chỉ tính succeeded.\n\nKhi cổng hiện hành là cổng thật (PAYMENT_PROVIDER khác simulated) và không lọc theo provider, summary bỏ\nđơn thanh toán thử để doanh thu chỉ là tiền thật (docs/adr/1029); danh sách vẫn hiện mọi đơn."
       },
       "TranslateAdapterCapability": {
         "properties": {
@@ -19960,10 +20460,10 @@
             "maximum": 1,
             "exclusiveMinimum": 0,
             "title": "Min Fill",
-            "description": "vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng thời gian câu gốc (ADR 0993)",
-            "default": 0.7,
+            "description": "vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)): câu dịch nên lấp khoảng thời gian câu gốc (ADR 0993; mặc định 0,85, ADR 1008)",
+            "default": 0.85,
             "examples": [
-              0.7
+              0.85
             ]
           },
           "glossary": {
@@ -20577,10 +21077,17 @@
             "const": true,
             "title": "Received",
             "default": true
+          },
+          "success": {
+            "type": "boolean",
+            "const": true,
+            "title": "Success",
+            "default": true
           }
         },
         "type": "object",
-        "title": "WebhookAck"
+        "title": "WebhookAck",
+        "description": "received cho cổng sandbox; success: SePay chỉ coi là đã nhận khi body có {\"success\": true}."
       },
       "Word": {
         "properties": {

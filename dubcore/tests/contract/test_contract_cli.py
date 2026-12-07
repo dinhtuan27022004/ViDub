@@ -190,7 +190,8 @@ def _check_translate(case: cs.AdapterCase, job_dir: Path, env: cs.ContractEnv) -
     for s in job["segments"]:
         assert isinstance(s["vi"], str) and s["vi"].strip() and not has_han(s["vi"]), s
         assert s["vi_max_chars"] == vi_max_chars(s["start"], s["end"], max_cps)
-        assert s["translation"] == {"stale": False, "matrix_version": matrix["version"]}
+        # translation còn có reviewed/review khi adapter soát lại bản dịch (ADR 1012)
+        assert s["translation"]["stale"] is False and s["translation"]["matrix_version"] == matrix["version"]
         assert s["vi_edited"] is False
         # ngân sách âm tiết (ADR 0993): cờ độ dài theo số âm tiết đọc ra so với [min, max] âm tiết của câu
         low, high = s["vi_min_syllables"], s["vi_max_syllables"]
@@ -218,7 +219,9 @@ def _check_tts(case: cs.AdapterCase, job_dir: Path, env: cs.ContractEnv) -> None
         assert (info.samplerate, info.channels, info.subtype) == (24_000, 1, "PCM_16")
         assert tts["adapter"] == _preset_label(case) and tts["hash"] and tts["run_no"] == 1
         assert tts["duration"] == pytest.approx(speech_span(job_dir / tts["audio"]), abs=0.02)
-        assert tts["target_duration"] == round(s["end"] - s["start"], 2)
+        # khe = cửa sổ nói; câu dài hơn được lấn tối đa 0,4 s vào khoảng trống sau (docs/adr/1025)
+        slot = round(s["end"] - s["start"], 2)
+        assert slot - 1e-9 <= tts["target_duration"] <= slot + 0.4 + 1e-9
         assert tts["duration_mode"] == job["options"]["tts"]["duration_mode"]
         assert 1.0 - 1e-9 <= tts["speed"] and tts["total_speedup"] * tts["speed"] <= budget + 1e-6
         assert isinstance(s["flags"]["too_long"], bool)
@@ -238,6 +241,8 @@ def _check_mix(case: cs.AdapterCase, job_dir: Path, env: cs.ContractEnv) -> None
     v_src = [float(st["duration"]) for st in source["streams"] if st["codec_type"] == "video"][0]
     assert abs(float(probe["format"]["duration"]) - v_src) <= 0.05, (probe["format"]["duration"], v_src)
     target = float((case.res.stage_block.get("params") or {}).get("loudnorm_i", -16.0)) if case.res else -16.0
+    # loudness_target "source": độ to đích theo tiếng gốc, khâu mix ghi số thực dùng (docs/adr/1015)
+    target = float(out.get("loudness_target", target))
     loud = cs.ebur128_measure(job_dir / out["dubbed_audio"])
     assert loud["i"] == pytest.approx(target, abs=1.0)
     assert loud["tp"] <= -1.0
@@ -465,19 +470,21 @@ def test_cli_diarize_disabled_runs_single_speaker_in_core(cli_diarize_case: cs.A
 # translate
 # =====================================================================================================
 
-def test_cli_translate_requires_approved_matrix(cli_translate_case: cs.AdapterCase,
-                                                contract_env: cs.ContractEnv, job_min: cs.JobMin,
-                                                work: Path) -> None:
-    """Thiếu ma trận đã duyệt: khâu translate từ chối (ADDRESS_MATRIX_NOT_APPROVED, mã 1), không dịch câu
-    nào."""
+def test_cli_translate_approves_pending_matrix(cli_translate_case: cs.AdapterCase,
+                                               contract_env: cs.ContractEnv, job_min: cs.JobMin,
+                                               work: Path) -> None:
+    """Ma trận ready chưa duyệt: khâu translate tự duyệt nguyên bản đó rồi dịch (lồng tiếng trước, sửa sau,
+    docs/adr/1010)."""
     case = cli_translate_case
     job_dir = _job(job_min, case, work)
     with jobfile.edit(job_dir) as job:
         job["address_matrix"]["approved_version"] = None
     run = _run(contract_env, case, job_dir)
-    assert run.returncode == 1, run.describe()
-    assert run.last["code"] == "ADDRESS_MATRIX_NOT_APPROVED"
-    assert all(not s.get("vi") for s in jobfile.load(job_dir)["segments"])
+    assert run.returncode == 0, run.describe()
+    done = jobfile.load(job_dir)
+    matrix = done["address_matrix"]
+    assert matrix["approved_version"] == matrix["version"] and matrix["approved_at"]
+    assert any(s.get("vi") for s in done["segments"])
 
 
 def _shorten_supported(env: cs.ContractEnv, case: cs.AdapterCase) -> bool:

@@ -185,7 +185,7 @@ dubbing-vi/                                  # monorepo
         credits.py                           # /credits (số dư, lịch sử, báo giá)
         billing.py                           # /billing (gói, đơn, hoá đơn, webhook)
         admin.py                             # /admin (đăng nhập quản trị, người dùng, điều chỉnh, khoá, video, gói, giá, giao dịch, số liệu, xoá lượt trả lời MOS)
-        jobs.py                              # tạo, danh sách, chi tiết, huỷ, rerun (kể cả đổi options.tts.adapter), approve, xoá, export, import
+        jobs.py                              # tạo, danh sách, chi tiết, huỷ, rerun (kể cả đổi options.tts.adapter), approve, xoá, export
         segments.py                          # danh sách, PATCH lời tiếng Việt (vi) của một câu, retranslate, shorten
         speakers.py                          # danh sách, PATCH, ref-audio, merge, confirm, save-as-voice
         address.py                           # GET, PUT, approve ma trận xưng hô

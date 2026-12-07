@@ -113,13 +113,13 @@ Query page bắt đầu từ 1 và page_size. GET /jobs mặc định page_size 
 Thời gian trong media là giây, số thực, làm tròn 2 chữ số (ví dụ 83.42).
 
 - Câu hợp lệ khi 0 <= start < end <= độ dài video.
-- Không có endpoint sửa mốc; mốc do asr ghi hoặc lấy từ job.json khi import.
+- Không có endpoint sửa mốc; mốc do asr ghi.
 - Hai câu được chồng nhau khi cùng nói; câu đó có `flags.overlap`.
 - API không dùng mili giây hay dạng 00:01:23,420; dạng đó chỉ ở file VTT.
 
 ##### ▸ Chi tiết đầy đủ
 
-start, end, duration, target_duration, total_speech, elapsed_sec và tham số at đều là giây, kiểu số thực, làm tròn 2 chữ số thập phân (10 ms), ví dụ 83.42. Một câu hợp lệ khi 0 <= start < end <= độ dài video. Không có endpoint sửa mốc: mốc do khâu asr ghi, hoặc lấy từ job.json khi import. Hai câu được phép chồng nhau khi hai người nói cùng lúc; khi đó câu có flags.overlap. API không dùng mili giây hay chuỗi 00:01:23,420; dạng đó chỉ có trong file VTT.
+start, end, duration, target_duration, total_speech, elapsed_sec và tham số at đều là giây, kiểu số thực, làm tròn 2 chữ số thập phân (10 ms), ví dụ 83.42. Một câu hợp lệ khi 0 <= start < end <= độ dài video. Không có endpoint sửa mốc: mốc do khâu asr ghi. Hai câu được phép chồng nhau khi hai người nói cùng lúc; khi đó câu có flags.overlap. API không dùng mili giây hay chuỗi 00:01:23,420; dạng đó chỉ có trong file VTT.
 
 #### Thời điểm hệ thống
 
@@ -158,7 +158,7 @@ Mã thành công theo loại thao tác: 200, 201, 202 hoặc 204.
 
 ##### ▸ Chi tiết đầy đủ
 
-200 cho GET, PATCH, PUT và các POST xử lý xong ngay (speakers/merge, cancel khi job queued, awaiting_speakers hoặc awaiting_review, POST /auth/login và POST /admin/auth/login kèm thông tin tài khoản, confirm đơn, khoá và mở khoá tài khoản, hoàn tiền đơn). 201 kèm header Location cho POST /jobs, POST /jobs/import, POST /voices, POST /jobs/{job_id}/speakers/{speaker_id}/save-as-voice, POST /eval/mos/sessions, POST /auth/register, POST /billing/orders, POST /admin/users/{user_id}/credits, POST /admin/billing/packs. 202 cho việc chạy nền: rerun, approve, speakers/confirm, address-matrix/approve, retranslate, shorten (một câu và theo lô), synthesize, POST /tts/preview, cancel khi job đang running, và POST /auth/password-reset/request (luôn cùng một câu). 204 không body cho DELETE (kể cả DELETE /admin/eval/mos/responses/{response_code}), POST /auth/logout, POST /admin/auth/logout, POST /auth/password-reset/confirm và POST /auth/verify-email/resend.
+200 cho GET, PATCH, PUT và các POST xử lý xong ngay (speakers/merge, cancel khi job queued, awaiting_speakers hoặc awaiting_review, POST /auth/login và POST /admin/auth/login kèm thông tin tài khoản, confirm đơn, khoá và mở khoá tài khoản, hoàn tiền đơn). 201 kèm header Location cho POST /jobs, POST /voices, POST /jobs/{job_id}/speakers/{speaker_id}/save-as-voice, POST /eval/mos/sessions, POST /auth/register, POST /billing/orders, POST /admin/users/{user_id}/credits, POST /admin/billing/packs. 202 cho việc chạy nền: rerun, approve, speakers/confirm, address-matrix/approve, retranslate, shorten (một câu và theo lô), synthesize, POST /tts/preview, cancel khi job đang running, và POST /auth/password-reset/request (luôn cùng một câu). 204 không body cho DELETE (kể cả DELETE /admin/eval/mos/responses/{response_code}), POST /auth/logout, POST /admin/auth/logout, POST /auth/password-reset/confirm và POST /auth/verify-email/resend.
 
 #### Trạng thái job và khâu
 
@@ -168,12 +168,12 @@ Job có 7 trạng thái, đi qua 7 khâu cố định; luôn dừng hai lần đ
 - diarize xong thì `awaiting_speakers`; `address-matrix/approve` cho chạy tiếp translate.
 - translate xong thì `awaiting_review`; `approve` cho chạy tiếp tts.
 - Lỗi sau khi hạ cấu hình 1 bậc thì failed; rerun đưa về queued.
-- `skipped` chỉ cho asr và translate khi job tạo bằng import.
+- `skipped` còn trong enum nhưng không khâu nào dùng (POST /jobs/import đã bỏ, ADR 1019).
 - approve sai trạng thái: 409 `JOB_BUSY` hoặc 422 `INVALID_OPTIONS`.
 
 ##### ▸ Chi tiết đầy đủ
 
-Job có 7 trạng thái: queued, running, awaiting_speakers, awaiting_review, completed, failed, cancelled. Khâu theo thứ tự cố định: extract, separate, asr, diarize, translate, tts, mix. Khâu có 5 trạng thái: pending, running, done, failed, skipped; skipped chỉ dùng cho asr và translate khi job tạo bằng import. Duyệt luôn bật, không có tuỳ chọn bỏ qua: mọi job dừng ở Thông tin nhân vật và ở Duyệt phụ đề. Chuyển trạng thái job: tạo thì queued; orchestrator đẩy khâu đầu thì running; diarize xong thì awaiting_speakers (trang Thông tin nhân vật rồi Ma trận xưng hô); POST /jobs/{job_id}/address-matrix/approve đưa awaiting_speakers về queued, khâu kế là translate; translate xong thì luôn awaiting_review (trang Duyệt phụ đề); POST /jobs/{job_id}/approve đưa awaiting_review về queued, khâu kế là tts; mix xong thì completed; một khâu vẫn lỗi sau khi hạ cấu hình 1 bậc thì failed; rerun đưa failed, completed, cancelled, awaiting_speakers hoặc awaiting_review về queued: from_stage từ diarize trở về trước thì job chạy lại tới diarize rồi dừng ở awaiting_speakers, from_stage là translate thì cần ma trận đã duyệt; cancel đưa queued, running, awaiting_speakers, awaiting_review về cancelled. current_stage là khâu đang chạy hoặc đang chờ chạy khi job running, null ở các trạng thái khác. approve chỉ nhận job awaiting_review: job queued hoặc running trả 409 JOB_BUSY, job awaiting_speakers, completed, failed hoặc cancelled trả 422 INVALID_OPTIONS với details.field là "status". address-matrix/approve nhận job awaiting_speakers (chạy translate), awaiting_review hoặc completed (dịch lại các câu stale).
+Job có 7 trạng thái: queued, running, awaiting_speakers, awaiting_review, completed, failed, cancelled. Khâu theo thứ tự cố định: extract, separate, asr, diarize, translate, tts, mix. Khâu có 5 trạng thái: pending, running, done, failed, skipped; skipped còn trong enum nhưng không khâu nào dùng (ADR 1019). Duyệt luôn bật, không có tuỳ chọn bỏ qua: mọi job dừng ở Thông tin nhân vật và ở Duyệt phụ đề. Chuyển trạng thái job: tạo thì queued; orchestrator đẩy khâu đầu thì running; diarize xong thì awaiting_speakers (trang Thông tin nhân vật rồi Ma trận xưng hô); POST /jobs/{job_id}/address-matrix/approve đưa awaiting_speakers về queued, khâu kế là translate; translate xong thì luôn awaiting_review (trang Duyệt phụ đề); POST /jobs/{job_id}/approve đưa awaiting_review về queued, khâu kế là tts; mix xong thì completed; một khâu vẫn lỗi sau khi hạ cấu hình 1 bậc thì failed; rerun đưa failed, completed, cancelled, awaiting_speakers hoặc awaiting_review về queued: from_stage từ diarize trở về trước thì job chạy lại tới diarize rồi dừng ở awaiting_speakers, from_stage là translate thì cần ma trận đã duyệt; cancel đưa queued, running, awaiting_speakers, awaiting_review về cancelled. current_stage là khâu đang chạy hoặc đang chờ chạy khi job running, null ở các trạng thái khác. approve chỉ nhận job awaiting_review: job queued hoặc running trả 409 JOB_BUSY, job awaiting_speakers, completed, failed hoặc cancelled trả 422 INVALID_OPTIONS với details.field là "status". address-matrix/approve nhận job awaiting_speakers (chạy translate), awaiting_review hoặc completed (dịch lại các câu stale).
 
 #### Tiến độ
 
@@ -200,7 +200,7 @@ Chỉ job active cũ nhất chạy khâu GPU; hàng đợi giới hạn theo h�
 
 ##### ▸ Chi tiết đầy đủ
 
-Orchestrator chỉ đẩy khâu GPU của job active cũ nhất, các job khác giữ queued. queue_position là thứ tự của job trong các job queued và running, xếp theo created_at, bắt đầu từ 1; job đang chạy cũ nhất đứng thứ 1. Job ở trạng thái khác có queue_position null. Tối đa 5 job queued cộng running, awaiting_speakers và awaiting_review không tính; vượt thì POST /jobs, POST /jobs/import, rerun, address-matrix/approve (khi job còn awaiting_speakers) và approve trả 429 QUEUE_FULL. Thêm giới hạn 2 job queued cộng running mỗi tài khoản (tài khoản hệ thống không giới hạn). Vượt giới hạn nào thì 429 QUEUE_FULL với details.scope system hoặc user và details.limit; áp cho POST /jobs, import, rerun, address-matrix/approve và approve, kiểm trước khi giữ credit.
+Orchestrator chỉ đẩy khâu GPU của job active cũ nhất, các job khác giữ queued. queue_position là thứ tự của job trong các job queued và running, xếp theo created_at, bắt đầu từ 1; job đang chạy cũ nhất đứng thứ 1. Job ở trạng thái khác có queue_position null. Tối đa 5 job queued cộng running, awaiting_speakers và awaiting_review không tính; vượt thì POST /jobs, rerun, address-matrix/approve (khi job còn awaiting_speakers) và approve trả 429 QUEUE_FULL. Thêm giới hạn 2 job queued cộng running mỗi tài khoản (tài khoản hệ thống không giới hạn). Vượt giới hạn nào thì 429 QUEUE_FULL với details.scope system hoặc user và details.limit; áp cho POST /jobs, rerun, address-matrix/approve và approve, kiểm trước khi giữ credit.
 
 #### Giới hạn tần suất
 
@@ -224,12 +224,11 @@ Video tối đa 2048 MB, 30 phút, có audio; mẫu giọng tối đa 10 MB.
 - Lỗi: 413 `FILE_TOO_LARGE`, 415 `UNSUPPORTED_MEDIA_TYPE`, 422 `MEDIA_TOO_LONG`.
 - Thêm 422 `MEDIA_PROBE_FAILED` và 507 `DISK_FULL`.
 - Mẫu thư viện 5–15 giây; mẫu thay cho nhân vật 3–15 giây; nhận wav, mp3, flac, m4a.
-- `job_json` khi import tối đa 5 MB.
 - Frontend đọc giới hạn từ `GET /api/v1/system/capabilities`.
 
 ##### ▸ Chi tiết đầy đủ
 
-Video đầu vào tối đa 2048 MB và 1800 giây (30 phút, ADR 0999), chỉ nhận mp4, mkv, mov, webm và phải có luồng audio. API chạy ffprobe ngay khi nhận file. Mã lỗi: 413 FILE_TOO_LARGE, 415 UNSUPPORTED_MEDIA_TYPE, 422 MEDIA_TOO_LONG, 422 MEDIA_PROBE_FAILED (details.reason là no_audio_stream hoặc unreadable), 507 DISK_FULL. Mẫu giọng tải lên thư viện (POST /voices) dài 5 đến 15 giây; mẫu thay cho nhân vật (PUT ref-audio) dài 3 đến 15 giây; cả hai tối đa 10 MB, nhận wav, mp3, flac, m4a. Khi chuẩn hoá, mẫu được cắt về tối đa 10 giây, trừ giọng có ref_text (giữ nguyên để lời khớp audio). job_json khi import tối đa 5 MB. Nginx đặt client_max_body_size 2100m. Frontend đọc các giới hạn này từ GET /api/v1/system/capabilities.
+Video đầu vào tối đa 2048 MB và 1800 giây (30 phút, ADR 0999), chỉ nhận mp4, mkv, mov, webm và phải có luồng audio. API chạy ffprobe ngay khi nhận file. Mã lỗi: 413 FILE_TOO_LARGE, 415 UNSUPPORTED_MEDIA_TYPE, 422 MEDIA_TOO_LONG, 422 MEDIA_PROBE_FAILED (details.reason là no_audio_stream hoặc unreadable), 507 DISK_FULL. Mẫu giọng tải lên thư viện (POST /voices) dài 5 đến 15 giây; mẫu thay cho nhân vật (PUT ref-audio) dài 3 đến 15 giây; cả hai tối đa 10 MB, nhận wav, mp3, flac, m4a. Khi chuẩn hoá, mẫu được cắt về tối đa 10 giây, trừ giọng có ref_text (giữ nguyên để lời khớp audio). Nginx đặt client_max_body_size 2100m. Frontend đọc các giới hạn này từ GET /api/v1/system/capabilities.
 
 #### Khoá lạc quan bằng version
 

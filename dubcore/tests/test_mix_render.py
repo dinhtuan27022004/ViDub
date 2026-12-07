@@ -330,3 +330,131 @@ def test_ffmpeg_mix_params() -> None:
         with pytest.raises(AdapterError) as ei:
             registry.create("mix", "ffmpeg_mix", bad)
         assert ei.value.code == "INVALID_ADAPTER_PARAMS"
+
+
+# ---- lưới an toàn: câu chưa có giọng Việt và lời chưa nhận ra phát giọng gốc (docs/adr/1013) ----
+
+def test_original_voice_spans_cover_lines_without_voice_and_uncovered_speech() -> None:
+    from dubcore.mix.render import has_vi_voice, keep_spans, original_voice
+
+    def seg(sid: int, s: float, e: float, *, vi: str | None = "Câu.", audio: str | None = None,
+            keep: bool = False) -> dict[str, Any]:
+        out: dict[str, Any] = {"id": sid, "start": s, "end": e, "text": "x", "vi": vi}
+        if audio:
+            out["tts"] = {"audio": audio}
+        if keep:
+            out["keep_original"] = True
+        return out
+
+    job: dict[str, Any] = {
+        "segments": [
+            seg(1, 1.0, 2.0, audio="tts/1.wav"),
+            seg(2, 2.05, 3.0, vi=None, keep=True),           # câu không lời (ADR 0997)
+            seg(3, 4.0, 5.0),                                # có lời Việt, chưa có giọng
+            seg(4, 6.0, 7.0, vi=None, audio="tts/4.wav"),    # mất lời Việt, còn khối tts cũ
+            seg(5, 7.5, 8.5, audio="tts/5.wav"),
+            seg(6, 9.5, 9.8, vi="  ", audio="tts/6.wav"),    # lời Việt rỗng
+        ],
+        "uncovered_speech": [{"start": 3.2, "end": 3.6}, {"start": 8.0, "end": 9.0},
+                             {"start": "x", "end": 1}],
+    }
+    assert [has_vi_voice(s) for s in job["segments"]] == [True, False, False, False, True, False]
+    orig = original_voice(job)
+    # đệm 0,1 s, gộp (2: 1,95-3,1 với đoạn 3,1-3,7), cắt quanh câu lồng tiếng 1 (1-2) và 5 (7,5-8,5)
+    assert orig.spans == [(2.0, 3.7), (3.9, 5.1), (5.9, 7.1), (8.5, 9.1), (9.4, 9.9)]
+    assert orig.no_voice_ids == [3, 4, 6] and orig.uncovered == [(3.2, 3.6), (8.0, 9.0)]
+    # tắt lưới an toàn: đúng như keep_spans (chỉ câu keep_original, mọi câu khác là câu lồng tiếng)
+    off = original_voice(job, fallback=False)
+    assert off.spans == keep_spans(job) == [(2.0, 3.1)] and off.no_voice_ids == [] and off.uncovered == []
+    assert original_voice({"segments": []}).spans == []
+
+
+def _vocals_with_tones(job_dir: Path, parts: list[tuple[float, float, float]], seconds: float) -> None:
+    sr = 44_100
+    vocals = np.zeros((int(seconds * sr), 2), np.float32)
+    for hz, a, b in parts:
+        t = np.arange(int((b - a) * sr)) / sr
+        vocals[int(a * sr):int(a * sr) + len(t)] += (0.2 * np.sin(2 * np.pi * hz * t))[:, None]
+    sf.write(str(job_dir / jobfile.VOCALS), vocals, sr, subtype="PCM_16")
+
+
+def test_mix_plays_original_vocals_instead_of_silence(work: Path) -> None:
+    """Câu chưa có giọng Việt (3 kHz) và đoạn uncovered_speech (3,6 kHz) nghe được giọng gốc; câu lồng tiếng
+    không lọt giọng gốc (4,2 kHz); original_fallback=False thì hai chỗ đó lặng như trước."""
+    no_vi_hz, unc_hz, leak_hz = 3000.0, 3600.0, 4270.0     # không trùng hài của giọng f0 140 Hz
+    clips = {"tts/1.wav": mb.tts_clip(work / "ov_c1.wav", 2.0, f0=140, seed=31)}
+    segs = [mb.tts_segment(1, 1.0, 3.5, "tts/1.wav"), mb.tts_segment(2, 5.0, 6.0, None)]
+    jd = mb.mix_job(work, "orig_voice", segments=segs, clips=clips)
+    _vocals_with_tones(jd, [(leak_hz, 1.0, 3.5), (no_vi_hz, 5.0, 6.0), (unc_hz, 8.0, 9.0)], 12.0)
+    with jobfile.edit(jd) as job:
+        job["uncovered_speech"] = [{"start": 8.0, "end": 9.0}]
+    job = jobfile.load(jd, validate=True)
+    result = mix_and_render(FfmpegMix(), job, jd, 1)
+    assert result["keep_spans"] == [[4.9, 6.1], [7.9, 9.1]]
+    orig = result["original_voice"]
+    assert orig["spans"] == [{"start": 4.9, "end": 6.1}, {"start": 7.9, "end": 9.1}]
+    assert orig["segment_ids"] == [2]
+    # hai tiếng trong stem ngoài câu lồng tiếng cũng là "tiếng" của dubcore.mix.sounds, nằm gọn trong spans
+    assert len(orig["sounds"]) == 2 and all(4.9 <= s["start"] and s["end"] <= 9.1 for s in orig["sounds"])
+    assert set(result["applied_speed"]) == {"1"}
+
+    def bands(rel: str) -> dict[str, float]:
+        x, rate = sf.read(str(jd / rel), dtype="float32", always_2d=True)
+        mono = x.mean(axis=1)
+
+        def band(hz: float, a: float, b: float) -> float:
+            return mb.band_db(mono[int(a * rate):int(b * rate)], rate, hz - 15, hz + 15)
+
+        return {"no_vi": band(no_vi_hz, 5.2, 5.8) - band(no_vi_hz, 10.2, 11.0),
+                "unc": band(unc_hz, 8.2, 8.8) - band(unc_hz, 10.2, 11.0),
+                "leak": band(leak_hz, 1.2, 3.3) - band(leak_hz, 10.2, 11.0)}
+
+    on = bands(result["dubbed_audio"])
+    assert on["no_vi"] > 30 and on["unc"] > 30, on      # so với đoạn chỉ có nhạc nền
+    assert on["leak"] < on["no_vi"] - 30, on               # giọng gốc của câu lồng tiếng không lọt ra
+    off_result = mix_and_render(FfmpegMix(), job, jd, 2, original_fallback=False, vocal_sounds=False)
+    assert off_result["keep_spans"] == [] and off_result["original_voice"]["segment_ids"] == []
+    off = bands(off_result["dubbed_audio"])
+    assert off["no_vi"] < 10 and off["unc"] < 10, off
+    assert abs(on["leak"] - off["leak"]) < 3, (on, off)    # chỗ câu lồng tiếng: hai bản như nhau
+
+
+def test_mix_keeps_sigh_between_dubbed_lines(work: Path) -> None:
+    """Tiếng thở dài (tiếng nhỏ 3,3 kHz, -37 dBFS) giữa hai câu lồng tiếng, không có câu hay uncovered_speech
+    nào phủ, vẫn nghe được trong bản trộn (docs/adr/1023); vocal_sounds=False thì mất như trước. Giọng gốc
+    của câu lồng tiếng (4,27 kHz) không lọt ra."""
+    sigh_hz, leak_hz = 3300.0, 4270.0
+    clips = {"tts/1.wav": mb.tts_clip(work / "sigh_c1.wav", 2.0, f0=140, seed=41),
+             "tts/2.wav": mb.tts_clip(work / "sigh_c2.wav", 1.2, f0=140, seed=42)}
+    segs = [mb.tts_segment(1, 1.0, 3.5, "tts/1.wav"), mb.tts_segment(2, 6.0, 7.5, "tts/2.wav")]
+    jd = mb.mix_job(work, "sigh", segments=segs, clips=clips)
+    sr = 44_100
+    vocals = np.zeros((int(12.0 * sr), 2), np.float32)
+    for hz, a, b, amp in ((leak_hz, 1.0, 3.5, 0.2), (sigh_hz, 4.2, 5.2, 0.02), (leak_hz, 6.0, 7.5, 0.2)):
+        t = np.arange(int((b - a) * sr)) / sr
+        env = np.minimum(1.0, np.minimum(t, t[::-1]) / 0.05)
+        vocals[int(a * sr):int(a * sr) + len(t)] += (amp * env * np.sin(2 * np.pi * hz * t))[:, None]
+    sf.write(str(jd / jobfile.VOCALS), vocals, sr, subtype="PCM_16")
+    job = jobfile.load(jd, validate=True)
+    result = mix_and_render(FfmpegMix(), job, jd, 1)
+    sounds = result["original_voice"]["sounds"]
+    assert len(sounds) == 1 and sounds[0]["start"] <= 4.2 and sounds[0]["end"] >= 5.2, sounds
+    assert result["original_voice"]["segment_ids"] == []
+
+    def bands(rel: str) -> dict[str, float]:
+        x, rate = sf.read(str(jd / rel), dtype="float32", always_2d=True)
+        mono = x.mean(axis=1)
+
+        def band(hz: float, a: float, b: float) -> float:
+            return mb.band_db(mono[int(a * rate):int(b * rate)], rate, hz - 15, hz + 15)
+
+        return {"sigh": band(sigh_hz, 4.4, 5.0) - band(sigh_hz, 9.0, 11.0),
+                "leak": band(leak_hz, 1.2, 3.3) - band(leak_hz, 9.0, 11.0)}
+
+    on = bands(result["dubbed_audio"])
+    assert on["sigh"] > 20, on
+    assert on["leak"] < 10, on
+    off_result = mix_and_render(FfmpegMix(), job, jd, 2, vocal_sounds=False)
+    assert off_result["original_voice"]["sounds"] == [] and off_result["keep_spans"] == []
+    off = bands(off_result["dubbed_audio"])
+    assert off["sigh"] < 6, off

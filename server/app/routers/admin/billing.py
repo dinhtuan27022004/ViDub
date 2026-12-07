@@ -3,7 +3,8 @@
 Endpoint (AdminUser): GET /admin/billing/packs, POST /admin/billing/packs, PATCH
 /admin/billing/packs/{pack_id},
 GET /admin/billing/settings, PUT /admin/billing/settings, GET /admin/billing/transactions,
-POST /admin/billing/transactions/{order_id}/refund.
+POST /admin/billing/transactions/{order_id}/refund, GET /admin/billing/bank-transfers,
+POST /admin/billing/bank-transfers/{event_id}/resolve (tiền vào SePay, docs/adr/1029).
 Nghiệp vụ ở app.billing.service; thao tác đổi dữ liệu ghi admin_audit_log trong cùng transaction.
 """
 
@@ -17,7 +18,7 @@ from fastapi.responses import StreamingResponse
 
 from app.auth.deps import AdminUser
 from app.billing import service as billing
-from app.core.enums import OrderMethod, OrderStatus
+from app.core.enums import OrderMethod, OrderStatus, PaymentProviderName
 from app.core.pagination import PageParams, default_page
 from app.core.request_context import client_ip
 from app.db.session import DbSession
@@ -25,6 +26,8 @@ from app.errors import validation_error
 from app.schemas.admin import (
     AdminPack,
     AdminPacksResponse,
+    BankTransferItem,
+    BankTransfersResponse,
     PackCreateRequest,
     PackUpdateRequest,
     PricingSettingsResponse,
@@ -33,7 +36,7 @@ from app.schemas.admin import (
     TransactionsFormat,
     TransactionsResponse,
 )
-from app.schemas.billing import OrderMethodValue, OrderStatusValue
+from app.schemas.billing import OrderMethodValue, OrderStatusValue, PaymentProviderValue
 from app.schemas.common import error_responses
 
 router = APIRouter(tags=["admin"])
@@ -41,6 +44,7 @@ router = APIRouter(tags=["admin"])
 DefaultPage = Annotated[PageParams, Depends(default_page)]
 PackIdPath = Annotated[str, Path(description="ID gói, ví dụ pack_6k8m2p4r")]
 OrderIdPath = Annotated[str, Path(description="ID đơn, ví dụ ord_9b3d5f7h")]
+EventIdPath = Annotated[str, Path(description="ID giao dịch tiền vào, ví dụ pev_4k8m2q7x")]
 
 _CSV_RESPONSE: dict[int | str, dict[str, Any]] = {
     200: {
@@ -142,6 +146,10 @@ def list_transactions(
     to: Annotated[date | None, Query(description="Đến ngày (YYYY-MM-DD, giờ Việt Nam, gồm ngày này)")] = None,
     user_id: Annotated[str | None, Query()] = None,
     q: Annotated[str | None, Query(max_length=200, description="Mã đơn, số hoá đơn, email hoặc tên")] = None,
+    provider: Annotated[
+        PaymentProviderValue | None,
+        Query(description="Chỉ đơn của cổng này; bỏ trống khi cổng thật đang bật thì summary bỏ đơn thử"),
+    ] = None,
     format: Annotated[  # noqa: A002 - tên tham số query theo hợp đồng
         TransactionsFormat, Query(description="json (mặc định) hoặc csv (xuất toàn bộ theo bộ lọc)")
     ] = "json",
@@ -160,6 +168,7 @@ def list_transactions(
         to_day=to,
         user_id=user_id or None,
         q=q or None,
+        provider=PaymentProviderName(provider) if provider is not None else None,
     )
     if format == "csv":
         lines = billing.transactions_csv(db, filters)
@@ -187,5 +196,46 @@ def refund_order(order_id: OrderIdPath, request: Request, admin: AdminUser, db: 
     (đơn không ở succeeded), 422 ADJUSTMENT_EXCEEDS_BALANCE (số dư nhỏ hơn số credit của gói). Ghi audit
     order.refund không kèm lý do."""
     result = billing.refund(db, order_id, admin=admin, ip=client_ip(request))
+    db.commit()
+    return result
+
+
+@router.get(
+    "/admin/billing/bank-transfers",
+    response_model=BankTransfersResponse,
+    summary="Tiền vào ngân hàng SePay báo về, kể cả khoản chưa cộng được credit",
+    responses=error_responses(400, 401, 403),
+)
+def list_bank_transfers(
+    admin: AdminUser,
+    db: DbSession,
+    paging: DefaultPage,
+    unmatched: Annotated[
+        bool, Query(description="true: chỉ khoản chưa cộng credit và chưa đánh dấu đã xử lý")
+    ] = False,
+    from_: Annotated[
+        date | None, Query(alias="from", description="Từ ngày (YYYY-MM-DD, giờ Việt Nam)")
+    ] = None,
+    to: Annotated[date | None, Query(description="Đến ngày (YYYY-MM-DD, giờ Việt Nam, gồm ngày này)")] = None,
+) -> BankTransfersResponse:
+    """Mới nhất trước. summary trên khoảng ngày: tổng tiền vào, phần đã cộng credit, phần chưa khớp chưa xử lý
+    (billing.service.bank_transfers). from sau to: 400 VALIDATION_ERROR."""
+    if from_ is not None and to is not None and from_ > to:
+        raise validation_error([("from", "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc")])
+    return billing.bank_transfers(db, paging, unmatched_only=unmatched, from_day=from_, to_day=to)
+
+
+@router.post(
+    "/admin/billing/bank-transfers/{event_id}/resolve",
+    response_model=BankTransferItem,
+    summary="Đánh dấu đã xử lý tay một khoản tiền vào chưa cộng credit",
+    responses=error_responses(401, 403, 404),
+)
+def resolve_bank_transfer(
+    event_id: EventIdPath, request: Request, admin: AdminUser, db: DbSession
+) -> BankTransferItem:
+    """Dùng sau khi đã cộng credit tay (tab Điều chỉnh credit) hoặc đã chuyển trả tiền. Gọi lặp không đổi gì;
+    khoản đã cộng credit trả nguyên. 404 NOT_FOUND. Ghi audit payment.resolve."""
+    result = billing.resolve_bank_transfer(db, event_id, admin=admin, ip=client_ip(request))
     db.commit()
     return result

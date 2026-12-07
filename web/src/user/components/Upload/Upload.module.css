@@ -893,6 +893,11 @@ main.page {
   overflow: hidden;
 }
 
+/* Lưới 5 cột: bước đầu mỗi hàng (6, 11…) không có chấm trước cùng hàng, đường nối sẽ vươn ra ngoài khung. */
+.trackItem:nth-child(5n + 1) .trackLine {
+  display: none;
+}
+
 .trackLineFill {
   display: block;
   height: 100%;

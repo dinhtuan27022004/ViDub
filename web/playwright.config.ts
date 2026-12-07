@@ -28,6 +28,9 @@ export default defineConfig({
     timezoneId: 'Asia/Ho_Chi_Minh',
     // public/sw.js trả trang điều hướng thay trình duyệt, page.route không thấy request đó: tắt trong test.
     serviceWorkers: 'block',
+    // Không chờ hiệu ứng mở dropdown (pop 220 ms) khi máy đang tải nặng: bấm option trong lúc dropdown còn chạy
+    // hiệu ứng làm test chập chờn. Giao diện tôn trọng prefers-reduced-motion (theme.respectReducedMotion).
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

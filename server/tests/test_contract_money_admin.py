@@ -24,6 +24,7 @@ from app.schemas.admin import (
     AdminStatsResponse,
     AdminUserDetailResponse,
     AdminUserPage,
+    BankTransfersResponse,
     CreditAdjustResponse,
     PricingSettingsResponse,
     PricingSettingsUpdate,
@@ -65,6 +66,8 @@ CONTRACT: dict[tuple[str, str], tuple[int, str | None]] = {
     ("PUT", "/api/v1/admin/billing/settings"): (200, "PricingSettingsResponse"),
     ("GET", "/api/v1/admin/billing/transactions"): (200, "TransactionsResponse"),
     ("POST", "/api/v1/admin/billing/transactions/{order_id}/refund"): (200, "RefundResponse"),
+    ("GET", "/api/v1/admin/billing/bank-transfers"): (200, "BankTransfersResponse"),
+    ("POST", "/api/v1/admin/billing/bank-transfers/{event_id}/resolve"): (200, "BankTransferItem"),
 }
 
 
@@ -199,6 +202,7 @@ SPEC_EXAMPLES: list[tuple[type[BaseModel], dict[str, Any]]] = [
             "pricing": {"credits_per_minute": 1, "signup_bonus": 10},
             "methods": ["bank_qr", "e_wallet", "card"],
             "simulated": True,
+            "provider": "simulated",
         },
     ),
     (
@@ -455,11 +459,50 @@ SPEC_EXAMPLES: list[tuple[type[BaseModel], dict[str, Any]]] = [
                     "method": "bank_qr",
                     "status": "succeeded",
                     "created_at": "2026-10-03T02:14:31Z",
+                    "provider": "sepay",
+                    "provider_ref": "SEPAY-92704",
+                    "paid_at": "2026-10-03T02:15:00Z",
                 }
             ],
             "page": 1,
             "page_size": 20,
             "total": 60,
+        },
+    ),
+    (
+        BankTransfersResponse,
+        {
+            "summary": {
+                "count": 12,
+                "received_vnd": 3348000,
+                "credited_count": 11,
+                "credited_vnd": 3069000,
+                "unmatched_count": 1,
+                "unmatched_vnd": 279000,
+            },
+            "items": [
+                {
+                    "id": "pev_4k8m2q7x",
+                    "event_id": "92704",
+                    "amount_vnd": 279000,
+                    "content": "NGUYEN VAN A chuyen tien GD10567",
+                    "reference_code": "FT26339123456",
+                    "transferred_at": "2026-12-05T04:08:33Z",
+                    "created_at": "2026-12-05T04:08:35Z",
+                    "result": "credited",
+                    "order": {
+                        "id": "ord_3x7m2k9q",
+                        "code": "GD-10567",
+                        "status": "succeeded",
+                        "user": {"id": "usr_4k8m2q7x", "display_name": "Minh Anh"},
+                    },
+                    "resolved_at": None,
+                    "resolved_by": None,
+                }
+            ],
+            "page": 1,
+            "page_size": 20,
+            "total": 12,
         },
     ),
     (

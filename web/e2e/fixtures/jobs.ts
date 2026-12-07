@@ -105,7 +105,6 @@ function listItem(
     is_sample: false,
     archived: false,
     outputs_stale: false,
-    review_approved: true,
     error_code: null,
     billing: null as Billing,
     credits_spent: 0,
@@ -250,7 +249,7 @@ export function jobDetail(
     detected_lang_prob: null,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -292,14 +291,17 @@ export interface SseEvent {
   id?: string;
 }
 
-/** Luồng SSE trả một lần (retry dài để trình duyệt không nối lại trong lúc test). */
-export function sse(events: readonly SseEvent[]): MockResponse {
+/**
+ * Luồng SSE trả một lần. Mặc định retry dài để trình duyệt không nối lại trong lúc test; retry ngắn khi test cần mỗi
+ * lần nối lại nhận ảnh chụp mới.
+ */
+export function sse(events: readonly SseEvent[], retryMs = 60_000): MockResponse {
   const body = events
     .map((e) => `${e.id ? `id: ${e.id}\n` : ''}event: ${e.event}\ndata: ${JSON.stringify(e.data)}\n\n`)
     .join('');
   return {
     headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
-    raw: `retry: 60000\n\n${body}`,
+    raw: `retry: ${retryMs}\n\n${body}`,
   };
 }
 
@@ -315,7 +317,6 @@ export function statusEvent(job: ReturnType<typeof jobDetail>, previous: string 
     cancel_requested: job.cancel_requested,
     run_no: job.run_no,
     outputs_stale: false,
-    review_approved: true,
     error: job.error,
     stages: job.stages,
     at: '2026-10-07T10:49:40Z',

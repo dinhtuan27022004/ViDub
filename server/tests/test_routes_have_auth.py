@@ -48,7 +48,6 @@ SPEC_ROUTES: dict[tuple[str, str], Auth] = {
     ("DELETE", "/api/v1/jobs/{job_id}"): "user",
     ("GET", "/api/v1/jobs/{job_id}/events"): "user",
     ("GET", "/api/v1/jobs/{job_id}/export"): "user",
-    ("POST", "/api/v1/jobs/import"): "admin",
     ("GET", "/api/v1/jobs/{job_id}/metrics"): "user",
     ("GET", "/api/v1/jobs/{job_id}/segments"): "user",
     ("GET", "/api/v1/jobs/{job_id}/segments/{seg_id}"): "user",
@@ -65,7 +64,6 @@ SPEC_ROUTES: dict[tuple[str, str], Auth] = {
     ("POST", "/api/v1/jobs/{job_id}/speakers/merge"): "user",
     ("POST", "/api/v1/jobs/{job_id}/speakers/{speaker_id}/assign"): "user",
     ("POST", "/api/v1/jobs/{job_id}/speakers/split"): "user",
-    ("POST", "/api/v1/jobs/{job_id}/speakers/confirm"): "user",
     ("POST", "/api/v1/jobs/{job_id}/speakers/{speaker_id}/save-as-voice"): "user",
     ("GET", "/api/v1/jobs/{job_id}/address-matrix"): "user",
     ("PUT", "/api/v1/jobs/{job_id}/address-matrix"): "user",
@@ -124,6 +122,8 @@ SPEC_ROUTES: dict[tuple[str, str], Auth] = {
     ("PUT", "/api/v1/admin/billing/settings"): "admin",
     ("GET", "/api/v1/admin/billing/transactions"): "admin",
     ("POST", "/api/v1/admin/billing/transactions/{order_id}/refund"): "admin",
+    ("GET", "/api/v1/admin/billing/bank-transfers"): "admin",
+    ("POST", "/api/v1/admin/billing/bank-transfers/{event_id}/resolve"): "admin",
     # Chế độ zip theo lô (Giao diện nội bộ), gọi bằng X-API-Key.
     ("GET", "/internal/jobs/{job_id}/bundle"): "admin",
     ("POST", "/internal/jobs/{job_id}/results"): "admin",
@@ -204,7 +204,10 @@ def real_app() -> FastAPI:
 
 def test_spec_table_is_complete() -> None:
     api_routes = [key for key in SPEC_ROUTES if key[1].startswith("/api/v1/")]
-    assert len(api_routes) == 89   # +assign, split (docs/adr/1005)
+    assert (
+        len(api_routes) == 89
+    )  # +assign, split (docs/adr/1005); −speakers/confirm (docs/adr/1010); −jobs/import (docs/adr/1019);
+    # +bank-transfers, bank-transfers/resolve (docs/adr/1029)
     public = {key for key, auth in SPEC_ROUTES.items() if auth == "public"}
     assert public == CONVENTION_PUBLIC
 

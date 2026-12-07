@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Job, Segment } from '@/api/types';
 
 import {
+  labelStep,
   blockPlacement,
   collectIssues,
   editorPhase,
@@ -10,6 +11,8 @@ import {
   flagView,
   isMissingVi,
   jumpNote,
+  reviewReasons,
+  reviewSummary,
   segmentAt,
   segmentFlagKeys,
   sourceLang,
@@ -70,7 +73,7 @@ function job(over: Partial<Job>): Job {
     detected_lang_prob: 0.98,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -200,6 +203,81 @@ describe('nhãn của câu', () => {
     const s = seg({ id: 'seg_4', start: 0, end: 2, flags: { too_long: false, too_short: false, overlap: true, low_confidence: false, address_mismatch: false } });
     expect(flagView('overlap', s, ctx()).label).toBe('Hai người nói cùng lúc');
   });
+
+  it('máy nghe lại thấy giọng đọc chưa khớp lời (ADR 1014)', () => {
+    const s = seg({
+      id: 'seg_5',
+      start: 0,
+      end: 2,
+      flags: { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false, voice_mismatch: true },
+      tts: {
+        status: 'done',
+        stale: false,
+        audio_url: null,
+        duration: 1.2,
+        target_duration: 1.3,
+        duration_mode: 2,
+        speed: 1,
+        verify: { ok: false, cer: 0.5, asr_text: 'giao tụ', attempts: 3 },
+      },
+    });
+    expect(segmentFlagKeys(s, ctx())).toEqual(['voice']);
+    const view = flagView('voice', s, ctx());
+    expect(view.label).toBe('Giọng đọc chưa khớp lời');
+    expect(view.tip).toContain('nghe thành “giao tụ”');
+    expect(reviewReasons(s)).toEqual(['voice']);
+  });
+
+  it('người nói chưa chắc: lý do của máy làm lời nhắc, bấm Đã kiểm tra xong thì mất (ADR 1017)', () => {
+    const flags = { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false, speaker_conflict: true };
+    const s = seg({ id: 'seg_8', start: 0, end: 2, flags, speaker_source: 'acoustic', speaker_reason: 'Câu đáp lời Lão Trương' });
+    expect(segmentFlagKeys(s, ctx())).toEqual(['speaker']);
+    const view = flagView('speaker', s, ctx());
+    expect(view.label).toBe('Người nói chưa chắc');
+    expect(view.tone).toBe('warning');
+    expect(view.tip).toContain('Câu đáp lời Lão Trương');
+    expect(view.action2).toBe('Đã kiểm tra xong');
+    expect(segmentFlagKeys(s, ctx({ checked: true }))).toEqual([]);
+    expect(reviewReasons(s)).toEqual(['speaker']);
+    expect(reviewSummary([s])).toMatchObject({ total: 1, speaker: 1 });
+    // Không có lý do: lời nhắc chung.
+    expect(flagView('speaker', { ...s, speaker_reason: null }, ctx()).tip).toContain('chọn đúng người nói');
+    // Câu giữ tiếng gốc không cần duyệt người nói.
+    expect(reviewReasons({ ...s, keep_original: true })).toEqual([]);
+  });
+
+  it('máy soát bản dịch: đã sửa thì cho dùng lại bản trước, chỉ gợi ý thì cho dùng gợi ý (ADR 1012)', () => {
+    const fixed = seg({
+      id: 'seg_6',
+      start: 0,
+      end: 2,
+      flags: { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false },
+      translation: {
+        stale: false,
+        reviewed: true,
+        review: { category: 'meaning', applied: true, previous_vi: 'Bản cũ', suggested_vi: null, reject_reason: null, note: null },
+      },
+    });
+    expect(segmentFlagKeys(fixed, ctx())).toEqual(['machine_fixed']);
+    expect(flagView('machine_fixed', fixed, ctx()).tip).toContain('sai nghĩa');
+    expect(reviewReasons(fixed)).toEqual([]);
+    const hint = seg({
+      id: 'seg_7',
+      start: 0,
+      end: 2,
+      flags: { too_long: false, too_short: false, overlap: false, low_confidence: false, address_mismatch: false },
+      translation: {
+        stale: false,
+        reviewed: true,
+        review: { category: 'address', applied: false, previous_vi: null, suggested_vi: 'Bản gợi ý', reject_reason: 'too_long', note: null },
+      },
+    });
+    expect(segmentFlagKeys(hint, ctx())).toEqual(['machine_suggests']);
+    expect(flagView('machine_suggests', hint, ctx()).action).toBe('Dùng gợi ý');
+    expect(reviewReasons(hint)).toEqual(['suggestion']);
+    expect(segmentFlagKeys({ ...hint, vi_edited: true }, ctx())).not.toContain('machine_suggests');
+    expect(reviewSummary([fixed, hint])).toMatchObject({ total: 1, suggestion: 1 });
+  });
 });
 
 describe('thời gian', () => {
@@ -257,9 +335,8 @@ describe('trạng thái trang', () => {
     expect(editorPhase(job({ status: 'awaiting_speakers' }))).toBe('preparing');
     expect(editorPhase(job({ status: 'running', current_stage: 'translate' }))).toBe('preparing');
     expect(editorPhase(job({ status: 'running', current_stage: 'tts' }))).toBe('dubbing');
-    // Dịch xong, đang lồng tiếng sẵn trước khi duyệt (ADR 1007): xem được, chưa sửa được.
-    expect(editorPhase(job({ status: 'running', current_stage: 'tts', review_approved: false }))).toBe('voicing');
-    expect(editorPhase(job({ status: 'queued', current_stage: null, review_approved: false }))).toBe('voicing');
+    // Lồng tiếng lần đầu (ADR 1010): xem được, chưa sửa được.
+    expect(editorPhase(job({ status: 'queued', current_stage: null }))).toBe('dubbing');
     expect(
 
       editorPhase(
@@ -283,5 +360,14 @@ describe('câu cần xử lý', () => {
     expect(tooLong.map((i) => i.segment.id)).toEqual(['b']);
     expect(jumpNote(missing[0]!)).toBe('chưa có lời');
     expect(jumpNote(tooLong[0]!)).toBe('14 / 11 âm tiết');
+  });
+});
+
+describe('labelStep', () => {
+  it('giữ nhãn mỗi 5 giây khi thước rộng, giãn ra khi thước hẹp (điện thoại)', () => {
+    expect(labelStep(30, 1100)).toBe(5);
+    expect(labelStep(30, 210)).toBe(10);
+    expect(labelStep(30, 100)).toBe(15);
+    expect(labelStep(0, 300)).toBe(5);
   });
 });

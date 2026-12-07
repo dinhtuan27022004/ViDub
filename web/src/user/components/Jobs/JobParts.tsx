@@ -221,23 +221,28 @@ export function JobActionsMenu({ job, onAction }: { job: JobListItem; onAction: 
       <Menu.Dropdown>
         {job.status === 'completed' ? (
           <Menu.Item component={Link} to={paths.jobResult(job.id)}>
-            Xem và tải về
+            Xem video
           </Menu.Item>
         ) : null}
         {job.status === 'awaiting_speakers' ? (
-          <Menu.Item component={Link} to={paths.jobSpeakers(job.id)}>
-            Chọn giọng cho từng nhân vật
+          <Menu.Item component={Link} to={paths.job(job.id)}>
+            Lồng tiếng tiếp
           </Menu.Item>
         ) : null}
         {job.status === 'awaiting_review' ? (
           <Menu.Item component={Link} to={paths.jobEditor(job.id)}>
-            Duyệt phụ đề
+            Sửa rồi lồng tiếp
           </Menu.Item>
         ) : null}
         {job.status === 'completed' && !job.is_sample ? (
-          <Menu.Item component={Link} to={paths.jobEditor(job.id)}>
-            Sửa phụ đề rồi tạo lại video <span className={classes.menuNote}>· Miễn phí</span>
-          </Menu.Item>
+          <>
+            <Menu.Item component={Link} to={paths.jobSpeakers(job.id)}>
+              Sửa nhân vật và giọng <span className={classes.menuNote}>· Miễn phí</span>
+            </Menu.Item>
+            <Menu.Item component={Link} to={paths.jobEditor(job.id)}>
+              Sửa phụ đề rồi tạo lại video <span className={classes.menuNote}>· Miễn phí</span>
+            </Menu.Item>
+          </>
         ) : null}
         {isJobActive(job.status) || job.status === 'failed' ? (
           <Menu.Item component={Link} to={paths.job(job.id)}>

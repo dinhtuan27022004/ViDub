@@ -156,6 +156,9 @@ class TTSCapabilities(Capabilities):
     duration_embedding: bool = False   # mức 3: chỉ checkpoint fine-tune có embedding thời lượng
     max_ref_seconds: float | None = None
     seed_deterministic: bool = True
+    # nhận mẫu cảm xúc tách khỏi mẫu giọng (IndexTTS2 emo_audio_prompt): khâu tts gửi đoạn gốc của câu qua
+    # TTSRequest.extra[EMOTION_REF_KEY] để giọng Việt theo cảm xúc diễn viên (docs/adr/1020)
+    emotion_ref: bool = False
 
 
 @dataclass(frozen=True)
@@ -248,6 +251,15 @@ class VoiceRef:
     text: str = ""                     # văn bản đúng của mẫu, ngôn ngữ của mẫu (từ words của ASR)
     lang: str = "vi"
     duration: float = 0.0
+
+
+# TTSRequest.extra của adapter có capabilities.emotion_ref (docs/adr/1020): đường dẫn mẫu cảm xúc (str, thường
+# là refs/emo/{idx}.wav cắt từ vocals của chính câu) và mức theo cảm xúc đó (0–1; 0 = theo mẫu giọng).
+EMOTION_REF_KEY = "emotion_ref"
+EMOTION_ALPHA_KEY = "emotion_alpha"
+# TTSRequest.extra: đổi tham số lấy mẫu của riêng lần sinh này, ví dụ {"temperature": 0.5} khi nghe lại thấy
+# đọc sai và sinh lại (docs/adr/1027). Adapter không dùng thì bỏ qua.
+GENERATION_KEY = "generation"
 
 
 @dataclass
@@ -456,7 +468,9 @@ PreviewRunFn = Callable[[Path, dict[str, Any], TaskProgress], Any]
 
 
 __all__ = [
-    "ADAPTER_TO_STAGE", "ASR", "EXIT_UNEXPECTED", "INTERFACE_VERSION", "STAGE_EXIT_CODES", "TASK_STAGE",
+    "ADAPTER_TO_STAGE", "ASR", "EMOTION_ALPHA_KEY", "EMOTION_REF_KEY", "EXIT_UNEXPECTED", "GENERATION_KEY",
+    "INTERFACE_VERSION",
+    "STAGE_EXIT_CODES", "TASK_STAGE",
     "UNEXPECTED_STAGE_CODE", "Adapter", "AdapterBase", "AdapterError", "AddressSuggester",
     "AddressSuggestion", "Aligner", "AsrResult", "Capabilities", "Diarizer", "DurationControl",
     "ExtractResult", "Extractor", "MixClip", "MixInput", "Mixer", "PreviewRunFn", "ProgressFn",

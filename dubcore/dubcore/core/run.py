@@ -295,6 +295,12 @@ def _job_cfg(args: argparse.Namespace, run: _Run, cfg: Mapping[str, Any], config
         "models_dir": cfg.get("models_dir"),
         "config_path": str(config_path),
     }
+    if stage is Stage.DIARIZE:     # gán người nói có LLM đọc kịch bản dùng adapter dịch của job (ADR 1017)
+        try:
+            run_cfg["stages"][Stage.TRANSLATE.value] = resolve_stage(
+                cfg, Stage.TRANSLATE, run.profile or "", 0, None, job_options)
+        except Exception as e:   # cấu hình dịch hỏng không chặn khâu diarize: chỉ không có bước LLM
+            log.warning("không dựng được cấu hình dịch cho bước gán người nói bằng LLM: %s", e)
     if stage is Stage.TRANSLATE:   # ngân sách âm tiết theo tốc độ nói của giọng TTS job sẽ dùng (ADR 0993)
         from dubcore.translate.budget import resolve_sec_per_syllable
 

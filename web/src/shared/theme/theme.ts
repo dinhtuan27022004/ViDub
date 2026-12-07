@@ -207,6 +207,9 @@ export const theme = createTheme({
   autoContrast: false,
   focusRing: 'auto',
   cursorType: 'pointer',
+  // Người dùng chọn giảm chuyển động: Popover, Select, Modal của Mantine mở ngay, không chạy hiệu ứng (khớp với
+  // khối prefers-reduced-motion trong global.css).
+  respectReducedMotion: true,
   fontFamily: font.body,
   fontFamilyMonospace: font.mono,
   fontSmoothing: true,

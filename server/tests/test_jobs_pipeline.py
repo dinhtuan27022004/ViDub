@@ -1,6 +1,7 @@
 # ruff: noqa: F811
-"""Orchestrator qua cả vòng đời job: điều phối một job running, dừng duyệt, hoàn tất, lỗi, huỷ, reconcile,
-cùng jobfile_sync (xuất, nhập job.json sau từng khâu) và chốt credit."""
+"""Orchestrator qua cả vòng đời job: điều phối một job running chạy một mạch tới completed (lồng tiếng trước,
+sửa sau, docs/adr/1010), dừng chờ sửa khi chưa lồng được, lỗi, huỷ, reconcile, cùng jobfile_sync (xuất, nhập
+job.json sau từng khâu) và chốt credit."""
 
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ from app.db.models import (
     Speaker,
     Task,
     User,
+    Voice,
 )
 from app.db.session import session_scope
 from tests.conftest import Account
@@ -86,12 +88,40 @@ def _approve_matrix(db: Session, job_id: str, user_id: str) -> Any:
     return result
 
 
+def _run_until_stage(job_id: str, stage: StageName) -> None:
+    """Chạy các khâu cho tới khi khâu `stage` vừa được đẩy (chưa chạy)."""
+    for _ in range(10):
+        with session_scope() as session:
+            job = session.get(Job, job_id)
+            assert job is not None and job.status == "running", job and job.status
+            current = StageName(str(job.current_stage))
+        if current == stage:
+            return
+        run_stage(job_id, current)
+    raise AssertionError("job chạy quá nhiều khâu")
+
+
+def _pause_without_voice(job_id: str) -> bytes:
+    """Job dừng ở awaiting_review vì SPK_0 mất đoạn mẫu ngay trước khâu tts (pause_reason
+    speakers_without_voice, docs/adr/1010). Trả nội dung file mẫu để trả lại sau."""
+    _run_until_stage(job_id, StageName.TRANSLATE)
+    ref = storage.ref_audio_path(job_id, "SPK_0")
+    saved = ref.read_bytes()
+    ref.unlink()
+    assert run_until_pause(job_id) == "awaiting_review"
+    return saved
+
+
+def _complete_job(client: TestClient, db: Session, job_id: str, user_id: str) -> None:
+    assert run_until_pause(job_id) == "completed"
+
+
 def test_full_pipeline(
     client: TestClient, user: Account, job_id: str, db: Session, jobs_infra: Infra, redis_client: Any
 ) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    # Lồng tiếng trước, sửa sau (docs/adr/1010): chạy một mạch tới completed, không dừng chờ người dùng.
+    assert run_until_pause(job_id) == "completed"
     job = _job(db, job_id)
-    assert job.progress == pytest.approx(0.45)
     assert job.duration == 3.0 and job.detected_lang == "en" and job.detected_lang_prob == 0.97
     assert job.media_info and job.media_info["audio"]["thumbnail"] == "audio/thumbnail.jpg"
     speakers = db.scalars(select(Speaker).where(Speaker.job_id == job_id).order_by(Speaker.label)).all()
@@ -99,40 +129,36 @@ def test_full_pipeline(
         ("SPK_0", "Nhân vật 1", 1),
         ("SPK_1", "Nhân vật 2", 1),
     ]
-    assert jobs_infra.stages_sent(job_id) == ["extract", "separate", "asr", "diarize"]
-    completed = [data for event, data in stream_events(redis_client, job_id) if event == "stage.completed"]
-    assert completed[-1]["stage"] == "diarize"
-    assert completed[-1]["summary"] == {"speakers": 2, "segments": 2}
+    assert jobs_infra.stages_sent(job_id) == [
+        "extract",
+        "separate",
+        "asr",
+        "diarize",
+        "translate",
+        "tts",
+        "mix",
+    ]
+    events_seen = stream_events(redis_client, job_id)
+    completed = [data for event, data in events_seen if event == "stage.completed"]
+    diarize_done = [d for d in completed if d["stage"] == "diarize"][-1]
+    assert diarize_done["summary"] == {"speakers": 2, "segments": 2}
+    translate_done = [d for d in completed if d["stage"] == "translate"][-1]
+    assert translate_done["summary"]["address_mismatch"] == 1
 
-    # Chưa có ma trận đã duyệt: không chạy translate. Duyệt ma trận thì job về queued rồi chạy translate.
-    make_ready_matrix(job_id)
-    result = _approve_matrix(db, job_id, user.id)
-    assert result.status == "queued" and result.next_stage == "translate" and result.queue_position == 1
-    assert _job(db, job_id).status == "running"
-    # Dịch xong thì lồng tiếng sẵn mọi câu rồi mới dừng chờ duyệt (docs/adr/1007).
-    assert run_until_pause(job_id) == "awaiting_review"
-    job = _job(db, job_id)
-    assert job.progress == pytest.approx(0.9)
-    assert jobs_infra.stages_sent(job_id)[-2:] == ["translate", "tts"]
-    assert client.get(f"/api/v1/jobs/{job_id}").json()["review_approved"] is False
+    # Khâu translate tự gợi ý và tự duyệt ma trận xưng hô; server nhập rồi phát address_matrix.updated.
+    matrix = db.get(JobAddressMatrix, job_id)
+    assert matrix is not None and matrix.status == "ready"
+    assert matrix.version == 1 and matrix.approved_version == 1 and matrix.approved_at is not None
+    assert [cell["term"] for cell in matrix.cells] == ["chị", None, "anh", None]
+    matrix_events = [d for e, d in events_seen if e == "address_matrix.updated"]
+    assert matrix_events[-1]["reason"] == "approved" and matrix_events[-1]["approved_version"] == 1
     segs = db.scalars(select(Segment).where(Segment.job_id == job_id).order_by(Segment.idx)).all()
     assert [seg.tts_status for seg in segs] == ["done", "done"]
     assert [seg.vi for seg in segs] == ["Câu tiếng Việt 1", "Câu tiếng Việt 2"]
+    assert [seg.addressee for seg in segs] == ["SPK_1", "SPK_0"]
     assert [seg.address_mismatch for seg in segs] == [False, True]
     assert segs[0].vi_matrix_version == 1
-    events_seen = stream_events(redis_client, job_id)
-    translate_done = [d for e, d in events_seen if e == "stage.completed" and d["stage"] == "translate"][-1]
-    assert translate_done["summary"]["address_mismatch"] == 1
-
-    approve = client.post(f"/api/v1/jobs/{job_id}/approve")
-    assert approve.status_code == 202, approve.text
-    body = approve.json()
-    assert body["next_stage"] == "tts" and body["status"] == "queued"
-    assert body["summary"]["segments"] == 2 and body["summary"]["speakers_using_clone"] == 2
-    assert _job(db, job_id).status == "running"
-    assert client.get(f"/api/v1/jobs/{job_id}").json()["review_approved"] is True
-    assert run_until_pause(job_id) == "completed"
-    assert jobs_infra.stages_sent(job_id)[-4:] == ["translate", "tts", "tts", "mix"]
+    assert client.get(f"/api/v1/jobs/{job_id}").json()["pause_reason"] is None
 
     job = _job(db, job_id)
     assert job.progress == 1.0 and job.finished_at is not None and not job.outputs_stale
@@ -151,17 +177,7 @@ def test_full_pipeline(
     seg = db.get(Segment, (job_id, 2))
     assert seg is not None and seg.tts_speed == 1.1 and seg.tts_status == "done" and seg.tts_hash == "h2"
     statuses = job_statuses(redis_client, job_id)
-    assert statuses == [
-        "queued",
-        "running",
-        "awaiting_speakers",
-        "queued",
-        "running",
-        "awaiting_review",
-        "queued",
-        "running",
-        "completed",
-    ]
+    assert statuses == ["queued", "running", "completed"]
     detail = client.get(f"/api/v1/jobs/{job_id}").json()
     assert detail["billing"]["status"] == "charged" and detail["credits_spent"] == 1
     assert detail["address_matrix"] == {"status": "ready", "version": 1, "approved_version": 1}
@@ -184,8 +200,8 @@ def test_single_running_job_and_turn_passing(
     second = upload(client, media_files["ok"], filename="hai.mp4").json()["id"]
     assert _job(db, second).status == "queued"
     assert orchestrator.queue_position(db, first) == 1 and orchestrator.queue_position(db, second) == 2
-    assert run_until_pause(first) == "awaiting_speakers"
-    # Job đầu dừng chờ nhân vật: lượt chuyển cho job thứ hai.
+    assert run_until_pause(first) == "completed"
+    # Job đầu xong: lượt chuyển cho job thứ hai.
     assert _job(db, second).status == "running"
     assert jobs_infra.stages_sent(second) == ["extract"]
     assert orchestrator.queue_position(db, first) is None
@@ -284,7 +300,7 @@ def test_cancel_running_before_worker_claims(
     assert row is not None and row.status == "pending" and row.attempt == 2
 
 
-def test_cancel_awaiting_review_and_queued(
+def test_cancel_paused_and_queued(
     client: TestClient, user: Account, job_id: str, media_files: dict[str, Path], db: Session
 ) -> None:
     second = upload(client, media_files["ok"], filename="hai.mp4").json()["id"]
@@ -297,7 +313,7 @@ def test_cancel_awaiting_review_and_queued(
         "run_no": 1,
         "hold_id": response.json()["billing"]["hold_id"],
     }
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    _pause_without_voice(job_id)
     response = client.post(f"/api/v1/jobs/{job_id}/cancel")
     assert response.status_code == 200
     assert _job(db, job_id).status == "cancelled"
@@ -305,7 +321,7 @@ def test_cancel_awaiting_review_and_queued(
 
 
 def test_cancel_removes_queued_tasks(user: Account, job_id: str, db: Session, jobs_infra: Infra) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    _pause_without_voice(job_id)
     with session_scope() as session:
         session.add(
             Task(
@@ -341,12 +357,7 @@ def test_rerun_after_failure_continues_from_failed_stage(
     )
     job = _job(db, job_id)
     assert job.status == "running" and job.current_stage == "separate" and job.error is None
-    assert job.run_params == {
-        "from_stage": "separate",
-        "only_stale": False,
-        "keep_manual_edits": True,
-        "review_approved": False,
-    }
+    assert job.run_params == {"from_stage": "separate", "only_stale": False, "keep_manual_edits": True}
     assert db.get(JobStage, (job_id, "separate")).error is None  # type: ignore[union-attr]
     assert jobs_infra.stages_sent(job_id)[-1] == "separate"
     doc = json.loads(storage.job_json_path(job_id).read_text(encoding="utf-8"))
@@ -359,15 +370,6 @@ def test_rerun_after_failure_continues_from_failed_stage(
         "only_stale": False,
         "keep_manual_edits": True,
     }
-
-
-def _complete_job(client: TestClient, db: Session, job_id: str, user_id: str) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
-    make_ready_matrix(job_id)
-    _approve_matrix(db, job_id, user_id)
-    assert run_until_pause(job_id) == "awaiting_review"
-    assert client.post(f"/api/v1/jobs/{job_id}/approve").status_code == 202
-    assert run_until_pause(job_id) == "completed"
 
 
 def test_rerun_from_tts_rerender_free_and_new_voice(
@@ -457,31 +459,58 @@ def test_rerun_validation(
 
 def test_rerun_states_and_conflicts(client: TestClient, user: Account, job_id: str, db: Session) -> None:
     assert client.post(f"/api/v1/jobs/{job_id}/rerun", json={}).json()["error"]["code"] == "JOB_BUSY"
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    saved = _pause_without_voice(job_id)
+    # Job dừng chờ sửa trước khâu tts: muốn đi tiếp thì dùng approve, không rerun từ sau translate.
     response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={"from_stage": "tts"})
     assert response.json()["error"]["details"]["field"] == "from_stage"
-    # Không còn khâu failed hay pending trước điểm dừng: from_stage null quy về translate (pending đầu tiên)
-    # nhưng ma trận chưa duyệt.
     response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={})
-    assert response.status_code == 422
+    assert response.status_code == 422 and response.json()["error"]["details"]["field"] == "from_stage"
+    storage.ref_audio_path(job_id, "SPK_0").write_bytes(saved)
     response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={"from_stage": "diarize"})
     assert response.status_code == 202, response.text
     assert response.json()["billing"]["status"] == "held"  # dùng lại khoản giữ đang mở
     assert len(db.scalars(select(CreditHold).where(CreditHold.job_id == job_id)).all()) == 1
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    assert run_until_pause(job_id) == "completed"
 
 
-def test_rerun_translate_requires_approved_matrix(
+def test_rerun_old_job_awaiting_speakers_continues(
+    client: TestClient, user: Account, job_id: str, db: Session, jobs_infra: Infra
+) -> None:
+    """Job cũ dừng ở awaiting_speakers (trước docs/adr/1010): rerun chạy tiếp từ translate, khâu translate tự
+    gợi ý và tự duyệt ma trận xưng hô rồi lồng tiếng tới completed."""
+    _run_until_stage(job_id, StageName.TRANSLATE)
+    with session_scope() as session:
+        job = session.get(Job, job_id)
+        assert job is not None
+        job.status = "awaiting_speakers"
+        job.current_stage = None
+    response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={"from_stage": "tts"})
+    assert response.status_code == 422 and response.json()["error"]["details"]["field"] == "from_stage"
+    response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={})
+    assert response.status_code == 202, response.text
+    assert response.json()["from_stage"] == "translate"
+    assert run_until_pause(job_id) == "completed"
+    matrix = db.get(JobAddressMatrix, job_id)
+    assert matrix is not None and matrix.approved_version == matrix.version
+
+
+def test_rerun_translate_approves_edited_matrix_for_free(
     client: TestClient, user: Account, job_id: str, db: Session
 ) -> None:
+    """Người dùng sửa ma trận sau khi đã có video (chưa duyệt bản mới) rồi chạy lại từ translate: khâu
+    translate duyệt nguyên bản đó; video đã trả nên miễn phí (docs/adr/1010)."""
     _complete_job(client, db, job_id, user.id)
     with session_scope() as session:
         matrix = session.get(JobAddressMatrix, job_id)
         assert matrix is not None
         matrix.version = 2
     response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={"from_stage": "translate"})
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "ADDRESS_MATRIX_NOT_APPROVED"
+    assert response.status_code == 202, response.text
+    assert response.json()["billing"]["kind"] == "rerender" and response.json()["billing"]["status"] == "free"
+    assert run_until_pause(job_id) == "completed"
+    db.expire_all()
+    matrix = db.get(JobAddressMatrix, job_id)
+    assert matrix is not None and matrix.version == 2 and matrix.approved_version == 2
 
 
 def test_rerun_translate_keeps_manual_edits(
@@ -498,7 +527,7 @@ def test_rerun_translate_keeps_manual_edits(
     db.expire_all()
     assert db.get(Segment, (job_id, 1)).vi == "Bản sửa tay"  # type: ignore[union-attr]
     assert db.get(Segment, (job_id, 2)).vi is None  # type: ignore[union-attr]
-    assert run_until_pause(job_id) == "awaiting_review"
+    assert run_until_pause(job_id) == "completed"
     db.expire_all()
     assert db.get(Segment, (job_id, 1)).vi == "Bản sửa tay"  # type: ignore[union-attr]
     assert db.get(Segment, (job_id, 2)).vi == "Câu tiếng Việt 2"  # type: ignore[union-attr]
@@ -548,12 +577,9 @@ def test_rerun_price_changed_and_insufficient(
 
 def test_approve_validation(client: TestClient, user: Account, job_id: str, db: Session) -> None:
     assert client.post(f"/api/v1/jobs/{job_id}/approve").json()["error"]["code"] == "JOB_BUSY"
-    assert run_until_pause(job_id) == "awaiting_speakers"
-    response = client.post(f"/api/v1/jobs/{job_id}/approve")
-    assert response.status_code == 422 and response.json()["error"]["details"]["field"] == "status"
-    make_ready_matrix(job_id)
-    _approve_matrix(db, job_id, user.id)
-    assert run_until_pause(job_id) == "awaiting_review"
+    _pause_without_voice(job_id)
+    detail = client.get(f"/api/v1/jobs/{job_id}").json()
+    assert detail["status"] == "awaiting_review" and detail["pause_reason"] == "speakers_without_voice"
     with session_scope() as session:
         # ngân sách âm tiết khâu translate ghi vào job.json được nhập vào cột (ADR 0993) và xuất lại
         imported = session.get(Segment, (job_id, 1))
@@ -574,17 +600,16 @@ def test_approve_validation(client: TestClient, user: Account, job_id: str, db: 
         assert sp is not None
         sp.voice_mode = "voice"
         sp.voice_id = None
-    storage.ref_audio_path(job_id, "SPK_0").unlink()
     response = client.post(f"/api/v1/jobs/{job_id}/approve", json={})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "REVIEW_INCOMPLETE"
+    # Câu thiếu lời Việt không còn chặn: khâu mix phát tiếng gốc ở câu đó (docs/adr/1010).
     assert response.json()["error"]["details"] == {
-        "segments_missing_vi": ["seg_00002"],
+        "segments_missing_vi": [],
         "segments_bad_time": [],
         "speakers_without_voice": ["spk_0", "spk_1"],
     }
     with session_scope() as session:
-        session.get(Segment, (job_id, 2)).vi = "Xong"  # type: ignore[union-attr]
         sp = session.get(Speaker, (job_id, "SPK_1"))
         assert sp is not None
         sp.voice_mode = "clone"
@@ -603,13 +628,13 @@ def test_approve_validation(client: TestClient, user: Account, job_id: str, db: 
             "message": "Bản dịch 9 âm tiết, vượt tối đa 4 âm tiết",
         }
     ]
+    job = _job(db, job_id)
+    assert "pause_reason" not in (job.run_params or {})
+    assert client.get(f"/api/v1/jobs/{job_id}").json()["pause_reason"] is None
 
 
 def test_approve_unavailable_adapter(client: TestClient, user: Account, job_id: str, db: Session) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
-    make_ready_matrix(job_id)
-    _approve_matrix(db, job_id, user.id)
-    assert run_until_pause(job_id) == "awaiting_review"
+    _pause_without_voice(job_id)
     with session_scope() as session:
         job = session.get(Job, job_id)
         assert job is not None
@@ -626,7 +651,13 @@ def test_address_matrix_approve_paths(
 ) -> None:
     owner = db.get(User, user.id)
     assert owner is not None
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    # Job cũ dừng chờ nhân vật (trước docs/adr/1010): duyệt ma trận đưa job về dịch.
+    _run_until_stage(job_id, StageName.TRANSLATE)
+    with session_scope() as session:
+        job = session.get(Job, job_id)
+        assert job is not None
+        job.status = "awaiting_speakers"
+        job.current_stage = None
     from app.errors import ApiError
 
     with pytest.raises(ApiError) as excinfo:
@@ -640,8 +671,8 @@ def test_address_matrix_approve_paths(
     assert excinfo.value.details["current"]["cells"][0]["from"] == "spk_0"
     db.rollback()
     _approve_matrix(db, job_id, user.id)
-    assert run_until_pause(job_id) == "awaiting_review"
-    # Sửa ô sau khi dịch: câu stale chưa sửa tay vào một task retranslate, câu sửa tay chỉ gắn cờ.
+    assert run_until_pause(job_id) == "completed"
+    # Sửa ô sau khi đã có video: câu stale chưa sửa tay vào một task retranslate, câu sửa tay chỉ gắn cờ.
     with session_scope() as session:
         matrix = session.get(JobAddressMatrix, job_id)
         assert matrix is not None
@@ -654,7 +685,7 @@ def test_address_matrix_approve_paths(
     write_worker_status("gpu", {"worker_id": "gpu@test"})
     result = orchestrator.approve_address_matrix(db, _job(db, job_id), actor=owner, version=2)
     db.commit()
-    assert result.status == "awaiting_review" and result.kept_manual_edits == 1
+    assert result.status == "completed" and result.kept_manual_edits == 1
     assert len(result.tasks) == 1 and result.tasks[0].segments == 1
     db.expire_all()
     task = db.get(Task, result.tasks[0].task_id)
@@ -726,7 +757,7 @@ def test_on_task_finished_failure(user: Account, job_id: str, db: Session, redis
 
 
 def test_address_suggest_import(user: Account, job_id: str, db: Session, redis_client: Any) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    _run_until_stage(job_id, StageName.TRANSLATE)
     with session_scope() as session:
         session.add(
             JobAddressMatrix(
@@ -787,6 +818,10 @@ def test_address_suggest_import(user: Account, job_id: str, db: Session, redis_c
         "edited": False,
         "line_count": 1,
     }
+    # Kết quả tác vụ lẻ chưa duyệt; khâu translate duyệt bản này khi chạy (docs/adr/1010).
+    assert matrix.approved_version is None
+    job = db.get(Job, job_id)
+    assert job is not None and job.status == "running" and job.current_stage == "translate"
 
 
 def test_reconcile_requeues_then_fails(job_id: str, db: Session, jobs_infra: Infra) -> None:
@@ -816,10 +851,10 @@ def test_reconcile_requeues_then_fails(job_id: str, db: Session, jobs_infra: Inf
     assert job.status == "failed" and job.error["code"] == "WORKER_LOST"  # type: ignore[index]
 
 
-def test_translate_not_approved_returns_to_awaiting_speakers(user: Account, job_id: str, db: Session) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
-    make_ready_matrix(job_id)
-    _approve_matrix(db, job_id, user.id)
+def test_translate_failure_fails_job(user: Account, job_id: str, db: Session) -> None:
+    """Khâu translate tự lo ma trận nên lỗi nào của khâu cũng làm job failed như các khâu khác
+    (docs/adr/1010)."""
+    _run_until_stage(job_id, StageName.TRANSLATE)
     claim_stage(job_id, StageName.TRANSLATE)
     orchestrator.on_stage_finished(
         job_id,
@@ -832,8 +867,8 @@ def test_translate_not_approved_returns_to_awaiting_speakers(user: Account, job_
         },
     )
     job = _job(db, job_id)
-    assert job.status == "awaiting_speakers"
-    assert db.get(JobStage, (job_id, "translate")).status == "pending"  # type: ignore[union-attr]
+    assert job.status == "failed" and job.error["details"]["stage"] == "translate"  # type: ignore[index]
+    assert db.get(JobStage, (job_id, "translate")).status == "failed"  # type: ignore[union-attr]
 
 
 def test_batch_mode_keeps_gpu_stage_waiting(
@@ -907,7 +942,7 @@ def test_diarize_split_adds_segment_and_drops_old_translation(
         run_stage(job_id, stage)
     run_stage(job_id, StageName.DIARIZE, writer=_split_second_segment)
     job = _job(db, job_id)
-    assert job.status == "awaiting_speakers"
+    assert job.status == "running" and job.current_stage == "translate"
     segs = db.scalars(select(Segment).where(Segment.job_id == job_id).order_by(Segment.idx)).all()
     assert [(seg.idx, seg.start_sec, seg.end_sec, seg.text, seg.speaker_label) for seg in segs] == [
         (1, 0.2, 1.2, "Hello there.", "SPK_0"),
@@ -920,6 +955,7 @@ def test_diarize_split_adds_segment_and_drops_old_translation(
     summary = [d for e, d in stream_events(redis_client, job_id) if e == "stage.completed"][-1]["summary"]
     assert summary == {"speakers": 2, "segments": 3}
     assert client.get(f"/api/v1/jobs/{job_id}").json()["counts"] == {"segments": 3, "speakers": 2}
+    assert run_until_pause(job_id) == "completed"
 
     # Rerun từ diarize khi câu 2 đã có bản sửa tay và giọng: câu bị tách lại bỏ bản dịch, giọng cũ.
     with session_scope() as session:
@@ -953,12 +989,7 @@ def test_mix_outputs_of_previous_run_fail_stage(
         if stage == StageName.MIX:
             doc["outputs"]["run_no"] = doc["run"]["run_no"] + 1
 
-    assert run_until_pause(job_id) == "awaiting_speakers"
-    make_ready_matrix(job_id)
-    _approve_matrix(db, job_id, user.id)
-    assert run_until_pause(job_id) == "awaiting_review"
-    assert client.post(f"/api/v1/jobs/{job_id}/approve").status_code == 202
-    run_stage(job_id, StageName.TTS)
+    _run_until_stage(job_id, StageName.MIX)
     run_stage(job_id, StageName.MIX, writer=stale_outputs)
     job = _job(db, job_id)
     assert job.status == "failed" and job.error["code"] == "STAGE_FAILED"  # type: ignore[index]
@@ -985,7 +1016,7 @@ def _suggesting_matrix(job_id: str, user_id: str, task_id: str, *, with_cells: b
 def test_failed_resuggest_restores_previous_matrix(
     user: Account, job_id: str, db: Session, redis_client: Any
 ) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    _run_until_stage(job_id, StageName.TRANSLATE)
     _suggesting_matrix(job_id, user.id, "task_ffffaaaa", with_cells=True)
     orchestrator.on_task_finished("task_ffffaaaa", False, None, {"code": "STAGE_TIMEOUT", "message": "x"})
     db.expire_all()
@@ -1003,7 +1034,7 @@ def test_failed_resuggest_restores_previous_matrix(
 
 
 def test_failed_first_suggest_keeps_suggesting(user: Account, job_id: str, db: Session) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    _run_until_stage(job_id, StageName.TRANSLATE)
     _suggesting_matrix(job_id, user.id, "task_ffffbbbb", with_cells=False)
     orchestrator.on_task_finished("task_ffffbbbb", False, None, {"code": "STAGE_TIMEOUT", "message": "x"})
     db.expire_all()
@@ -1014,144 +1045,13 @@ def test_failed_first_suggest_keeps_suggesting(user: Account, job_id: str, db: S
 
 
 def test_reconcile_lost_suggest_restores_matrix(user: Account, job_id: str, db: Session) -> None:
-    assert run_until_pause(job_id) == "awaiting_speakers"
+    _run_until_stage(job_id, StageName.TRANSLATE)
     _suggesting_matrix(job_id, user.id, "task_ffffcccc", with_cells=True)
     orchestrator.reconcile(db, worker_kind="gpu")
     db.commit()
     db.expire_all()
     assert db.get(Task, "task_ffffcccc").error["code"] == "WORKER_LOST"  # type: ignore[union-attr,index]
     assert db.get(JobAddressMatrix, job_id).status == "ready"  # type: ignore[union-attr]
-
-
-# ---- Job import giữ nhân vật trong file ----
-def _import_doc(*, matrix: bool) -> dict[str, Any]:
-    segments = [
-        {"id": 1, "start": 0.2, "end": 1.2, "speaker": "SPK_0", "addressee": "SPK_1", "text": "Hello."},
-        {"id": 2, "start": 1.4, "end": 2.6, "speaker": "SPK_1", "addressee": "SPK_0", "text": "Bye."},
-    ]
-    for seg, vi in zip(segments, ("Chào chị.", "Tạm biệt anh."), strict=True):
-        seg["vi"] = vi
-    doc: dict[str, Any] = {
-        "schema_version": "1.0",
-        "video": "input/source.mp4",
-        "source_lang": "en",
-        "options": {"source_lang": "en"},
-        "speakers": {
-            "SPK_0": {
-                "name": "Lão Trương",
-                "relation": None,
-                "ref_audio": "refs/SPK_0.wav",
-                "voice_mode": "clone",
-                "voice_id": None,
-            },
-            "SPK_1": {
-                "name": "Cô Lan",
-                "relation": None,
-                "ref_audio": "refs/SPK_1.wav",
-                "voice_mode": "clone",
-                "voice_id": None,
-            },
-        },
-        "segments": segments,
-    }
-    if matrix:
-        doc["address_matrix"] = {
-            "version": 2,
-            "approved_version": 2,
-            "self_terms": {"SPK_0": "tôi", "SPK_1": "em"},
-            "cells": [
-                {
-                    "from": "SPK_0",
-                    "to": "SPK_1",
-                    "term": "chị",
-                    "suggested_term": "chị",
-                    "edited": False,
-                    "line_count": 1,
-                },
-                {
-                    "from": "SPK_1",
-                    "to": "SPK_0",
-                    "term": "anh",
-                    "suggested_term": "anh",
-                    "edited": True,
-                    "line_count": 1,
-                },
-            ],
-        }
-    return doc
-
-
-def _json_bytes(doc: dict[str, Any]) -> bytes:
-    return json.dumps(doc, ensure_ascii=False).encode()
-
-
-def _import(client: TestClient, media: Path, api_key_headers: dict[str, str], doc: dict[str, Any]) -> str:
-    response = upload(
-        client,
-        media,
-        url="/api/v1/jobs/import",
-        headers=api_key_headers,
-        extra_files={"job_json": ("p.json", _json_bytes(doc), "application/json")},
-    )
-    assert response.status_code == 201, response.text
-    return str(response.json()["id"])
-
-
-def _keep_speakers_diarize(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
-    """diarize theo run.keep_speakers: giữ nhân vật và người nói của từng câu, chỉ cắt lại refs."""
-    assert stage == StageName.DIARIZE and doc["run"]["keep_speakers"] is True
-    for label in doc["speakers"]:
-        (job_dir / "refs").mkdir(parents=True, exist_ok=True)
-        (job_dir / "refs" / f"{label}.wav").write_bytes(b"RIFF0000WAVE")
-
-
-def test_import_keeps_speakers_and_matrix(
-    client: TestClient, media_files: dict[str, Path], api_key_headers: dict[str, str], db: Session
-) -> None:
-    job_id = _import(client, media_files["ok"], api_key_headers, _import_doc(matrix=True))
-    assert _job(db, job_id).run_params["keep_speakers"] is True  # type: ignore[index]
-    run_stage(job_id, StageName.EXTRACT)
-    run_stage(job_id, StageName.SEPARATE)
-    run_stage(job_id, StageName.DIARIZE, writer=_keep_speakers_diarize)
-    # Đã có bản dịch: lồng tiếng sẵn rồi mới chờ duyệt (docs/adr/1007).
-    job = _job(db, job_id)
-    assert job.status == "running" and job.current_stage == "tts"
-    assert run_until_pause(job_id) == "awaiting_review"
-    names = {sp.label: sp.name for sp in db.scalars(select(Speaker).where(Speaker.job_id == job_id))}
-    assert names == {"SPK_0": "Lão Trương", "SPK_1": "Cô Lan"}
-    matrix = db.get(JobAddressMatrix, job_id)
-    assert matrix is not None and matrix.approved_version == 2 and matrix.cells[1]["edited"] is True
-    assert db.get(Segment, (job_id, 1)).addressee == "SPK_1"  # type: ignore[union-attr]
-
-
-def test_import_relabelled_speakers_drop_matrix(
-    client: TestClient, media_files: dict[str, Path], api_key_headers: dict[str, str], db: Session
-) -> None:
-    job_id = _import(client, media_files["ok"], api_key_headers, _import_doc(matrix=True))
-    run_stage(job_id, StageName.EXTRACT)
-    run_stage(job_id, StageName.SEPARATE)
-
-    # stage_writer gán lại người nói (SPK_0, SPK_1 theo thứ tự câu) giống bản file: đổi chỗ để nhãn lệch.
-    def swapped(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
-        stage_writer(stage, job_dir, doc)
-        for seg, label in zip(doc["segments"], ("SPK_1", "SPK_0"), strict=True):
-            seg["speaker"] = label
-
-    run_stage(job_id, StageName.DIARIZE, writer=swapped)
-    assert run_until_pause(job_id) == "awaiting_review"
-    assert db.get(JobAddressMatrix, job_id) is None
-
-
-def test_import_without_speakers_has_no_keep_flag(
-    client: TestClient, media_files: dict[str, Path], api_key_headers: dict[str, str], db: Session
-) -> None:
-    doc = _import_doc(matrix=False)
-    doc["segments"][1]["speaker"] = None
-    job_id = _import(client, media_files["ok"], api_key_headers, doc)
-    assert "keep_speakers" not in (_job(db, job_id).run_params or {})
-    claim_stage(job_id, StageName.EXTRACT)
-    exported = json.loads(storage.job_json_path(job_id).read_text(encoding="utf-8"))
-    assert "keep_speakers" not in exported["run"]
 
 
 def test_reconcile_requeues_waiting_stage(
@@ -1191,45 +1091,208 @@ def test_reconcile_cancels_waiting_stage_with_cancel_flag(job_id: str, db: Sessi
     assert hold.status == "released" and hold.settled_reason == "cancelled"
 
 
-def test_dub_before_review_waits_when_a_speaker_has_no_voice(
+def test_pauses_before_tts_when_a_speaker_has_no_voice(
     client: TestClient, user: Account, job_id: str, db: Session, jobs_infra: Infra
 ) -> None:
-    """Nhân vật chưa có giọng mẫu: không lồng tiếng sẵn được nên dịch xong thì dừng chờ duyệt ngay như trước
-    (docs/adr/1007); có giọng rồi thì Tiếp tục lồng tiếng và ghép video."""
-    assert run_until_pause(job_id) == "awaiting_speakers"
-    ref = storage.ref_audio_path(job_id, "SPK_0")
-    saved = ref.read_bytes()
-    ref.unlink()
-    make_ready_matrix(job_id)
-    _approve_matrix(db, job_id, user.id)
-    assert run_until_pause(job_id) == "awaiting_review"
-    assert _job(db, job_id).progress == pytest.approx(0.6)
+    """Nhân vật mất đoạn mẫu và không có giọng có sẵn nào để thay: dịch xong thì dừng chờ sửa (pause_reason
+    speakers_without_voice); có giọng rồi thì Tiếp tục lồng tiếng và ghép video (docs/adr/1010)."""
+    saved = _pause_without_voice(job_id)
+    job = _job(db, job_id)
+    assert job.run_params["pause_reason"] == "speakers_without_voice"  # type: ignore[index]
     assert jobs_infra.stages_sent(job_id)[-1] == "translate"
     assert db.get(JobStage, (job_id, "tts")).status == "pending"  # type: ignore[union-attr]
     response = client.post(f"/api/v1/jobs/{job_id}/approve")
     assert response.status_code == 422 and response.json()["error"]["code"] == "REVIEW_INCOMPLETE"
 
-    ref.write_bytes(saved)
+    storage.ref_audio_path(job_id, "SPK_0").write_bytes(saved)
     assert client.post(f"/api/v1/jobs/{job_id}/approve").status_code == 202
     assert run_until_pause(job_id) == "completed"
     assert jobs_infra.stages_sent(job_id)[-3:] == ["translate", "tts", "mix"]
 
 
-def test_rerun_keeps_review_after_tts_and_dubs_again_from_translate(
+def test_pauses_before_tts_when_tts_adapter_unavailable(
+    client: TestClient, user: Account, job_id: str, db: Session
+) -> None:
+    _run_until_stage(job_id, StageName.TRANSLATE)
+    with session_scope() as session:
+        job = session.get(Job, job_id)
+        assert job is not None
+        tts = {"adapter": "indextts2_vi", "duration_mode": 2, "default_voice": "clone"}
+        job.options = {**job.options, "tts": tts}
+    assert run_until_pause(job_id) == "awaiting_review"
+    assert client.get(f"/api/v1/jobs/{job_id}").json()["pause_reason"] == "tts_unavailable"
+
+
+def test_speaker_without_sample_gets_builtin_voice(
+    client: TestClient, user: Account, job_id: str, db: Session
+) -> None:
+    """diarize không cắt được đoạn mẫu cho SPK_1: máy gán giọng có sẵn cùng giới tính rồi lồng tiếp, không
+    dừng (docs/adr/1010)."""
+    with session_scope() as session:
+        for voice_id, gender in (("voice_2m8d1x7k", "male"), ("voice_3f8d1x7k", "female")):
+            session.add(
+                Voice(
+                    id=voice_id,
+                    owner_id=None,
+                    name=f"Giọng {gender}",
+                    gender=gender,
+                    audio_path=f"voices/{voice_id}.wav",
+                    duration=9.0,
+                    source_type="upload",
+                    consent_note="Giọng có sẵn",
+                )
+            )
+
+    def no_sample(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
+        stage_writer(stage, job_dir, doc)
+        (job_dir / "refs/SPK_1.wav").unlink()
+        doc["speakers"]["SPK_1"]["ref_audio"] = None
+
+    for stage in (StageName.EXTRACT, StageName.SEPARATE, StageName.ASR):
+        run_stage(job_id, stage)
+    run_stage(job_id, StageName.DIARIZE, writer=no_sample)
+    db.expire_all()
+    sp1 = db.get(Speaker, (job_id, "SPK_1"))
+    assert sp1 is not None and sp1.voice_mode == "voice" and sp1.voice_id == "voice_3f8d1x7k"
+    sp0 = db.get(Speaker, (job_id, "SPK_0"))
+    assert sp0 is not None and sp0.voice_mode == "clone" and sp0.voice_id is None
+    assert run_until_pause(job_id) == "completed"
+
+
+def test_rerun_from_any_stage_runs_through_for_free(
     client: TestClient, user: Account, job_id: str, db: Session, jobs_infra: Infra
 ) -> None:
-    """Chạy lại từ tts của job đã duyệt: không dừng chờ duyệt lại. Chạy lại từ translate: dịch lại, lồng tiếng
-    sẵn rồi chờ duyệt lại (docs/adr/1007)."""
+    """Video đã trả: chạy lại từ tts, translate hay diarize đều chạy một mạch tới completed và miễn phí (cùng
+    giọng, docs/adr/1010)."""
     _complete_job(client, db, job_id, user.id)
-    response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={"from_stage": "tts", "only_stale": True})
-    assert response.status_code == 202, response.text
-    assert run_until_pause(job_id) == "completed"
-    assert client.get(f"/api/v1/jobs/{job_id}").json()["review_approved"] is True
+    for stage, sent in (
+        ("tts", ["tts", "mix"]),
+        ("translate", ["translate", "tts", "mix"]),
+        ("diarize", ["diarize", "translate", "tts", "mix"]),
+    ):
+        body: dict[str, Any] = {"from_stage": stage}
+        if stage == "tts":
+            body["only_stale"] = True
+        response = client.post(f"/api/v1/jobs/{job_id}/rerun", json=body)
+        assert response.status_code == 202, response.text
+        assert response.json()["billing"]["kind"] == "rerender", stage
+        assert response.json()["billing"]["status"] == "free" and response.json()["billing"]["credits"] == 0
+        assert run_until_pause(job_id) == "completed"
+        assert jobs_infra.stages_sent(job_id)[-len(sent) :] == sent
+    assert db.get(User, user.id).balance == 11  # type: ignore[union-attr]
 
-    response = client.post(f"/api/v1/jobs/{job_id}/rerun", json={"from_stage": "translate"})
-    assert response.status_code == 202, response.text
-    assert run_until_pause(job_id) == "awaiting_review"
-    assert jobs_infra.stages_sent(job_id)[-2:] == ["translate", "tts"]
-    assert client.get(f"/api/v1/jobs/{job_id}").json()["review_approved"] is False
-    assert client.post(f"/api/v1/jobs/{job_id}/approve").status_code == 202
-    assert run_until_pause(job_id) == "completed"
+
+# ---- Kết quả máy tự kiểm (docs/adr/1011–1014) ----
+def _auto_checks_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
+    """Như stage_writer, thêm phần các khâu tự kiểm ghi: asr (lời bị sót), translate (story, soát bản dịch),
+    tts (nghe lại giọng)."""
+    stage_writer(stage, job_dir, doc)
+    if stage == StageName.ASR:
+        doc["uncovered_speech"] = [{"start": 2.5, "end": 2.95}]
+    elif stage == StageName.TRANSLATE:
+        doc["story"] = {
+            "version": 1,
+            "fingerprint": "f" * 40,
+            "summary": "Hai bố con nói chuyện ở quán.",
+            "era": "modern",
+            "tone": "informal",
+            "characters": {
+                "SPK_0": {"name": "Lão Trương", "gender": "male", "age_group": "elderly", "role": "chủ quán"},
+                "SPK_1": {"name": "Cô Lan", "gender": "female", "age_group": "young_adult", "role": None},
+            },
+            "relations": [
+                {
+                    "a": "SPK_0",
+                    "b": "SPK_1",
+                    "type": "family",
+                    "detail": "bố con",
+                    "senior": "SPK_0",
+                    "a_calls_b": "con",
+                    "b_calls_a": "bố",
+                }
+            ],
+        }
+        first = doc["segments"][0]
+        first["translation"]["reviewed"] = True
+        first["translation"]["review"] = {
+            "category": "meaning",
+            "applied": True,
+            "previous_vi": "Bản dịch cũ",
+            "suggested_vi": None,
+            "reject_reason": None,
+            "note": "dịch sai nghĩa",
+        }
+    elif stage == StageName.TTS:
+        doc["segments"][1]["tts"]["verify"] = {
+            "ok": False,
+            "cer": 0.5,
+            "errors": 6,
+            "asr_text": "giao tụ",
+            "attempts": 3,
+            "judge": "mock",
+            "max_cer": 0.35,
+        }
+        doc["segments"][1]["flags"] = {**(doc["segments"][1].get("flags") or {}), "voice_mismatch": True}
+
+
+def test_auto_check_results_are_imported_exported_and_exposed(
+    client: TestClient, user: Account, job_id: str, db: Session
+) -> None:
+    for _ in range(10):
+        job = _job(db, job_id)
+        if job.status != "running":
+            break
+        stage = StageName(str(job.current_stage))
+        if stage == StageName.TRANSLATE:
+            # Người dùng đã tự đặt tên SPK_1 trước khi dịch: tên gợi ý của máy không ghi đè.
+            with session_scope() as session:
+                sp1 = session.get(Speaker, (job_id, "SPK_1"))
+                assert sp1 is not None
+                sp1.name = "Bé Na"
+        run_stage(job_id, stage, writer=_auto_checks_writer)
+    assert _job(db, job_id).status == "completed"
+
+    detail = client.get(f"/api/v1/jobs/{job_id}").json()
+    # Câu 2 (1.4–2.6, phủ rộng thêm 0.2 s) đã phủ gần hết đoạn: phần còn lại ngắn hơn 0.3 s nên API không báo.
+    assert detail["uncovered_speech"] == []
+    assert _job(db, job_id).uncovered_speech == [{"start": 2.5, "end": 2.95}]
+    story = detail["story"]
+    assert story["summary"] == "Hai bố con nói chuyện ở quán." and story["era"] == "modern"
+    assert story["characters"]["spk_0"]["role"] == "chủ quán"
+    assert story["relations"][0]["a"] == "spk_0" and story["relations"][0]["senior"] == "spk_0"
+    names = {sp.label: sp.name for sp in db.scalars(select(Speaker).where(Speaker.job_id == job_id))}
+    assert names == {"SPK_0": "Lão Trương", "SPK_1": "Bé Na"}
+
+    items = {item["id"]: item for item in client.get(f"/api/v1/jobs/{job_id}/segments").json()["items"]}
+    first, second = items["seg_00001"], items["seg_00002"]
+    assert first["translation"]["reviewed"] is True
+    assert first["translation"]["review"]["applied"] is True
+    assert first["translation"]["review"]["previous_vi"] == "Bản dịch cũ"
+    assert second["flags"]["voice_mismatch"] is True
+    assert second["tts"]["verify"] == {"ok": False, "cer": 0.5, "asr_text": "giao tụ", "attempts": 3}
+    assert first["flags"]["voice_mismatch"] is False
+    flagged = client.get(f"/api/v1/jobs/{job_id}/segments", params={"flag": "voice_mismatch"}).json()
+    assert flagged["total"] == 1
+
+    # Xuất lại cho runner: story, uncovered_speech, kết quả soát và nghe lại không mất.
+    with session_scope() as session:
+        sync.export_job_json(session, job_id, StageName.TTS, force=True)
+    doc = json.loads(storage.job_json_path(job_id).read_text(encoding="utf-8"))
+    assert doc["story"]["characters"]["SPK_0"]["name"] == "Lão Trương"
+    assert doc["uncovered_speech"] == [{"start": 2.5, "end": 2.95}]
+    assert doc["segments"][0]["translation"]["review"]["category"] == "meaning"
+    assert doc["segments"][1]["tts"]["verify"]["ok"] is False
+
+    # Người dùng tự sửa lời: bỏ đề nghị của lượt soát bản dịch.
+    response = client.patch(
+        f"/api/v1/jobs/{job_id}/segments/seg_00001",
+        json={"vi": "Lời tôi tự sửa", "version": first["version"]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["translation"]["review"] is None
+
+    # Không còn câu nào phủ đoạn đó: API báo lời chưa nhận ra (docs/adr/1013).
+    with session_scope() as session:
+        session.execute(Segment.__table__.delete().where(Segment.job_id == job_id, Segment.idx == 2))  # type: ignore[attr-defined]
+    detail = client.get(f"/api/v1/jobs/{job_id}").json()
+    assert detail["uncovered_speech"] == [{"start": 2.5, "end": 2.95}]

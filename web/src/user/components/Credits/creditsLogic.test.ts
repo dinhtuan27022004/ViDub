@@ -111,6 +111,9 @@ describe('giá và gói', () => {
       'Kiểm tra số tiền 279.000đ và nội dung chuyển khoản GD10567.',
     );
     expect(payHowto('e_wallet', '279.000đ', null)[0]).toBe('Mở ví điện tử trên điện thoại và chọn quét mã.');
+    const auto = payHowto('bank_qr', '279.000đ', 'GD10567', true);
+    expect(auto[1]).toBe('Giữ nguyên số tiền 279.000đ và nội dung GD10567, đừng sửa nội dung.');
+    expect(auto.join(' ')).not.toContain('Tôi đã thanh toán');
   });
 
   it('4 bước nạp theo trạng thái', () => {

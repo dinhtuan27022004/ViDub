@@ -4,7 +4,8 @@ Dùng chung cho POST /jobs/{job_id}/speakers/{speaker_id}/assign và POST /jobs/
 luật với gộp nhân vật (POST speakers/merge):
 - câu đổi người nói tăng version; câu đã có giọng tts.stale=true (job completed thì outputs_stale=true); job
   đã dịch thì câu có vi bị translation.stale=true vì cặp người nói - người nghe đổi; addressee trùng người nói
-  mới thì về null (không ai tự gọi mình);
+  mới thì về null (không ai tự gọi mình); người nói do người dùng quyết (speaker_source user, cờ
+  speaker_conflict bỏ, speaker_confidence và speaker_reason về null, docs/adr/1017);
 - nhân vật cũ không còn câu nào thì bị xoá như nhân vật nguồn của merge: ô ma trận của họ bị bỏ, addressee trỏ
   tới họ chuyển sang nhân vật nhận câu, refs/SPK_n.wav xoá sau commit;
 - mẫu giọng auto của nhân vật cũ có span nằm trong câu vừa chuyển đi (giọng người khác lẫn vào) thì cắt lại
@@ -22,7 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audio_ops import SILENCE_MAX_VOLUME_DB, AudioToolError, Span, max_volume_db, render_spans
-from app.core.enums import RefSource, VoiceMode
+from app.core.enums import RefSource, SpeakerSource, VoiceMode
 from app.core.review import mark_outputs_stale, recount_speaker, segment_has_tts, to_label, translate_done
 from app.core.storage import ref_audio_path, ref_audio_rel, refs_dir, stems_vocals_path
 from app.db.models import Job, JobAddressMatrix, Segment, Speaker
@@ -49,6 +50,17 @@ class EditResult:
             self.fields[seg.idx] = set()
             self.segments[seg.idx] = seg
         self.fields[seg.idx].add(name)
+
+
+def mark_speaker_by_user(seg: Segment) -> bool:
+    """Người dùng đã chọn người nói của câu (docs/adr/1017): speaker_source user, bỏ cờ speaker_conflict,
+    độ tin và lý do của máy không còn áp dụng. Trả True khi cờ speaker_conflict vừa được bỏ (flags đổi)."""
+    had_conflict = bool(seg.speaker_conflict)
+    seg.speaker_source = SpeakerSource.USER.value
+    seg.speaker_conflict = False
+    seg.speaker_confidence = None
+    seg.speaker_reason = None
+    return had_conflict
 
 
 def job_segments(db: Session, job_id: str) -> list[Segment]:
@@ -85,6 +97,8 @@ def move_segments(
             old.add(seg.speaker_label)
         seg.speaker_label = target
         result.touch(seg, "speaker")
+        if mark_speaker_by_user(seg):
+            result.touch(seg, "flags")
         result.moved += 1
         if segment_has_tts(seg) and not seg.tts_stale:
             seg.tts_stale = True
@@ -247,4 +261,5 @@ def recut_ref(db: Session, job: Job, sp: Speaker, result: EditResult, ref_lang: 
 
 
 __all__ = ["EditResult", "bump_matrix", "default_voice", "drop_empty_speakers", "job_segments",
-           "move_segments", "next_label", "pick_ref_spans", "recut_ref", "ref_needs_recut"]
+           "mark_speaker_by_user", "move_segments", "next_label", "pick_ref_spans", "recut_ref",
+           "ref_needs_recut"]

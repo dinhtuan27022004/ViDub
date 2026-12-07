@@ -47,11 +47,16 @@ stages:
   asr:
     adapter: faster_whisper
     params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-large-v3", compute_type: int8_float16,
-             batch_size: 8, beam_size: 5, vad_filter: true, word_timestamps: true, device: cuda}   # docs/adr/0702
+             batch_size: 8, beam_size: 5, vad_filter: true, word_timestamps: true, device: cuda,   # docs/adr/0702
+             recover_relaxed: true,            # lượt hai chép lại phần có tiếng còn sót (docs/adr/1013)
+             fill_gaps: true}                  # sau căn mốc: lấp lỗ theo mốc từ + năng lượng vocals (ADR 1021)
     oom_fallback:                      # batch 4; căn mốc chạy CPU (bảng "Chạy model trên GPU")
       params: {batch_size: 4}
       align: {params: {device: cpu}}
     timeout_s: 3600
+    voice_timing: {enabled: true, rel_db: -18, pause: 0.12, word_ext: 0.8, tail: 1.0, head: 0.5}
+                                       # sau căn mốc: kéo mốc từ tới chỗ diễn viên còn phát âm theo năng lượng
+                                       # vocals (căn mốc CTC ép chữ cuối còn 20-60 ms), trước khi lấp lỗ (ADR 1021)
     align:                             # bước con: cùng venv speech, nạp sau khi giải phóng whisper
       adapter: whisperx_align
       params: {model_name: null, model_dir: "${DUB_DATA_DIR:-/data}/models/whisperx_align", model_cache_only: true,
@@ -61,10 +66,20 @@ stages:
     input: vocals                      # stems/vocals.wav; trên Ninjago tốt hơn tiếng gốc 6 điểm
     params: {model: "${DUB_DATA_DIR:-/data}/models/moss-transcribe-diarize", device: cuda, exclusive: true,
              max_new_tokens: 32768, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+    attribute: {enabled: true, strong_margin: 0.15, strong_min_s: 1.5, strong_share: 0.9, new_max_sim: 0.45,
+                merge_min_sim: 0.6, allow_new: true, split_min_s: 4.0, window: 80, overlap: 15}
+                                       # LLM đọc kịch bản gán người nói ở chỗ âm học yếu, chia lại câu, câu không
+                                       # lời giữ tiếng gốc (dubcore.audio.attribution, docs/adr/1017); dùng adapter
+                                       # dịch của job, adapter không có LLM thì gán theo lượt nói như cũ
+    evidence: {enabled: true, model: "${DUB_DATA_DIR:-/data}/models/wavlm-base-plus-sv", device: auto,
+               gender_model: "${DUB_DATA_DIR:-/data}/models/voice-gender-classifier"}
+                                       # embedding giọng WavLM x-vector + cao độ cho từng đơn vị lời; giới tính
+                                       # theo model ECAPA (dubcore.audio.gender), cao độ chỉ khi thiếu model
     disabled:                          # options.diarize.enabled=false (canon mục 3): venv core, không cần model
       adapter: single_speaker
       input: vocals
       params: {ref_min_s: 4.0, ref_max_s: 10.0}
+      attribute: {enabled: false}
     oom_fallback: {params: {device: cpu}}
     timeout_s: 3600
   translate:                           # mặc định: LLM qua API xah (OpenAI-compatible); khoá trong .env (ADR 0500)
@@ -72,15 +87,21 @@ stages:
     params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
              model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
              temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    story: {enabled: true}             # LLM đọc hiểu cả kịch bản và vai vế trước khi gợi ý xưng hô (ADR 1011)
+    review: {enabled: true, window: 25, context_lines: 3}   # LLM soát lại bản dịch theo cửa sổ 25 câu (ADR 1012);
+                                       # adapter không có LLM (nllb200) bỏ qua cả hai
     timeout_s: 3600
   tts:
     adapter: indextts25_vi             # GĐ3: bản fine-tune tiếng Việt của nhóm (Run 3) qua cổng kiểm tra (ADR 0992)
     params: {model_dir: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/ckpt_main",
              cfg_path: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/config.yaml",
              use_bf16: false, forced_stop: true, overflow: compress, max_compress: 1.3,   # ADR 0733
+             max_expand: 1.0,              # 1 = tắt; thử 1,15 thì CER các câu được giãn tăng mạnh (docs/adr/1016)
              duration_embedding: false, text_normalization: false, vi_normalize: true,
              lowercase: true}  # giống hệt lúc chuẩn bị dữ liệu fine-tune
     seed: 1234
+    borrow_max_s: 0.4                  # câu dài hơn khe lấn tối đa chừng này vào khoảng trống sau thay vì bị nén
+                                       # (dubcore.tts.stage.borrowed_target, docs/adr/1025); 0 là tắt
     duration: {tolerance: 0.05, max_attempts: 2, min_speed: 1.0, max_speed: 1.3, max_total_speedup: 1.3,
                sec_per_syllable: 0.24, top_db: 40, stretch_engine: atempo, fallback_post_stretch: true}
                                        # 0,24 s/âm tiết: tốc độ nói tự nhiên đo được của indextts25_vi (ADR 0733);
@@ -90,14 +111,48 @@ stages:
                        max_total_s: 10.0}
                                        # refs/SPK_n.cond.wav: rút lặng, chuẩn hoá, ghép câu liền mạch khi mẫu thưa
                                        # lời (dubcore.tts.ref_condition, ADR 0996)
+    verify: {enabled: true, judge: phowhisper_small, model_path: "${DUB_DATA_DIR:-/data}/models/PhoWhisper-small",
+             device: auto, gpu_min_free_gb: 3.0, batch_size: 8, max_cer: 0.35, min_errors: 3, max_attempts: 3,
+             max_syllable_error_rate: 0.15, retakes: [{temperature: 0.5}, {emotion_alpha: 0.35}]}
+                                       # nghe lại giọng Việt (dubcore.tts.verify, ADR 1014): ASR chép lại câu vừa
+                                       # sinh; sai quá 15 % số âm tiết (câu dưới 7 âm tiết: sai 1 âm tiết, tính cả
+                                       # dấu thanh) thì sinh lại, tổng max_attempts lần, giữ lần ít âm tiết sai nhất;
+                                       # lần 2 hạ nhiệt độ lấy mẫu, lần 3 theo cảm xúc câu gốc một nửa: khác cấu
+                                       # hình thì ít lặp lại lỗi cũ hơn chỉ đổi seed (ADR 1027); CER > max_cer thì
+                                       # flags.voice_mismatch; auto: GPU khi còn trống >= 3 GB sau khi nạp TTS
+    emotion: {enabled: true, alpha: 0.7, min_sec: 0.5, max_sec: 15.0, min_snr_db: 10.0, short_window_s: 0.8,
+              intense_ref: true, intense_z: 0.6, intense_min_speech_s: 3.0,
+              adaptive: false, alpha_min: 0.6, alpha_max: 0.9, full_z: 1.5}
+                                       # cảm xúc theo câu gốc (dubcore.tts.emotion, ADR 1020): adapter có
+                                       # emotion_ref (IndexTTS) nhận refs/emo/{idx}.wav làm emo_audio_prompt,
+                                       # âm sắc vẫn theo mẫu nhân vật; alpha = mức theo cảm xúc diễn viên.
+                                       # ADR 1022: câu mạnh dùng mẫu giọng mạnh refs/SPK_n.intense.cond.wav
+                                       # (S2M lấy chất giọng từ mẫu giọng); câu < min_sec nới cửa sổ cắt tới
+                                       # short_window_s; adaptive (alpha theo câu) tắt vì A/B kém hơn alpha 0,7
     oom_fallback: {params: {max_text_tokens_per_segment: 60}}
     timeout_s: 7200
   mix:
     adapter: ffmpeg_mix
-    params: {ducking: sidechaincompress, loudnorm_i: -16, loudnorm_tp: -1.0, audio_codec: aac,
-             audio_bitrate: 192k, video_codec: copy, stretch_engine: atempo,   # -16 LUFS (canon mục 18)
+    params: {ducking: auto, loudnorm_i: -16, loudnorm_tp: -1.0, audio_codec: aac,   # auto: chỉ hạ nhạc nền
+             audio_bitrate: 192k, video_codec: copy, stretch_engine: atempo,   # khi giọng gốc lọt vào stem
              preview: true,                # output/r{n}/preview.mp4 cho trình phát web; tải về vẫn là dubbed.mp4
-             min_atempo: 0.9}              # câu Việt ngắn hơn đoạn nói gốc đọc chậm tới 0,9 (docs/adr/1008)
+             min_atempo: 0.95,             # câu Việt ngắn hơn đoạn nói gốc đọc chậm tới 0,95 (0,9 ở ADR 1008
+                                           # nghe lề mề, docs/adr/1025); phần còn lại là lặng
+             keep_original_match_level: false}   # giọng Việt đã cùng mức giọng gốc: giữ tiếng gốc nguyên mức
+    original_fallback: true            # câu chưa có giọng Việt, đoạn uncovered_speech: phát giọng gốc (docs/adr/1013)
+    level_match: {enabled: true, max_gain_db: 12.0, smooth: 0.25, min_gated_s: 0.3}   # mức giọng Việt theo
+                                       # giọng gốc từng câu (dubcore.mix.level, docs/adr/1015)
+    loudness_target: source            # độ to bản xuất theo tiếng gốc; fixed: loudnorm_i (-16 LUFS, canon mục 18)
+    tone: {enabled: true, bands: 10, max_gain_db: 6.0, min_speech_s: 4.0, reverb: true, max_wet: 0.25}
+                                       # khớp màu tiếng và độ vang theo nhân vật (dubcore.mix.tone, docs/adr/1018)
+    pieces: {min_atempo: 0.95, max_atempo: 1.25, keep_pauses: true, max_lead_s: 1.0, same_tempo: true}
+                                       # câu nói theo cụm: mảnh sau cách mảnh trước đúng bằng khoảng ngừng của
+                                       # diễn viên, không chờ tới mốc gốc (docs/adr/1016, 1025); mọi mảnh của câu
+                                       # cùng một tốc độ, chỉ cắt ở khoảng lặng, giữ trọn đuôi âm (docs/adr/1026)
+    vocal_sounds: {enabled: true, below_speech_db: 35.0, floor_db: -55.0, tail_drop_db: 15.0,
+                   max_below_bgm_db: 12.0, inner_pauses: true}   # tiếng thở dài, tiếng thở giữa các câu:
+                                       # phát giọng gốc (dubcore.mix.sounds, docs/adr/1023); inner_pauses: cả
+                                       # khoảng ngừng giữa hai vế của một câu, phần nhỏ hơn lời (docs/adr/1026)
     timeout_s: 1800
 
 presets:                               # --preset <tên>, hoặc options.tts.adapter / options.translation.adapter
@@ -166,7 +221,7 @@ presets:                               # --preset <tên>, hoặc options.tts.ada
     openrouter:
       adapter: llm_api
       params: {provider: openrouter, base_url: "https://openrouter.ai/api/v1", api_key_env: OPENROUTER_API_KEY,
-               model: "${OPENROUTER_MODEL:-google/gemini-2.5-flash}", batch_lines: 20, context_lines: 3,
+               model: "${OPENROUTER_MODEL:-google/gemini-3.8-flash}", batch_lines: 20, context_lines: 3,
                temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
     xai:
       adapter: llm_api
@@ -195,6 +250,8 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
     device: cuda
     stages:
       asr: {params: {batch_size: 16, compute_type: float16}}
+      tts: {verify: {judge: phowhisper_large, model_path: "${DUB_DATA_DIR:-/data}/models/PhoWhisper-large",
+                     gpu_min_free_gb: 6.0}}   # giám khảo lớn chính xác hơn, fp16 khoảng 3,1 GB (ADR 1014)
   cpu_debug:                           # model thật nhỏ chạy CPU, chỉ để thử luồng trên máy không GPU
     device: cpu
     stages:
@@ -209,7 +266,8 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
                   src_codes: {en: eng_Latn, zh: zho_Hans}, tgt_code: vie_Latn, num_beams: 4, max_length: 256,
                   batch_size: 8, device: cpu, cpu_threads: 4}}   # cpu_threads: docs/adr/0724
       tts: {adapter: mms_tts_vie, params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: cpu,
-                                              cpu_threads: 4}, duration: {sec_per_syllable: 0.22}}
+                                              cpu_threads: 4}, duration: {sec_per_syllable: 0.22},
+            verify: {device: cpu, cpu_threads: 4, max_attempts: 2}}
   dev:                                 # CI, test, laptop: adapter mock ở venv core; extract và mix vẫn là ffmpeg thật
     device: cpu
     stages:
@@ -217,7 +275,8 @@ profiles:                              # --profile hoặc DUB_PROFILE; khối st
       asr: {adapter: mock, params: {}, align: {adapter: mock, params: {}}}
       diarize: {adapter: mock, input: vocals, params: {}}
       translate: {adapter: mock, params: {}}
-      tts: {adapter: mock, params: {}, duration: {sec_per_syllable: 0.22}}
+      tts: {adapter: mock, params: {}, duration: {sec_per_syllable: 0.22},
+            verify: {judge: mock, model_path: null, device: cpu, params: {fail_rate: 0.0}}}   # giám khảo giả (ADR 1014)
 
 bench:                                 # một CLI (canon mục 18): python -m dubcore.bench run|score|report
   runs_dir: "${DUB_DATA_DIR:-/data}/eval/runs"   #   --suite <tên> --presets <a,b,c>; kết quả ở <runs_dir>/{run_id}/

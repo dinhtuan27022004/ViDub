@@ -42,7 +42,7 @@ from app.core.audio_ops import (
     render_spans,
     transcode_sample,
 )
-from app.core.enums import JobStatus, MatrixStatus, RefSource, TaskAction, VoiceMode, VoiceSourceType
+from app.core.enums import RefSource, VoiceMode, VoiceSourceType
 from app.core.review import (
     bump_data_version,
     bytes_audio_response,
@@ -52,13 +52,11 @@ from app.core.review import (
     job_speakers,
     mark_outputs_stale,
     mark_tts_stale,
-    matrix_brief,
     matrix_out,
     recount_speaker,
     segment_event_payload,
     segment_has_tts,
     segments_out,
-    speaker_has_voice,
     speaker_out,
     speaker_payload,
     speaker_updated_out,
@@ -70,6 +68,7 @@ from app.core.speaker_edit import (
     bump_matrix,
     default_voice,
     drop_empty_speakers,
+    mark_speaker_by_user,
     move_segments,
     next_label,
     recut_ref,
@@ -84,8 +83,6 @@ from app.core.storage import (
     voice_audio_path,
     voice_audio_rel,
 )
-from app.core.tasks import create_task as create_single_task
-from app.core.tasks import ensure_no_pending_tasks
 from app.core.timeutil import VN_TZ, utcnow
 from app.core.uploads import FileField, parse_multipart
 from app.db.models import Job, JobAddressMatrix, Segment, Speaker, Voice
@@ -96,12 +93,9 @@ from app.ids import speaker_id as api_speaker_id
 from app.schemas.common import error_responses
 from app.schemas.jobs import inline_json_schema
 from app.schemas.speakers import (
-    ConfirmTask,
     RefAudioSelection,
     SaveAsVoiceRequest,
     SpeakerAssignRequest,
-    SpeakerConfirmRequest,
-    SpeakerConfirmResponse,
     SpeakerEditResponse,
     SpeakerList,
     SpeakerMergeRequest,
@@ -415,9 +409,10 @@ def list_speakers(job: OwnedJob, db: DbSession) -> SpeakerList:
     responses=error_responses(400, 401, 404, 409),
 )
 def merge_speakers(job: OwnedJob, db: DbSession, body: SpeakerMergeRequest) -> SpeakerMergeResponse:
-    """Một transaction: câu của nhân vật nguồn chuyển sang target (version tăng, câu đã có giọng tts.stale),
-    xoá dòng speaker nguồn và refs/SPK_n.wav (sau commit); ma trận (nếu có) bỏ ô của nguồn, addressee trỏ tới
-    nguồn chuyển sang target, version tăng; job đã dịch thì câu của các cặp bị ảnh hưởng translation.stale.
+    """Một transaction: câu của nhân vật nguồn chuyển sang target (version tăng, câu đã có giọng tts.stale,
+    speaker_source user và bỏ cờ speaker_conflict, docs/adr/1017), xoá dòng speaker nguồn và refs/SPK_n.wav
+    (sau commit); ma trận (nếu có) bỏ ô của nguồn, addressee trỏ tới nguồn chuyển sang target, version tăng;
+    job đã dịch thì câu của các cặp bị ảnh hưởng translation.stale.
     Phát speaker.updated (target và từng nguồn với speaker null), address_matrix.updated, segment.updated."""
     job = _locked_job(db, job)
     target = _speaker(db, job.id, body.target_id)
@@ -447,6 +442,8 @@ def merge_speakers(job: OwnedJob, db: DbSession, body: SpeakerMergeRequest) -> S
         if seg.speaker_label in source_labels:
             seg.speaker_label = target.label
             fields.add("speaker")
+            if mark_speaker_by_user(seg):
+                fields.add("flags")
             moved += 1
             if segment_has_tts(seg) and not seg.tts_stale:
                 seg.tts_stale = True
@@ -636,7 +633,8 @@ def assign_segments(
     job: OwnedJob, db: DbSession, speaker_id: SpeakerId, body: SpeakerAssignRequest
 ) -> SpeakerEditResponse:
     """Một transaction, cùng luật với merge (docs/adr/1005): câu chuyển sang nhân vật (version tăng, câu đã
-    có giọng tts.stale, job đã dịch thì translation.stale), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật
+    có giọng tts.stale, job đã dịch thì translation.stale, speaker_source user và bỏ cờ speaker_conflict theo
+    docs/adr/1017), nhân vật cũ hết câu bị xoá, mẫu auto của nhân vật
     cũ có câu vừa chuyển đi được cắt lại; ma trận (nếu có) tăng version. Câu đã thuộc nhân vật này được bỏ
     qua."""
     job = _locked_job(db, job)
@@ -687,102 +685,6 @@ def split_speaker(job: OwnedJob, db: DbSession, body: SpeakerSplitRequest) -> Sp
     result = EditResult()
     survivors = _apply_edit(db, job, segments, target, result)
     return _finish_edit(db, job, target, survivors, result, created=True)
-
-
-@router.post(
-    "/jobs/{job_id}/speakers/confirm",
-    status_code=status.HTTP_202_ACCEPTED,
-    response_model=SpeakerConfirmResponse,
-    summary="Lưu tên và giọng của mọi nhân vật rồi chạy gợi ý xưng hô (address_suggest)",
-    responses=error_responses(400, 401, 404, 409, 422, 503),
-)
-def confirm_speakers(
-    job: OwnedJob, user: CurrentUser, db: DbSession, body: SpeakerConfirmRequest | None = None
-) -> SpeakerConfirmResponse:
-    """409 JOB_NOT_AWAITING_SPEAKERS; 409 TASK_ALREADY_PENDING (address_suggest trước chưa xong,
-    details.task_ids); 404 SPEAKER_NOT_FOUND, VOICE_NOT_FOUND; 422 SPEAKER_VOICE_MISSING details {"speakers":
-    [{speaker_id, name}]} (voice mà voice_id null, hoặc clone/clone_per_line chưa có refs/SPK_n.wav); 503
-    GPU_UNAVAILABLE. Tạo hoặc giữ job_address_matrix với status suggesting (gọi lại: ô edited và tự xưng đã
-    sửa được giữ). Lỗi thì không lưu gì."""
-    job = _locked_job(db, job)
-    if job.status != JobStatus.AWAITING_SPEAKERS.value:
-        raise ApiError("JOB_NOT_AWAITING_SPEAKERS", details={"status": job.status})
-    ensure_no_pending_tasks(db, job.id, actions=[TaskAction.ADDRESS_SUGGEST])
-    items = body.speakers if body is not None else []
-    speakers = {sp.label: sp for sp in job_speakers(db, job.id)}
-    targets: list[tuple[Speaker, Any]] = []
-    for item in items:
-        label = parse_speaker_id(item.id)
-        if label is None or label not in speakers:
-            raise ApiError("SPEAKER_NOT_FOUND", details={"speaker_id": item.id})
-        targets.append((speakers[label], item))
-
-    for sp, item in targets:
-        fields: list[str] = []
-        if "name" in item.model_fields_set and item.name is not None and item.name != sp.name:
-            sp.name = item.name
-            fields.append("name")
-        voice_changed = _apply_voice(
-            db,
-            user,
-            sp,
-            fields_set=set(item.model_fields_set),
-            voice_mode=item.voice_mode,
-            voice_id=item.voice_id,
-        )
-        affected = 0
-        if voice_changed:
-            fields.extend(_VOICE_FIELDS)
-            affected, stale = _stale_tts_of(db, job, sp)
-            _emit_segments(db, job, stale, ["tts"])
-        if fields:
-            _emit_speaker(db, job, sp, fields, affected)
-
-    without_voice = [sp for sp in speakers.values() if not speaker_has_voice(job.id, sp)]
-    if without_voice:
-        raise ApiError(
-            "SPEAKER_VOICE_MISSING",
-            details={
-                "speakers": [
-                    {
-                        "speaker_id": api_speaker_id(sp.label),
-                        "name": sp.name or default_speaker_name(sp.label),
-                    }
-                    for sp in without_voice
-                ]
-            },
-        )
-
-    matrix = db.get(JobAddressMatrix, job.id)
-    if matrix is None:
-        matrix = JobAddressMatrix(
-            job_id=job.id,
-            status=MatrixStatus.SUGGESTING.value,
-            version=1,
-            self_terms={},
-            suggested_self_terms={},
-            cells=[],
-        )
-        db.add(matrix)
-    else:
-        matrix.status = MatrixStatus.SUGGESTING.value
-    bump_data_version(job)
-    db.flush()
-    queued = create_single_task(db, job, TaskAction.ADDRESS_SUGGEST, [], {}, user)
-    matrix.suggest_task_id = queued.task_id
-    db.flush()
-    response = SpeakerConfirmResponse(
-        job_id=job.id,
-        task=ConfirmTask(
-            task_id=queued.task_id,
-            status=queued.task.status,  # type: ignore[arg-type]
-            queue_position=queued.queue_position,
-            eta_hint=queued.eta_hint,
-        ),
-        address_matrix=matrix_brief(matrix),
-    )
-    db.commit()
-    return response
 
 
 @router.patch(

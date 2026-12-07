@@ -1,9 +1,11 @@
+import { Button } from '@mantine/core';
 import { Link } from 'react-router-dom';
 
-import type { AdminPack, TransactionsSummary } from '@/api/adminBilling';
+import type { AdminPack, BankTransfersSummary, TransactionsSummary } from '@/api/adminBilling';
 import { ErrorState } from '@/shared/components/ErrorState';
 import { IconChevronRight } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
+import { Notice } from '@/shared/components/Notice';
 import { formatMoney, formatNumber, formatPercent } from '@/shared/format';
 import { paths } from '@/shared/routes';
 
@@ -31,6 +33,9 @@ export interface BillingOverviewProps {
   packStatsError: unknown;
   /** tiles.credits_used_this_month của GET /admin/stats; null khi chưa tải được. */
   creditsUsed: number | null;
+  /** Tóm tắt tiền vào SePay tháng này (null khi không dùng SePay hoặc chưa tải được). */
+  unmatched?: BankTransfersSummary | null;
+  onOpenBank?: () => void;
 }
 
 /** Tab Tổng quan: bốn ô số liệu tháng này (số đếm lên), doanh thu theo gói (thanh chạy dần) và credit của tháng. */
@@ -43,6 +48,8 @@ export function BillingOverview({
   packStats,
   packStatsError,
   creditsUsed,
+  unmatched = null,
+  onOpenBank,
 }: BillingOverviewProps) {
   if (!summary) {
     return summaryError ? (
@@ -72,7 +79,9 @@ export function BillingOverview({
     {
       label: `Doanh thu tháng ${m}`,
       value: count(summary.revenue_vnd, formatMoney),
-      note: `${formatNumber(summary.succeeded)} giao dịch thành công`,
+      note: simulated
+        ? `${formatNumber(summary.succeeded)} giao dịch thành công`
+        : `${formatNumber(summary.succeeded)} giao dịch thành công · chỉ tính tiền thật`,
     },
     {
       label: `Giao dịch tháng ${m}`,
@@ -96,6 +105,22 @@ export function BillingOverview({
   return (
     <div className={classes.stack}>
       {simulated ? <SimulatedNotice /> : null}
+      {unmatched && unmatched.unmatched_count > 0 ? (
+        <Notice
+          tone="warning"
+          title={`${formatNumber(unmatched.unmatched_count)} khoản tiền đã về nhưng chưa cộng credit`}
+          actions={
+            onOpenBank ? (
+              <Button size="sm" variant="default" onClick={onOpenBank}>
+                Xem và xử lý
+              </Button>
+            ) : undefined
+          }
+        >
+          Tổng {formatMoney(unmatched.unmatched_vnd)} chuyển thiếu, sai nội dung hoặc chuyển trùng. Bạn cộng credit tay
+          hoặc chuyển trả tiền cho người dùng.
+        </Notice>
+      ) : null}
       <div className={classes.tiles}>
         {tiles.map((t, i) => (
           <StatTile key={t.label} label={t.label} value={t.value} note={t.note} wait={i * 70} />

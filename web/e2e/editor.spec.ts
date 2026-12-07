@@ -98,17 +98,39 @@ test.describe('Duyệt phụ đề', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Tiếp tục khi còn câu chưa có lời: báo và mở câu đó; Dịch giúp tôi chạy task rồi báo kết quả', async ({ page }) => {
+  test('dừng vì nhân vật chưa có giọng: báo lý do; Dịch giúp tôi chạy task; câu chưa có lời không chặn Tiếp tục lồng tiếng', async ({
+    page,
+  }) => {
     const segments = reviewSegments();
+    // Hai câu chưa có lời Việt: câu 2 và câu 3.
+    segments[2] = { ...segments[2]!, vi: null, flags: { ...segments[2]!.flags, too_long: false } };
     let taskPolls = 0;
     let approveCalls = 0;
+    let job = makeJob('awaiting_review', { pause_reason: 'speakers_without_voice' });
     await mockApi(page, {
-      ...baseRoutes(makeJob('awaiting_review')),
+      ...baseRoutes(() => job),
       [`GET ${API}/segments`]: { body: segmentList(segments) },
       [`GET ${API}/outputs`]: { body: outputsList(false) },
       [`POST ${API}/approve`]: () => {
         approveCalls += 1;
-        return { status: 422, body: { error: { code: 'REVIEW_INCOMPLETE', message: 'x', details: {} } } };
+        job = makeJob('running', { current_stage: 'tts' });
+        return {
+          status: 202,
+          body: {
+            id: JOB_ID,
+            status: 'queued',
+            next_stage: 'tts',
+            summary: {
+              segments: 4,
+              vi_edited_segments: 0,
+              speakers: 2,
+              speakers_using_clone: 1,
+              speakers_using_clone_per_line: 0,
+              speakers_using_voice: 1,
+            },
+            warnings: [],
+          },
+        };
       },
       [`POST ${API}/segments/seg_00002/retranslate`]: {
         status: 202,
@@ -133,13 +155,18 @@ test.describe('Duyệt phụ đề', () => {
     await serveMedia(page, null);
     await page.goto(EDITOR);
 
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-    const alert = page.getByRole('alert').filter({ hasText: 'Còn 1 câu chưa có lời tiếng Việt' });
-    await expect(alert).toBeVisible();
-    expect(approveCalls).toBe(0);
-    await alert.getByRole('button', { name: /Mở 0:04 · Nhân vật 2/ }).click();
-    await expect(page.getByRole('heading', { level: 3, name: 'Nhân vật 2' })).toBeVisible();
+    // Lý do dừng (docs/adr/1010) và lối sửa: mở Nhân vật và giọng.
+    const paused = page.getByRole('alert').filter({ hasText: 'Có nhân vật chưa có giọng nên chưa lồng giọng được' });
+    await expect(paused).toBeVisible();
+    await expect(paused).toContainText('rồi quay lại bấm “Tiếp tục lồng tiếng”');
+    await expect(paused.getByRole('link', { name: 'Mở Nhân vật và giọng' })).toHaveAttribute(
+      'href',
+      `/jobs/${JOB_ID}/speakers`,
+    );
+    await expect(page.getByText('4 câu · 2 câu chưa có lời')).toBeVisible();
 
+    await page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('button', { name: /0:04\s*Nhân vật 2/ }).click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Nhân vật 2' })).toBeVisible();
     await page.getByRole('button', { name: 'Dịch giúp tôi' }).click();
     await expect(page.getByText('Đang dịch câu này')).toBeVisible();
     await expect(page.getByText('Đã có bản dịch mới, vừa khít 7 / 10 âm tiết.', { exact: false })).toBeVisible({
@@ -148,14 +175,30 @@ test.describe('Duyệt phụ đề', () => {
     await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveValue('Đường kẹt xe quá, xin lỗi nhé.');
     // Chưa ưng thì Hoàn tác về lời cũ (trống).
     await expect(page.getByRole('button', { name: 'Hoàn tác: dịch câu lúc 0:04' })).toBeEnabled();
+    await expect(page.getByText('4 câu · 1 câu chưa có lời')).toBeVisible();
+
+    // Còn câu 3 chưa có lời vẫn lồng tiếp được: video phát tiếng gốc ở câu đó.
+    await page.getByRole('button', { name: 'Tiếp tục lồng tiếng' }).click();
+    await expect(page.getByRole('dialog', { name: 'Đang lồng tiếng' })).toBeVisible();
+    expect(approveCalls).toBe(1);
+    await expect(page.getByText(/Còn \d+ câu chưa có lời tiếng Việt/)).toHaveCount(0);
   });
 
-  test('Tiếp tục: duyệt, hộp Đang lồng tiếng chạy tới 100% rồi tự mở Hoàn thành', async ({ page }) => {
+  test('giọng đọc tạm dừng: Tiếp tục lồng tiếng gửi approve, hộp Đang lồng tiếng chạy tới 100% rồi tự mở trang video', async ({
+    page,
+  }) => {
     const segments = reviewSegments().map((s) => (s.vi === null ? { ...s, vi: 'Kẹt xe quá, xin lỗi.' } : s));
     let status: 'awaiting_review' | 'running' | 'completed' = 'awaiting_review';
     await mockApi(page, {
       ...baseRoutes(() =>
-        makeJob(status === 'running' ? 'running' : status, status === 'running' ? { current_stage: 'tts' } : {}),
+        makeJob(
+          status,
+          status === 'running'
+            ? { current_stage: 'tts' }
+            : status === 'awaiting_review'
+              ? { pause_reason: 'tts_unavailable' }
+              : {},
+        ),
       ),
       [`GET ${API}/segments`]: { body: segmentList(segments) },
       [`GET ${API}/outputs`]: () => ({ body: outputsList(status === 'completed') }),
@@ -182,7 +225,10 @@ test.describe('Duyệt phụ đề', () => {
     });
     await serveMedia(page, null);
     await page.goto(EDITOR);
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Giọng đọc của video này đang tạm dừng' })).toContainText(
+      'Bạn thử bấm “Tiếp tục lồng tiếng” sau ít phút, phụ đề vẫn được giữ.',
+    );
+    await page.getByRole('button', { name: 'Tiếp tục lồng tiếng' }).click();
     const dialog = page.getByRole('dialog', { name: 'Đang lồng tiếng' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Ghép với nhạc nền')).toBeVisible();
@@ -299,11 +345,16 @@ test.describe('Duyệt phụ đề', () => {
     await expect(page.getByText('Đã tạo giọng nghe thử.', { exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
-  test('video đã xong: Tạo lại video với các thay đổi gửi rerun từ tts, chỉ câu đã đổi, miễn phí', async ({ page }) => {
+  test('video đã xong: Tạo lại video với các thay đổi gửi rerun từ tts, chỉ câu đã đổi, miễn phí; câu chưa có lời không chặn', async ({
+    page,
+  }) => {
+    // Câu 2 chưa có lời Việt: khâu tts bỏ qua, video phát tiếng gốc ở câu đó (docs/adr/1010).
     const segments = reviewSegments().map((s, i) => ({
       ...s,
-      vi: s.vi ?? 'Kẹt xe quá, xin lỗi.',
-      tts: { status: 'done', stale: i === 0, audio_url: `${API}/segments/${s.id}/audio?kind=tts`, duration: 2, target_duration: 2, duration_mode: 2, speed: 1 },
+      tts:
+        s.vi === null
+          ? null
+          : { status: 'done', stale: i === 0, audio_url: `${API}/segments/${s.id}/audio?kind=tts`, duration: 2, target_duration: 2, duration_mode: 2, speed: 1 },
     }));
     let rerunBody: Record<string, unknown> | null = null;
     let job = makeJob('completed', { outputs_stale: true });
@@ -345,8 +396,10 @@ test.describe('Duyệt phụ đề', () => {
       'true',
     );
     await expect(page.getByText('Cần đọc lại giọng', { exact: true })).toBeVisible();
+    await expect(page.getByText('4 câu · 1 câu chưa có lời')).toBeVisible();
     const rerun = page.getByRole('button', { name: 'Tạo lại video với các thay đổi · Miễn phí' });
     await rerun.click();
+    await expect(page.getByText(/Còn \d+ câu chưa có lời tiếng Việt/)).toHaveCount(0);
     await expect(page.getByText('Đang tạo lại video với các thay đổi')).toBeVisible();
     await expect(page.getByText('Hệ thống chỉ đọc lại giọng cho 1 câu đã sửa', { exact: false })).toBeVisible();
     await expect(page.getByText('Miễn phí, không trừ credit.', { exact: false })).toBeVisible();
@@ -461,12 +514,10 @@ test.describe('Duyệt phụ đề', () => {
     expect(errors).toEqual([]);
   });
 
-  test('dịch xong thì hệ thống tự lồng tiếng Việt trước khi duyệt: xem được phụ đề, chưa sửa được, Tiếp tục chờ lồng xong', async ({
-    page,
-  }) => {
-    const job = makeJob('running', { review_approved: false, current_stage: 'tts' });
+  test('đang lồng tiếng lần đầu: Sửa phụ đề chỉ đọc, báo Đang lồng tiếng Việt, nút chính là Xem tiến độ', async ({ page }) => {
+    const job = makeJob('running', { current_stage: 'tts', pause_reason: null });
     job.stages = job.stages.map((s) => (s.name === 'tts' ? { ...s, status: 'running', progress: 0.4 } : s));
-    await mockApi(page, {
+    const api = await mockApi(page, {
       ...baseRoutes(job),
       [`GET ${API}/segments`]: { body: segmentList(reviewSegments()) },
       [`GET ${API}/outputs`]: { body: outputsList(false) },
@@ -474,17 +525,19 @@ test.describe('Duyệt phụ đề', () => {
     await serveMedia(page, null);
     await page.goto(EDITOR);
 
-    await expect(page.getByText('Đang lồng tiếng Việt cho phụ đề')).toBeVisible();
-    await expect(page.getByText(/đã xong 40%/)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Tiếp tục' })).toBeDisabled();
+    const notice = page.getByRole('status').filter({ hasText: 'Đang lồng tiếng Việt' });
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('Hệ thống đang đọc lời tiếng Việt cho 4 câu.');
+    await expect(notice).toContainText('sửa được khi video lồng xong');
+    await expect(page.getByRole('link', { name: 'Xem tiến độ' }).first()).toHaveAttribute('href', `/jobs/${JOB_ID}`);
+    await expect(page.getByRole('button', { name: /^Tiếp tục/ })).toHaveCount(0);
     // Phụ đề và video vẫn xem được; câu đang mở chỉ đọc.
     await expect(page.getByRole('list', { name: 'Các câu phụ đề' }).getByRole('listitem')).toHaveCount(4);
-    await expect(page.getByText('Hệ thống đang lồng tiếng Việt cho các câu. Xong là bạn sửa và nghe thử được ngay.')).toBeVisible();
+    await expect(
+      page.getByText('Video đang được lồng tiếng nên tạm thời chưa sửa được.', { exact: false }),
+    ).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Tiếng Việt' })).toHaveCount(0);
-    // Nghe video bằng giọng Việt hay tiếng gốc ngay lúc duyệt.
-    const audio = page.getByRole('group', { name: 'Âm thanh' });
-    await expect(audio.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(audio.getByRole('button', { name: 'Tiếng gốc' })).toBeVisible();
+    expect(api.calls.filter((c) => !c.startsWith('GET'))).toEqual([]);
   });
 
   test('1000 câu: danh sách ảo chỉ dựng phần đang thấy và cuộn được tới câu cuối', async ({ page }) => {

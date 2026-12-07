@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -387,11 +386,6 @@ def test_export_job_json(client: TestClient, user: Account, make_job: Callable[.
     assert seg12["translation"] == {"stale": False} and seg12["address_mismatch"] is False
     assert "version" not in seg12 and "flags" not in seg12 and "timing_edited" not in seg12
     assert seg13["vi"] is None and seg13["tts"] is None
-    # Bản export nhập lại được (import chuẩn hoá null của background và khối tts).
-    from app.core import jobfile_sync as sync
-
-    reparsed = sync.parse_import_document(json.dumps(doc).encode())
-    assert reparsed["segments"][0]["id"] == 12 and "background" in reparsed
 
 
 # ---- Outputs ----

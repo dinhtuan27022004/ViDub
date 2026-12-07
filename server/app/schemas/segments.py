@@ -1,11 +1,12 @@
 """Schema của router segments (Hợp đồng API, mục Segments và Schema Segment) và response 202 của tác vụ lẻ.
 
-- `Segment`: id (seg_00012), idx, start, end, duration (= end - start), speaker, addressee, text, words, vi,
-  vi_max_chars, vi_max_syllables, vi_min_syllables, asr_confidence, flags, vi_edited, timing_edited,
-  translation {stale}, version, tts.
-- flags không lưu thành cột (trừ address_mismatch) mà tính khi đọc: too_long (số âm tiết của vi lớn hơn
-  vi_max_syllables, hoặc giọng vẫn dài hơn khe sau khi dùng hết ngân sách tăng tốc), too_short (số âm tiết nhỏ
-  hơn vi_min_syllables), overlap (chồng thời gian với câu kề), low_confidence (asr_confidence < 0.6).
+- `Segment`: id (seg_00012), idx, start, end, duration (= end - start), speaker, speaker_source,
+  speaker_confidence, speaker_reason, addressee, text, words, vi, vi_max_chars, vi_max_syllables,
+  vi_min_syllables, asr_confidence, flags, vi_edited, timing_edited, translation {stale}, version, tts.
+- flags không lưu thành cột (trừ address_mismatch, speaker_conflict) mà tính khi đọc: too_long (số âm tiết
+  của vi lớn hơn vi_max_syllables, hoặc giọng vẫn dài hơn khe sau khi dùng hết ngân sách tăng tốc), too_short
+  (số âm tiết nhỏ hơn vi_min_syllables), overlap (chồng thời gian với câu kề), low_confidence
+  (asr_confidence < 0.6).
 - Ngân sách độ dài tính bằng âm tiết (ADR 0993, 0998): vi_max_syllables là số âm tiết giọng TTS đọc hết trong
   thời gian nhân vật nói thật (mốc từng từ, bỏ khoảng lặng dài), theo nhịp nói của câu gốc khi diễn viên nói
   nhanh hơn giọng (tới 1,3 lần), không vượt floor(duration / sec_per_syllable);
@@ -17,6 +18,10 @@
 - keep_original (ADR 0997): câu không lời (tiếng hét, tiếng cười, cảm thán) không dịch, không lồng tiếng,
   video phát giọng gốc ở khoảng đó; vi là null, flags độ dài và xưng hô false; keep_original_by: rule | llm |
   user. Lọc `?flag=keep_original` trả các câu này.
+- Người nói của câu (ADR 1017): speaker_source acoustic | llm | user (ai quyết), speaker_confidence (độ
+  tin 0..1), speaker_reason (lý do ngắn của LLM); flags.speaker_conflict khi model âm học chắc nhưng LLM
+  đọc kịch bản cho là người khác (giữ âm học, cần người dùng duyệt); người dùng đổi người nói thì
+  speaker_source user và cờ bỏ. Lọc `?flag=speaker_conflict`.
 - Tác vụ lẻ (retranslate, shorten, synthesize) trả 202 `SegmentTaskAccepted`; shorten theo lô trả
   `BatchTaskAccepted`. Khác `app.schemas.tasks.TaskAccepted` (202 của /tts/preview, chỉ task_id, status,
   queue_position) nên đặt tên riêng để OpenAPI không có hai model trùng tên (ADR 0660).
@@ -35,12 +40,28 @@ SegmentApiId = Annotated[
     str,
     Field(pattern=r"^seg_[0-9]{5}$", description="seg_ + idx đủ 5 chữ số", examples=["seg_00012"]),
 ]
-SegmentFlagName = Literal["too_long", "too_short", "overlap", "low_confidence", "address_mismatch"]
+SegmentFlagName = Literal[
+    "too_long",
+    "too_short",
+    "overlap",
+    "low_confidence",
+    "address_mismatch",
+    "voice_mismatch",
+    "speaker_conflict",
+]
 # Bộ lọc ?flag= của danh sách câu: các cờ cộng keep_original (câu giữ tiếng gốc).
 SegmentFilterName = Literal[
-    "too_long", "too_short", "overlap", "low_confidence", "address_mismatch", "keep_original"
+    "too_long",
+    "too_short",
+    "overlap",
+    "low_confidence",
+    "address_mismatch",
+    "voice_mismatch",
+    "speaker_conflict",
+    "keep_original",
 ]
 KeepOriginalBy = Literal["rule", "llm", "user"]
+SpeakerSource = Literal["acoustic", "llm", "user"]
 SegmentAudioKind = Literal["tts", "source", "vocals"]
 
 # Giới hạn số câu của một lô shorten (Hợp đồng API: hơn 200 câu thì 400).
@@ -65,10 +86,48 @@ class SegmentFlags(ApiModel):
     address_mismatch: bool = Field(
         description="Hậu kiểm xưng hô sau dịch báo lệch; trang hiện “Cần kiểm tra”"
     )
+    voice_mismatch: bool = Field(
+        default=False,
+        description="Máy nghe lại giọng Việt thấy vẫn đọc chưa khớp lời sau khi sinh lại (tts.verify.ok "
+        "false, docs/adr/1014); false khi giọng đã cũ (tts.stale)",
+    )
+    speaker_conflict: bool = Field(
+        default=False,
+        description="Model âm học chắc nhưng LLM đọc kịch bản cho là người khác: giữ âm học, cần người dùng "
+        "duyệt (docs/adr/1017); false khi người dùng đã chọn người nói hoặc câu giữ tiếng gốc",
+    )
+
+
+ReviewCategory = Literal["meaning", "address", "omission", "terminology", "naturalness"]
+ReviewRejectReason = Literal["too_long", "too_short", "address", "glossary"]
+
+
+class SegmentReview(ApiModel):
+    """Đề nghị sửa của lượt LLM soát bản dịch (docs/adr/1012)."""
+
+    category: ReviewCategory = Field(
+        description="Sai nghĩa, sai xưng hô, sót ý, tên riêng hay thuật ngữ, chưa tự nhiên"
+    )
+    applied: bool = Field(description="true: máy đã thay lời Việt; false: chỉ gợi ý vì bản sửa vi phạm luật")
+    previous_vi: str | None = Field(default=None, description="Lời Việt trước khi máy sửa (khi applied)")
+    suggested_vi: str | None = Field(default=None, description="Bản sửa máy gợi ý (khi không applied)")
+    reject_reason: ReviewRejectReason | None = Field(default=None)
+    note: str | None = Field(default=None, description="Lý do ngắn của LLM")
 
 
 class SegmentTranslation(ApiModel):
     stale: bool = Field(description="true khi từ gọi hoặc tự xưng của cặp đổi sau khi dịch")
+    reviewed: bool = Field(default=False, description="LLM đã soát câu này sau khi dịch (docs/adr/1012)")
+    review: SegmentReview | None = Field(default=None, description="null khi LLM không đề nghị sửa gì")
+
+
+class SegmentTtsVerify(ApiModel):
+    """Kết quả máy nghe lại giọng Việt của lần sinh được giữ (docs/adr/1014)."""
+
+    ok: bool
+    cer: float = Field(ge=0, description="Tỉ lệ ký tự sai so với lời Việt đã chuẩn hoá")
+    asr_text: str | None = Field(default=None, description="Câu máy nghe được")
+    attempts: int = Field(ge=1, description="Số lần sinh đã chấm")
 
 
 class SegmentTts(ApiModel):
@@ -84,6 +143,7 @@ class SegmentTts(ApiModel):
     target_duration: MediaTime | None = Field(description="Thời lượng đích của lần sinh gần nhất")
     duration_mode: Literal[1, 2, 3] | None
     speed: float | None = Field(description="Hệ số atempo ở mix", examples=[1.0])
+    verify: SegmentTtsVerify | None = Field(default=None, description="null khi chưa nghe lại")
 
 
 class Segment(ApiModel):
@@ -95,6 +155,22 @@ class Segment(ApiModel):
     end: MediaTime
     duration: MediaTime = Field(description="end - start")
     speaker: str | None = Field(description="ID nhân vật, null trước diarize", examples=["spk_0"])
+    speaker_source: SpeakerSource | None = Field(
+        default=None,
+        description="Ai quyết người nói: acoustic (model âm học), llm (LLM đọc kịch bản), user (người dùng); "
+        "null khi chưa biết (docs/adr/1017)",
+    )
+    speaker_confidence: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+        description="Độ tin của người nói đã gán; null khi chưa biết hoặc người dùng đã chọn",
+    )
+    speaker_reason: str | None = Field(
+        default=None,
+        description="Lý do ngắn của LLM khi đổi người nói hoặc khi mâu thuẫn với âm học",
+        examples=["Câu đáp lời Lão Trương ở câu trước"],
+    )
     addressee: str | None = Field(
         description='Người nghe: speaker_id hoặc "all", null trước speakers/confirm', examples=["spk_1"]
     )

@@ -79,6 +79,8 @@
   border-radius: 50%;
   border: 3px solid var(--vd-color-primary);
   opacity: 0;
+  /* Hết hiệu ứng vòng vẫn giữ scale(2.3) (vô hình): không được chặn chuột của breadcrumb và nút quanh huy hiệu. */
+  pointer-events: none;
   animation: ripple calc(var(--vd-motion-k) * 1100ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 380ms) 1 both;
 }
 
@@ -361,4 +363,20 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Đầu trang video: huy hiệu bên trái, nút Cài đặt bên phải (docs/adr/1010). */
+.heroRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }

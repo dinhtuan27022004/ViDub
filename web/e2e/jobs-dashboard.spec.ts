@@ -20,7 +20,10 @@ test('Trang chủ: lời chào, số dư, số video, Cần bạn xem, biểu đ
   await expect(glance.getByRole('listitem')).toHaveText([/Số dư\s*12\s*credit\s*MINH ANH\s*Nạp credit/, /Đang xử lý\s*1 video/, /Đã xong\s*4 video/]);
 
   const todo = page.getByRole('region', { name: 'Cần bạn xem' });
-  await expect(todo.getByRole('link')).toHaveText(['Chọn giọng nhân vật', 'Xem và chạy lại', 'Xem tiến độ']);
+  await expect(todo.getByRole('link')).toHaveText(['Lồng tiếng tiếp', 'Xem và chạy lại', 'Xem tiến độ']);
+  // Video cũ còn dừng chờ chọn giọng (trước docs/adr/1010): mở trang tiến độ để lồng tiếng tiếp.
+  await expect(todo.getByText('Video đang chờ bạn bấm lồng tiếng tiếp, hệ thống làm hết phần còn lại.')).toBeVisible();
+  await expect(todo.getByRole('link', { name: 'Lồng tiếng tiếp' })).toHaveAttribute('href', '/jobs/job_6p9r2t5v');
   await expect(todo.getByText('Chưa lồng được giọng. Credit giữ tạm cho video này đã được hoàn lại.')).toBeVisible();
   await expect(page.getByText('TTS_FAILED')).toHaveCount(0);
 
@@ -46,10 +49,7 @@ test('Trang chủ: lời chào, số dư, số video, Cần bạn xem, biểu đ
 
   const recent = page.getByRole('region', { name: 'Dự án gần đây' });
   await expect(recent.getByRole('listitem')).toHaveCount(4);
-  await expect(recent.getByRole('link', { name: 'Mở Phỏng vấn tiếng Anh' })).toHaveAttribute(
-    'href',
-    '/jobs/job_6p9r2t5v/speakers',
-  );
+  await expect(recent.getByRole('link', { name: 'Mở Phỏng vấn tiếng Anh' })).toHaveAttribute('href', '/jobs/job_6p9r2t5v');
   await expect(recent.getByRole('link', { name: 'Mở Phim mẫu 01' })).toHaveAttribute('href', '/jobs/job_4n8w2c5r/result');
   await expect(recent.getByRole('link', { name: 'Mở Clip tiếng Anh 03' })).toHaveAttribute('href', '/jobs/job_3t6w9y2b');
   await expect(recent.getByText('08/10 lúc 14:05')).toBeVisible();

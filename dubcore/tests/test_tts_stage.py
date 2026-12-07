@@ -389,7 +389,8 @@ def test_voice_without_id_fails_with_segment(data_dir: Path, pipeline_cfg: dict[
 
 
 def fake_tts(
-    record: dict[str, Any], *, clone: bool = True, clone_per_line: bool = False, sample_rate: int = 16_000
+    record: dict[str, Any], *, clone: bool = True, clone_per_line: bool = False, sample_rate: int = 16_000,
+    emotion_ref: bool = False,
 ) -> type:
     @register(Stage.TTS, "fake", venv="core")
     class Fake(AdapterBase):
@@ -401,6 +402,7 @@ def fake_tts(
                 clone_per_line=clone_per_line,
                 duration_controls=frozenset({DC.NONE, DC.TOTAL_DURATION}),
                 license="test",
+                emotion_ref=emotion_ref,
             )
 
         def load(self) -> None:
@@ -409,6 +411,8 @@ def fake_tts(
         def synthesize(self, req: TTSRequest) -> TTSResult:
             record.setdefault("refs", []).append(req.ref)
             record.setdefault("texts", []).append(req.text)
+            record.setdefault("extras", {})[req.out_path.name] = dict(req.extra)
+            record.setdefault("ref_by", {})[req.out_path.name] = req.ref
             t = np.arange(int(1.2 * sample_rate)) / sample_rate
             wav = np.concatenate(
                 [np.zeros(sample_rate // 10), 0.3 * np.sin(2 * np.pi * 200 * t), np.zeros(sample_rate // 10)]
@@ -444,6 +448,109 @@ def test_clone_per_line_rejected_before_loading(
         run_stage(pipeline_cfg, jd, stage_over={"adapter": "fake", "params": {}})
     assert ei.value.code == "INVALID_ADAPTER_PARAMS" and ei.value.details["speakers"] == ["SPK_1"]
     assert rec.get("loads") is None
+
+
+def test_emotion_ref_follows_original_line(
+    data_dir: Path, pipeline_cfg: dict[str, Any], tone: Any, registry_sandbox: Any
+) -> None:
+    """docs/adr/1020: adapter có emotion_ref nhận đoạn vocals gốc của chính câu (refs/emo/{idx}.wav) qua
+    extra, mẫu giọng vẫn là mẫu nhân vật; seg.tts.emotion ghi mẫu và alpha; câu 0,3 s được nới cửa sổ cắt
+    (docs/adr/1022); câu chồng lời lùi về cảm xúc của mẫu giọng (không có khoá trong extra, hash như khi tắt);
+    đổi alpha thì sinh lại câu có mẫu; tắt thì bỏ."""
+    rec: dict[str, Any] = {}
+    fake_tts(rec, emotion_ref=True)
+    jd = make_job(data_dir, 3, tone=tone)
+    with jobfile.edit(jd) as job:
+        job["segments"][1]["end"] = job["segments"][1]["start"] + 0.3   # "Ừ." 0,3 giây: nới cửa sổ
+        job["segments"][2]["flags"] = {"overlap": True}                 # chồng lời: không có mẫu
+    st = {"adapter": "fake", "params": {}, "emotion": {"enabled": True, "alpha": 0.6}}
+    run_stage(pipeline_cfg, jd, stage_over=st)
+    segs = tts_of(jd)
+    ex = rec["extras"]
+    assert ex["1.wav"]["emotion_ref"] == str(jd / "refs" / "emo" / "1.wav")
+    assert ex["1.wav"]["emotion_alpha"] == 0.6
+    assert (jd / "refs" / "emo" / "1.wav").is_file() and (jd / "refs" / "emo" / "1.json").is_file()
+    assert sf.info(str(jd / "refs" / "emo" / "1.wav")).samplerate == 24_000
+    assert rec["refs"][0].wav_path.name == "SPK_0.cond.wav"                  # âm sắc vẫn theo mẫu nhân vật
+    assert segs[1]["tts"]["emotion"] == {"audio": "refs/emo/1.wav", "alpha": 0.6}
+    assert "emotion_ref" not in ex["3.wav"] and segs[3]["tts"]["emotion"] == {"fallback": "overlap"}
+    assert segs[2]["tts"]["emotion"] == {"audio": "refs/emo/2.wav", "alpha": 0.6, "extended": True}
+    assert sf.info(str(jd / "refs" / "emo" / "2.wav")).duration == pytest.approx(0.8, abs=0.01)
+    assert not (jd / "refs" / "emo" / "intensity.json").exists()     # adaptive, intense_ref tắt: không đo
+    jobfile.load(jd, validate=True)
+    hashes = {i: s["tts"]["hash"] for i, s in segs.items()}
+
+    with jobfile.edit(jd) as job:
+        job["run"] = {"run_no": 2, "from_stage": "tts", "only_stale": True, "keep_manual_edits": True}
+    rec.clear()
+    run_stage(pipeline_cfg, jd, stage_over={**st, "emotion": {"enabled": True, "alpha": 0.9}})
+    assert sorted(rec["extras"]) == ["1.wav", "2.wav"]                       # câu 3 không có mẫu: giữ nguyên
+    assert tts_of(jd)[3]["tts"]["hash"] == hashes[3]
+
+    rec.clear()
+    run_stage(pipeline_cfg, jd, stage_over={"adapter": "fake", "params": {}})   # mặc định: tắt
+    assert sorted(rec["extras"]) == ["1.wav", "2.wav"]                       # hash đổi: sinh lại không mẫu
+    assert all("emotion_ref" not in e for e in rec["extras"].values())
+    segs = tts_of(jd)
+    assert "emotion" not in segs[1]["tts"] and "emotion" not in segs[2]["tts"]
+
+
+def _shout(seconds: float) -> np.ndarray:
+    """Câu quát giả: to gấp đôi, cao hơn, nhiều hoạ âm (phổ sáng)."""
+    t = np.arange(int(seconds * SR_VOCALS)) / SR_VOCALS
+    gate = (np.sin(2 * np.pi * 4.0 * t) > -0.2).astype(np.float32)
+    sig = sum((1.0 / k ** 0.8) * np.sin(2 * np.pi * 260 * k * t) for k in range(1, 20))
+    return (0.6 * sig / np.max(np.abs(sig)) * (gate + 0.003)).astype(np.float32)
+
+
+def test_intense_ref_and_adaptive_alpha(
+    data_dir: Path, pipeline_cfg: dict[str, Any], tone: Any, registry_sandbox: Any
+) -> None:
+    """docs/adr/1022: câu quát của SPK_0 (câu 1, 3) dùng mẫu giọng mạnh refs/SPK_0.intense.cond.wav ghép từ
+    chính các câu quát, mẫu thường thành mẫu dự phòng; câu nhỏ giọng (câu 7) lệch xa mẫu thường nên alpha cao
+    hơn câu thường; seg.tts ghi độ mạnh, intense_ref, meta.ref_intense."""
+    rec: dict[str, Any] = {}
+    fake_tts(rec, emotion_ref=True)
+    jd = make_job(data_dir, 10, tone=tone)
+    vocals, sr = sf.read(str(jd / "stems" / "vocals.wav"), dtype="float32")
+    segs0 = {s["id"]: s for s in jobfile.load(jd)["segments"]}
+    for idx in (1, 3):
+        a, b = int(segs0[idx]["start"] * sr), int(segs0[idx]["end"] * sr)
+        vocals[a:b] = _shout((b - a) / sr)[: b - a]
+    a, b = int(segs0[7]["start"] * sr), int(segs0[7]["end"] * sr)
+    vocals[a:b] *= 0.3
+    sf.write(str(jd / "stems" / "vocals.wav"), vocals, sr, subtype="PCM_16")
+    st = {"adapter": "fake", "params": {}, "emotion": {"enabled": True, "adaptive": True, "intense_ref": True,
+                                                     "intense_min_speech_s": 2.0}}
+    run_stage(pipeline_cfg, jd, stage_over=st)
+    segs, ex, ref_by = tts_of(jd), rec["extras"], rec["ref_by"]
+    assert (jd / "refs" / "SPK_0.intense.cond.wav").is_file()
+    assert (jd / "refs" / "emo" / "intensity.json").is_file()
+    for idx in (1, 3):
+        name = f"{idx}.wav"
+        assert ref_by[name].wav_path == jd / "refs" / "SPK_0.intense.cond.wav"
+        assert ex[name]["retry_ref"].wav_path == jd / "refs" / "SPK_0.cond.wav"      # dự phòng: mẫu thường
+        emo = segs[idx]["tts"]["emotion"]
+        assert emo["intense_ref"] is True and emo["intensity"] > 1.0 and emo["alpha"] == pytest.approx(0.6)
+        assert segs[idx]["tts"]["meta"]["ref_intense"] is True
+        assert segs[idx]["tts"]["meta"]["ref_file"] == "refs/SPK_0.intense.cond.wav"
+    assert ref_by["5.wav"].wav_path == jd / "refs" / "SPK_0.cond.wav" and "retry_ref" not in ex["5.wav"]
+    assert "intense_ref" not in segs[5]["tts"]["emotion"]
+    assert segs[7]["tts"]["emotion"]["intensity"] < -0.5
+    assert segs[7]["tts"]["emotion"]["alpha"] > segs[5]["tts"]["emotion"]["alpha"]
+    assert ref_by["2.wav"].wav_path == jd / "refs" / "SPK_1.cond.wav"              # SPK_1 không có câu quát
+    jobfile.load(jd, validate=True)
+
+
+def test_emotion_ignored_by_adapter_without_capability(
+    data_dir: Path, pipeline_cfg: dict[str, Any], tone: Any, registry_sandbox: Any
+) -> None:
+    rec: dict[str, Any] = {}
+    fake_tts(rec)
+    jd = make_job(data_dir, 2, tone=tone)
+    run_stage(pipeline_cfg, jd, stage_over={"adapter": "fake", "params": {}, "emotion": {"enabled": True}})
+    assert all("emotion_ref" not in e for e in rec["extras"].values()) and not (jd / "refs" / "emo").exists()
+    assert all("emotion" not in s["tts"] for s in tts_of(jd).values())
 
 
 # ---- synthesize ----

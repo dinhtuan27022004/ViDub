@@ -96,18 +96,19 @@ export function todoItems(recent: Dashboard['recent_jobs']): TodoItem[] {
     const base = { id: job.id, title: job.title, status: job.status, order, step: null };
     switch (job.status) {
       case 'awaiting_speakers':
+        // Job cũ (trước docs/adr/1010) dừng chờ chọn giọng.
         items.push({
           ...base,
-          text: 'Hệ thống đã nhận ra các nhân vật, bạn đặt tên và chọn giọng cho từng người.',
-          action: 'Chọn giọng nhân vật',
-          to: paths.jobSpeakers(job.id),
+          text: 'Video đang chờ bạn bấm lồng tiếng tiếp, hệ thống làm hết phần còn lại.',
+          action: 'Lồng tiếng tiếp',
+          to: paths.job(job.id),
         });
         break;
       case 'awaiting_review':
         items.push({
           ...base,
-          text: 'Phụ đề đã sẵn sàng, bạn xem và sửa trước khi lồng tiếng.',
-          action: 'Duyệt phụ đề',
+          text: 'Hệ thống cần bạn sửa một chút trước khi lồng giọng tiếp.',
+          action: 'Sửa rồi lồng tiếp',
           to: paths.jobEditor(job.id),
         });
         break;

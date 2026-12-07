@@ -281,7 +281,23 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
         _touch(job_dir / "refs/SPK_0.wav")
         _touch(job_dir / "refs/SPK_1.wav")
     elif stage == StageName.TRANSLATE:
-        version = (doc.get("address_matrix") or {}).get("version", 1)
+        # Như dubcore translate (docs/adr/1010): chưa có ma trận ready thì tự gợi ý (người nghe, ô), rồi tự
+        # duyệt bản hiện tại.
+        matrix = doc.get("address_matrix")
+        if not isinstance(matrix, dict) or matrix.get("status") != "ready":
+            matrix = {
+                "version": 1,
+                "status": "ready",
+                "self_terms": {"SPK_0": "tôi", "SPK_1": "tôi"},
+                "suggested_self_terms": {"SPK_0": "tôi", "SPK_1": "tôi"},
+                "cells": [dict(cell) for cell in READY_CELLS],
+            }
+            for seg in doc["segments"]:
+                seg["addressee"] = "SPK_1" if seg.get("speaker") == "SPK_0" else "SPK_0"
+        matrix["approved_version"] = matrix["version"]
+        matrix["approved_at"] = "2026-11-24T08:00:00Z"
+        doc["address_matrix"] = matrix
+        version = matrix["version"]
         for seg in doc["segments"]:
             if seg.get("vi_edited") and seg.get("vi"):
                 continue
@@ -381,6 +397,18 @@ def run_until_pause(job_id: str) -> str:
             stage = StageName(str(job.current_stage))
         run_stage(job_id, stage)
     raise AssertionError("job chạy quá nhiều khâu")
+
+
+def _cell(a: str, b: str, term: str | None, lines: int) -> dict[str, Any]:
+    return {"from": a, "to": b, "term": term, "suggested_term": term, "edited": False, "line_count": lines}
+
+
+READY_CELLS: tuple[dict[str, Any], ...] = (
+    _cell("SPK_0", "SPK_1", "chị", 1),
+    _cell("SPK_0", "all", None, 0),
+    _cell("SPK_1", "SPK_0", "anh", 1),
+    _cell("SPK_1", "all", None, 0),
+)
 
 
 def make_ready_matrix(job_id: str, *, approved: bool = False) -> None:

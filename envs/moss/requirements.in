@@ -17,3 +17,6 @@ pyyaml==6.0.3
 
 # pytest KHÔNG nằm trong khoá: cài tay khi chạy bộ kiểm thử chung adapter trong venv này
 #   uv pip install --python .venvs/moss/bin/python pytest
+
+# Gọi LLM gán người nói (llm_api, docs/adr/1017) qua LLM_PROXY http hoặc socks5
+httpx[socks]==0.28.1

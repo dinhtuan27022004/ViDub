@@ -6,7 +6,7 @@ Mọi lỗi có dạng `{"error": {"code", "message", "details"}}`. Dòng ghi "k
 
 | Mã | HTTP | Ý nghĩa |
 |---|---|---|
-| VALIDATION_ERROR | 400 | Body, query hoặc form sai kiểu, thiếu trường bắt buộc, giá trị enum lạ, hoặc job_json sai job.schema.json khi import. details.fields là mảng {field, issue}. Lỗi kiểm tra của Pydantic (FastAPI mặc định 422) được đổi về mã này. |
+| VALIDATION_ERROR | 400 | Body, query hoặc form sai kiểu, thiếu trường bắt buộc, hoặc giá trị enum lạ. details.fields là mảng {field, issue}. Lỗi kiểm tra của Pydantic (FastAPI mặc định 422) được đổi về mã này. |
 | UNAUTHORIZED | 401 | Thiếu phiên hợp lệ (cookie session cho router người dùng, admin_session hoặc X-API-Key cho router quản trị) hoặc X-API-Key sai; cũng trả khi phiên đã bị thu hồi vì đổi mật khẩu hay khoá tài khoản (session_version lệch). Sai email hoặc mật khẩu khi đăng nhập trả INVALID_CREDENTIALS. |
 | JOB_NOT_FOUND | 404 | Không có job với job_id này, hoặc job thuộc tài khoản khác (không trả 403 để không lộ sự tồn tại). |
 | SEGMENT_NOT_FOUND | 404 | Không có câu với seg_id này trong job. |
@@ -27,7 +27,7 @@ Mọi lỗi có dạng `{"error": {"code", "message", "details"}}`. Dòng ghi "k
 | VOICE_IN_USE | 409 | Xoá giọng đang được nhân vật dùng mà không có force=true. details.speakers liệt kê {job_id, speaker_id}. |
 | JOB_ARCHIVED | 409 | Job đã archived=true sau khi dọn sâu (POST /system/cleanup với archive=true xoá stems/, tts/, refs/). Mọi thao tác sửa, task lẻ và rerun bị chặn. |
 | SAMPLE_JOB_PROTECTED | 409 | Xoá job mẫu (is_sample=true). |
-| FILE_TOO_LARGE | 413 | File vượt giới hạn: video 2048 MB, audio mẫu giọng 10 MB, job_json 5 MB. details.max_bytes. |
+| FILE_TOO_LARGE | 413 | File vượt giới hạn: video 2048 MB, audio mẫu giọng 10 MB. details.max_bytes. |
 | UNSUPPORTED_MEDIA_TYPE | 415 | Video ngoài mp4, mkv, mov, webm; audio mẫu ngoài wav, mp3, flac, m4a; hoặc Content-Type của request không được nhận. |
 | INVALID_OPTIONS | 422 | options hoặc tham số chạy không hợp lệ: source_lang ngoài auto, en, zh; tts.adapter hoặc translation.adapter không có trong capabilities.adapters hoặc available=false; duration_mode không thuộc duration_modes của adapter TTS đã chọn; duration_factor gửi khi mức khác 1 hoặc ngoài duration_factor_range của adapter (mặc định 0.5 đến 2.0); only_stale khi from_stage khác tts; đổi adapter của khâu đứng trước from_stage; from_stage không chạy được ở trạng thái hiện tại; approve khi job không ở awaiting_review (details.field là "status"); voice_mode ngoài clone, clone_per_line, voice; clone hoặc clone_per_line với adapter TTS có clone=false. details.field chỉ trường lỗi, ví dụ "tts.adapter". |
 | REVIEW_INCOMPLETE | 422 | Chưa đủ điều kiện sinh giọng (approve, synthesize). details gồm segments_missing_vi, segments_bad_time, speakers_without_voice. Nhân vật clone hoặc clone_per_line chưa có refs/SPK_n.wav (clone_per_line dùng file này làm mẫu dự phòng) hoặc nhân vật voice mà voice_id null tính là thiếu giọng. Adapter TTS không clone (clone=false) thì không kiểm tra giọng của nhân vật. |
@@ -38,7 +38,7 @@ Mọi lỗi có dạng `{"error": {"code", "message", "details"}}`. Dòng ghi "k
 | MOS_SET_CLOSED | 409 | POST /eval/mos/sessions khi bộ khảo sát đã đóng. Phiên tạo trước lúc đóng vẫn gửi điểm được. |
 | INVOICE_NOT_AVAILABLE | 409 | GET /billing/orders/{order_id}/invoice khi đơn chưa thành công. |
 | VOICE_SAMPLE_INVALID | 422 | Mẫu giọng ngoài khoảng 3 đến 15 giây (trang Giọng đọc ghi 5–15 giây cho mẫu tải lên), im lặng, không đọc được, hoặc span nằm ngoài câu của nhân vật hay chồng lời người khác. details.reason. |
-| QUEUE_FULL | 429 | Đã có 5 job queued cộng running toàn hệ thống, hoặc 2 job của cùng tài khoản (tài khoản hệ thống không giới hạn); awaiting_speakers và awaiting_review không tính. details.scope là system hoặc user, kèm details.limit. Trả cho POST /jobs, POST /jobs/import, rerun, approve và approve ma trận xưng hô (khi job đưa vào hàng để dịch), kiểm trước khi giữ credit. Với POST /jobs, mã này được kiểm trước khi nhận file nên video chưa được gửi lên. |
+| QUEUE_FULL | 429 | Đã có 5 job queued cộng running toàn hệ thống, hoặc 2 job của cùng tài khoản (tài khoản hệ thống không giới hạn); awaiting_speakers và awaiting_review không tính. details.scope là system hoặc user, kèm details.limit. Trả cho POST /jobs, rerun, approve và approve ma trận xưng hô (khi job đưa vào hàng để dịch), kiểm trước khi giữ credit. Với POST /jobs, mã này được kiểm trước khi nhận file nên video chưa được gửi lên. |
 | GPU_UNAVAILABLE | 503 | Tạo task lẻ (retranslate, shorten, synthesize, tts/preview, address_suggest qua speakers/confirm) khi GPU worker offline, tức heartbeat quá 30 giây. Tạo job vẫn được, job nằm chờ trong hàng. |
 | DISK_FULL | 507 | Ổ /data không đủ chỗ trống để nhận file hoặc tạo job. |
 | FORBIDDEN | 403 | Có phiên nhưng không đủ quyền: phiên user gọi /admin, sửa giọng có sẵn, thao tác lên tài khoản admin hoặc hệ thống, admin đăng nhập nhầm trang. details.reason khi cần. |

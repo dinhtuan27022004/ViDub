@@ -1,8 +1,9 @@
 /**
- * Luồng chính trên stack THẬT (không giả lập API): đăng ký → tải video lên → theo dõi tiến độ qua SSE →
- * Thông tin nhân vật → Ma trận xưng hô → Duyệt phụ đề (sửa một câu) → Xem và tải về MP4; credit giữ tạm rồi
- * bị trừ. Sau đó khu quản trị: tạo admin bằng `python -m app.users.create`, đăng nhập với mã TOTP, điều chỉnh
- * credit của người dùng mới kèm lý do, mở trang Hệ thống.
+ * Luồng chính trên stack THẬT (không giả lập API), lồng tiếng trước, sửa sau (docs/adr/1010): đăng ký → tải video
+ * lên → theo dõi tiến độ qua SSE tới khi ghép video xong → trang video tự mở, tải MP4; credit giữ tạm rồi bị trừ →
+ * Cài đặt → Sửa phụ đề (sửa một câu) → Về video → Tạo lại video (miễn phí, chỉ câu đã sửa). Sau đó khu quản trị:
+ * tạo admin bằng `python -m app.users.create`, đăng nhập với mã TOTP, điều chỉnh credit của người dùng mới kèm lý
+ * do, mở trang Hệ thống.
  *
  * Chỉ chạy khi có LIVE_BASE_URL (stack đã khởi sẵn, xem docs/dev/run-local.md):
  *   source scripts/dev-env.sh && cd web
@@ -25,6 +26,8 @@ const REPO = path.resolve(here, '../../..');
 const SAMPLE = path.resolve(REPO, process.env.LIVE_SAMPLE ?? 'data/samples/sample_zh_01/source.mp4');
 const SOURCE_LANG = process.env.LIVE_SOURCE_LANG ?? 'zh';
 const STAGE_TIMEOUT = Number(process.env.LIVE_STAGE_TIMEOUT_MIN ?? 20) * 60_000;
+/** Job chạy một mạch từ tải lên tới ghép video (trước đây là ba chặng: nhân vật, dịch, lồng giọng). */
+const DUB_TIMEOUT = 3 * STAGE_TIMEOUT;
 const PASSWORD = 'phimhay2026';
 const EDITED_LINE = 'Sao giờ này anh mới tới vậy?';
 
@@ -114,51 +117,22 @@ test('luồng chính: đăng ký, lồng tiếng một video, tải MP4, rồi q
     await page.getByRole('button', { name: 'Bắt đầu lồng tiếng' }).click();
     const createdResponse = await created;
     expect(createdResponse.status(), await createdResponse.text()).toBe(201);
-    await expect(page).toHaveURL(/\/jobs\/job_[a-z0-9]+(\/speakers)?$/);
+    await expect(page).toHaveURL(/\/jobs\/job_[a-z0-9]+$/);
     jobId = /\/jobs\/(job_[a-z0-9]+)/.exec(page.url())?.[1] ?? '';
     expect(jobId).not.toBe('');
     const stream = await events;
     expect(stream.headers()['content-type']).toContain('text/event-stream');
+    // Tracker theo đủ các khâu tới Ghép thành video và mục cuối Xem video lồng tiếng.
+    await expect(page.getByRole('list', { name: 'Các bước hệ thống xử lý' }).getByRole('listitem')).toHaveCount(8);
     // Credit được giữ tạm ngay khi tạo video (video 1 phút = 1 credit): balance đã trừ phần giữ.
     await expect(balanceChip(page)).toHaveAccessibleName(/^Số dư 9 credit/);
     expect(await credits(page.request)).toMatchObject({ balance: 9, held: 1 });
-    // SSE báo xong khâu nhận ra nhân vật thì trang tự chuyển sang Thông tin nhân vật.
-    await expect(page).toHaveURL(`/jobs/${jobId}/speakers`, { timeout: STAGE_TIMEOUT });
+    // Job chạy một mạch không dừng chờ người dùng; SSE báo xong thì trang tự mở trang video.
+    await expect(page).toHaveURL(`/jobs/${jobId}/result`, { timeout: DUB_TIMEOUT });
   });
 
-  await test.step('Thông tin nhân vật → Tiếp tục', async () => {
-    await expect(page.getByRole('tablist', { name: 'Nhân vật trong video' })).toBeVisible();
-    await expect(page.getByRole('tab').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-    await expect(page).toHaveURL(`/jobs/${jobId}/address`, { timeout: STAGE_TIMEOUT });
-  });
-
-  await test.step('Ma trận xưng hô → Tiếp tục', async () => {
-    await expect(page.getByRole('heading', { level: 2, name: 'Ma trận xưng hô' })).toBeVisible({
-      timeout: STAGE_TIMEOUT,
-    });
-    await expect(page.getByRole('table', { name: 'Người ở hàng gọi người ở cột như thế nào' })).toBeVisible();
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-    await expect(page).toHaveURL(`/jobs/${jobId}/editor`, { timeout: STAGE_TIMEOUT });
-  });
-
-  await test.step('Duyệt phụ đề: sửa một câu → Tiếp tục', async () => {
-    const list = page.getByRole('list', { name: 'Các câu phụ đề' });
-    await expect(list).toBeVisible({ timeout: STAGE_TIMEOUT });
-    const box = list.getByRole('textbox', { name: 'Tiếng Việt' });
-    await expect(box).toBeEditable({ timeout: STAGE_TIMEOUT });
-    const saved = page.waitForResponse(
-      (response) => /\/segments\/seg_[a-z0-9]+$/.test(response.url()) && response.request().method() === 'PATCH',
-    );
-    await box.fill(EDITED_LINE);
-    expect((await saved).ok()).toBe(true);
-    await expect(list.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible();
-    await page.getByRole('button', { name: 'Tiếp tục' }).click();
-    await expect(page.getByRole('dialog', { name: 'Đang lồng tiếng' })).toBeVisible();
-  });
-
-  await test.step('Xem và tải về: MP4 tải được, credit bị trừ', async () => {
-    await expect(page).toHaveURL(`/jobs/${jobId}/result`, { timeout: STAGE_TIMEOUT });
+  await test.step('trang video: MP4 tải được, credit bị trừ', async () => {
+    await expect(page.getByText('Đã lồng tiếng xong', { exact: true })).toBeVisible({ timeout: STAGE_TIMEOUT });
     await expect(page.getByRole('heading', { level: 2, name: 'Xem video lồng tiếng' })).toBeVisible();
     const link = page.getByRole('link', { name: 'Tải video MP4' });
     await expect(link).toBeVisible();
@@ -172,15 +146,51 @@ test('luồng chính: đăng ký, lồng tiếng một video, tải MP4, rồi q
     expect(readFileSync(file).subarray(4, 8).toString('latin1')).toBe('ftyp');
     if (process.env.LIVE_DOWNLOAD_TO) copyFileSync(file, path.resolve(REPO, process.env.LIVE_DOWNLOAD_TO));
 
-    // Câu đã sửa được dùng cho video (phụ đề lưu trong job).
-    const segments = await page.request.get(`/api/v1/jobs/${jobId}/segments`);
-    expect(segments.ok()).toBe(true);
-    expect(JSON.stringify(await segments.json())).toContain(EDITED_LINE);
-
     // Phần giữ tạm đã chuyển thành trừ thật: số dư 9, không còn giữ tạm.
     await expect.poll(() => credits(page.request), { timeout: 30_000 }).toMatchObject({ balance: 9, held: 0 });
     await page.reload();
     await expect(balanceChip(page)).toHaveAccessibleName(/^Số dư 9 credit/);
+  });
+
+  await test.step('Cài đặt → Sửa phụ đề: sửa một câu rồi về video', async () => {
+    await page.getByRole('button', { name: 'Cài đặt' }).click();
+    const settings = page.getByRole('dialog', { name: 'Cài đặt video' });
+    await settings.getByRole('link', { name: /^Sửa phụ đề/ }).click();
+    await expect(page).toHaveURL(`/jobs/${jobId}/editor`);
+    await expect(page.getByRole('heading', { level: 2, name: 'Sửa phụ đề' })).toBeVisible();
+    const list = page.getByRole('list', { name: 'Các câu phụ đề' });
+    await expect(list).toBeVisible({ timeout: STAGE_TIMEOUT });
+    const box = list.getByRole('textbox', { name: 'Tiếng Việt' });
+    await expect(box).toBeEditable({ timeout: STAGE_TIMEOUT });
+    const saved = page.waitForResponse(
+      (response) => /\/segments\/seg_[a-z0-9]+$/.test(response.url()) && response.request().method() === 'PATCH',
+    );
+    await box.fill(EDITED_LINE);
+    expect((await saved).ok()).toBe(true);
+    await expect(list.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible();
+    await page.getByRole('link', { name: 'Về video' }).click();
+    await expect(page).toHaveURL(`/jobs/${jobId}/result`);
+  });
+
+  await test.step('Tạo lại video: chỉ đọc lại câu đã sửa, miễn phí', async () => {
+    const banner = page.getByRole('status').filter({ hasText: 'Video chưa có câu bạn vừa sửa' });
+    await expect(banner).toBeVisible({ timeout: 30_000 });
+    await expect(banner).toContainText('Tạo lại video miễn phí');
+    await banner.getByRole('button', { name: 'Tạo lại video' }).click();
+    const rebuilding = page.getByRole('status').filter({ hasText: 'Đang tạo lại video với các thay đổi' });
+    await expect(rebuilding).toBeVisible();
+    // Bản hiện tại vẫn tải được trong lúc tạo lại.
+    await expect(page.getByRole('link', { name: 'Tải video MP4' })).toBeVisible();
+    await expect(rebuilding).toBeHidden({ timeout: STAGE_TIMEOUT });
+    await expect(banner).toBeHidden();
+    await expect(page.getByText('Đã lồng tiếng xong', { exact: true })).toBeVisible();
+
+    // Câu đã sửa được dùng cho video (phụ đề lưu trong job).
+    const segments = await page.request.get(`/api/v1/jobs/${jobId}/segments`);
+    expect(segments.ok()).toBe(true);
+    expect(JSON.stringify(await segments.json())).toContain(EDITED_LINE);
+    // Tạo lại sau khi sửa không trừ thêm credit (rerun_edited: free).
+    expect(await credits(page.request)).toMatchObject({ balance: 9, held: 0 });
   });
 
   await test.step('quản trị: đăng nhập TOTP, điều chỉnh credit kèm lý do, mở Hệ thống', async () => {

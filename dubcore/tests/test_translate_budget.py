@@ -131,7 +131,7 @@ def test_budget_helpers() -> None:
     assert length_flags("Có 2024 người đang chờ anh ở ngoài kia đấy", 8, 11) == (True, False)
     assert length_flags(None, 8, 11) == (False, False) and length_flags("  ", 8, 11) == (False, False)
     assert min_fill_of({"translation": {"min_fill": 0.5}}) == 0.5
-    assert min_fill_of({"translation": {"min_fill": 0}}) == 0.7 and min_fill_of(None) == 0.7
+    assert min_fill_of({"translation": {"min_fill": 0}}) == 0.85 and min_fill_of(None) == 0.85   # ADR 1008
     assert sec_per_syllable_of({"duration": {"sec_per_syllable": 0.27}}) == 0.27
     assert sec_per_syllable_of({}) == DEFAULT_SEC_PER_SYLLABLE
 

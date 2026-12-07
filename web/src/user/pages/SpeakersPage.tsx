@@ -1,41 +1,33 @@
 import { Button } from '@mantine/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 
 import { hasErrorCode, isApiError } from '@/api/client';
 import { jobQuery, segmentsQuery, speakersQuery } from '@/api/queries';
 import { qk } from '@/api/queryKeys';
 import {
   capabilitiesQuery,
-  confirmSpeakers,
   patchSpeaker,
   putSpeakerInCache,
   voicePickerQuery,
   type SpeakerMergeResponse,
 } from '@/api/speakers';
-import { taskErrorAsApiError, taskPollingQuery } from '@/api/tasks';
-import type { Job, Speaker, Task } from '@/api/types';
+import type { Job, Speaker } from '@/api/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconArrowRight, IconClose, IconUsers } from '@/shared/components/icons';
+import { IconClose, IconUsers } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
-import { friendlyError } from '@/shared/errors';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { paths } from '@/shared/routes';
 
 import { JobHeader } from '../components/JobHeader';
-import { journeyProgress } from '../components/journey';
-import { JourneyBar } from '../components/JourneyBar';
 import { PageContainer } from '../components/PageContainer';
-import { addressProcessing } from '../components/processing';
-import { ProcessingDialog } from '../components/ProcessingDialog';
 import { AudioChannelProvider } from '../components/Speakers/AudioChannel';
 import { useAudioChannel } from '../components/Speakers/audioChannel';
 import { SpeakerPanel } from '../components/Speakers/SpeakerPanel';
 import {
-  confirmPayload,
   draftOf,
   effectiveName,
   isDirty,
@@ -47,8 +39,10 @@ import {
   type SpeakerDraft,
 } from '../components/Speakers/speakerModel';
 import classes from '../components/Speakers/Speakers.module.css';
+import { StoryCard } from '../components/Speakers/StoryCard';
 import { SpeakerSummary } from '../components/Speakers/SpeakerSummary';
 import { SpeakerTabs } from '../components/Speakers/SpeakerTabs';
+import { VideoToolbar } from '../components/VideoToolbar';
 
 /** Video đang chạy (xếp hàng hoặc đang xử lý): PATCH speaker trả 409 JOB_NOT_REVIEWABLE nên khoá sửa. */
 function isBusy(job: Job | undefined): boolean {
@@ -89,11 +83,10 @@ function SpeakersSkeleton() {
 }
 
 /**
- * /jobs/:jobId/speakers — Thông tin nhân vật (F18–F22, F24, F25, F75; prototype Speakers.dc.html): mỗi nhân vật
- * một tab, tên, giọng gốc, Giọng Việt 3 chế độ, chọn đoạn mẫu, thử nghe, lưu giọng, gộp; Tóm tắt bên phải.
- * Tên và giọng là bản nháp trên trang ("Chưa lưu"); "Tiếp tục" gửi speakers/confirm rồi mở hộp "Đang chuẩn bị ma
- * trận xưng hô" theo task address_suggest và tự mở Ma trận xưng hô. Video đã qua bước này thì "Tiếp tục" lưu bằng
- * PATCH từng nhân vật rồi mở Ma trận xưng hô.
+ * /jobs/:jobId/speakers — Nhân vật và giọng (F18–F22, F24, F25, F75; prototype Speakers.dc.html): mỗi nhân vật một
+ * tab, tên, giọng gốc, Giọng Việt 3 chế độ, chọn đoạn mẫu, thử nghe, lưu giọng, gộp; Tóm tắt bên phải. Lồng tiếng
+ * trước, sửa sau (docs/adr/1010): trang là công cụ mở từ ngăn kéo Cài đặt của trang video. Tên và giọng là bản nháp
+ * trên trang ("Chưa lưu"); "Lưu thay đổi" gửi PATCH từng nhân vật đổi; câu đổi giọng được đọc lại khi tạo lại video.
  */
 export function SpeakersPage() {
   return (
@@ -103,14 +96,9 @@ export function SpeakersPage() {
   );
 }
 
-interface ProcState {
-  taskId: string | null;
-}
-
 function SpeakersContent() {
   usePageTitle('Thông tin nhân vật');
   const { jobId = '' } = useParams();
-  const navigate = useNavigate();
   const client = useQueryClient();
   const { stop } = useAudioChannel();
 
@@ -128,7 +116,7 @@ function SpeakersContent() {
   const [missing, setMissing] = useState<string[] | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const [mergeNote, setMergeNote] = useState<{ title: string; text: string } | null>(null);
-  const [proc, setProc] = useState<ProcState | null>(null);
+  const [saved, setSaved] = useState<{ affected: number } | null>(null);
 
   const jobData = job.data;
   const adapter = caps.data?.adapters.tts.find((a) => a.name === jobData?.options.tts.adapter);
@@ -169,6 +157,7 @@ function SpeakersContent() {
   const updateDraft = (speaker: Speaker, patch: Partial<SpeakerDraft>) => {
     setMissing(null);
     setActionError(null);
+    setSaved(null);
     setDrafts((all) => ({ ...all, [speaker.id]: { ...(all[speaker.id] ?? draftOf(speaker)), ...patch } }));
   };
 
@@ -176,68 +165,24 @@ function SpeakersContent() {
     setDrafts((all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== speakerId)));
   };
 
-  const confirm = useMutation({
-    mutationFn: () => confirmSpeakers(jobId, confirmPayload(items, drafts)),
-    onMutate: () => setProc({ taskId: null }),
-    onSuccess: (res) => {
-      setDrafts({});
-      const now = new Date().toISOString();
-      client.setQueryData<Task>(qk.tasks.detail(res.task.task_id), (old) => ({
-        task_id: res.task.task_id,
-        action: 'address_suggest',
-        status: res.task.status,
-        job_id: jobId,
-        segment_id: null,
-        result: null,
-        error: null,
-        eta_hint: res.task.eta_hint ?? null,
-        queue_position: res.task.queue_position ?? null,
-        created_at: now,
-        finished_at: null,
-        ...old,
-      }));
-      client.setQueryData<Job>(qk.jobs.detail(jobId), (old) =>
-        old ? { ...old, address_matrix: res.address_matrix } : old,
-      );
-      void client.invalidateQueries({ queryKey: qk.jobs.speakers(jobId), exact: true });
-      setProc({ taskId: res.task.task_id });
-    },
-    onError: (error) => {
-      if (hasErrorCode(error, 'TASK_ALREADY_PENDING')) {
-        const ids = error.details.task_ids;
-        const first = Array.isArray(ids) && typeof ids[0] === 'string' ? ids[0] : null;
-        if (first) {
-          setProc({ taskId: first });
-          return;
-        }
-      }
-      setProc(null);
-      if (hasErrorCode(error, 'SPEAKER_VOICE_MISSING')) {
-        const list = error.details.speakers;
-        setMissing(Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
-        return;
-      }
-      if (hasErrorCode(error, 'JOB_NOT_AWAITING_SPEAKERS')) {
-        void job.refetch();
-      }
-      setActionError(error);
-    },
-  });
-
-  /** Video đã qua bước 1: lưu từng nhân vật có thay đổi bằng PATCH rồi sang Ma trận xưng hô. */
+  /** Lưu từng nhân vật có thay đổi bằng PATCH; câu đổi giọng thành "Cần đọc lại giọng". */
   const saveAll = useMutation({
     mutationFn: async () => {
+      let affected = 0;
       for (const speaker of items) {
         const draft = drafts[speaker.id];
         if (!draft || !isDirty(draft, speaker)) continue;
         const updated = await patchSpeaker(jobId, speaker.id, patchPayload(draft, speaker));
         putSpeakerInCache(client, jobId, updated);
+        affected += updated.affected_segments;
         if (updated.affected_segments > 0) void client.invalidateQueries({ queryKey: qk.jobs.segmentLists(jobId) });
         revert(speaker.id);
       }
+      return affected;
     },
-    onSuccess: () => {
-      navigate(paths.jobAddress(jobId));
+    onSuccess: (affected) => {
+      setSaved({ affected });
+      void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
     },
     onError: (error) => {
       if (hasErrorCode(error, 'VOICE_NOT_FOUND')) void voices.refetch();
@@ -245,36 +190,18 @@ function SpeakersContent() {
     },
   });
 
-  const onContinue = () => {
+  const onSave = () => {
     setActionError(null);
     setMissing(null);
+    setSaved(null);
     if (!jobData || items.length === 0) return;
     const miss = standardVoice ? [] : missingVoiceIds(items, drafts);
     if (miss.length > 0) {
       setMissing(miss);
       return;
     }
-    if (jobData.status === 'awaiting_speakers') confirm.mutate();
-    else saveAll.mutate();
+    saveAll.mutate();
   };
-
-  const task = useQuery({ ...taskPollingQuery(proc?.taskId ?? ''), enabled: Boolean(proc?.taskId) });
-  const procState = addressProcessing(
-    proc?.taskId ? task.data : null,
-    proc?.taskId ? jobData?.address_matrix?.status : null,
-  );
-  const procError = proc
-    ? procState.failed
-      ? {
-          title: 'Chưa gợi ý được cách xưng hô',
-          text: task.data?.error
-            ? friendlyError(taskErrorAsApiError(task.data.error)).text
-            : 'Bạn thử lại sau ít phút nhé, tên và giọng nhân vật đã được lưu.',
-        }
-      : task.isError
-        ? { title: 'Chưa xem được tiến độ', text: friendlyError(task.error).text }
-        : null
-    : null;
 
   const onMerged = (result: SpeakerMergeResponse, info: { source: string; target: string; moved: number }) => {
     for (const id of result.removed_ids) revert(id);
@@ -286,15 +213,9 @@ function SpeakersContent() {
     setFocusToken((t) => t + 1);
   };
 
-  const busy = confirm.isPending || saveAll.isPending;
-  const continueButton = (
-    <Button
-      rightSection={<IconArrowRight size={18} />}
-      onClick={onContinue}
-      loading={busy}
-      disabled={!jobData || items.length === 0 || readOnly}
-    >
-      Tiếp tục
+  const saveButton = (
+    <Button onClick={onSave} loading={saveAll.isPending} disabled={!jobData || !hasDirty || readOnly}>
+      Lưu thay đổi
     </Button>
   );
 
@@ -316,7 +237,12 @@ function SpeakersContent() {
       <JobHeader
         title={jobData?.title ?? ''}
         journey={
-          <JourneyBar jobId={jobId} current="speakers" progress={journeyProgress(jobData)} action={continueButton} />
+          <VideoToolbar
+            jobId={jobId}
+            tool="Nhân vật và giọng"
+            hint="Đổi tên, chọn giọng cho từng nhân vật. Câu đổi giọng được đọc lại khi bạn tạo lại video."
+            action={saveButton}
+          />
         }
       />
       <PageContainer>
@@ -360,16 +286,30 @@ function SpeakersContent() {
               </span>
             </Notice>
           ) : null}
+          {saved ? (
+            <Notice
+              tone="success"
+              title="Đã lưu tên và giọng nhân vật"
+              actions={
+                <>
+                  {saved.affected > 0 ? (
+                    <Button component={Link} to={paths.jobResult(jobId)} size="sm">
+                      Về video để tạo lại
+                    </Button>
+                  ) : null}
+                  <CloseButton label="Đóng thông báo" onClick={() => setSaved(null)} />
+                </>
+              }
+            >
+              {saved.affected > 0
+                ? `${saved.affected} câu sẽ được đọc lại bằng giọng mới khi bạn tạo lại video.`
+                : 'Thay đổi đã được lưu.'}
+            </Notice>
+          ) : null}
           {actionError ? (
             <ErrorState
               variant="inline"
               error={actionError}
-              overrides={{
-                JOB_NOT_AWAITING_SPEAKERS: {
-                  title: 'Video đã qua bước này',
-                  text: 'Bạn bấm Tiếp tục lần nữa để lưu tên và giọng, thay đổi được lưu ngay.',
-                },
-              }}
               actions={<CloseButton label="Đóng thông báo" onClick={() => setActionError(null)} />}
             />
           ) : null}
@@ -473,28 +413,20 @@ function SpeakersContent() {
                 })}
                 onOpen={(id) => selectTab(id, true)}
               />
+              {jobData?.story ? (
+                <StoryCard
+                  story={jobData.story}
+                  speakerIds={items.map((s) => s.id)}
+                  nameOf={(id) => {
+                    const s = items.find((x) => x.id === id);
+                    return s ? nameFor(s) : id;
+                  }}
+                />
+              ) : null}
             </aside>
           </div>
         )}
       </PageContainer>
-
-      <ProcessingDialog
-        opened={proc !== null}
-        kind="address"
-        percent={procState.percent}
-        activeStep={procState.activeStep}
-        done={procState.done && Boolean(proc?.taskId)}
-        onContinue={() => navigate(paths.jobAddress(jobId))}
-        error={procError}
-        errorActions={
-          procState.failed ? (
-            <Button onClick={() => confirm.mutate()} loading={confirm.isPending}>
-              Thử lại
-            </Button>
-          ) : null
-        }
-        onClose={() => setProc(null)}
-      />
     </>
   );
 }

@@ -398,6 +398,8 @@ def _fake_whisper(monkeypatch: pytest.MonkeyPatch, language: str, n_segments: in
     class Pipeline:
         def transcribe(self, _audio: Any, **kw: Any) -> Any:
             calls.append(("theo_lo", kw))
+            if kw.get("clip_timestamps"):      # lượt hai (docs/adr/1013): không nghe thấy gì thêm
+                return iter([]), info
             return gen(), info
 
     return calls, yielded, Model(), Pipeline()
@@ -460,7 +462,7 @@ def test_faster_whisper_recovers_speech_dropped_by_batched_mode(monkeypatch: pyt
     assert last.text == "Câu bị sót."
     assert last.start == pytest.approx(31.5) and last.end == pytest.approx(32.5)
     assert last.words[0].start == pytest.approx(31.5) and last.words[-1].end == pytest.approx(32.5)
-    mode, kw = calls[-1]
+    mode, kw = [c for c in calls if c[0] == "tuan_tu"][-1]
     assert mode == "tuan_tu" and kw["language"] == "en" and kw["temperature"] == 0.0
     assert kw["vad_filter"] is False and kw["condition_on_previous_text"] is False
     # Tắt VAD (giải mã tuần tự cả file) thì không có bước chép lại
@@ -468,6 +470,259 @@ def test_faster_whisper_recovers_speech_dropped_by_batched_mode(monkeypatch: pyt
     adapter = registry.create("asr", "faster_whisper", {"device": "cpu", "vad_filter": False})
     adapter._model, adapter._pipeline = model, pipeline
     assert len(adapter.transcribe(wav, None, lambda *_: None).segments) == 3 and len(calls) == 1
+
+
+# ---- lượt hai nới lỏng, bộ lọc ảo giác, vùng có tiếng cho uncovered_speech (docs/adr/1013) ----
+
+def test_pad_spans_and_relaxed_windows() -> None:
+    from dubcore.adapters.asr.faster_whisper import pack_windows, pad_spans, relaxed_windows
+
+    assert pad_spans([(1.0, 2.0), (2.5, 3.0), (10.0, 10.2)], 0.4, duration=10.5) == [(0.6, 3.4), (9.6, 10.5)]
+    assert pad_spans([(0.1, 0.5)], 0.4) == [(0.0, 0.9)]
+    # ngữ cảnh tối đa 1 s mỗi bên, không quá nửa khoảng trống tới phần sót kề: hai lát không chồng nhau
+    wins = relaxed_windows([(5.0, 5.5), (6.5, 7.0), (20.0, 21.0)], 30.0)
+    assert wins == [(4.0, 6.0, 5.0, 5.5), (6.0, 8.0, 6.5, 7.0), (19.0, 22.0, 20.0, 21.0)]
+    assert all(a[1] <= b[0] for a, b in zip(wins, wins[1:]))
+    # phần sót dài hơn lát tối đa (28 s - 2 s ngữ cảnh) được chia đều; kẹp trong [0, duration]
+    long = relaxed_windows([(0.5, 60.5)], 61.0)
+    assert len(long) == 3 and long[0][0] == 0.0 and long[-1][1] == 61.0
+    assert all(b - a <= 28.0 + 1e-9 for a, b, _lo, _hi in long)
+    assert [(lo, hi) for _a, _b, lo, hi in long] == [(0.5, 20.5), (20.5, 40.5), (40.5, 60.5)]
+    # gói lát vào cửa sổ: tổng độ dài + 0,6 s lặng giữa hai lát không quá 28 s, giữ thứ tự
+    wins3 = [(0.0, 10.0, 1.0, 9.0), (20.0, 28.0, 21.0, 27.0), (30.0, 38.0, 31.0, 37.0),
+             (40.0, 68.0, 41.0, 67.0), (70.0, 71.0, 70.2, 70.8)]
+    assert pack_windows(wins3) == [[0, 1, 2], [3], [4]]
+    assert pack_windows([]) == []
+
+
+def test_recovery_problem_flags_hallucinations_only() -> None:
+    from dubcore.adapters.asr.faster_whisper import compression_ratio, normalize_text, recovery_problem
+
+    assert normalize_text("  What's THAT?! ") == "whatsthat" and normalize_text("你好，世界。") == "你好世界"
+    assert compression_ratio("") == 0.0
+    loop = "I'm going home now. " * 8
+    assert compression_ratio(loop) > 2.4 and recovery_problem(loop) == "lời lặp vòng"
+    assert recovery_problem("我们走吧" * 12) == "lời lặp vòng"
+    # tiếng cười dài nén được nhiều nhưng chỉ một từ: giữ để khâu dịch nhận là câu không lời
+    assert recovery_problem("Ha ha ha ha ha ha ha ha ha ha ha ha ha ha ha ha ha ha ha ha.") is None
+    assert recovery_problem("哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈哈") is None
+    for text in ("Thanks for watching!", "Thank you for watching.", "Subtitles by the Amara.org community",
+                 "请不吝点赞 订阅 转发 打赏支持明镜与点点栏目", "谢谢观看", "中文字幕志愿者 杨洁"):
+        assert recovery_problem(text) == "câu ảo giác quen thuộc", text
+    neighbors = ["Something's wrong. We're gonna find out what's happening.", "No, no, no!"]
+    assert recovery_problem("something's wrong", neighbors) == "lặp câu kề"
+    assert recovery_problem("No, no, no!", neighbors) == "lặp câu kề"
+    assert recovery_problem("No.", neighbors) is None            # ngắn: lặp từ của câu kề là chuyện thường
+    assert recovery_problem("Get out of here!", neighbors) is None
+    assert recovery_problem("...") == "không có chữ"
+
+
+def _fake_relaxed(monkeypatch: pytest.MonkeyPatch, speech: list[tuple[float, float]],
+                  pieces: dict[float, list[tuple[str, float, float, float]]],
+                  main: list[tuple[str, float, float, list[tuple[str, float, float, float]]]] | None = None,
+                  ) -> tuple[list[tuple[str, dict[str, Any]]], Any, Any]:
+    """faster_whisper giả cho lượt hai: lượt theo lô ra hai câu (2-4 s, 7-9 s); lượt một (tuần tự) chỉ ra câu
+    không lời (bị lọc); lượt hai (theo lô, clip_timestamps trên mảng ghép các lát) trả mỗi cửa sổ một câu. Mẫu
+    audio là chính mốc thời gian của nó (giây), nên trong mảng ghép vẫn biết mỗi mẫu đến từ đâu: từ của pieces
+    ([(từ, đầu, cuối, xác suất)] mốc cả file, khoá là đầu phần sót) được đổi sang mốc trong mảng ghép."""
+    import types
+    from types import SimpleNamespace
+
+    sr = 16_000
+    fake_audio = types.ModuleType("faster_whisper.audio")
+    fake_audio.decode_audio = (  # type: ignore[attr-defined]
+        lambda _p, sampling_rate: np.arange(40 * sampling_rate, dtype=np.float64) / sampling_rate)
+    fake_vad = types.ModuleType("faster_whisper.vad")
+    fake_vad.VadOptions = lambda **kw: kw  # type: ignore[attr-defined]
+    fake_vad.get_speech_timestamps = (  # type: ignore[attr-defined]
+        lambda _a, opts, sampling_rate: [{"start": int(a * sampling_rate), "end": int(b * sampling_rate)}
+                                         for a, b in speech])
+    fake_pkg = types.ModuleType("faster_whisper")
+    monkeypatch.setitem(sys.modules, "faster_whisper", fake_pkg)
+    monkeypatch.setitem(sys.modules, "faster_whisper.audio", fake_audio)
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", fake_vad)
+    calls: list[tuple[str, dict[str, Any]]] = []
+    info = SimpleNamespace(language="en", language_probability=0.97, duration_after_vad=30.0)
+
+    def raw(text: str, start: float, end: float, words: list[tuple[str, float, float, float]],
+            nsp: float = 0.01, lp: float = -0.2) -> Any:
+        return SimpleNamespace(text=text, start=start, end=end, no_speech_prob=nsp, avg_logprob=lp,
+                               words=[SimpleNamespace(word=w, start=a, end=b, probability=p)
+                                      for w, a, b, p in words])
+
+    class Model:
+        feature_extractor = SimpleNamespace(sampling_rate=sr, chunk_length=30)
+
+        def transcribe(self, audio: Any, **kw: Any) -> Any:
+            calls.append(("tuan_tu", kw))
+            n = len(audio) / sr
+            return iter([raw(" Hmm.", 0.0, n, [(" Hmm.", 0.0, n, 0.1)], nsp=0.9, lp=-1.5)]), info
+
+    class Pipeline:
+        last_speech_timestamp = 99.0
+
+        def transcribe(self, _audio: Any, **kw: Any) -> Any:
+            calls.append(("theo_lo", kw))
+            clips = kw.get("clip_timestamps")
+            if not clips:
+                if main is not None:
+                    return iter([raw(t, a, b, ws) for t, a, b, ws in main]), info
+                return iter([raw(" First line.", 2.0, 4.0, [(" First", 2.0, 2.5, 0.9),
+                                                            (" line.", 2.5, 4.0, 0.9)]),
+                             raw(" Second line.", 7.0, 9.0, [(" Second", 7.0, 7.5, 0.9),
+                                                             (" line.", 7.5, 9.0, 0.9)])]), info
+            assert self.last_speech_timestamp == 0.0
+            out = []
+            for clip in clips:
+                part = _audio[int(round(clip["start"] * sr)):int(round(clip["end"] * sr))]
+                words = []
+                for key, items in pieces.items():
+                    if not np.any(np.abs(part - key) < 1.0 / sr):
+                        continue
+                    for w, a, b, p in items:   # mốc cả file -> mốc trong mảng ghép
+                        at = [clip["start"] + float(np.argmin(np.abs(part - t))) / sr for t in (a, b)]
+                        words.append((w, at[0], at[1], p))
+                words.sort(key=lambda w: w[1])
+                out.append(raw("".join(w[0] for w in words), clip["start"], clip["end"], words))
+            return iter(out), info
+
+    return calls, Model(), Pipeline()
+
+
+def test_faster_whisper_relaxed_pass_recovers_short_lines_and_rejects_hallucinations(
+        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Lượt một chỉ ra câu không lời nên mọi phần sót còn nguyên; lượt hai chép lại theo lô một lần, mỗi phần
+    sót một lát có ngữ cảnh, các lát ghép chung một cửa sổ: giữ "No!" đúng mốc cả file (bỏ từ "line." của câu
+    kề lọt vào lát), bỏ câu ảo giác quen thuộc, câu xác suất thấp và câu lặp câu kề. Kết quả có speech là vùng
+    có tiếng không đệm."""
+    speech = [(2.0, 4.0), (4.6, 5.2), (7.0, 9.0), (9.6, 10.4), (15.0, 16.0), (20.0, 21.0)]
+    pieces = {
+        4.6: [(" line.", 3.5, 3.95, 0.9), (" No!", 4.65, 5.1, 0.92)],
+        15.0: [(" Thanks", 15.0, 15.3, 0.9), (" for", 15.3, 15.5, 0.9), (" watching!", 15.5, 16.0, 0.9)],
+        20.0: [(" mumble", 20.1, 20.9, 0.2)],
+        9.6: [(" Second", 9.6, 9.9, 0.8), (" line.", 9.9, 10.4, 0.8)],
+    }
+    calls, model, pipeline = _fake_relaxed(monkeypatch, speech, pieces)
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    adapter: Any = registry.create("asr", "faster_whisper", {"device": "cpu"})
+    adapter._model, adapter._pipeline = model, pipeline
+    res = adapter.transcribe(wav, "en", lambda *_: None)
+    assert [(s.id, s.text) for s in res.segments] == [(1, "First line."), (2, "No!"), (3, "Second line.")]
+    no = res.segments[1]
+    assert (no.start, no.end) == (pytest.approx(4.65, abs=1e-3), pytest.approx(5.1, abs=1e-3))
+    assert [w.text for w in no.words] == ["No!"]
+    assert no.asr_confidence == pytest.approx(0.92)
+    assert res.speech == speech
+    modes = [m for m, _kw in calls]
+    assert modes[0] == "theo_lo" and modes[-1] == "theo_lo" and modes.count("theo_lo") == 2
+    assert modes.count("tuan_tu") == 4          # lượt một: mỗi phần sót (đã đệm 0,4 s) một lần
+    kw = calls[-1][1]
+    assert kw["vad_filter"] is False and kw["without_timestamps"] is True and kw["word_timestamps"] is True
+    assert kw["language"] == "en" and kw["beam_size"] == 5
+    # bốn lát (3,6-6,2; 8,6-11,4; 14-17; 19-22) ghép vào một cửa sổ, lặng 0,6 s giữa hai lát
+    packed = 2.6 + 2.8 + 3 + 3 + 3 * 0.6
+    assert kw["clip_timestamps"] == [{"start": 0.0, "end": pytest.approx(packed, abs=1e-3)}]
+    # tắt lượt hai: không có lệnh theo lô thứ hai, câu "No!" vẫn sót
+    calls.clear()
+    adapter = registry.create("asr", "faster_whisper", {"device": "cpu", "recover_relaxed": False})
+    adapter._model, adapter._pipeline = model, pipeline
+    res = adapter.transcribe(wav, "en", lambda *_: None)
+    assert [s.text for s in res.segments] == ["First line.", "Second line."] and res.speech == speech
+    assert [m for m, _kw in calls].count("theo_lo") == 1
+
+
+# ---- lấp lỗ sau căn mốc: transcribe_gaps và bộ lọc tiếng vọng (docs/adr/1021) ----
+
+def test_echo_problem_rejects_echo_of_adjacent_words() -> None:
+    from dubcore.adapters.asr.faster_whisper import echo_problem
+    from dubcore.core.interfaces import Segment, Word
+
+    prev = Segment(id=1, start=40.0, end=42.7, text="我就恨",
+                   words=[Word("我", 42.1, 42.4), Word("就", 42.4, 42.65), Word("恨", 42.65, 42.67)])
+    nxt = Segment(id=2, start=47.6, end=49.0, text="端妃那碗",
+                  words=[Word("端", 47.6, 47.8), Word("妃", 47.8, 48.0), Word("那", 48.0, 48.1)])
+
+    def seg(text: str, a: float, b: float) -> Segment:
+        return Segment(id=0, start=a, end=b, text=text, words=[Word(text, a, b)])
+
+    assert echo_problem(seg("恨", 43.2, 43.6), [prev, nxt]) == "lặp từ ngay trước"     # phần ngân của "恨"
+    assert echo_problem(seg("就恨", 42.9, 43.2), [prev, nxt]) == "lặp từ ngay trước"
+    assert echo_problem(seg("端", 47.2, 47.5), [prev, nxt]) == "lặp từ ngay sau"       # mốc "端" lệch
+    assert echo_problem(seg("路", 43.0, 43.3), [prev, nxt]) is None                    # chữ mới thật
+    assert echo_problem(seg("当然不会再有孩子了", 43.0, 45.0), [prev, nxt]) is None
+    # từ 60 % chữ đã có trong lời câu sẵn có trong vòng 2,5 s: mốc căn lệch ("岂" trước "岂不闻")
+    assert echo_problem(seg("恨", 44.0, 44.4), [prev, nxt]) == "lời đã có ở câu kề"
+    assert echo_problem(seg("好", 44.0, 44.4), [prev, nxt]) is None
+    assert echo_problem(seg("恨", 46.0, 46.4), [prev, nxt]) is None                    # xa quá 2,5 s
+    assert echo_problem(seg("妃那碗", 49.5, 50.5), [prev, nxt]) == "lời đã có ở câu kề"
+    assert echo_problem(seg("护住我用", 45.0, 46.0), [prev, nxt]) is None              # 0/4 chữ đã có
+    eng = Segment(id=3, start=60.0, end=61.0, text="No, stop.", words=[Word("No,", 60.0, 60.3),
+                                                                      Word("stop.", 60.3, 61.0)])
+    assert echo_problem(seg("No", 62.5, 62.8), [eng]) == "lời đã có ở câu kề"
+    assert echo_problem(Segment(0, 62.5, 63.4, "No way", [Word("No", 62.5, 62.8), Word("way", 62.8, 63.4)]),
+                        [eng]) is None                                                  # 1/2 từ: giữ
+
+
+def test_echo_problem_drops_fragments_stuck_to_existing_words() -> None:
+    """Mảnh tới hai chữ Hán (hoặc một từ) dính vào từ sẵn có (dưới 0,3 s): chữ đầu/cuối câu bị căn mốc đẩy
+    ra, chèn vào thì chia lại câu ra "我给他丞准备的好酒"; mảnh đứng riêng ("兄长" giữa hai quãng lặng) thì
+    giữ."""
+    from dubcore.adapters.asr.faster_whisper import echo_problem
+    from dubcore.core.interfaces import Segment, Word
+
+    line = Segment(id=1, start=40.7, end=41.8, text="我给他准备的好酒",
+                   words=[Word("我", 40.7, 40.9), Word("给", 40.9, 41.0), Word("他", 41.0, 41.1),
+                          Word("准备", 41.1, 41.4), Word("的好酒", 41.4, 41.8)])
+
+    def seg(text: str, a: float, b: float) -> Segment:
+        return Segment(id=0, start=a, end=b, text=text, words=[Word(text, a, b)])
+
+    assert echo_problem(seg("丞", 41.12, 41.3), [line]) == "mảnh dính vào câu kề"
+    assert echo_problem(seg("兄长", 45.0, 45.6), [line]) is None
+    assert echo_problem(seg("丞相来了", 42.0, 43.0), [line]) is None          # bốn chữ: không phải mảnh
+    eng = Segment(id=2, start=10.0, end=11.0, text="Get out", words=[Word("Get", 10.0, 10.4),
+                                                                     Word("out", 10.4, 11.0)])
+    assert echo_problem(seg("now", 11.1, 11.4), [eng]) == "mảnh dính vào câu kề"
+    assert echo_problem(seg("Stop", 13.0, 13.4), [eng]) is None
+
+
+def test_hallucinated_words_across_slices() -> None:
+    """Câu ảo giác quen thuộc trải qua nhiều lát của một cửa sổ: tìm trên lời cả cửa sổ, bỏ đúng các từ của
+    nó."""
+    from dubcore.adapters.asr.faster_whisper import hallucinated_words
+
+    words = [" 兄", "长", " 优优", "独播", "剧", "场", " Yo", " Television", " Series", " Exclusive", " 快"]
+    assert hallucinated_words(words) == {3, 4, 5, 7, 8, 9}
+    assert hallucinated_words([" I", " watched", " television", " all", " day."]) == set()
+    assert hallucinated_words([]) == set()
+
+
+def test_faster_whisper_transcribe_gaps(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Lỗ do run_asr đưa vào (trong lòng một câu): chép một lần theo lô như lượt hai, giữ từ trong lỗ, mốc cả
+    file; bỏ tiếng vọng của từ ngay trước và câu xác suất thấp (docs/adr/1021)."""
+    from dubcore.core.interfaces import Segment, Word
+
+    pieces = {5.0: [(" Hidden", 5.0, 5.4, 0.9), (" line", 5.4, 6.0, 0.9)],
+              9.2: [(" line.", 9.25, 9.55, 0.8)],
+              12.0: [(" mumble", 12.1, 12.6, 0.2)]}
+    calls, model, pipeline = _fake_relaxed(monkeypatch, [], pieces)
+    wav = tmp_path / "a.wav"
+    wav.write_bytes(b"RIFF")
+    seg = Segment(id=1, start=2.0, end=9.0, text="First line.",
+                  words=[Word("First", 2.0, 2.5, 0.9), Word("line.", 8.5, 9.0, 0.9)])
+    adapter: Any = registry.create("asr", "faster_whisper", {"device": "cpu"})
+    assert adapter.fill_gaps is True
+    with pytest.raises(AdapterError):
+        adapter.transcribe_gaps(wav, [(5.0, 6.0)], "en", [seg])            # chưa load
+    adapter._model, adapter._pipeline = model, pipeline
+    assert adapter.transcribe_gaps(wav, [], "en", [seg]) == [] and calls == []
+    found = adapter.transcribe_gaps(wav, [(9.2, 9.6), (5.0, 6.0), (12.0, 12.7)], "en", [seg])
+    assert [(s.text, round(s.start, 2), round(s.end, 2)) for s in found] == [("Hidden line", 5.0, 6.0)]
+    assert [w.text for w in found[0].words] == ["Hidden", "line"]
+    (mode, kw), = calls
+    assert mode == "theo_lo" and kw["clip_timestamps"] and kw["without_timestamps"] is True
+    assert kw["language"] == "en" and kw["vad_filter"] is False
 
 
 def test_parse_cpu_list() -> None:

@@ -7,14 +7,14 @@ describe('đường dẫn trang', () => {
   it('đúng đường dẫn của spec', () => {
     expect(paths.job('job_7k2m9qxa')).toBe('/jobs/job_7k2m9qxa');
     expect(paths.jobSpeakers('job_7k2m9qxa')).toBe('/jobs/job_7k2m9qxa/speakers');
-    expect(paths.jobAddress('job_7k2m9qxa')).toBe('/jobs/job_7k2m9qxa/address');
+    expect(paths.jobEditorAddress('job_7k2m9qxa')).toBe('/jobs/job_7k2m9qxa/editor?xung-ho=1');
     expect(paths.jobEditor('job_7k2m9qxa')).toBe('/jobs/job_7k2m9qxa/editor');
     expect(paths.jobResult('job_7k2m9qxa')).toBe('/jobs/job_7k2m9qxa/result');
     expect(paths.mos('set_4m8q2x7c')).toBe('/eval/set_4m8q2x7c');
   });
 
   it('nút Mở dẫn theo trạng thái', () => {
-    expect(jobEntryPath('j', 'awaiting_speakers')).toBe('/jobs/j/speakers');
+    expect(jobEntryPath('j', 'awaiting_speakers')).toBe('/jobs/j'); // job cũ: lồng tiếng tiếp ở trang tiến độ
     expect(jobEntryPath('j', 'awaiting_review')).toBe('/jobs/j/editor');
     expect(jobEntryPath('j', 'completed')).toBe('/jobs/j/result');
     expect(jobEntryPath('j', 'running')).toBe('/jobs/j');

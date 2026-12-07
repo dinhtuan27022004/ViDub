@@ -47,11 +47,34 @@
       "propertyNames": {"$ref": "#/$defs/speakerLabel"},
       "additionalProperties": {"$ref": "#/$defs/speaker"}
     },
-    "address_matrix": {
-      "oneOf": [{"$ref": "#/$defs/addressMatrix"}, {"type": "null"}]
+    "address_matrix": {"oneOf": [{"$ref": "#/$defs/addressMatrix"}, {"type": "null"}]},
+    "story": {
+      "oneOf": [{"$ref": "#/$defs/story"}, {"type": "null"}],
+      "description": "Đọc hiểu kịch bản và vai vế do LLM của khâu translate ghi (ADR 1011); null hoặc không có khi chưa đọc, adapter không có LLM (nllb200) hay kịch bản đã đổi mà chưa đọc lại."
     },
     "segments": {"type": "array", "items": {"$ref": "#/$defs/segment"}},
-    "outputs": {"$ref": "#/$defs/outputs"}
+    "uncovered_speech": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/span"},
+      "description": "Khâu asr ghi (ADR 1013): đoạn có tiếng theo VAD mà không câu nào phủ sau khi chép lời (lời có thể bị bỏ sót, hoặc tiếng không lời), theo thời gian, mỗi đoạn từ 0,3 s; chạy lại asr thì thay. Khâu mix phát lại giọng gốc ở đó; rỗng khi adapter không có VAD."
+    },
+    "outputs": {"$ref": "#/$defs/outputs"},
+    "attribution": {
+      "type": ["object", "null"],
+      "properties": {
+        "version": {"type": "integer"},
+        "adapter": {"type": ["string", "null"]},
+        "units": {"type": "integer"},
+        "embedded": {"type": "integer"},
+        "llm_decided": {"type": "integer"},
+        "conflicts": {"type": "integer"},
+        "nonverbal_units": {"type": "integer"},
+        "merges": {"type": "array"},
+        "corrections": {"type": "array", "items": {"type": "object"}},
+        "cast": {"type": "object"}
+      },
+      "description": "Tóm tắt bước gán người nói có LLM đọc kịch bản của khâu diarize (ADR 1017); chi tiết ở diarize/evidence.json."
+    }
   },
   "$defs": {
     "relPath": {
@@ -71,9 +94,7 @@
       "anyOf": [{"$ref": "#/$defs/speakerLabel"}, {"const": "all"}]
     },
     "stageName": {"enum": ["extract", "separate", "asr", "diarize", "translate", "tts", "mix"]},
-    "jobStatus": {
-      "enum": ["queued", "running", "awaiting_speakers", "awaiting_review", "completed", "failed", "cancelled"]
-    },
+    "jobStatus": {"enum": ["queued", "running", "awaiting_speakers", "awaiting_review", "completed", "failed", "cancelled"]},
     "seconds": {"type": "number", "minimum": 0},
     "durationMode": {"enum": [1, 2, 3]},
     "adapterName": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
@@ -96,7 +117,9 @@
             "adapter": {"$ref": "#/$defs/adapterName"},
             "max_chars_per_second": {"type": "number", "exclusiveMinimum": 0},
             "min_fill": {
-              "type": "number", "exclusiveMinimum": 0, "maximum": 1,
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
               "description": "vi_min_syllables = max(1, ceil(min_fill × vi_max_syllables)); mặc định 0,85 (ADR 0993, 1008)."
             },
             "glossary": {
@@ -232,7 +255,15 @@
         "too_short": {"type": "boolean", "description": "Lời Việt ít âm tiết hơn vi_min_syllables (ADR 0993)."},
         "overlap": {"type": "boolean"},
         "low_confidence": {"type": "boolean"},
-        "address_mismatch": {"type": "boolean"}
+        "address_mismatch": {"type": "boolean"},
+        "voice_mismatch": {
+          "type": "boolean",
+          "description": "Giọng Việt vẫn đọc chưa khớp lời sau khi nghe lại và sinh lại (tts.verify.ok = false, ADR 1014)."
+        },
+        "speaker_conflict": {
+          "type": "boolean",
+          "description": "Model âm học chắc nhưng LLM đọc kịch bản cho là người khác: giữ âm học, cần người dùng duyệt (ADR 1017)."
+        }
       }
     },
     "translation": {
@@ -243,7 +274,91 @@
         "reason": {
           "enum": ["nonverbal", null],
           "description": "nonverbal: câu không lời (tiếng hét, tiếng cười, cảm thán) nên không dịch, giữ tiếng gốc (ADR 0997)."
-        }
+        },
+        "reviewed": {
+          "type": "boolean",
+          "description": "LLM đã soát lại bản dịch này (ADR 1012); bản dịch mới (dịch lại) thì mất cờ."
+        },
+        "review": {"oneOf": [{"$ref": "#/$defs/translationReview"}, {"type": "null"}]}
+      }
+    },
+    "translationReview": {
+      "type": "object",
+      "description": "LLM soát bản dịch và đề nghị sửa câu này (ADR 1012). applied true: đã thay lời Việt (previous_vi là lời cũ); applied false: bản sửa bị từ chối (suggested_vi, reject_reason).",
+      "required": ["category", "applied"],
+      "properties": {
+        "category": {
+          "enum": ["meaning", "address", "omission", "terminology", "naturalness"],
+          "description": "Sai nghĩa, sai xưng hô, sót ý, tên riêng/thuật ngữ, chưa tự nhiên."
+        },
+        "applied": {"type": "boolean"},
+        "previous_vi": {"type": ["string", "null"]},
+        "suggested_vi": {"type": ["string", "null"]},
+        "reject_reason": {"enum": ["too_long", "too_short", "address", "glossary", null]},
+        "note": {"type": ["string", "null"], "description": "Lý do ngắn của LLM, tiếng Việt."}
+      }
+    },
+    "story": {
+      "type": "object",
+      "description": "Khối story (ADR 1011). fingerprint là sha1 của nhãn nhân vật và (id, người nói, câu gốc) mọi câu: khác thì story đã cũ và được đọc lại.",
+      "required": ["version", "fingerprint"],
+      "properties": {
+        "version": {"type": "integer", "minimum": 1},
+        "fingerprint": {"type": "string", "minLength": 1},
+        "source_lang": {"type": ["string", "null"]},
+        "adapter": {"type": ["string", "null"]},
+        "created_at": {"type": ["string", "null"], "format": "date-time"},
+        "chunks": {"type": "integer", "minimum": 1, "description": "Số phần kịch bản đã đọc (map-reduce khi model ngữ cảnh nhỏ)."},
+        "summary": {"type": ["string", "null"]},
+        "setting": {"type": ["string", "null"]},
+        "genre": {"type": ["string", "null"]},
+        "era": {
+          "enum": ["ancient", "early_modern", "modern", "future", "fantasy", null],
+          "description": "Cổ trang, cận đại, hiện đại, tương lai, giả tưởng."
+        },
+        "tone": {"enum": ["formal", "neutral", "informal", null]},
+        "address_style": {"type": ["string", "null"], "description": "Gợi ý xưng hô chung theo bối cảnh, ví dụ ta – ngươi."},
+        "characters": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/speakerLabel"},
+          "additionalProperties": {"$ref": "#/$defs/storyCharacter"}
+        },
+        "relations": {"type": "array", "items": {"$ref": "#/$defs/storyRelation"}}
+      }
+    },
+    "storyCharacter": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "description": "Tên như được gọi trong lời thoại (gợi ý; speakers[].name vẫn là tên người dùng đặt)."
+        },
+        "gender": {
+          "enum": ["male", "female", null],
+          "description": "Suy từ ngữ cảnh (đại từ, danh xưng), khác speakers[].gender đoán theo cao độ."
+        },
+        "age_group": {"enum": ["child", "teen", "young_adult", "adult", "middle_aged", "elderly", null]},
+        "role": {"type": ["string", "null"]},
+        "description": {"type": ["string", "null"]}
+      }
+    },
+    "storyRelation": {
+      "type": "object",
+      "required": ["a", "b"],
+      "properties": {
+        "a": {"$ref": "#/$defs/speakerLabel"},
+        "b": {"$ref": "#/$defs/speakerLabel"},
+        "type": {"enum": ["family", "work", "teacher_student", "friends", "romantic", "hostile", "strangers", "other"]},
+        "detail": {"type": ["string", "null"]},
+        "senior": {
+          "oneOf": [{"$ref": "#/$defs/speakerLabel"}, {"type": "null"}],
+          "description": "Người vai trên (vai vế); null là ngang hàng hay chưa rõ."
+        },
+        "formality": {"enum": ["formal", "neutral", "informal", null]},
+        "a_calls_b": {"type": ["string", "null"]},
+        "b_calls_a": {"type": ["string", "null"]},
+        "a_self": {"type": ["string", "null"]},
+        "b_self": {"type": ["string", "null"]}
       }
     },
     "ttsRef": {
@@ -274,15 +389,109 @@
         "mix_atempo": {"type": "number", "exclusiveMinimum": 0},
         "fit_error": {"type": "number"},
         "overflow_sec": {"$ref": "#/$defs/seconds"},
-        "placed_start": {"$ref": "#/$defs/seconds", "description": "Chỗ khâu mix đặt đầu phần có tiếng của giọng Việt: chỗ diễn viên bắt đầu nói theo mốc từng từ (docs/adr/1008)"},
+        "placed_start": {
+          "$ref": "#/$defs/seconds",
+          "description": "Chỗ khâu mix đặt đầu phần có tiếng của giọng Việt: chỗ diễn viên bắt đầu nói theo mốc từng từ (docs/adr/1008)"
+        },
         "placed_duration": {"$ref": "#/$defs/seconds", "description": "Độ dài phần có tiếng sau atempo của mix"},
-        "end_error_sec": {"type": "number", "description": "placed_duration - target_duration: dương là giọng Việt dứt sau câu gốc, âm là dứt sớm"},
+        "end_error_sec": {
+          "type": "number",
+          "description": "placed_duration - target_duration: dương là giọng Việt dứt sau câu gốc, âm là dứt sớm"
+        },
         "attempts": {"type": "integer", "minimum": 1},
         "seed": {"type": ["integer", "null"]},
         "hash": {"type": "string", "minLength": 1},
         "too_long": {"type": "boolean"},
         "ref": {"$ref": "#/$defs/ttsRef"},
-        "meta": {"type": "object"}
+        "meta": {"type": "object"},
+        "verify": {"$ref": "#/$defs/ttsVerify"},
+        "pieces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {"type": "number"},
+              "end": {"type": "number"},
+              "file_start": {"type": "number"},
+              "file_end": {"type": "number"},
+              "text": {"type": "string"},
+              "placed_start": {"type": "number"},
+              "placed_end": {"type": "number"},
+              "atempo": {"type": "number"}
+            },
+            "required": ["start", "end", "file_start", "file_end"]
+          },
+          "description": "Câu nói theo cụm: mảnh của file tts ứng với từng cụm lời gốc (start, end trên timeline; file_start, file_end trong file); khâu mix ghi thêm placed_start, placed_end, atempo (ADR 1016)."
+        },
+        "split_mode": {
+          "enum": ["silence", "energy", "none"],
+          "description": "Cách tìm điểm cắt mảnh: khoảng lặng hay chỗ năng lượng nhỏ nhất (ADR 1016); từ ADR 1026 chỉ cắt ở khoảng lặng, none là TTS không ngừng ở ranh giới nào nên đọc và đặt cả câu."
+        },
+        "mix_gain_db": {"type": "number", "description": "Số dB khâu mix cộng vào giọng Việt để khớp mức giọng gốc (ADR 1015)."},
+        "emotion": {
+          "type": "object",
+          "description": "Mẫu cảm xúc của câu: đoạn vocals gốc refs/emo/{idx}.wav và mức alpha, hoặc lý do không có mẫu (ADR 1020).",
+          "properties": {
+            "audio": {"$ref": "#/$defs/relPath"},
+            "alpha": {"type": "number", "minimum": 0, "maximum": 1},
+            "fallback": {"enum": ["too_short", "overlap", "noisy", "vocals_missing", null]},
+            "intensity": {
+              "type": "number",
+              "description": "Độ mạnh của câu gốc so với giọng thường của nhân vật, z có dấu (ADR 1022)."
+            },
+            "intense_ref": {"type": "boolean", "description": "Câu dùng mẫu giọng mạnh refs/SPK_n.intense.cond.wav (ADR 1022)."},
+            "extended": {"type": "boolean", "description": "Câu ngắn: cửa sổ cắt mẫu cảm xúc đã nới quanh câu (ADR 1022)."}
+          }
+        },
+        "retake": {
+          "type": "object",
+          "description": "Thay đổi của lần sinh lại được giữ sau khi nghe lại (stages.tts.verify.retakes, ADR 1027): emotion_alpha (mức theo cảm xúc câu gốc thật đã dùng), temperature.",
+          "properties": {
+            "emotion_alpha": {"type": "number", "minimum": 0, "maximum": 1},
+            "temperature": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      }
+    },
+    "ttsVerify": {
+      "type": "object",
+      "description": "Kết quả nghe lại giọng Việt của lần sinh được giữ (ADR 1014): giám khảo ASR chép lại câu, CER so với lời Việt đã chuẩn hoá. Không có khối này nghĩa là câu chưa được nghe lại.",
+      "required": ["ok", "cer", "attempts", "judge"],
+      "properties": {
+        "ok": {"type": "boolean", "description": "cer <= max_cer hoặc ít hơn min_errors ký tự sai (sai thì flags.voice_mismatch)"},
+        "cer": {"type": "number", "minimum": 0},
+        "errors": {"type": "integer", "minimum": 0},
+        "syllable_errors": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Số âm tiết sai (thay, thiếu, thừa, tính cả sai dấu thanh) so với lời Việt đã chuẩn hoá (ADR 1027)"
+        },
+        "syllables": {"type": "integer", "minimum": 0, "description": "Số âm tiết của lời Việt đã chuẩn hoá"},
+        "asr_text": {"type": "string", "description": "Bản chép thô của giám khảo, tối đa 300 ký tự"},
+        "attempts": {"type": "integer", "minimum": 1, "description": "Số lần sinh đã chấm, gồm lần đầu"},
+        "judge": {"type": "string"},
+        "max_cer": {"type": "number", "exclusiveMinimum": 0},
+        "max_syllable_error_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Ngưỡng sinh lại theo âm tiết của lượt chạy: sai quá floor(syllables × tỉ lệ) thì sinh lại (ADR 1027)"
+        },
+        "kept": {"type": "integer", "minimum": 1, "description": "Lần sinh được giữ (1 là lần đầu); chỉ có khi attempts > 1"},
+        "tries": {
+          "type": "array",
+          "description": "Mọi lần sinh đã chấm; chỉ có khi attempts > 1",
+          "items": {
+            "type": "object",
+            "properties": {
+              "seed": {"type": ["integer", "null"]},
+              "cer": {"type": ["number", "null"], "minimum": 0},
+              "fallback_ref": {"type": "boolean"},
+              "syllable_errors": {"type": ["integer", "null"], "minimum": 0},
+              "changes": {"type": "object", "description": "Thay đổi của lần sinh này (verify.retakes)"}
+            }
+          }
+        }
       }
     },
     "segment": {
@@ -302,11 +511,13 @@
         "vi_edited": {"type": "boolean"},
         "vi_max_chars": {"type": ["integer", "null"], "minimum": 0},
         "vi_max_syllables": {
-          "type": ["integer", "null"], "minimum": 1,
+          "type": ["integer", "null"],
+          "minimum": 1,
           "description": "floor(độ dài khe / stages.tts.duration.sec_per_syllable của giọng TTS) (ADR 0993)."
         },
         "vi_min_syllables": {
-          "type": ["integer", "null"], "minimum": 1,
+          "type": ["integer", "null"],
+          "minimum": 1,
           "description": "max(1, ceil(options.translation.min_fill × vi_max_syllables))."
         },
         "address_mismatch": {"type": "boolean", "description": "Dạng của export; khâu ghi flags.address_mismatch."},
@@ -321,6 +532,25 @@
         "keep_original_by": {
           "enum": ["rule", "llm", "user", null],
           "description": "Ai quyết định keep_original: luật nhận câu không lời, LLM trả <GIỮ>, hay người dùng (khâu dịch không đổi quyết định của người dùng)."
+        },
+        "vi_phrases": {
+          "type": ["array", "null"],
+          "items": {"type": "string"},
+          "description": "Câu Việt chia theo cụm lời gốc (chỗ diễn viên ngừng), nối bằng dấu cách đúng bằng vi; chỉ có ở câu từ hai cụm (ADR 1016)."
+        },
+        "speaker_source": {
+          "enum": ["acoustic", "llm", "user", null],
+          "description": "Ai quyết người nói của câu: model âm học, LLM đọc kịch bản hay người dùng (ADR 1017)."
+        },
+        "speaker_confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Độ tin của người nói đã gán (ADR 1017)."
+        },
+        "speaker_reason": {
+          "type": ["string", "null"],
+          "description": "Lý do ngắn của LLM khi đổi người nói hoặc khi mâu thuẫn với âm học (ADR 1017)."
         }
       }
     },
@@ -346,6 +576,29 @@
             "required": ["id", "overflow_sec"],
             "properties": {"id": {"type": "integer", "minimum": 1}, "overflow_sec": {"$ref": "#/$defs/seconds"}}
           }
+        },
+        "original_voice": {
+          "type": "object",
+          "description": "Chỗ bản trộn phát lại giọng gốc (stems/vocals.wav) thay vì để lặng (ADR 0997, 1013): spans là mọi khoảng trên timeline (câu keep_original, câu chưa có giọng Việt, đoạn uncovered_speech, tiếng không lời giữa các câu; đã cắt quanh câu lồng tiếng), segment_ids là id các câu không keep_original mà chưa có giọng Việt.",
+          "properties": {
+            "spans": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+            "segment_ids": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+            "sounds": {
+              "type": "array",
+              "items": {"$ref": "#/$defs/span"},
+              "description": "Phần của spans là tiếng không lời giữa các câu (tiếng thở dài, tiếng thở, nấc), tìm trên stems/vocals.wav theo mức năng lượng (ADR 1023)."
+            }
+          }
+        },
+        "loudness_target": {
+          "type": "number",
+          "description": "Độ to đích (LUFS) của bản trộn; theo tiếng gốc khi stages.mix.loudness_target là source (ADR 1015)."
+        },
+        "ducking_db": {"type": "number", "description": "Mức hạ nhạc nền thực dùng (dB, <= 0) (ADR 1015)."},
+        "bleed": {
+          "type": "object",
+          "properties": {"median_db": {"type": ["number", "null"]}, "flagged": {"type": "array", "items": {"type": "integer"}}},
+          "description": "Giọng gốc lọt vào stem nhạc nền: trung vị độ chênh dải 300–3400 Hz trong và quanh câu, id câu nghi lọt (ADR 1015)."
         }
       }
     }

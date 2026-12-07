@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
-from app.core.enums import RefSource, TaskAction, TaskStatus, VoiceMode
+from app.core.enums import RefSource, VoiceMode
 from app.schemas.common import ApiModel, MediaTime, RequestModel
 from app.schemas.voices import VoiceOut, VoiceSourceSpeaker
 
@@ -199,60 +199,12 @@ class SpeakerEditResponse(ApiModel):
     affected_segments: int = Field(ge=0, description="Số câu đổi người nói", examples=[3])
 
 
-# ---- POST /jobs/{job_id}/speakers/confirm ----
-class SpeakerConfirmItem(RequestModel):
-    """Một nhân vật trong nút “Tiếp tục”; trường không gửi giữ giá trị đang lưu."""
-
-    id: SpeakerApiId
-    name: SpeakerName | None = None
-    voice_mode: VoiceModeValue | None = None
-    voice_id: VoiceId | None = None
-
-    @model_validator(mode="after")
-    def _check_fields(self) -> SpeakerConfirmItem:
-        if "name" in self.model_fields_set and self.name is None:
-            raise ValueError("name không được để trống")
-        if "voice_mode" in self.model_fields_set and self.voice_mode is None:
-            raise ValueError("voice_mode phải là clone, clone_per_line hoặc voice")
-        return self
-
-
-class SpeakerConfirmRequest(RequestModel):
-    """speakers tuỳ chọn; nhân vật không có trong mảng giữ giá trị đang lưu."""
-
-    speakers: list[SpeakerConfirmItem] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def _unique_ids(self) -> SpeakerConfirmRequest:
-        ids = [item.id for item in self.speakers]
-        if len(set(ids)) != len(ids):
-            raise ValueError("speakers có id trùng")
-        return self
-
-
-class ConfirmTask(ApiModel):
-    """Task address_suggest vừa xếp hàng (hàng gpu_interactive)."""
-
-    task_id: str = Field(examples=["task_3r6t9w2y"])
-    action: Literal[TaskAction.ADDRESS_SUGGEST] = TaskAction.ADDRESS_SUGGEST
-    status: TaskStatus
-    queue_position: int | None = Field(ge=1, description="Thứ tự trong hàng, từ 1", examples=[1])
-    eta_hint: str | None = Field(examples=["Đang nạp model dịch, khoảng 30 giây"])
-
-
 class AddressMatrixBrief(ApiModel):
     """{status, version, approved_version} của ma trận xưng hô (cũng nằm trong chi tiết job)."""
 
     status: Literal["suggesting", "ready"]
     version: int = Field(ge=1)
     approved_version: int | None = Field(ge=1, description="Version đã duyệt gần nhất, null khi chưa duyệt")
-
-
-class SpeakerConfirmResponse(ApiModel):
-    job_id: str = Field(examples=["job_7k2m9qxa"])
-    status: Literal["awaiting_speakers"] = "awaiting_speakers"
-    task: ConfirmTask
-    address_matrix: AddressMatrixBrief
 
 
 # ---- POST /jobs/{job_id}/speakers/{speaker_id}/save-as-voice ----

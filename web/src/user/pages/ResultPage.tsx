@@ -1,15 +1,16 @@
 import { Button } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { latestOutput, outputsQuery, playbackUrl } from '@/api/outputs';
 import { jobQuery, segmentsQuery } from '@/api/queries';
-import { rerunEstimateQuery } from '@/api/segments';
-import type { Segment } from '@/api/types';
+import { qk } from '@/api/queryKeys';
+import { rerunChangedSegments, rerunEstimateQuery } from '@/api/segments';
+import type { Job, Segment } from '@/api/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconFilm } from '@/shared/components/icons';
+import { IconFilm, IconSettings } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 import { formatCredits } from '@/shared/format';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
@@ -18,6 +19,7 @@ import { jobEntryPath, paths } from '@/shared/routes';
 
 import {
   clock,
+  reviewSummary,
   segmentAt,
   sourceLang as sourceLangOf,
   sourceLangLabel,
@@ -25,8 +27,6 @@ import {
 import type { MixerConfig } from '../components/Editor/trackMixer';
 import { usePlayback } from '../components/Editor/usePlayback';
 import { JobHeader } from '../components/JobHeader';
-import { journeyProgress } from '../components/journey';
-import { JourneyBar } from '../components/JourneyBar';
 import { PageContainer } from '../components/PageContainer';
 import { isRebuilding, resultView, staleBannerText, staleSegments } from '../components/Result/resultModel';
 import classes from '../components/Result/Result.module.css';
@@ -37,6 +37,7 @@ import {
   type ResultSubtitle,
   type SwitchNote,
 } from '../components/Result/ResultPlayer';
+import { EDITOR_REVIEW_PARAM, VideoSettings } from '../components/Result/VideoSettings';
 
 /** Trang này không tắt tiếng theo track: trình trộn luôn tắt. */
 const NO_MIXER: MixerConfig = {
@@ -51,9 +52,10 @@ const NO_MIXER: MixerConfig = {
 };
 
 /**
- * /jobs/:jobId/result — Xem và tải về, bước 4 Hoàn thành (F26, F27, F13): xem video lồng tiếng có phụ đề song ngữ
- * trên trình phát kiểu YouTube, đổi giữa tiếng Việt và tiếng gốc mà vẫn giữ chỗ đang xem, tải MP4 của bản mới nhất;
- * banner nhắc tạo lại khi có câu sửa sau lúc tạo video (ResultGold.dc.html).
+ * /jobs/:jobId/result — trang video (F26, F27, F13): xem video lồng tiếng có phụ đề song ngữ trên trình phát kiểu
+ * YouTube, đổi giữa tiếng Việt và tiếng gốc mà vẫn giữ chỗ đang xem, tải MP4 của bản mới nhất (ResultGold.dc.html).
+ * Lồng tiếng trước, sửa sau (docs/adr/1010): nút "Cài đặt" mở ngăn kéo gom mọi chức năng chỉnh sửa; banner nhắc tạo
+ * lại khi có câu sửa sau lúc tạo video, bấm là tạo lại ngay.
  */
 export function ResultPage() {
   usePageTitle('Xem và tải về');
@@ -70,6 +72,20 @@ export function ResultPage() {
   const estimate = useQuery({ ...rerunEstimateQuery(jobId), enabled: stale });
 
   const segments = useMemo<readonly Segment[]>(() => segmentsQ.data?.items ?? [], [segmentsQ.data]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const client = useQueryClient();
+  const rebuild = useMutation({
+    mutationFn: () => rerunChangedSegments(jobId, estimate.data ? estimate.data.credits : null),
+    onSuccess: () => {
+      setSettingsOpen(false);
+      client.setQueryData<Job>(qk.jobs.detail(jobId), (old) =>
+        old ? { ...old, status: 'queued', current_stage: null } : old,
+      );
+      void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+      void client.invalidateQueries({ queryKey: qk.jobs.lists() });
+      void client.invalidateQueries({ queryKey: qk.credits.all() });
+    },
+  });
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playback = usePlayback(videoRef, 0, NO_MIXER);
@@ -101,14 +117,26 @@ export function ResultPage() {
     ? `${sourceLangLabel(lang)} → Tiếng Việt${jobData.input.duration ? ` · ${clock(jobData.input.duration)}` : ''}`
     : null;
 
+  const canSettle = Boolean(jobData) && medal !== 'failed' && Boolean(video);
   const header = (
     <JobHeader
       title={jobData?.title ?? ''}
       journey={
-        <>
+        <div className={classes.heroRow}>
           <ResultHero medal={medal} langLine={langLine} />
-          <JourneyBar jobId={jobId} current="result" progress={journeyProgress(jobData)} />
-        </>
+          {canSettle ? (
+            <div className={classes.heroActions}>
+              <Button
+                variant="default"
+                size="md"
+                leftSection={<IconSettings size={20} />}
+                onClick={() => setSettingsOpen(true)}
+              >
+                Cài đặt
+              </Button>
+            </div>
+          ) : null}
+        </div>
       }
     />
   );
@@ -150,11 +178,7 @@ export function ResultPage() {
             }
             actions={
               <Button component={Link} to={jobEntryPath(jobId, jobData.status)}>
-                {jobData.status === 'awaiting_review'
-                  ? 'Mở Duyệt phụ đề'
-                  : jobData.status === 'awaiting_speakers'
-                    ? 'Mở Thông tin nhân vật'
-                    : 'Xem tiến độ'}
+                {jobData.status === 'awaiting_review' ? 'Mở Duyệt phụ đề' : 'Xem tiến độ'}
               </Button>
             }
           />
@@ -172,6 +196,7 @@ export function ResultPage() {
     ? { key: seg.id, orig: seg.text, origLang: lang, vi: seg.vi ?? '', viFirst: isVi }
     : null;
   const staleList = staleSegments(segments);
+  const review = reviewSummary(segments);
   const cost = estimate.data
     ? estimate.data.free || estimate.data.credits === 0
       ? 'miễn phí'
@@ -201,12 +226,33 @@ export function ResultPage() {
             title="Video chưa có câu bạn vừa sửa"
             className="vd-fade-up"
             actions={
-              <Button component={Link} to={paths.jobEditor(jobId)} variant="default">
-                Xem câu đã sửa và tạo lại video
-              </Button>
+              <>
+                <Button onClick={() => rebuild.mutate()} loading={rebuild.isPending}>
+                  Tạo lại video
+                </Button>
+                <Button component={Link} to={paths.jobEditor(jobId)} variant="default">
+                  Xem câu đã sửa
+                </Button>
+              </>
             }
           >
             {staleBannerText(staleList, cost)}
+          </Notice>
+        ) : null}
+        {rebuild.isError ? <ErrorState variant="inline" error={rebuild.error} /> : null}
+        {!stale && !rebuilding && review.total > 0 ? (
+          <Notice
+            tone="info"
+            title={`Máy đánh dấu ${review.total} câu nên xem lại`}
+            className="vd-fade-up"
+            actions={
+              <Button component={Link} to={`${paths.jobEditor(jobId)}?${EDITOR_REVIEW_PARAM}=1`} variant="default">
+                Xem các câu này
+              </Button>
+            }
+          >
+            Video đã lồng tiếng xong. Bạn nghe thử, câu nào chưa ưng thì sửa rồi tạo lại video, chỉ câu đã sửa được đọc
+            lại.
           </Notice>
         ) : null}
         {rebuilding ? (
@@ -248,6 +294,17 @@ export function ResultPage() {
           <DownloadCard video={video} thumbnail={jobData.thumbnail_url} duration={duration} stale={stale} />
         </div>
       </PageContainer>
+      <VideoSettings
+        jobId={jobId}
+        job={jobData}
+        segments={segments}
+        opened={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        stale={stale}
+        cost={cost}
+        onRebuild={() => rebuild.mutate()}
+        rebuilding={rebuild.isPending}
+      />
     </>
   );
 }

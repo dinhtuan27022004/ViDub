@@ -168,8 +168,9 @@ def test_estimate_job_rerun(
     )
     same_voice = client.get(ESTIMATE, params={"job_id": job_id, "from_stage": "tts"}).json()
     assert (same_voice["kind"], same_voice["credits"], same_voice["free"]) == ("rerender", 0, True)
+    # Video đã trả: chạy lại từ khâu nào cùng giọng cũng miễn phí (docs/adr/1010).
     retry = client.get(ESTIMATE, params={"job_id": job_id, "from_stage": "asr"}).json()
-    assert (retry["kind"], retry["credits"]) == ("dub", 6)
+    assert (retry["kind"], retry["credits"], retry["free"]) == ("rerender", 0, True)
 
 
 def test_estimate_reuse_hold(

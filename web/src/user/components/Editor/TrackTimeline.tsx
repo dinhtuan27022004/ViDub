@@ -1,8 +1,17 @@
+import { useElementSize } from '@mantine/hooks';
 import { useMemo } from 'react';
 
 import type { Segment } from '@/api/types';
 
-import { blockPlacement, clock, isMissingVi, rangeLabel, type SpeakerInfo, type TimelineWindow } from './editorModel';
+import {
+  blockPlacement,
+  clock,
+  isMissingVi,
+  labelStep,
+  rangeLabel,
+  type SpeakerInfo,
+  type TimelineWindow,
+} from './editorModel';
 import classes from './Editor.module.css';
 import { isKeptOriginal, KEEP_ORIGINAL_SHORT } from './keepOriginal';
 import { IconExpand, IconShrink, IconVolume, IconVolumeOff } from './mediaIcons';
@@ -58,7 +67,7 @@ interface Tick {
   major: boolean;
 }
 
-/** Vạch thước mỗi giây, vạch lớn kèm nhãn mỗi 5 giây. */
+/** Vạch thước mỗi giây, vạch lớn mỗi 5 giây; nhãn ở vạch lớn chia hết cho bước nhãn (labelStep). */
 function rulerTicks(view: TimelineWindow): Tick[] {
   const span = view.to - view.from;
   const ticks: Tick[] = [];
@@ -119,6 +128,9 @@ export function TrackTimeline({
   const fraction = span > 0 ? Math.min(1, Math.max(0, (t - view.from) / span)) : 0;
   const bars = useMemo(() => waveBars(view.from / 30), [view.from]);
   const ticks = useMemo(() => rulerTicks(view), [view]);
+  const { ref: rulerRef, width: rulerWidth } = useElementSize();
+  const step = labelStep(span, rulerWidth);
+  const labelled = ticks.filter((tick) => tick.major && tick.t % step === 0);
 
   // Câu trong cửa sổ theo nhân vật; câu của nhân vật không có trong danh sách vào track "Nhân vật chưa rõ".
   const bySpeaker = useMemo(() => {
@@ -215,13 +227,13 @@ export function TrackTimeline({
           </div>
         </div>
         <div className={classes.tlLanes}>
-          <div aria-hidden="true" className={classes.ruler}>
-            {ticks.map((tick, i) => (
+          <div aria-hidden="true" className={classes.ruler} ref={rulerRef}>
+            {ticks.map((tick) => (
               <span key={tick.t} className={classes.tick} data-major={tick.major} style={{ left: `${tick.left.toFixed(2)}%` }}>
-                {tick.major ? (
+                {tick.major && tick.t % step === 0 ? (
                   <span
                     className={classes.tickLabel}
-                    data-edge={i === 0 ? 'start' : i === ticks.length - 1 ? 'end' : undefined}
+                    data-edge={tick === labelled[0] && tick.left < 1 ? 'start' : tick === labelled[labelled.length - 1] && tick.left > 99 ? 'end' : undefined}
                   >
                     {clock(tick.t)}
                   </span>

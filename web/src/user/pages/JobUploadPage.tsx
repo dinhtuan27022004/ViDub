@@ -45,7 +45,7 @@ import {
   type UploadLimits,
 } from '../components/Upload/uploadLogic';
 
-/** Chờ 1,5 giây rồi tự mở Thông tin nhân vật khi video vừa xử lý xong (F05). */
+/** Chờ 1,5 giây rồi tự mở trang video khi vừa lồng tiếng xong (F05, docs/adr/1010). */
 const AUTO_CONTINUE_MS = 1500;
 
 interface PageNotice {
@@ -138,8 +138,9 @@ function useLimits(): { limits: UploadLimits; sourceLangs: SourceLang[] } {
 /**
  * /jobs/new và /jobs/:jobId — Tải lên và xử lý (F01, F02, F05, F06, F31, F32, F45; artboard UploadGold.dc.html).
  * Chưa có job: form chọn video và ngôn ngữ, gửi bằng XHR có phần trăm và nút "Huỷ tải lên"; nhận 201 thì cùng trang
- * đổi URL sang /jobs/{job_id}. Có job: tracker 5 mục theo SSE kèm phần trăm và thời gian còn lại, nút chính theo
- * trạng thái, thẻ sự cố có số credit được hoàn và cách lồng lại; xử lý xong thì sau 1,5 giây tự mở Thông tin nhân vật.
+ * đổi URL sang /jobs/{job_id}. Có job: tracker theo SSE từ tải lên tới ghép video, kèm phần trăm và thời gian còn
+ * lại, nút chính theo trạng thái, thẻ sự cố có số credit được hoàn và cách lồng lại; lồng tiếng xong thì sau 1,5
+ * giây tự mở trang video (lồng tiếng trước, sửa sau: docs/adr/1010).
  * Trang này không có thanh hành trình.
  */
 export function JobUploadPage() {
@@ -369,11 +370,11 @@ function JobProgressView({ jobId }: { jobId: string }) {
   const data = job.data;
   const status: JobStatus | null = data?.status ?? null;
 
-  // Theo dõi trạng thái ngay khi vẽ: video vừa xử lý xong thì tự sang Thông tin nhân vật; vừa huỷ xong thì báo.
+  // Theo dõi trạng thái ngay khi vẽ: video vừa lồng tiếng xong thì tự sang trang video; vừa huỷ xong thì báo.
   const [seenStatus, setSeenStatus] = useState<JobStatus | null>(status);
   if (status !== seenStatus) {
     setSeenStatus(status);
-    if (seenStatus !== null && status === 'awaiting_speakers' && (seenStatus === 'queued' || seenStatus === 'running')) {
+    if (seenStatus !== null && status === 'completed' && (seenStatus === 'queued' || seenStatus === 'running')) {
       setAutoContinue(true);
     }
     if (status === 'cancelled' && cancelPending && data) {
@@ -393,7 +394,7 @@ function JobProgressView({ jobId }: { jobId: string }) {
 
   useEffect(() => {
     if (!autoContinue) return undefined;
-    const timer = setTimeout(() => navigate(paths.jobSpeakers(jobId)), AUTO_CONTINUE_MS);
+    const timer = setTimeout(() => navigate(paths.jobResult(jobId)), AUTO_CONTINUE_MS);
     return () => clearTimeout(timer);
   }, [autoContinue, jobId, navigate]);
 
@@ -418,7 +419,7 @@ function JobProgressView({ jobId }: { jobId: string }) {
   const rerunPlan: { body: RerunBody; adapter: string | null } | null =
     data?.status === 'failed' && incident
       ? { body: incident.primaryBody, adapter: incident.primaryAdapter }
-      : data?.status === 'cancelled'
+      : data?.status === 'cancelled' || data?.status === 'awaiting_speakers'
         ? { body: { from_stage: null }, adapter: null }
         : null;
   const estimate = useQuery({
@@ -589,13 +590,18 @@ function JobProgressView({ jobId }: { jobId: string }) {
       );
       break;
     case 'awaiting_speakers':
-      actions = <MainLink to={paths.jobSpeakers(jobId)}>Chọn giọng nhân vật</MainLink>;
+      // Job cũ dừng chờ chọn giọng (trước docs/adr/1010): chạy tiếp từ khâu dịch tới khi có video.
+      actions = (
+        <MainButton disabled={!rerunReady} busy={rerun.isPending || estimate.isPending} onClick={() => runPrimary(null)}>
+          Lồng tiếng tiếp
+        </MainButton>
+      );
       break;
     case 'awaiting_review':
-      actions = <MainLink to={paths.jobEditor(jobId)}>Duyệt phụ đề</MainLink>;
+      actions = <MainLink to={paths.jobEditor(jobId)}>{data.pause_reason ? 'Sửa rồi lồng tiếp' : 'Mở phụ đề'}</MainLink>;
       break;
     case 'completed':
-      actions = <MainLink to={paths.jobResult(jobId)}>Xem và tải về</MainLink>;
+      actions = <MainLink to={paths.jobResult(jobId)}>Xem video</MainLink>;
       break;
     case 'failed':
       actions = (
@@ -681,16 +687,16 @@ function JobProgressView({ jobId }: { jobId: string }) {
           subline={trackerSubline(data)}
           autoContinue={autoContinue}
           readyText={
-            data.status === 'awaiting_speakers'
+            data.status === 'completed'
               ? autoContinue
-                ? 'Đang tự chuyển sang Thông tin nhân vật…'
-                : 'Bạn đặt tên và chọn giọng cho từng người ở bước tiếp theo.'
+                ? 'Đang mở video lồng tiếng…'
+                : 'Bạn xem video, câu nào chưa ưng thì mở Cài đặt để sửa.'
               : undefined
           }
         >
           {rerunReady ? (
             <CreditNote>
-              {data.status === 'cancelled' ? 'Lồng tiếng tiếp: ' : 'Lồng lại: '}
+              {data.status === 'cancelled' || data.status === 'awaiting_speakers' ? 'Lồng tiếng tiếp: ' : 'Lồng lại: '}
               {rerunCreditText(est)}
             </CreditNote>
           ) : null}

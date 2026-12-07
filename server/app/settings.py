@@ -2,9 +2,9 @@
 
 Tên biến giữ đúng như `.env.example` của kế hoạch: DATABASE_URL, MIGRATION_DATABASE_URL, REDIS_URL,
 SECRET_KEY, API_KEY, DUB_DATA_DIR, DUB_PROFILE, DUB_CONFIG, GPU_MODE, DUB_TRACE, PAYMENT_PROVIDER,
-PAYMENT_WEBHOOK_SECRET, COOKIE_SECURE. Các giới hạn lấy theo Hợp đồng API (mục Quy ước chung) và
-Thiết kế hệ thống (Yêu cầu phi chức năng); đổi được bằng biến môi trường cùng tên nhưng mặc định là số
-của kế hoạch.
+PAYMENT_WEBHOOK_SECRET, SEPAY_BANK, SEPAY_ACCOUNT_NUMBER, SEPAY_ACCOUNT_NAME, COOKIE_SECURE. Các giới hạn lấy
+theo Hợp đồng API (mục Quy ước chung) và Thiết kế hệ thống (Yêu cầu phi chức năng); đổi được bằng biến
+môi trường cùng tên nhưng mặc định là số của kế hoạch.
 
 Dùng `get_settings()` (có cache) ở mọi nơi; test gọi `get_settings.cache_clear()` sau khi đổi biến môi
 trường.
@@ -62,8 +62,14 @@ class Settings(BaseSettings):
     DUB_TRACE: bool = False
 
     # ---- Thanh toán ----
-    PAYMENT_PROVIDER: Literal["simulated", "sandbox"] = "simulated"
+    PAYMENT_PROVIDER: Literal["simulated", "sandbox", "sepay"] = "simulated"
+    # sandbox: khoá HMAC của X-Signature; sepay: API Key SePay gửi trong "Authorization: Apikey <khoá>".
     PAYMENT_WEBHOOK_SECRET: SecretStr | None = None
+    # Tài khoản nhận tiền khi PAYMENT_PROVIDER=sepay (docs/adr/1029): mã ngân hàng theo vietqr.app/banks.json
+    # (ví dụ MBBank hoặc BIN 970422), số tài khoản, tên chủ tài khoản (in trên trang chuyển khoản).
+    SEPAY_BANK: str | None = None
+    SEPAY_ACCOUNT_NUMBER: str | None = None
+    SEPAY_ACCOUNT_NAME: str | None = None
 
     # ---- Cookie ----
     # None (hoặc "auto") = thêm cờ Secure khi request đi qua HTTPS (uvicorn --proxy-headers).
@@ -85,7 +91,6 @@ class Settings(BaseSettings):
     REF_AUDIO_MIN_SEC: float = 3.0
     REF_AUDIO_MAX_SEC: float = 15.0
     VOICE_NORMALIZED_MAX_SEC: float = 10.0
-    JOB_JSON_MAX_MB: int = 5
     PREVIEW_MAX_CHARS: int = 200
     FFMPEG_TIMEOUT_SEC: float = 15.0
 
@@ -142,7 +147,15 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("SECRET_KEY", "API_KEY", "PAYMENT_WEBHOOK_SECRET", mode="before")
+    @field_validator(
+        "SECRET_KEY",
+        "API_KEY",
+        "PAYMENT_WEBHOOK_SECRET",
+        "SEPAY_BANK",
+        "SEPAY_ACCOUNT_NUMBER",
+        "SEPAY_ACCOUNT_NAME",
+        mode="before",
+    )
     @classmethod
     def _empty_secret_is_none(cls, value: Any) -> Any:
         if isinstance(value, str) and not value.strip():
@@ -165,10 +178,6 @@ class Settings(BaseSettings):
     @property
     def voice_sample_max_bytes(self) -> int:
         return self.VOICE_SAMPLE_MAX_MB * MIB
-
-    @property
-    def job_json_max_bytes(self) -> int:
-        return self.JOB_JSON_MAX_MB * MIB
 
     @property
     def disk_min_free_bytes(self) -> int:

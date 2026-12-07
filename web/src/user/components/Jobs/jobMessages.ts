@@ -50,22 +50,22 @@ export function transitionMessage(prev: JobListItem, next: JobListItem): JobMess
           charged > 0
             ? `Đã trừ ${formatCredits(charged)} giữ tạm cho video này.`
             : 'Video đã sẵn sàng để xem và tải về.',
-        link: { label: 'Xem và tải về', to: paths.jobResult(next.id) },
+        link: { label: 'Xem video', to: paths.jobResult(next.id) },
       };
     }
     case 'awaiting_speakers':
       return {
         tone: 'warning',
-        title: `${quoted} đã nhận ra các nhân vật, đang chờ bạn`,
-        text: 'Bạn đặt tên và chọn giọng cho từng nhân vật, xong là hệ thống dịch phụ đề ngay.',
-        link: { label: 'Chọn giọng nhân vật', to: paths.jobSpeakers(next.id) },
+        title: `${quoted} đang chờ bạn lồng tiếng tiếp`,
+        text: 'Bấm lồng tiếng tiếp, hệ thống tự dịch, lồng giọng và ghép video.',
+        link: { label: 'Lồng tiếng tiếp', to: paths.job(next.id) },
       };
     case 'awaiting_review':
       return {
         tone: 'warning',
-        title: `${quoted} đã có phụ đề, đang chờ bạn duyệt`,
-        text: 'Bạn xem và sửa phụ đề, duyệt xong là hệ thống lồng tiếng ngay.',
-        link: { label: 'Duyệt phụ đề', to: paths.jobEditor(next.id) },
+        title: `${quoted} cần bạn sửa một chút trước khi lồng giọng`,
+        text: 'Bạn mở phụ đề xem lý do, sửa xong bấm Tiếp tục lồng tiếng.',
+        link: { label: 'Sửa rồi lồng tiếp', to: paths.jobEditor(next.id) },
       };
     case 'failed': {
       const refunded = refundedCredits(next.billing);

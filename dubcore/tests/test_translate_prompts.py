@@ -203,3 +203,35 @@ def test_budget_text_names_the_target_syllable_count() -> None:
     assert P.budget_text(tight) == "Nhắm 6 âm tiết (tối đa 6)."
     old = TranslateItem(id=3, text="x", max_chars=40, max_syllables=11, min_syllables=8)
     assert P.budget_text(old) == "Khoảng 8–11 âm tiết (tối đa 11)."
+
+
+# ---- lời gốc là chữ ASR, ưu tiên đủ ý (docs/adr/1024) ----
+
+
+def test_prompts_say_source_is_asr_and_priority() -> None:
+    zh = P.translate_messages([item(1, "你别动。")], "zh", [], TranslateContext(names=NAMES))[0]["content"]
+    en = P.translate_messages([item(1, "Don't move.")], "en", [], TranslateContext(names=NAMES))[0]["content"]
+    for system in (zh, en):
+        assert "máy nghe rồi chép lại (ASR)" in system and P.PRIORITY_RULE in system
+        assert P.COMPACT_RULE in system and P.EXAMPLE_COMPACT_ANSWER in system
+    assert "tiếng Quảng Đông" in zh and "tiếng Quảng Đông" not in en
+    review = P.review_messages([item(1, "你别动。")], ["Đừng động."], "zh")[0]["content"]
+    assert "máy nghe rồi chép lại (ASR)" in review and "tiếng Quảng Đông" in review
+    assert "\"meaning\": sửa theo lời thật sự được nói" in review
+    story = P.story_messages(["[1] SPK_0: 你别动。"], ["SPK_0"], "zh")[0]["content"]
+    assert "máy nghe rồi chép lại (ASR)" in story and P.STORY_HINTS in story
+
+
+def test_compact_example_fits_its_budget() -> None:
+    from dubcore.translate.budget import count_syllables
+
+    answer = P.extract_json("{" + P.EXAMPLE_COMPACT_ANSWER + "}")
+    assert isinstance(answer, dict)
+    assert count_syllables(answer["10"]) == 8 and "tối đa 8" in P.EXAMPLE_COMPACT_ITEM
+
+
+@pytest.mark.parametrize("text", ['```json {"1":', '{"3', 'Kết quả: {"4": "Ai', "```json\n{"])
+def test_parse_id_map_rejects_cut_json_as_plain_answer(text: str) -> None:
+    """Câu trả lời bị cắt giữa chừng (model suy luận hết token) không được nhận làm lời dịch trần."""
+    assert P.parse_id_map(text, [4]) == {}
+    assert P.parse_id_map("Ừ, {vui} thôi.", [4]) == {4: "Ừ, {vui} thôi."}

@@ -39,19 +39,19 @@ NONVERBAL_EN = [
     "Uh...", "Uhh", "Um", "Umm", "Hmm?", "Hmmmm", "Huh?", "Hah!", "Ha!", "Ha ha ha", "Haha", "Hahaha!",
     "Hahahaaa", "Heh", "Hehe", "Muahahaha!", "Wow!", "Whoa!", "Woah", "Ow!", "Owww", "Ouch!", "Ugh.",
     "Ughhh", "Eh?", "Gah!", "Grrr", "Shh!", "Shhhh", "Phew.", "Yikes!", "Oof", "Mm.", "Mmm", "Mhm",
-    "Mm-hmm", "Uh-huh", "Uh-oh", "Oh, ah, ugh!", "- Oh!",
+    "Mm-hmm", "Uh-huh", "Uh-oh", "Oh, ah, ugh!", "- Oh!", "Sigh...", "Sighs.", "Whew!", "Pfff", "Huff",
     "[screams]", "(laughing)", "*gasps*", "[sighs] Hmm.", "♪ la la la ♪", "♪…♪", "...",
 ]
 NONVERBAL_ZH = [
     "啊！", "啊啊啊啊", "阿", "哦", "噢", "喔", "嗯", "嗯嗯", "呃……", "额", "哎", "哎呀！", "哎呀呀", "哎哟",
     "唉", "哇！", "哇哦", "呀", "嘿！", "嘿嘿", "哈", "哈哈", "哈哈哈！", "呵呵", "嘻嘻", "哼！", "呜呜呜",
-    "嘘——", "（笑）", "【音乐】", "啊 oh",
+    "嘘——", "（笑）", "【音乐】", "啊 oh", "嗐", "唉——", "唉……",
 ]
 VERBAL = [
     "No!", "Nooooo!", "Yes", "Yesss", "Yeah", "Hey!", "Stop!", "Help!", "Wait!", "Okay", "Hi", "Go!", "Mom!",
     "Oh, no!", "Oh my God", "Ah, I see.", "Aha, gotcha", "(laughing) No way!", "[screams] Help me!", "Hello",
     "He", "Yo", "123", "不", "好", "喂", "走", "救命", "啊，救命！", "嘿，你好", "嘿哈", "哦，是吗", "阿明",
-    "我要杀了你", "",
+    "我要杀了你", "", "Sigh of relief.", "唉，算了吧",
 ]
 
 

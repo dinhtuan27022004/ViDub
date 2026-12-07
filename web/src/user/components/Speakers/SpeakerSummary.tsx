@@ -5,6 +5,9 @@ import { SpeakerAvatar } from './SpeakerAvatar';
 import { speakerColor, speakerInitials, type VoiceUse } from './speakerModel';
 import classes from './Speakers.module.css';
 
+/** Phần trăm tối thiểu để ghi số trên đoạn của thanh phân bố (thanh hẹp khoảng 280 px). */
+const SHARE_LABEL_MIN = 10;
+
 export interface SummaryItem {
   id: string;
   name: string;
@@ -45,8 +48,10 @@ export function SpeakerSummary({ items, onOpen }: SpeakerSummaryProps) {
               key={i.id}
               className={`${classes.distPart} vd-num`}
               style={{ flex: `${Math.max(i.share, 0.0001)} 1 0px`, background: speakerColor(i.colorIndex) }}
+              title={`${i.name}: ${i.share}%`}
             >
-              {i.share}%
+              {/* Đoạn hẹp không đủ chỗ cho chữ (nhiều nhân vật nói ít): chỉ ghi số khi từ 10% trở lên. */}
+              {i.share >= SHARE_LABEL_MIN ? `${i.share}%` : null}
             </span>
           ))}
         </div>

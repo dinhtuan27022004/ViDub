@@ -25,6 +25,7 @@ import { delay } from '../Dashboard/kitStyle';
 
 import classes from './Billing.module.css';
 import { METHOD_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, STATUS_FILTERS, type MonthRange } from './billingModel';
+// Đơn thanh toán thử (nhãn "Thử") vẫn hiện trong bảng nhưng không tính vào số liệu khi đã bật SePay (docs/adr/1029).
 import { saveFile } from './saveFile';
 import { TransactionDetail } from './TransactionDetail';
 
@@ -267,6 +268,12 @@ export function TransactionsPanel({ month, packs, simulated }: TransactionsPanel
                     <td className={`${classes.num} ${classes.amount}`}>{formatMoney(t.amount_vnd)}</td>
                     <td>
                       <span className={classes.method}>{METHOD_LABEL[t.method]}</span>
+                      {!simulated && t.provider === 'simulated' ? (
+                        <>
+                          {' '}
+                          <KitBadge size="sm">Thử</KitBadge>
+                        </>
+                      ) : null}
                     </td>
                     <td>
                       <KitBadge tone={ORDER_STATUS_TONE[t.status]}>{ORDER_STATUS_LABEL[t.status]}</KitBadge>

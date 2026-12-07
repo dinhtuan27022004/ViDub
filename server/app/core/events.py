@@ -276,7 +276,7 @@ def stage_completed(
     at: str | None = None,
     after_commit: Session | None = None,
 ) -> str | None:
-    """Khâu kết thúc done, hoặc skipped (asr, translate của job import)."""
+    """Khâu kết thúc done. skipped còn trong hợp đồng sự kiện nhưng không khâu nào phát (docs/adr/1019)."""
     if status not in ("done", "skipped"):
         raise ValueError("stage.completed chỉ nhận status done hoặc skipped")
     data = {

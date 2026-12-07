@@ -11,6 +11,7 @@ import {
   segmentList,
   serveMedia,
 } from './fixtures/editorResult';
+import { settle } from './fixtures/ui';
 import { mockApi } from './mockApi';
 
 const EDITOR = `/jobs/${JOB_ID}/editor`;
@@ -63,8 +64,11 @@ test.describe('Duyệt phụ đề: đổi người nói của câu (ADR 1005)',
     const list = page.getByRole('list', { name: 'Các câu phụ đề' });
     // Câu 4 của Nhân vật 2: chuyển sang Lão Trương.
     await list.getByRole('button', { name: /0:09\s*Nhân vật 2/ }).click();
+    // Mở câu thì trang cuộn câu vào giữa: đợi cuộn xong mới mở menu, nếu không menu đóng giữa chừng.
+    await settle(page);
     await page.getByRole('button', { name: 'Nhân vật 2. Đổi người nói của câu này' }).click();
     await expect(page.getByText('Câu này do ai nói?')).toBeVisible();
+    await settle(page);
     await page.getByRole('menuitem', { name: 'Lão Trương' }).click();
     await expect.poll(() => calls.length).toBe(1);
     expect(calls[0]).toEqual({ url: 'assign', body: { segment_ids: ['seg_00004'] } });
@@ -75,7 +79,10 @@ test.describe('Duyệt phụ đề: đổi người nói của câu (ADR 1005)',
 
     // Câu 2 (chưa có lời Việt): tách thành nhân vật mới; Nhân vật 2 hết câu nên bị bỏ.
     await list.getByRole('button', { name: /0:04\s*Nhân vật 2/ }).click();
+    await settle(page);
     await page.getByRole('button', { name: 'Nhân vật 2. Đổi người nói của câu này' }).click();
+    await expect(page.getByText('Câu này do ai nói?')).toBeVisible();
+    await settle(page);
     await page.getByRole('menuitem', { name: 'Tách thành nhân vật mới' }).click();
     await expect.poll(() => calls.length).toBe(2);
     expect(calls[1]).toEqual({ url: 'split', body: { segment_ids: ['seg_00002'] } });

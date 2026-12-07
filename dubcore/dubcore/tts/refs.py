@@ -19,13 +19,16 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
 
 from dubcore.core import jobfile
 from dubcore.core.audio_utils import FRAME_S, HOP_S, audio_info, cut_wav, read_wav
 from dubcore.core.interfaces import AdapterError, StageError, TTSCapabilities, VoiceRef
+
+if TYPE_CHECKING:
+    from dubcore.tts.emotion import EmotionRef
 
 log = logging.getLogger(__name__)
 
@@ -52,6 +55,7 @@ class RefChoice:
     speaker_ref: VoiceRef | None = None   # mẫu nhân vật khi câu dùng mẫu theo câu (sinh lại câu chạm trần)
     label: str | None = None                   # nhân vật của câu (điều kiện hoá mẫu, docs/adr/0996)
     voice_id: str | None = None                # voice_mode voice
+    emotion: EmotionRef | None = None          # mẫu cảm xúc của câu (docs/adr/1020), None khi tắt
 
 
 def guess_lang(text: str | None) -> str | None:
@@ -86,6 +90,11 @@ def estimate_snr_db(path: Path | str) -> float:
     """Ước lượng SNR (dB) của đoạn giọng: năng lượng khung to (90%) so với nền ồn (10% khung nhỏ nhất).
     Đoạn có khoảng lặng sạch giữa các từ cho SNR cao; đoạn ồn liên tục cho SNR thấp. Lặng hẳn trả 0."""
     wav, sr = read_wav(path, mono=True)
+    return snr_db_of(wav, sr)
+
+
+def snr_db_of(wav: np.ndarray, sr: int) -> float:
+    """estimate_snr_db trên mảng mono float."""
     frame, hop = max(1, int(sr * FRAME_S)), max(1, int(sr * HOP_S))
     if len(wav) < frame:
         return 0.0
@@ -284,5 +293,5 @@ def choose_ref(job_dir: Path, seg: Mapping[str, Any], speakers: Mapping[str, Map
 __all__ = [
     "LINE_REF_SR", "MAX_SEC", "MIN_SEC", "MIN_SNR_DB", "VOICE_MODES", "LineRefPolicy", "RefChoice",
     "choose_ref", "estimate_snr_db", "file_digest", "guess_lang", "line_ref", "overlapping_ids",
-    "require_voice_support", "segment_overlaps", "speaker_ref",
+    "require_voice_support", "segment_overlaps", "snr_db_of", "speaker_ref",
 ]

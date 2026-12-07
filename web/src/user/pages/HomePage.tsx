@@ -14,6 +14,8 @@ import {
   FILM_CREDIT,
   HERO_SLIDES,
   POSTERS,
+  PROMO_VIDEO,
+  promoPhaseAt,
   STILLS,
   type DemoMode,
   type FilmImage,
@@ -179,13 +181,12 @@ function scrollToSection(id: string, event?: MouseEvent) {
 
 /**
  * / — Trang giới thiệu công khai (F71): giới thiệu lồng tiếng Việt cho phim tiếng Anh và tiếng Trung, nút Dùng thử,
- * băng phim trượt, 6 thẻ chức năng, video demo 3 phim mẫu chuyển được tiếng Việt và tiếng gốc, lời mời cuối trang.
+ * video quảng cáo trước và sau khi lồng tiếng trong khung màn hình, băng phim trượt, 6 thẻ chức năng, video demo 3 phim mẫu chuyển được tiếng Việt và tiếng gốc, lời mời cuối trang.
  * Trang tĩnh, không gọi API (prototype HomeGold.dc.html), luôn nền tối; người đã đăng nhập bấm Dùng thử thì /login
  * tự chuyển vào Trang chủ.
  */
 export function HomePage() {
   usePageTitle(null);
-  const firstDemo = DEMOS[0];
   return (
     <div className={classes.page}>
       <header className={classes.header}>
@@ -252,48 +253,7 @@ export function HomePage() {
 
             <div className={`${classes.heroVisual} ${classes.up}`}>
               <div className={classes.screenWrap}>
-                <button
-                  type="button"
-                  aria-label="Xem video demo"
-                  className={classes.screen}
-                  onClick={() => scrollToSection(SECTION_IDS.demo)}
-                >
-                  <span className={classes.screenBar}>
-                    <span aria-hidden="true" className={classes.screenDots}>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <span className={classes.frameTag}>Khung hình minh hoạ</span>
-                    <span className={classes.grow} />
-                    <span className={classes.frameWho}>
-                      <span aria-hidden="true" className={`${classes.whoDot} ${classes.live}`} style={{ background: firstDemo?.who[0]?.color }} />
-                      Lão Trương · giọng Việt
-                      <Wave />
-                    </span>
-                  </span>
-                  <span className={classes.screenView}>
-                    <img src={firstDemo?.image} alt="" />
-                    <span aria-hidden="true" className={classes.screenPlay}>
-                      <PlayRound size={28} />
-                    </span>
-                    <span className={classes.screenSubs}>
-                      <span lang="zh" className={`${classes.subSmall} ${classes.subOrig}`}>
-                        你怎么现在才来？
-                      </span>
-                      <span className={`${classes.subBig} ${classes.subVi}`}>Sao giờ anh mới tới?</span>
-                    </span>
-                  </span>
-                  <span aria-hidden="true" className={classes.screenControls}>
-                    <span className={classes.screenPi}>
-                      <PlayTiny />
-                    </span>
-                    <span className={classes.screenTrack}>
-                      <span />
-                    </span>
-                    <span className={`${classes.screenTime} vd-mono`}>0:24</span>
-                  </span>
-                </button>
+                <PromoScreen />
               </div>
             </div>
           </div>
@@ -354,6 +314,133 @@ export function HomePage() {
           <span className={classes.credit}>{FILM_CREDIT}</span>
         </div>
       </footer>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ Video quảng cáo trước / sau */
+
+function SoundGlyph({ muted }: { muted: boolean }) {
+  return (
+    <Glyph size={16} strokeWidth={2.4}>
+      <path d="M4 9v6h4l5 4V5L8 9z" />
+      {muted ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13" />}
+    </Glyph>
+  );
+}
+
+/**
+ * Khung màn hình ở phần giới thiệu phát video ghép bản gốc rồi bản lồng tiếng Việt của cùng một đoạn phim. Tự phát
+ * không tiếng và lặp lại (trình duyệt chỉ cho tự phát khi tắt tiếng); người xem bấm "Bật tiếng" thì phát lại từ đầu
+ * để nghe bản gốc trước rồi bản Việt. Người chọn giảm chuyển động thì không tự phát.
+ */
+function PromoScreen() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+  /** Đã bật tiếng lần nào chưa: lần đầu bật tiếng thì tua về đầu. */
+  const [heard, setHeard] = useState(false);
+  const [t, setT] = useState(0);
+  const [duration, setDuration] = useState<number>(PROMO_VIDEO.duration);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    video.muted = true;
+    void video.play().catch(() => setPlaying(false));
+  }, []);
+
+  const phase = promoPhaseAt(t);
+  const pct = duration > 0 ? Math.min(100, (t / duration) * 100) : 0;
+  const splitPct = (PROMO_VIDEO.afterStartsAt / duration) * 100;
+
+  const togglePlay = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => setPlaying(false));
+    else video.pause();
+  };
+
+  const toggleSound = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    const next = !video.muted;
+    video.muted = next;
+    setMuted(next);
+    if (!next && !heard) {
+      setHeard(true);
+      video.currentTime = 0;
+    }
+    if (!next && video.paused) void video.play().catch(() => setPlaying(false));
+  };
+
+  return (
+    <div className={`${classes.screen} ${classes.promoScreen}`}>
+      <div className={classes.screenBar}>
+        <span aria-hidden="true" className={classes.screenDots}>
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className={classes.frameTag} data-phase={phase}>
+          {phase === 'before' ? 'Trước · phim gốc tiếng Trung' : 'Sau · lồng tiếng Việt'}
+        </span>
+        <span className={classes.grow} />
+        <button
+          type="button"
+          className={`${classes.frameWho} ${classes.soundButton}`}
+          aria-pressed={!muted}
+          onClick={toggleSound}
+        >
+          <SoundGlyph muted={muted} />
+          {muted ? 'Bật tiếng' : 'Tắt tiếng'}
+          {!muted && playing ? <Wave /> : null}
+        </button>
+      </div>
+      <div className={`${classes.screenView} ${classes.promoView}`}>
+        <video
+          ref={videoRef}
+          src={PROMO_VIDEO.src}
+          poster={PROMO_VIDEO.poster}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-label="Video quảng cáo: một đoạn phim tiếng Trung trước và sau khi lồng tiếng Việt"
+          className={classes.promoVideo}
+          onClick={togglePlay}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onLoadedMetadata={(event) => {
+            const d = event.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
+          }}
+          onTimeUpdate={(event) => setT(event.currentTarget.currentTime)}
+        />
+        {playing ? null : (
+          <button type="button" aria-label="Phát video" className={classes.screenPlay} onClick={togglePlay}>
+            <PlayRound size={28} />
+          </button>
+        )}
+      </div>
+      <div className={classes.screenControls}>
+        <button
+          type="button"
+          className={classes.screenPi}
+          aria-label={playing ? 'Tạm dừng' : 'Phát video'}
+          onClick={togglePlay}
+        >
+          {playing ? <PauseGlyph size={14} /> : <PlayTiny />}
+        </button>
+        <span aria-hidden="true" className={`${classes.screenTrack} ${classes.promoTrack}`}>
+          <span className={classes.promoFill} style={{ width: `${pct}%` }} />
+          <i className={classes.promoSplit} style={{ left: `${splitPct}%` }} />
+        </span>
+        <span className={`${classes.screenTime} vd-mono`}>
+          {formatDuration(t)} / {formatDuration(duration)}
+        </span>
+      </div>
     </div>
   );
 }

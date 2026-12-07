@@ -81,7 +81,7 @@ function job(patch: Partial<Job> = {}): Job {
     detected_lang_prob: 0.98,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -229,8 +229,8 @@ describe('jobMessages', () => {
     );
     expect(done?.title).toBe('“Trailer mới” đã lồng tiếng xong');
     expect(done?.link?.to).toBe('/jobs/job_5r8t2w6y/result');
-    expect(transitionMessage(item({ status: 'running' }), item({ status: 'awaiting_speakers' }))?.link?.to).toBe(
-      '/jobs/job_5r8t2w6y/speakers',
+    expect(transitionMessage(item({ status: 'running' }), item({ status: 'awaiting_review' }))?.link?.to).toBe(
+      '/jobs/job_5r8t2w6y/editor',
     );
     expect(transitionMessage(item(), item())).toBeNull();
     expect(transitionMessage(item(), item({ status: 'queued' }))).toBeNull();

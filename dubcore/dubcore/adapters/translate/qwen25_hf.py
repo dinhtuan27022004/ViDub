@@ -27,6 +27,7 @@ from dubcore.core.interfaces import AdapterBase, AdapterError, Stage, free_cuda
 from dubcore.core.registry import register
 from dubcore.translate import prompts
 from dubcore.translate.llm import ChatTranslator, chat_capabilities
+from dubcore.translate.story import DEFAULT_CHUNK_CHARS
 
 log = logging.getLogger(__name__)
 
@@ -59,9 +60,10 @@ class Qwen25HF(ChatTranslator, AdapterBase):
     def __init__(self, model: str, quant: str = "nf4", batch_lines: int = 20, context_lines: int = 3,
                  temperature: float = 0.3, max_new_tokens: int = 1024, device: str = "auto",
                  dtype: str = "auto", top_p: float = 0.8, top_k: int = 20, repetition_penalty: float = 1.05,
-                 seed: int | None = 1234, cpu_threads: int | None = None) -> None:
+                 seed: int | None = 1234, cpu_threads: int | None = None,
+                 story_chunk_chars: int = DEFAULT_CHUNK_CHARS) -> None:
         super().__init__(batch_lines=batch_lines, context_lines=context_lines, temperature=temperature,
-                         max_new_tokens=max_new_tokens)
+                         max_new_tokens=max_new_tokens, story_chunk_chars=story_chunk_chars)
         if not model or not str(model).strip():
             raise AdapterError("INVALID_ADAPTER_PARAMS", "qwen25_hf cần đường dẫn model")
         if quant not in QUANTS:

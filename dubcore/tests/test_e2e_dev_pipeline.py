@@ -399,7 +399,8 @@ def test_matrix_approved_then_translate_awaiting_review(pipe: Pipeline) -> None:
         # ngân sách âm tiết theo giọng TTS của profile dev (mock 0,22 s/âm tiết), tối thiểu theo thời gian nói
         budget = compute_syllable_budget(seg, 0.22)
         assert (seg["vi_min_syllables"], seg["vi_max_syllables"]) == budget
-        assert seg["translation"] == {"stale": False, "matrix_version": 2}
+        assert seg["translation"]["stale"] is False and seg["translation"]["matrix_version"] == 2
+        assert seg["translation"].get("reviewed") is True      # mock soát lại bản dịch (ADR 1012)
         ctx = address[seg["id"]]
         mismatch = check_address(seg["text"], seg["vi"], ctx, other, "en")
         assert seg["flags"]["address_mismatch"] == mismatch
@@ -436,7 +437,8 @@ def test_mix_outputs_r1(pipe: Pipeline) -> None:
     source = float(cs.ffprobe(pipe.video)["format"]["duration"])
     assert abs(float(probe["format"]["duration"]) - source) <= 0.1
     loud = cs.ebur128_measure(pipe.job_dir / out["dubbed_audio"])
-    assert loud["i"] == pytest.approx(-16.0, abs=1.0) and loud["tp"] <= -1.0
+    # độ to đích theo tiếng gốc (stages.mix.loudness_target: source, docs/adr/1015)
+    assert loud["i"] == pytest.approx(out.get("loudness_target", -16.0), abs=1.0) and loud["tp"] <= -1.0
     assert out["loudness_lufs"] == pytest.approx(loud["i"], abs=0.2)
     for seg in job["segments"]:
         assert seg["tts"]["total_speedup"] * seg["tts"]["mix_atempo"] <= 1.3 + 1e-6
@@ -513,7 +515,8 @@ def test_rerun_from_tts_with_other_preset_outputs_r2(pipe: Pipeline) -> None:
         srt = (pipe.job_dir / "mix" / "subtitles.srt").read_text(encoding="utf-8")
         assert all(seg["vi"].strip()[:10] in srt for seg in job["segments"])
     loud = cs.ebur128_measure(pipe.job_dir / out["dubbed_audio"])
-    assert loud["i"] == pytest.approx(-16.0, abs=1.0) and loud["tp"] <= -1.0
+    # độ to đích theo tiếng gốc (stages.mix.loudness_target: source, docs/adr/1015)
+    assert loud["i"] == pytest.approx(out.get("loudness_target", -16.0), abs=1.0) and loud["tp"] <= -1.0
 
 
 # =====================================================================================================

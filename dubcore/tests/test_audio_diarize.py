@@ -152,7 +152,7 @@ def test_diarize_stage_with_mock(work: Path, vocals: Path, pipeline_cfg: dict[st
     segs = job["segments"]
     # mock đổi người nói ở mỗi khoảng lặng dài
     assert [s["speaker"] for s in segs] == ["SPK_0", "SPK_1", "SPK_0", "SPK_1"]
-    assert all(s["flags"] == {"low_confidence": False, "overlap": False} for s in segs)
+    assert all(s["flags"] == {"low_confidence": False, "overlap": False, "speaker_conflict": False} for s in segs)
     assert all(s["addressee"] is None for s in segs) and job["address_matrix"] is None
     speakers = job["speakers"]
     assert list(speakers) == ["SPK_0", "SPK_1"]

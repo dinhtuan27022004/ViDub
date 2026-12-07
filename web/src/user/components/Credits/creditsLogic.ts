@@ -133,7 +133,22 @@ export function methodLabel(method: PaymentMethod): string {
 }
 
 /** Câu hướng dẫn quét mã theo cách thanh toán. */
-export function payHowto(method: PaymentMethod, price: string, transferNote: string | null): string[] {
+export function payHowto(
+  method: PaymentMethod,
+  price: string,
+  transferNote: string | null,
+  /** Chuyển khoản thật (SePay): ngân hàng tự báo về, không có nút "Tôi đã thanh toán". */
+  auto = false,
+): string[] {
+  if (auto) {
+    return [
+      'Mở ứng dụng ngân hàng bất kỳ trên điện thoại và quét mã.',
+      transferNote
+        ? `Giữ nguyên số tiền ${price} và nội dung ${transferNote}, đừng sửa nội dung.`
+        : `Giữ nguyên số tiền ${price}.`,
+      'Xác nhận chuyển tiền. Khi ngân hàng báo tiền về, trang này tự cộng credit, thường trong vòng một phút.',
+    ];
+  }
   if (method === 'e_wallet') {
     return [
       'Mở ví điện tử trên điện thoại và chọn quét mã.',

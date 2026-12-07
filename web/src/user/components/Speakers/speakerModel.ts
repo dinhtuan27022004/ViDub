@@ -3,7 +3,7 @@
  * của từng nhân vật, nhãn giọng đang dùng, phần trăm lời thoại, chú thích đoạn mẫu, kiểm tra đoạn mẫu mới và body
  * của speakers/confirm. Không phụ thuộc React để unit test.
  */
-import type { SpeakerConfirmItem, Voice } from '@/api/speakers';
+import type { Voice } from '@/api/speakers';
 import type { Segment, Speaker, VoiceMode } from '@/api/types';
 import { formatDuration, formatNumber, initials } from '@/shared/format';
 
@@ -298,22 +298,6 @@ export function pickState(picked: readonly Segment[], ref: Speaker['ref']): Pick
     return { ...base, note: 'Dùng được, nhưng từ 5 đến 10 giây thì giọng ổn định hơn.', tone: 'neutral', ok: true };
   }
   return { ...base, note: 'Độ dài vừa đẹp.', tone: 'success', ok: true };
-}
-
-/** Body của speakers/confirm: tên (trống thì tên mặc định) và giọng của mọi nhân vật. */
-export function confirmPayload(
-  speakers: readonly Speaker[],
-  drafts: Readonly<Record<string, SpeakerDraft>>,
-): SpeakerConfirmItem[] {
-  return speakers.map((s) => {
-    const d = drafts[s.id] ?? draftOf(s);
-    return {
-      id: s.id,
-      name: effectiveName(d, s),
-      voice_mode: d.voice_mode,
-      voice_id: d.voice_mode === 'voice' ? d.voice_id : null,
-    };
-  });
 }
 
 /** Body của PATCH cho một nhân vật có thay đổi (chỉ phần đã đổi). */

@@ -2,10 +2,10 @@
 
 - `JobOptions`: schema tuỳ chọn chung cho POST /jobs, cột jobs.options và job.json; luôn đủ trường (API điền
   mặc định, kể cả tts.adapter và translation.adapter lấy từ configs/pipeline.yaml lúc tạo job).
-- `JobOptionsInput`: tuỳ chọn gửi lên (POST /jobs, POST /jobs/import, rerun). Mọi trường đều tuỳ chọn; trường
+- `JobOptionsInput`: tuỳ chọn gửi lên (POST /jobs, rerun). Mọi trường đều tuỳ chọn; trường
   không gửi lấy mặc định (tạo job) hoặc giữ giá trị cũ (rerun gộp sâu). Phân biệt "không gửi" với null bằng
   `model_dump(exclude_unset=True)` (ví dụ diarize.max_speakers null là bỏ giới hạn).
-- `JobDetail`: GET /jobs/{job_id}, POST /jobs (201), POST /jobs/import (201); stages luôn đủ 7 phần tử theo
+- `JobDetail`: GET /jobs/{job_id}, POST /jobs (201); stages luôn đủ 7 phần tử theo
   thứ tự extract, separate, asr, diarize, translate, tts, mix.
 - `JobListItem`: bản rút gọn không có stages và options.
 - `JobFile*`: tài liệu job.json của GET /jobs/{job_id}/export (nhãn SPK_n, id câu là số, đường dẫn tương đối).
@@ -205,8 +205,56 @@ class JobCounts(ApiModel):
     speakers: int = Field(ge=0)
 
 
+class StoryCharacter(ApiModel):
+    """Một nhân vật máy hiểu được từ kịch bản (docs/adr/1011)."""
+
+    name: str | None = Field(default=None, description="Tên như được gọi trong lời thoại")
+    gender: str | None = Field(default=None, description="male, female; suy từ ngữ cảnh")
+    age_group: str | None = Field(
+        default=None, description="child, teen, young_adult, adult, middle_aged, elderly"
+    )
+    role: str | None = None
+    description: str | None = None
+
+
+class StoryRelation(ApiModel):
+    """Quan hệ và vai vế giữa hai nhân vật (docs/adr/1011)."""
+
+    a: str = Field(examples=["spk_0"])
+    b: str = Field(examples=["spk_1"])
+    type: str | None = Field(
+        default=None,
+        description="family, work, teacher_student, friends, romantic, hostile, strangers, other",
+    )
+    detail: str | None = None
+    senior: str | None = Field(default=None, description="Người vai trên; null là ngang hàng hay chưa rõ")
+    formality: str | None = None
+    a_calls_b: str | None = None
+    b_calls_a: str | None = None
+    a_self: str | None = None
+    b_self: str | None = None
+
+
+class JobStory(ApiModel):
+    """Máy đọc hiểu kịch bản (docs/adr/1011): tóm tắt, bối cảnh, nhân vật và vai vế."""
+
+    summary: str | None = None
+    setting: str | None = None
+    genre: str | None = None
+    era: str | None = Field(default=None, description="ancient, early_modern, modern, future, fantasy")
+    tone: str | None = Field(default=None, description="formal, neutral, informal")
+    address_style: str | None = None
+    characters: dict[str, StoryCharacter] = Field(default_factory=dict, description="Theo speaker_id")
+    relations: list[StoryRelation] = Field(default_factory=list)
+
+
+class SpeechSpan(ApiModel):
+    start: float = Field(ge=0)
+    end: float = Field(ge=0)
+
+
 class JobDetail(ApiModel):
-    """Chi tiết job (GET /jobs/{job_id}); POST /jobs và POST /jobs/import trả cùng dạng."""
+    """Chi tiết job (GET /jobs/{job_id}); POST /jobs trả cùng dạng."""
 
     id: str = Field(examples=["job_7k2m9qxa"])
     title: str = Field(description="Mặc định là tên file gốc bỏ đuôi", examples=["phim_mau_01"])
@@ -222,11 +270,10 @@ class JobDetail(ApiModel):
     detected_lang_prob: float | None = Field(ge=0, le=1)
     run_no: int = Field(ge=1)
     outputs_stale: bool
-    review_approved: bool = Field(
+    pause_reason: Literal["tts_unavailable", "segments_bad_time", "speakers_without_voice"] | None = Field(
         description=(
-            "Lượt chạy này đã được duyệt phụ đề (POST approve) hoặc không cần duyệt (chạy lại từ tts/mix "
-            "của job đã duyệt). false khi khâu tts đang lồng tiếng sẵn trước khi dừng chờ duyệt "
-            "(docs/adr/1007)"
+            "Job dừng ở awaiting_review vì chưa lồng tiếng tiếp được (docs/adr/1010): adapter TTS chưa sẵn "
+            "sàng, có câu sai thời gian, hoặc nhân vật chưa có giọng. null khi job không dừng vì lý do này"
         )
     )
     has_video: bool
@@ -235,7 +282,14 @@ class JobDetail(ApiModel):
     options: JobOptions
     input: JobInputInfo
     counts: JobCounts
-    address_matrix: AddressMatrixBrief | None = Field(description="null trước speakers/confirm")
+    address_matrix: AddressMatrixBrief | None = Field(description="null trước khi khâu translate tự gợi ý")
+    story: JobStory | None = Field(
+        default=None, description="Máy đọc hiểu kịch bản và vai vế (docs/adr/1011); null khi chưa đọc"
+    )
+    uncovered_speech: list[SpeechSpan] = Field(
+        default_factory=list,
+        description="Đoạn có tiếng người mà máy chưa nhận ra lời (docs/adr/1013); video phát tiếng gốc ở đó",
+    )
     stages: list[JobStageOut] = Field(min_length=7, max_length=7)
     billing: JobBilling | None = Field(description="Credit của lượt hiện tại")
     credits_spent: Credits = Field(description="Tổng các khoản đã trừ của video")
@@ -562,38 +616,6 @@ JOB_CREATE_MULTIPART: dict[str, Any] = {
                 },
             },
             "encoding": {"options": {"contentType": "application/json"}},
-        }
-    },
-}
-
-JOB_IMPORT_MULTIPART: dict[str, Any] = {
-    "required": True,
-    "content": {
-        "multipart/form-data": {
-            "schema": {
-                "type": "object",
-                "required": ["file", "job_json"],
-                "properties": {
-                    "file": {
-                        "type": "string",
-                        "format": "binary",
-                        "description": "Video mp4, mkv, mov hoặc webm, tối đa 2048 MB và 1800 giây",
-                    },
-                    "job_json": {
-                        "type": "string",
-                        "format": "binary",
-                        "description": "File JSON chung theo job.schema.json, tối đa 5 MB",
-                    },
-                    "options": {
-                        **_OPTIONS_SCHEMA,
-                        "description": "Chuỗi JSON, gộp đè lên options trong file",
-                    },
-                },
-            },
-            "encoding": {
-                "job_json": {"contentType": "application/json"},
-                "options": {"contentType": "application/json"},
-            },
         }
     },
 }

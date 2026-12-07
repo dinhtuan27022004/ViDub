@@ -6,6 +6,9 @@ import type { JobStatus } from '@/api/types';
 
 const seg = (value: string): string => encodeURIComponent(value);
 
+/** Tham số URL của Duyệt phụ đề mở sẵn ngăn kéo Cách xưng hô. */
+export const EDITOR_ADDRESS_PARAM = 'xung-ho';
+
 /** Mẫu route cho react-router. */
 export const routePatterns = {
   landing: '/',
@@ -15,6 +18,7 @@ export const routePatterns = {
   jobNew: '/jobs/new',
   job: '/jobs/:jobId',
   jobSpeakers: '/jobs/:jobId/speakers',
+  /** Đường cũ của bước Ma trận xưng hô; chuyển sang Duyệt phụ đề và mở ngăn kéo Cách xưng hô (docs/adr/1009). */
   jobAddress: '/jobs/:jobId/address',
   jobEditor: '/jobs/:jobId/editor',
   jobResult: '/jobs/:jobId/result',
@@ -42,8 +46,9 @@ export const paths = {
   /** Tải lên và xử lý (trang tiến độ) của một video. */
   job: (jobId: string) => `/jobs/${seg(jobId)}`,
   jobSpeakers: (jobId: string) => `/jobs/${seg(jobId)}/speakers`,
-  jobAddress: (jobId: string) => `/jobs/${seg(jobId)}/address`,
   jobEditor: (jobId: string) => `/jobs/${seg(jobId)}/editor`,
+  /** Duyệt phụ đề mở sẵn ngăn kéo Cách xưng hô. */
+  jobEditorAddress: (jobId: string) => `/jobs/${seg(jobId)}/editor?${EDITOR_ADDRESS_PARAM}=1`,
   jobResult: (jobId: string) => `/jobs/${seg(jobId)}/result`,
   voices: '/voices',
   credits: '/credits',
@@ -60,17 +65,17 @@ export const paths = {
 } as const;
 
 /**
- * Trang mở khi bấm vào một video theo trạng thái (Trang chủ, Dự án của tôi): chờ nhân vật mở Thông tin nhân vật,
- * chờ duyệt mở Duyệt phụ đề, xong mở Xem và tải về, còn lại mở trang tiến độ.
+ * Trang mở khi bấm vào một video theo trạng thái (Trang chủ, Dự án của tôi): xong mở trang video (có ngăn kéo Cài đặt
+ * gom các chức năng chỉnh sửa, docs/adr/1010), dừng chờ sửa trước khi lồng giọng mở Duyệt phụ đề, còn lại mở trang tiến
+ * độ.
  */
 export function jobEntryPath(jobId: string, status: JobStatus): string {
   switch (status) {
-    case 'awaiting_speakers':
-      return paths.jobSpeakers(jobId);
     case 'awaiting_review':
       return paths.jobEditor(jobId);
     case 'completed':
       return paths.jobResult(jobId);
+    case 'awaiting_speakers': // job cũ: trang tiến độ có nút lồng tiếng tiếp (docs/adr/1010)
     case 'queued':
     case 'running':
     case 'failed':

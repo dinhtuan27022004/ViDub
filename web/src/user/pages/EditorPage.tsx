@@ -1,7 +1,7 @@
 import { Button } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ApiError, conflictCurrent, hasErrorCode } from '@/api/client';
 import { latestOutput, outputsQuery, playbackUrl } from '@/api/outputs';
@@ -22,16 +22,16 @@ import {
   storeSegment,
   synthesizeSegment,
 } from '@/api/segments';
-import type { ErrorBody, Job, Segment, Task } from '@/api/types';
+import type { ErrorBody, Job, PauseReason, Segment, Task } from '@/api/types';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconArrowRight, IconClose, IconRefresh, IconShrink, IconWarning } from '@/shared/components/icons';
+import { IconArrowRight, IconClose, IconRefresh, IconShrink, IconUsers, IconWarning } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError, type FriendlyError } from '@/shared/errors';
 import { formatCredits } from '@/shared/format';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
-import { paths } from '@/shared/routes';
+import { EDITOR_ADDRESS_PARAM, paths } from '@/shared/routes';
 
 import {
   clock,
@@ -41,6 +41,7 @@ import {
   flagView,
   isEditable,
   jumpNote,
+  needsReview,
   segmentAt,
   segmentFlagKeys,
   segmentLabel,
@@ -88,10 +89,11 @@ import { usePlayback } from '../components/Editor/usePlayback';
 import { cachedSegment, useSegmentDrafts } from '../components/Editor/useSegmentDrafts';
 import { useSegmentTasks, type PendingSegmentTask } from '../components/Editor/useSegmentTasks';
 import { JobHeader } from '../components/JobHeader';
-import { journeyProgress } from '../components/journey';
-import { JourneyBar } from '../components/JourneyBar';
+import { AddressMatrixDrawer } from '../components/Address/AddressMatrixDrawer';
 import { PageContainer } from '../components/PageContainer';
 import { ProcessingDialog } from '../components/ProcessingDialog';
+import { EDITOR_REVIEW_PARAM } from '../components/Result/VideoSettings';
+import { VideoToolbar } from '../components/VideoToolbar';
 import { dubProcessing } from '../components/processing';
 
 /** Một lần Hoàn tác: các câu trả về lời cũ. */
@@ -139,10 +141,12 @@ function saveChecked(jobId: string, ids: ReadonlySet<string>): void {
 }
 
 /**
- * /jobs/:jobId/editor — Duyệt phụ đề (F08, F09, F12, F13, F15, F21, F70, F76): video, dòng thời gian theo nhân vật,
- * danh sách câu ảo, xếp theo một trong ba bố cục người dùng chọn (Bảng, Kịch bản, Từng câu; editorLayout.ts); Tiếp tục
- * gọi approve rồi mở hộp "Đang lồng tiếng" (prototype Editor.dc.html). Khi video đã xong, nút chính là "Tạo lại video
- * với các thay đổi" (rerun từ tts, chỉ câu đã đổi).
+ * /jobs/:jobId/editor — Sửa phụ đề (F08, F09, F12, F13, F15, F21, F70, F76): video, dòng thời gian theo nhân vật,
+ * danh sách câu ảo, xếp theo một trong ba bố cục người dùng chọn (Bảng, Kịch bản, Từng câu; editorLayout.ts;
+ * prototype Editor.dc.html). Lồng tiếng trước, sửa sau (docs/adr/1010): trang là công cụ mở từ ngăn kéo Cài đặt của
+ * trang video; nút chính là "Tạo lại video với các thay đổi" (rerun từ tts, chỉ câu đã đổi). ?can-xem-lai chỉ hiện
+ * câu máy đánh dấu nên xem lại. Job dừng chờ sửa trước khi lồng giọng (pause_reason) thì nút chính là "Tiếp tục lồng
+ * tiếng" (approve).
  */
 export function EditorPage() {
   usePageTitle('Duyệt phụ đề');
@@ -172,7 +176,7 @@ export function EditorPage() {
   if (jobData && phase === 'review' && banner?.kind === 'sent') phase = 'dubbing';
   if (jobData && phase === 'after' && rerunFromRun !== null && jobData.run_no === rerunFromRun) phase = 'rerendering';
   const mode: EditorMode = phase === 'after' || phase === 'rerendering' ? 'after' : 'review';
-  const locked = phase === 'dubbing' || phase === 'rerendering' || phase === 'voicing';
+  const locked = phase === 'dubbing' || phase === 'rerendering';
   const editable = phase !== null && isEditable(phase);
 
   const estimate = useQuery({ ...rerunEstimateQuery(jobId), enabled: phase === 'after' && jobData?.outputs_stale === true });
@@ -196,6 +200,28 @@ export function EditorPage() {
   const [theater, setTheater] = useState(false);
   /** Bố cục Bảng · Kịch bản · Từng câu, trình duyệt nhớ lựa chọn. */
   const [layout, setLayout] = useState<EditorLayout>(loadLayout);
+  /** Ngăn kéo Cách xưng hô (docs/adr/1009); ?xung-ho mở sẵn (liên kết cũ /jobs/:jobId/address chuyển về đây). */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [addressOpen, setAddressOpen] = useState(() => searchParams.has(EDITOR_ADDRESS_PARAM));
+  /** Chỉ hiện câu máy đánh dấu nên xem lại (?can-xem-lai, mở từ trang video). */
+  const reviewOnly = searchParams.has(EDITOR_REVIEW_PARAM);
+  const setReviewOnly = useCallback(
+    (on: boolean) => {
+      const next = new URLSearchParams(searchParams);
+      if (on) next.set(EDITOR_REVIEW_PARAM, '1');
+      else next.delete(EDITOR_REVIEW_PARAM);
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+  const closeAddress = useCallback(() => {
+    setAddressOpen(false);
+    if (searchParams.has(EDITOR_ADDRESS_PARAM)) {
+      const next = new URLSearchParams(searchParams);
+      next.delete(EDITOR_ADDRESS_PARAM);
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const changeLayout = useCallback((next: EditorLayout) => {
     setLayout(next);
     saveLayout(next);
@@ -210,7 +236,9 @@ export function EditorPage() {
   const drafts = useSegmentDrafts(jobId);
   const { viOf, hasDraft } = drafts;
 
-  const selectedId = userSelected === undefined ? (segments[0]?.id ?? null) : userSelected;
+  // Đang lọc câu nên xem lại: mặc định mở câu đầu trong danh sách đã lọc, không phải câu đầu của video.
+  const firstListed = reviewOnly ? segments.find(needsReview) : segments[0];
+  const selectedId = userSelected === undefined ? (firstListed?.id ?? null) : userSelected;
   const selected = selectedId ? (segments.find((s) => s.id === selectedId) ?? null) : null;
 
   const setMessage = useCallback((segmentId: string, message: CardMessage | null) => {
@@ -637,10 +665,6 @@ export function EditorPage() {
   const approve = useCallback(async () => {
     if (phase !== 'review' || approving) return;
     setPageError(null);
-    if (issues.missing.length > 0) {
-      setBanner({ kind: 'incomplete', serverIds: [] });
-      return;
-    }
     setApproving(true);
     try {
       if (!(await drafts.flushAll())) {
@@ -655,7 +679,7 @@ export function EditorPage() {
         .map((s) => clock(s.start));
       setBanner({ kind: 'sent', warnAt });
       client.setQueryData<Job>(qk.jobs.detail(jobId), (old) =>
-        old ? { ...old, status: 'queued', current_stage: null, review_approved: true } : old,
+        old ? { ...old, status: 'queued', current_stage: null, pause_reason: null } : old,
       );
       void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
       setDialogOpen(true);
@@ -672,7 +696,7 @@ export function EditorPage() {
     } finally {
       setApproving(false);
     }
-  }, [approving, client, drafts, issues.missing.length, jobId, phase, segmentById]);
+  }, [approving, client, drafts, jobId, phase, segmentById]);
 
   const staleCount = useMemo(() => segments.filter((s) => s.tts?.stale === true).length, [segments]);
   const canRerun = phase === 'after' && (jobData?.outputs_stale === true || staleCount > 0 || drafts.pendingCount > 0);
@@ -680,11 +704,6 @@ export function EditorPage() {
   const rerun = useCallback(async () => {
     if (!jobData || phase !== 'after' || rerunning) return;
     setPageError(null);
-    // Câu không có lời sẽ im tiếng trong video mới: dừng lại và chỉ ra câu đó.
-    if (issues.missing.length > 0) {
-      setBanner({ kind: 'incomplete', serverIds: [] });
-      return;
-    }
     setRerunning(true);
     try {
       if (!(await drafts.flushAll())) {
@@ -703,7 +722,7 @@ export function EditorPage() {
     } finally {
       setRerunning(false);
     }
-  }, [client, drafts, estimate.data, issues.missing.length, jobData, jobId, phase, rerunning]);
+  }, [client, drafts, estimate.data, jobData, jobId, phase, rerunning]);
 
   // Phóng to khung phim: Esc thoát, trang phía sau không cuộn theo.
   useEffect(() => {
@@ -729,7 +748,6 @@ export function EditorPage() {
     );
   }
 
-  const progress = journeyProgress(jobData);
   const action = jobData && phase ? headerAction(phase, jobData, {
     approving,
     rerunning,
@@ -742,7 +760,14 @@ export function EditorPage() {
   const header = (
     <JobHeader
       title={jobData?.title ?? ''}
-      journey={<JourneyBar jobId={jobId} current="editor" progress={progress} action={action} />}
+      journey={
+        <VideoToolbar
+          jobId={jobId}
+          tool="Sửa phụ đề"
+          hint="Sửa lời Việt, nghe thử giọng mới. Câu đã sửa được đọc lại khi bạn tạo lại video."
+          action={action}
+        />
+      }
     />
   );
 
@@ -763,6 +788,7 @@ export function EditorPage() {
   const view = timelineWindow(t, duration);
 
   const missingNow: SegmentIssue[] = issues.missing;
+  const listSegments = reviewOnly ? segments.filter(needsReview) : segments;
   const jumpTo = (segment: Segment) => pick(segment);
 
   // Phụ đề trên khung: khi phát theo đầu đọc, khi dừng theo câu đang mở nếu câu đó phủ thời điểm hiện tại.
@@ -801,11 +827,9 @@ export function EditorPage() {
   };
 
   const lockText =
-    phase === 'voicing'
-      ? 'Hệ thống đang lồng tiếng Việt cho các câu. Xong là bạn sửa và nghe thử được ngay.'
-      : phase === 'rerendering'
-        ? 'Video đang được tạo lại nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa tiếp được.'
-        : 'Video đang được lồng tiếng nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa được và tạo lại video miễn phí.';
+    phase === 'rerendering'
+      ? 'Video đang được tạo lại nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa tiếp được.'
+      : 'Video đang được lồng tiếng nên tạm thời chưa sửa được. Khi xong, bạn vẫn sửa được và tạo lại video miễn phí.';
 
   const renderOpen = (segment: Segment) => {
     const ctx = flagContext(segment);
@@ -898,8 +922,7 @@ export function EditorPage() {
         title={`Còn ${missingNow.length} câu chưa có lời tiếng Việt`}
         actions={closeButton(() => setBanner(null))}
       >
-        Hệ thống cần lời tiếng Việt cho mọi câu thì mới lồng giọng được. Bạn gõ lời, hoặc mở câu đó rồi bấm “Dịch giúp
-        tôi”.
+        Ở các câu này video đang phát tiếng gốc. Bạn gõ lời, hoặc mở câu đó rồi bấm “Dịch giúp tôi”.
         {jumps(missingNow, 'Mở ')}
       </Notice>,
     );
@@ -914,33 +937,48 @@ export function EditorPage() {
         actions={closeButton(() => setBanner(null))}
       >
         {allFit
-          ? 'Giờ câu nào cũng vừa khít. Bạn nghe thử vài câu, rồi bấm “Tiếp tục” khi sẵn sàng. Lỡ tay thì bấm “Hoàn tác” ở câu đó.'
+          ? 'Giờ câu nào cũng vừa khít. Bạn nghe thử vài câu, rồi tạo lại video khi sẵn sàng. Lỡ tay thì bấm “Hoàn tác” ở câu đó.'
           : `Còn ${issues.tooLong.length} câu vẫn hơi dài. Bạn bỏ bớt vài chữ nhé.`}
         {allFit ? null : jumps(issues.tooLong)}
       </Notice>,
     );
   }
-  if (phase === 'voicing') {
-    const ttsStage = jobData.stages.find((s) => s.name === 'tts');
-    const percent = Math.round(Math.min(1, Math.max(0, ttsStage?.progress ?? 0)) * 100);
+  if (phase === 'review' && jobData.pause_reason) {
     notices.push(
-      <Notice key="voicing" tone="info" title="Đang lồng tiếng Việt cho phụ đề">
-        Hệ thống đã dịch xong và đang đọc lời tiếng Việt cho từng câu bằng giọng của nhân vật
-        {ttsStage?.status === 'running' ? ` (đã xong ${percent}%)` : ''}. Xong là bạn duyệt, sửa và nghe thử được ngay.
-        Bạn có thể đóng trang, hệ thống vẫn chạy.
-        <span className={classes.noticeLink}>
-          <Link to={paths.job(jobId)}>Xem tiến độ</Link>
-        </span>
+      <Notice key="paused" tone="warning" role="alert" title={PAUSE_TITLE[jobData.pause_reason]}>
+        {PAUSE_TEXT[jobData.pause_reason]}
+        {jobData.pause_reason === 'speakers_without_voice' ? (
+          <span className={classes.noticeLink}>
+            <Link to={paths.jobSpeakers(jobId)}>Mở Nhân vật và giọng</Link>
+          </span>
+        ) : null}
+      </Notice>,
+    );
+  }
+  if (reviewOnly) {
+    notices.push(
+      <Notice
+        key="review-only"
+        tone="info"
+        title={`Đang hiện ${listSegments.length} câu máy đánh dấu nên xem lại`}
+        actions={
+          <Button variant="default" size="sm" onClick={() => setReviewOnly(false)}>
+            Hiện tất cả câu
+          </Button>
+        }
+      >
+        Gồm câu chưa có lời Việt, xưng hô có thể chưa khớp, có thể nghe nhầm lời gốc, hoặc dài so với lúc nhân vật nói.
       </Notice>,
     );
   }
   if (phase === 'dubbing') {
     const warnAt = banner?.kind === 'sent' ? banner.warnAt : [];
+    const first = banner?.kind !== 'sent';
     const held = jobData.billing?.status === 'held' ? jobData.billing.credits : null;
     notices.push(
-      <Notice key="sent" tone="success" title="Đã bắt đầu lồng tiếng">
-        Hệ thống đang đọc lời tiếng Việt cho {segments.length} câu. Bạn có thể đóng trang, hệ thống vẫn chạy và báo khi
-        xong.
+      <Notice key="sent" tone={first ? 'info' : 'success'} title={first ? 'Đang lồng tiếng Việt' : 'Đã tiếp tục lồng tiếng'}>
+        Hệ thống đang đọc lời tiếng Việt cho {segments.length} câu. Bạn xem trước phụ đề được, sửa được khi video lồng
+        xong. Bạn có thể đóng trang, hệ thống vẫn chạy.
         {warnAt.length > 0 ? (
           <span className={classes.noticeLine}>
             {warnAt.length} câu hơi dài (lúc {warnAt.join(', ')}) sẽ được đọc nhanh hơn một chút.
@@ -973,7 +1011,7 @@ export function EditorPage() {
           {free
             ? 'Miễn phí, không trừ credit. '
             : `${formatCredits(credits)} đang giữ tạm, chỉ bị trừ khi video mới tạo xong. `}
-          Bản hiện tại vẫn được giữ ở trang <Link to={paths.jobResult(jobId)}>Hoàn thành</Link>.
+          Bản hiện tại vẫn xem được ở <Link to={paths.jobResult(jobId)}>trang video</Link>.
         </span>
         <span className={classes.noticeLink}>
           <Link to={paths.job(jobId)}>Xem tiến độ</Link>
@@ -1052,6 +1090,11 @@ export function EditorPage() {
         {issues.tooLong.length > 0 ? <span data-tone="warning"> · {issues.tooLong.length} câu hơi dài</span> : null}
       </span>
       <span className={classes.grow} />
+      {jobData.address_matrix ? (
+        <Button variant="default" size="sm" leftSection={<IconUsers size={16} />} onClick={() => setAddressOpen(true)}>
+          Xưng hô
+        </Button>
+      ) : null}
       <LayoutSwitch value={layout} onChange={changeLayout} />
     </div>
   );
@@ -1168,7 +1211,7 @@ export function EditorPage() {
                   )}
                   {timeline}
                   <SegmentList
-                    segments={segments}
+                    segments={listSegments}
                     selectedId={selectedId}
                     playingId={playingSegment?.id ?? null}
                     sourceLang={lang}
@@ -1201,6 +1244,7 @@ export function EditorPage() {
           </Button>
         }
       />
+      <AddressMatrixDrawer jobId={jobId} job={jobData} opened={addressOpen} onClose={closeAddress} />
     </>
   );
 }
@@ -1243,7 +1287,7 @@ function dubDialogState(job: Job) {
 }
 
 function preparingTitle(job: Job): string {
-  if (job.status === 'awaiting_speakers') return 'Phụ đề chưa sẵn sàng';
+  if (job.status === 'awaiting_speakers') return 'Video đang chờ bạn lồng tiếng tiếp';
   if (job.status === 'failed' || job.status === 'cancelled') return 'Video chưa có phụ đề';
   return 'Đang dịch phụ đề';
 }
@@ -1252,10 +1296,8 @@ function preparingText(job: Job): ReactNode {
   if (job.status === 'awaiting_speakers') {
     return (
       <>
-        Bạn xác nhận nhân vật và cách xưng hô trước, rồi hệ thống mới dịch phụ đề.{' '}
-        <Link to={job.address_matrix ? paths.jobAddress(job.id) : paths.jobSpeakers(job.id)}>
-          {job.address_matrix ? 'Mở Ma trận xưng hô' : 'Mở Thông tin nhân vật'}
-        </Link>
+        Bấm “Lồng tiếng tiếp” ở trang tiến độ, hệ thống tự dịch phụ đề, lồng giọng và ghép video.{' '}
+        <Link to={paths.job(job.id)}>Mở trang tiến độ</Link>
       </>
     );
   }
@@ -1266,7 +1308,7 @@ function preparingText(job: Job): ReactNode {
       </>
     );
   }
-  return 'Khi dịch xong, các câu hiện ở đây để bạn duyệt. Bạn có thể đóng trang, hệ thống vẫn chạy.';
+  return 'Khi dịch xong, các câu hiện ở đây để bạn xem. Bạn có thể đóng trang, hệ thống vẫn chạy.';
 }
 
 interface HeaderActionOptions {
@@ -1279,19 +1321,28 @@ interface HeaderActionOptions {
   onRerun: () => void;
 }
 
-/** Nút chính cuối thanh hành trình: Tiếp tục, Tạo lại video với các thay đổi, hoặc Xem tiến độ. */
+/** Lý do job dừng chờ sửa trước khi lồng giọng (docs/adr/1010). */
+const PAUSE_TITLE: Record<PauseReason, string> = {
+  tts_unavailable: 'Giọng đọc của video này đang tạm dừng',
+  segments_bad_time: 'Có câu sai thời gian nên chưa lồng giọng được',
+  speakers_without_voice: 'Có nhân vật chưa có giọng nên chưa lồng giọng được',
+};
+
+const PAUSE_TEXT: Record<PauseReason, string> = {
+  tts_unavailable:
+    'Máy chủ chưa sẵn sàng đọc bằng giọng đã chọn. Bạn thử bấm “Tiếp tục lồng tiếng” sau ít phút, phụ đề vẫn được giữ.',
+  segments_bad_time: 'Bạn sửa thời gian của câu bị sai (bắt đầu phải trước kết thúc), rồi bấm “Tiếp tục lồng tiếng”.',
+  speakers_without_voice:
+    'Bạn chọn một giọng có sẵn hoặc chọn lại đoạn mẫu cho nhân vật đó, rồi quay lại bấm “Tiếp tục lồng tiếng”.',
+};
+
+/** Nút chính của thanh công cụ: Tiếp tục lồng tiếng, Tạo lại video với các thay đổi, hoặc Xem tiến độ. */
 function headerAction(phase: EditorPhase, job: Job, o: HeaderActionOptions): ReactNode {
   switch (phase) {
     case 'review':
       return (
         <Button rightSection={<IconArrowRight size={18} />} loading={o.approving} onClick={o.onApprove}>
-          Tiếp tục
-        </Button>
-      );
-    case 'voicing':
-      return (
-        <Button rightSection={<IconArrowRight size={18} />} disabled title="Chờ lồng tiếng Việt xong">
-          Tiếp tục
+          Tiếp tục lồng tiếng
         </Button>
       );
     case 'after':
@@ -1315,7 +1366,7 @@ function headerAction(phase: EditorPhase, job: Job, o: HeaderActionOptions): Rea
         </Button>
       );
     case 'preparing':
-      return job.status === 'awaiting_speakers' ? null : (
+      return (
         <Button component={Link} to={paths.job(job.id)} rightSection={<IconArrowRight size={18} />}>
           Xem tiến độ
         </Button>

@@ -7,7 +7,8 @@ Hàm chung theo mục "Giao diện nội bộ" (docs/dev/conventions.md mục 2)
 build_address_ctx, suggest_address, check_address, translate_segments, translate_one, shorten_one,
 vi_max_chars, count_syllables, compute_syllable_budget. Module con: api (giao diện, ngữ cảnh), address
 (xưng hô), core (hàm dịch), budget (ngân sách âm tiết, docs/adr/0993), prompts (prompt và cách đọc câu trả lời
-của LLM), llm (ChatTranslator cho adapter qwen), stage (khâu và tác vụ lẻ).
+của LLM), llm (ChatTranslator cho adapter qwen, llm_api), story (đọc hiểu kịch bản và vai vế, docs/adr/1011),
+review (LLM soát lại bản dịch, docs/adr/1012), stage (khâu và tác vụ lẻ).
 
 Tên được nạp lười (PEP 562) để ``import dubcore.translate`` không kéo theo registry hay jobfile.
 """

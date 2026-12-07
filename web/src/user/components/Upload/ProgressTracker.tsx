@@ -10,9 +10,9 @@ export interface ProgressTrackerProps {
   subline?: ReactNode;
   /** Câu nhỏ dưới dòng phụ ("Bạn giữ trang này mở cho tới khi tải lên xong nhé."). */
   note?: ReactNode;
-  /** Câu khi đã sẵn sàng ("Đang tự chuyển sang Thông tin nhân vật…"). */
+  /** Câu khi đã sẵn sàng ("Đang mở video lồng tiếng…"). */
   readyText?: ReactNode;
-  /** Đang đếm ngược để tự mở Thông tin nhân vật: chấm nhịp và thanh đếm 1,5 giây. */
+  /** Đang đếm ngược để tự mở trang video: chấm nhịp và thanh đếm 1,5 giây. */
   autoContinue?: boolean;
   /** Nội dung thêm cuối khung (credit khi lồng tiếp...). */
   children?: ReactNode;

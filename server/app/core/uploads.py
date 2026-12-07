@@ -1,4 +1,4 @@
-"""Đọc multipart/form-data theo luồng, ghi thẳng file lớn xuống đĩa (POST /jobs, POST /jobs/import).
+"""Đọc multipart/form-data theo luồng, ghi thẳng file lớn xuống đĩa (POST /jobs).
 
 Vì sao không dùng UploadFile của FastAPI: FastAPI đọc hết form (spool ra file tạm) trước khi gọi handler,
 nên không kiểm được QUEUE_FULL, DISK_FULL trước khi nhận file và không trả 413 ngay khi luồng vượt giới hạn

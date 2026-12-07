@@ -136,6 +136,7 @@ def _declared_codes(route: ApiRouteInfo) -> set[int]:
 def test_spec_parser_reads_every_heading(
     spec_endpoints: list[SpecEndpoint], internal_endpoints: list[SpecEndpoint]
 ) -> None:
+    # −speakers/confirm (docs/adr/1010), −jobs/import (docs/adr/1019), +bank-transfers x2 (docs/adr/1029)
     assert len(spec_endpoints) == 89
     assert len({(e.method, e.path) for e in spec_endpoints}) == 89
     assert [(e.method, e.path) for e in internal_endpoints] == [

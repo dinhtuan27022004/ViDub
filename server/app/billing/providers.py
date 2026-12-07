@@ -8,6 +8,10 @@
 - sandbox (F59, Could): `SandboxProvider`, kết quả đến qua POST /billing/webhook có chữ ký
   X-Signature: t=<unix>,v1=<hex hmac-sha256(PAYMENT_WEBHOOK_SECRET, "<t>.<body>")>, lệch quá 5 phút là sai
   (ADR 0802).
+- sepay: `SepayProvider`, chuyển khoản ngân hàng thật qua SePay (docs/adr/1029). Trang hiện ảnh VietQR thật
+  (vietqr.app) có sẵn số tiền và nội dung GD10567; SePay gọi POST /billing/webhook với
+  "Authorization: Apikey <PAYMENT_WEBHOOK_SECRET>" cho mỗi giao dịch; service ghép giao dịch với đơn theo mã
+  GD trong nội dung.
 
 Provider không ghi CSDL: chỉ dựng bước thanh toán và kiểm kết quả; complete_order mới đổi đơn và ghi sổ.
 """
@@ -17,9 +21,11 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol, runtime_checkable
+from urllib.parse import urlencode
 
 from pydantic import ValidationError
 
@@ -28,7 +34,7 @@ from app.core.timeutil import utcnow
 from app.db.models import Order
 from app.errors import ApiError, validation_error
 from app.ids import simulated_provider_ref
-from app.schemas.billing import NextAction, WebhookEvent
+from app.schemas.billing import NextAction, SepayWebhook, WebhookEvent
 from app.settings import Settings, get_settings
 
 PaymentOutcome = Literal["succeeded", "failed"]
@@ -176,6 +182,104 @@ class SandboxProvider:
             raise validation_error([("body", "Body không phải JSON hợp lệ")]) from None
 
 
+VIETQR_IMAGE_URL = "https://vietqr.app/img"
+"""Ảnh VietQR động mà SePay hướng dẫn nhúng (docs.sepay.vn/tao-qr-code-vietqr-dong.html)."""
+
+_ORDER_CODE_IN_TEXT = re.compile(r"GD-?\s?(\d{1,12})(?!\d)", re.IGNORECASE)
+"""Mã đơn trong nội dung chuyển khoản: GD10567, gd10567, GD-10567, kể cả khi ngân hàng dính liền với chữ khác
+(chuyentienGD10567). Khớp nhầm vẫn an toàn: service chỉ cộng khi đúng đơn SePay và đủ số tiền."""
+
+
+def order_code_in_text(*texts: str | None) -> str | None:
+    """Mã đơn "GD-<số>" đầu tiên tìm thấy trong các chuỗi (code SePay trước, rồi content, description)."""
+    for text in texts:
+        if not text:
+            continue
+        match = _ORDER_CODE_IN_TEXT.search(text)
+        if match:
+            return f"GD-{int(match.group(1))}"
+    return None
+
+
+class SepayProvider:
+    """Chuyển khoản ngân hàng thật qua SePay (docs/adr/1029).
+
+    create_payment: mã VietQR thật (ảnh vietqr.app) đã điền số tiền và nội dung chuyển khoản, kèm thông tin
+    tài khoản nhận. Người dùng không tự xác nhận được (confirm: SIMULATION_DISABLED). verify_webhook kiểm
+    "Authorization: Apikey <khoá>" rồi đọc body thành SepayWebhook; ghép với đơn ở billing.service.
+    """
+
+    name: PaymentProviderName = PaymentProviderName.SEPAY
+
+    def __init__(
+        self,
+        api_key: str | None,
+        *,
+        bank: str | None,
+        account_number: str | None,
+        account_name: str | None,
+    ) -> None:
+        self._api_key = api_key
+        self.bank = bank
+        self.account_number = account_number
+        self.account_name = account_name
+
+    def create_payment(self, order: Order) -> NextAction:
+        note = order.code.replace("-", "")
+        image = None
+        if self.bank and self.account_number:
+            query = {
+                "acc": self.account_number,
+                "bank": self.bank,
+                "amount": str(order.amount_vnd),
+                "des": note,
+                "template": "compact",
+            }
+            if self.account_name:
+                query["holder"] = self.account_name
+            image = f"{VIETQR_IMAGE_URL}?{urlencode(query)}"
+        return NextAction(
+            type="qr",
+            qr_payload=None,
+            transfer_note=note,
+            qr_image_url=image,
+            bank_name=self.bank,
+            account_number=self.account_number,
+            account_name=self.account_name,
+        )
+
+    def confirm(self, order: Order, outcome: PaymentOutcome) -> PaymentResult:
+        raise ApiError("SIMULATION_DISABLED")
+
+    def verify_webhook(self, headers: Mapping[str, str], body: bytes) -> SepayWebhook:  # type: ignore[override]
+        """Sai hoặc thiếu "Authorization: Apikey <khoá>", chưa cấu hình khoá: WEBHOOK_SIGNATURE_INVALID (401).
+        Body không phải JSON SePay: VALIDATION_ERROR (400)."""
+        if not self._api_key:
+            raise ApiError("WEBHOOK_SIGNATURE_INVALID")
+        raw = (_header(headers, "Authorization") or "").strip()
+        scheme, _, key = raw.partition(" ")
+        if scheme.lower() != "apikey" or not hmac.compare_digest(
+            key.strip().encode("utf-8"), self._api_key.encode("utf-8")
+        ):
+            raise ApiError("WEBHOOK_SIGNATURE_INVALID")
+        try:
+            return SepayWebhook.model_validate(json.loads(body.decode("utf-8")))
+        except ValidationError as exc:
+            raise validation_error(
+                [(".".join(str(part) for part in err["loc"]) or "body", err["msg"]) for err in exc.errors()]
+            ) from None
+        except (UnicodeDecodeError, ValueError):
+            raise validation_error([("body", "Body không phải JSON hợp lệ")]) from None
+
+
+def revenue_providers(settings: Settings | None = None) -> tuple[str, ...] | None:
+    """Cổng được tính vào số liệu doanh thu: cổng thật đang bật thì bỏ đơn thanh toán thử (không có tiền thật,
+    docs/adr/1029); đang ở thanh toán thử thì tính mọi đơn (None = không lọc)."""
+    if PaymentProviderName.SIMULATED.value == (settings or get_settings()).PAYMENT_PROVIDER:
+        return None
+    return tuple(p.value for p in PaymentProviderName if p != PaymentProviderName.SIMULATED)
+
+
 def provider_by_name(name: str, settings: Settings | None = None) -> PaymentProvider:
     """Provider theo tên lưu ở orders.provider (đơn tạo bằng cổng nào thì dựng bước thanh toán bằng cổng
     đó)."""
@@ -185,12 +289,21 @@ def provider_by_name(name: str, settings: Settings | None = None) -> PaymentProv
     if name == PaymentProviderName.SANDBOX.value:
         secret = settings.PAYMENT_WEBHOOK_SECRET
         return SandboxProvider(secret.get_secret_value() if secret is not None else None)
+    if name == PaymentProviderName.SEPAY.value:
+        secret = settings.PAYMENT_WEBHOOK_SECRET
+        return SepayProvider(
+            secret.get_secret_value() if secret is not None else None,
+            bank=settings.SEPAY_BANK,
+            account_number=settings.SEPAY_ACCOUNT_NUMBER,
+            account_name=settings.SEPAY_ACCOUNT_NAME,
+        )
     raise ValueError(f"Cổng thanh toán lạ: {name!r}")
 
 
 def get_provider(settings: Settings | None = None) -> PaymentProvider:
     """Provider theo settings.PAYMENT_PROVIDER (mặc định get_settings()): simulated -> SimulatedProvider(),
-    sandbox -> SandboxProvider(PAYMENT_WEBHOOK_SECRET)."""
+    sandbox -> SandboxProvider(PAYMENT_WEBHOOK_SECRET), sepay -> SepayProvider(PAYMENT_WEBHOOK_SECRET,
+    SEPAY_*)."""
     settings = settings or get_settings()
     return provider_by_name(settings.PAYMENT_PROVIDER, settings)
 
@@ -205,8 +318,11 @@ __all__ = [
     "PaymentProvider",
     "PaymentResult",
     "SandboxProvider",
+    "SepayProvider",
     "SimulatedProvider",
     "get_provider",
     "provider_by_name",
+    "order_code_in_text",
+    "revenue_providers",
     "sign_webhook",
 ]

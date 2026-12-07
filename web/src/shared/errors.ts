@@ -78,11 +78,11 @@ const MESSAGES: Record<string, FriendlyResolver> = {
   OUTPUT_NOT_FOUND: { title: 'File này chưa sẵn sàng', text: 'Video cần lồng tiếng xong thì mới xem và tải được.' },
   ADDRESS_MATRIX_NOT_FOUND: {
     title: 'Ma trận xưng hô chưa sẵn sàng',
-    text: 'Bạn bấm Tiếp tục ở Thông tin nhân vật để hệ thống gợi ý cách xưng hô nhé.',
+    text: 'Hệ thống chọn cách xưng hô khi dịch phụ đề. Bạn đợi video dịch xong rồi thử lại nhé.',
   },
   ADDRESS_MATRIX_NOT_APPROVED: {
-    title: 'Ma trận xưng hô chưa được duyệt',
-    text: 'Bạn mở bước Ma trận xưng hô và bấm Tiếp tục trước nhé.',
+    title: 'Cách xưng hô chưa sẵn sàng',
+    text: 'Hệ thống đang chọn cách xưng hô cho các nhân vật. Bạn đợi ít phút rồi thử lại nhé.',
   },
   MOS_SESSION_NOT_FOUND: { title: 'Không tìm thấy phần bạn làm dở', text: 'Bạn bắt đầu lại từ đầu nhé.' },
   MOS_SET_CLOSED: { title: 'Khảo sát đã đóng', text: 'Cảm ơn bạn đã quan tâm.' },
@@ -158,7 +158,7 @@ const MESSAGES: Record<string, FriendlyResolver> = {
   CONSENT_REQUIRED: { title: 'Bạn cần xác nhận quyền dùng giọng', text: 'Bạn đánh dấu ô xác nhận rồi lưu lại nhé.' },
   SPEAKER_VOICE_MISSING: {
     title: 'Còn nhân vật chưa có giọng',
-    text: 'Bạn chọn giọng cho nhân vật đó rồi bấm Tiếp tục nhé.',
+    text: 'Bạn chọn giọng cho nhân vật đó rồi lưu lại nhé.',
   },
   REVIEW_INCOMPLETE: {
     title: 'Còn câu chưa sẵn sàng để lồng tiếng',

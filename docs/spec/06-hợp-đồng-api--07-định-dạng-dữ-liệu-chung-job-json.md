@@ -60,4 +60,8 @@ Mỗi video có một file JSON. Thời gian tính bằng giây. Các endpoint c
 - `segments[].addressee`: người nghe của câu, speaker_id hoặc "all".
 - `segments[].translation.stale`: true khi ô của cặp (speaker, addressee) đổi sau lần dịch câu này; approve ma trận thì retranslate các câu stale, trừ câu vi_edited=true (chỉ gắn `flags.address_mismatch`).
 - `flags.address_mismatch`: hậu kiểm thấy câu không dùng đúng từ gọi hoặc từ tự xưng của ma trận; Duyệt phụ đề hiện "Cần kiểm tra".
+- `segments[].speaker_source`, `speaker_confidence`, `speaker_reason`, `flags.speaker_conflict`: khâu diarize ghi khi gán người nói có LLM đọc kịch bản (docs/adr/1017); câu không lời mà bước này tách ra có `keep_original: true` (by rule hoặc llm).
+- `segments[].vi_phrases`: câu Việt chia theo cụm lời gốc (chỗ diễn viên ngừng), nối bằng dấu cách đúng bằng vi; khâu translate và các tác vụ retranslate, shorten ghi, sửa vi thì bị xoá (docs/adr/1016).
+- `segments[].tts.pieces`, `tts.split_mode`: mảnh của file tts ứng với từng cụm (start, end trên timeline; file_start, file_end trong file); khâu mix thêm placed_start, placed_end, atempo. `tts.mix_gain_db`: số dB khớp mức giọng gốc (docs/adr/1015).
+- `attribution`: tóm tắt bước gán người nói có LLM (số đơn vị, LLM quyết bao nhiêu, mâu thuẫn, cặp gộp, lỗi chép đồng âm, mô tả nhân vật); `outputs.loudness_target`, `outputs.ducking_db`, `outputs.bleed`: độ to đích, mức hạ nhạc nền thực dùng và độ lọt giọng gốc trong nhạc nền.
 

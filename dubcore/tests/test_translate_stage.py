@@ -1,6 +1,8 @@
-"""Khâu translate và tác vụ retranslate, shorten, address_suggest (dubcore.translate.stage): ma trận phải được
-duyệt, lô 8/4 câu, ghi job.json sau mỗi lô và chạy tiếp bỏ qua câu đã dịch, keep_manual_edits, hậu kiểm xưng
-hô, kiểm độ dài, ba chặng tiến độ; chạy cả qua python -m dubcore.run với profile dev."""
+"""Khâu translate và tác vụ retranslate, shorten, address_suggest (dubcore.translate.stage): khâu tự gợi ý và
+tự duyệt ma trận xưng hô, lô 8/4 câu, ghi job.json sau mỗi lô và chạy tiếp bỏ qua câu đã dịch,
+keep_manual_edits, hậu kiểm xưng hô, kiểm độ dài, các chặng tiến độ (đọc hiểu kịch bản và soát lại bản dịch
+với adapter mock: docs/adr/1011, 1012; thử kỹ ở test_translate_story.py, test_translate_review.py); chạy cả
+qua python -m dubcore.run với profile dev."""
 
 from __future__ import annotations
 
@@ -206,15 +208,19 @@ def test_run_on_fixture_with_mock(tmp_path: Path, pipeline_cfg: dict[str, Any], 
     assert (s12["vi_min_syllables"], s12["vi_max_syllables"]) == (8, 11)
     assert (s13["vi_min_syllables"], s13["vi_max_syllables"]) == (7, 10)
     for s in out["segments"]:
-        assert s["translation"] == {"stale": False, "matrix_version": 2}
+        assert {k: s["translation"][k] for k in ("stale", "matrix_version")} == {"stale": False,
+                                                                               "matrix_version": 2}
+        assert s["translation"]["reviewed"] is True        # mock soát lại mọi câu (docs/adr/1012)
         assert s["flags"]["address_mismatch"] is False and s["flags"]["too_long"] is False
         assert s["flags"]["too_short"] is False
         assert s["vi_min_syllables"] <= count_syllables(s["vi"]) <= s["vi_max_syllables"]
         assert s["vi_edited"] is False
+    assert out["story"]["adapter"] == "mock" and set(out["story"]["characters"]) == {"SPK_0", "SPK_1"}
     steps = [(e["progress"], e["message"]) for e in ch.of("progress")]
-    assert steps[0] == (0.0, "Dịch lời thoại sang tiếng Việt")
-    assert (0.8, "Áp cách xưng hô vào từng câu") in steps and (0.9, "Kiểm tra độ dài câu") in steps
-    assert steps[-1] == (1.0, "Kiểm tra độ dài câu")
+    # ma trận đã duyệt, chưa có story: đọc hiểu kịch bản 0–0,04, dịch tới 0,65, áp xưng hô, kiểm độ dài, soát
+    assert steps[0] == (0.0, "Đọc hiểu kịch bản") and (0.04, "Dịch lời thoại sang tiếng Việt") in steps
+    assert (0.65, "Áp cách xưng hô vào từng câu") in steps and (0.7, "Kiểm tra độ dài câu") in steps
+    assert (0.75, "Soát lại bản dịch") in steps and steps[-1] == (1.0, "Soát lại bản dịch")
     assert any(m == "Đã dịch 2/2 câu" for _, m in steps)
     fractions = [p for p, _ in steps]
     assert fractions == sorted(fractions)
@@ -222,22 +228,51 @@ def test_run_on_fixture_with_mock(tmp_path: Path, pipeline_cfg: dict[str, Any], 
 
 @pytest.mark.parametrize(
     "matrix",
-    [
-        None,
-        {"version": 1, "status": "ready", "self_terms": {}, "cells": [], "approved_version": None},
-        {"version": 3, "status": "ready", "self_terms": {}, "cells": [], "approved_version": 2},
-        {"version": 1, "status": "suggesting", "self_terms": {}, "cells": [], "approved_version": 1},
-    ],
+    [None, {"version": 1, "status": "suggesting", "self_terms": {}, "cells": [], "approved_version": 1}],
 )
-def test_run_requires_approved_matrix(tmp_path: Path, pipeline_cfg: dict[str, Any], matrix: Any) -> None:
+def test_run_suggests_matrix_when_missing(tmp_path: Path, pipeline_cfg: dict[str, Any], matrix: Any) -> None:
+    """Chưa có ma trận (job mới, vừa nhận lại nhân vật) hoặc gợi ý dở: khâu tự gợi ý, tự duyệt rồi dịch theo
+    ma trận đó (docs/adr/1010)."""
     job = build_job(2)
     job["address_matrix"] = matrix
+    for seg in job["segments"]:
+        seg["addressee"] = None
     jd = write_job(tmp_path, job)
-    before = (jd / "job.json").read_text(encoding="utf-8")
-    with pytest.raises(StageError) as ei:
-        translate_stage.run(jd, make_cfg(pipeline_cfg, jd), progress.MemoryChannel())
-    assert ei.value.code == "ADDRESS_MATRIX_NOT_APPROVED"
-    assert (jd / "job.json").read_text(encoding="utf-8") == before
+    ch = progress.MemoryChannel()
+    translate_stage.run(jd, make_cfg(pipeline_cfg, jd), ch)
+    done = jobfile.load(jd, validate=True)
+    m = done["address_matrix"]
+    assert m["status"] == "ready" and m["approved_version"] == m["version"] and m["approved_at"]
+    assert m["cells"] and {c["from"] for c in m["cells"]} == {"SPK_0", "SPK_1"}
+    assert all(s["vi"] for s in done["segments"])
+    assert all(s["translation"]["matrix_version"] == m["version"] for s in done["segments"])
+    assert done["story"]["fingerprint"] and done["story"]["summary"]
+    steps = [(e["progress"], e["message"]) for e in ch.of("progress")]
+    assert steps[0] == (0.0, "Chọn cách các nhân vật xưng hô") and steps[1] == (0.0, "Đọc hiểu kịch bản")
+    assert (0.15, "Dịch lời thoại sang tiếng Việt") in steps
+    fractions = [p for p, _ in steps]
+    assert fractions == sorted(fractions)
+
+
+@pytest.mark.parametrize(("version", "approved"), [(1, None), (3, 2)])
+def test_run_approves_edited_matrix(
+    tmp_path: Path, pipeline_cfg: dict[str, Any], version: int, approved: int | None
+) -> None:
+    """Ma trận ready mà chưa duyệt bản hiện tại (người dùng sửa ô sau khi đã có video): duyệt nguyên bản đó, không
+    gợi ý lại, ô đã sửa được giữ và dùng khi dịch."""
+    job = build_job(2, version=version, approved=approved)
+    job["address_matrix"]["cells"][0].update(term="cậu", edited=True)
+    jd = write_job(tmp_path, job)
+    ch = progress.MemoryChannel()
+    translate_stage.run(jd, make_cfg(pipeline_cfg, jd), ch)
+    done = jobfile.load(jd, validate=True)
+    m = done["address_matrix"]
+    assert m["version"] == version and m["approved_version"] == version and m["approved_at"]
+    assert m["cells"][0]["term"] == "cậu" and m["cells"][0]["edited"] is True
+    assert all(s["translation"]["matrix_version"] == version for s in done["segments"])
+    steps = [(e["progress"], e["message"]) for e in ch.of("progress")]
+    assert steps[0] == (0.0, "Đọc hiểu kịch bản")   # không gợi ý lại, chỉ đọc hiểu kịch bản rồi dịch
+    assert "Chọn cách các nhân vật xưng hô" not in [m for _, m in steps]
 
 
 @pytest.mark.parametrize(
@@ -544,7 +579,9 @@ def test_address_suggest_task(tmp_path: Path, pipeline_cfg: dict[str, Any], load
         "version": 1,
         "adapter": "mock",
         "rules_only": False,
+        "story": "computed",
     }
+    assert job["story"]["fingerprint"] and job["story"]["relations"][0]["a"] == "SPK_0"
     assert [s["addressee"] for s in job["segments"]] == ["SPK_1", "SPK_0"]
     assert job["speakers"]["SPK_0"]["relation"] == {"age_group": None, "gender": "male", "role": None}
     m = job["address_matrix"]
@@ -616,10 +653,7 @@ def test_cli_translate_and_tasks(tmp_path: Path, run_cli: Any, load_fixture: Any
     res = run_cli(["address_suggest", "--job-dir", str(jd)])
     assert res.returncode == 0, res.stderr
     assert res.last["event"] == "done" and res.last["summary"]["version"] == 1
-    res = run_cli(["translate", "--job-dir", str(jd)])
-    assert res.returncode == 1 and res.last["code"] == "ADDRESS_MATRIX_NOT_APPROVED"
-    with jobfile.edit(jd) as j:
-        j["address_matrix"]["approved_version"] = j["address_matrix"]["version"]
+    # ma trận ready chưa duyệt: khâu translate tự duyệt rồi dịch (docs/adr/1010)
     res = run_cli(["translate", "--job-dir", str(jd)], env={"DUB_VALIDATE_JOB": "1"})
     assert res.returncode == 0, res.stderr
     assert not res.bad_lines and res.last["event"] == "done" and res.last["adapter"] == "mock"

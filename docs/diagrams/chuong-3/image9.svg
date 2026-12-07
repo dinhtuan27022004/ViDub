@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="800" viewBox="0 0 1344 800">
+<defs>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#111111" stroke-width="1.8"/>
+  </marker>
+  <marker id="open-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#a9a89f" stroke-width="1.8"/>
+  </marker>
+  <marker id="filled" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L13,6 L1,11 Z" fill="#111111"/>
+  </marker>
+  <marker id="hollow" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="22" markerHeight="22" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L19,10 L1,19 Z" fill="#fff" stroke="#111111" stroke-width="1.6"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1344" height="800" fill="#ffffff"/>
+<text x="42" y="47" font-family="'Be Vietnam Pro', sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#111111">Biểu đồ trạng thái của đối tượng Job</text>
+<rect x="42" y="352" width="284" height="100" rx="22" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="184.0" y="394" font-family="'Be Vietnam Pro', sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#111111">queued</text>
+<text x="184.0" y="426" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">chờ tới lượt</text>
+<rect x="544" y="352" width="256" height="100" rx="22" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="672.0" y="394" font-family="'Be Vietnam Pro', sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#111111">running</text>
+<text x="672.0" y="426" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">do: chạy khâu kế tiếp</text>
+<rect x="1018" y="352" width="256" height="100" rx="22" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1146.0" y="394" font-family="'Be Vietnam Pro', sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#111111">completed</text>
+<text x="1146.0" y="426" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">có video kết quả</text>
+<rect x="544" y="580" width="256" height="100" rx="22" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="672.0" y="622" font-family="'Be Vietnam Pro', sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#111111">cancelled</text>
+<text x="672.0" y="654" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">đã huỷ</text>
+<rect x="1018" y="580" width="256" height="100" rx="22" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1146.0" y="622" font-family="'Be Vietnam Pro', sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#111111">failed</text>
+<text x="1146.0" y="654" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">một khâu lỗi</text>
+<rect x="700" y="126" width="380" height="100" rx="22" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="890.0" y="168" font-family="'Be Vietnam Pro', sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#111111">awaiting_review</text>
+<text x="890.0" y="200" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#6b6b66">chờ sửa trước khi lồng giọng</text>
+<circle cx="98" cy="530" r="12" fill="#111111" stroke="#111111" stroke-width="2.0"/>
+<text x="124" y="538" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">POST /jobs</text>
+<path d="M98,518 L98,454" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<path d="M326,402 L542,402" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="434" y="368" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">tới lượt</text>
+<text x="434" y="390" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6b6b66">[không job nào running]</text>
+<path d="M800,402 L1016,402" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="908" y="368" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">mix xong</text>
+<text x="908" y="390" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6b6b66">/ chốt credit</text>
+<path d="M740,352 L740,228" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="728" y="270" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="end" fill="#111111">khâu kế là tts</text>
+<text x="728" y="293" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="end" fill="#6b6b66">[không lồng được]</text>
+<text x="728" y="314" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="end" fill="#6b6b66">/ ghi pause_reason</text>
+<path d="M1080,176 L1130,176 L1130,92 L126,92 L126,350" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="1140" y="150" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">Tiếp tục lồng tiếng</text>
+<text x="1140" y="172" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">(approve)</text>
+<path d="M672,452 L672,578" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="686" y="506" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">huỷ</text>
+<text x="686" y="528" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">/ SIGTERM</text>
+<path d="M800,432 L890,432 L890,630 L1016,630" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="904" y="528" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#111111">khâu lỗi</text>
+<text x="904" y="550" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">/ hoàn credit</text>
+<path d="M1274,402 L1302,402 L1302,720 L240,720 L240,454" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<path d="M672,680 L672,720" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1146,680 L1146,720" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="290" y="752" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#111111">rerun / run_no + 1, các khâu từ from_stage về pending; video đã trả, cùng giọng thì miễn phí</text>
+<rect x="268" y="584" width="258" height="74" rx="0" fill="#ececea" stroke="#c9c9c4" stroke-width="1.5"/>
+<text x="282" y="614" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#111111">awaiting_speakers chỉ còn ở</text>
+<text x="282" y="638" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#111111">job cũ; rerun để đi tiếp</text></svg>

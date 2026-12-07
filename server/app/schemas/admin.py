@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 
-from app.schemas.billing import OrderMethodValue, OrderStatusValue
+from app.schemas.billing import OrderMethodValue, OrderStatusValue, PaymentProviderValue
 from app.schemas.common import ApiModel, Credits, Page, RequestModel, UtcDateTime, Vnd
 from app.schemas.credits import ActorRef
 
@@ -453,7 +453,11 @@ class PricingSettingsUpdate(RequestModel):
 
 
 class TransactionsSummary(ApiModel):
-    """Tính trên khoảng ngày (from, to) và các bộ lọc khác trừ status; revenue chỉ tính succeeded."""
+    """Tính trên khoảng ngày (from, to) và các bộ lọc khác trừ status; revenue chỉ tính succeeded.
+
+    Khi cổng hiện hành là cổng thật (PAYMENT_PROVIDER khác simulated) và không lọc theo provider, summary bỏ
+    đơn thanh toán thử để doanh thu chỉ là tiền thật (docs/adr/1029); danh sách vẫn hiện mọi đơn.
+    """
 
     total: int = Field(ge=0, examples=[66])
     succeeded: int = Field(ge=0, examples=[60])
@@ -482,6 +486,14 @@ class TransactionItem(ApiModel):
     method: OrderMethodValue
     status: OrderStatusValue
     created_at: UtcDateTime
+    provider: PaymentProviderValue = Field(
+        description="Cổng của đơn: simulated (thử, không có tiền thật), sandbox, sepay (chuyển khoản thật)",
+        examples=["sepay"],
+    )
+    provider_ref: str | None = Field(
+        default=None, description="Mã giao dịch phía cổng (SEPAY-<id> của SePay)", examples=["SEPAY-92704"]
+    )
+    paid_at: UtcDateTime | None = None
 
 
 class TransactionsResponse(ApiModel):
@@ -508,6 +520,59 @@ class RefundResponse(ApiModel):
     reversal_entry: ReversalEntry
 
 
+BankTransferResultValue = Literal[
+    "credited", "already_paid", "underpaid", "no_code", "unknown_order", "wrong_account"
+]
+
+
+class BankTransferOrder(ApiModel):
+    id: str = Field(examples=["ord_3x7m2k9q"])
+    code: str = Field(examples=["GD-10567"])
+    status: OrderStatusValue
+    user: TransactionUser
+
+
+class BankTransferItem(ApiModel):
+    """Một giao dịch tiền vào SePay báo về (payment_events)."""
+
+    id: str = Field(examples=["pev_4k8m2q7x"])
+    event_id: str = Field(description="Mã giao dịch trên SePay", examples=["92704"])
+    amount_vnd: Vnd = Field(examples=[279000])
+    content: str | None = Field(default=None, examples=["NGUYEN VAN A chuyen tien GD10567"])
+    reference_code: str | None = Field(
+        default=None, description="Mã tham chiếu ngân hàng", examples=["FT2633"]
+    )
+    transferred_at: UtcDateTime | None = None
+    created_at: UtcDateTime
+    result: BankTransferResultValue = Field(
+        description="credited: đã cộng credit; already_paid: đơn đã trả trước đó; underpaid: thiếu tiền; "
+        "no_code: không có mã GD; unknown_order: mã không khớp đơn; wrong_account: sai tài khoản nhận",
+        examples=["credited"],
+    )
+    order: BankTransferOrder | None = None
+    resolved_at: UtcDateTime | None = None
+    resolved_by: str | None = Field(default=None, description="Tên quản trị viên đã đánh dấu xử lý")
+
+
+class BankTransfersSummary(ApiModel):
+    """Trên khoảng ngày (from, to): tổng tiền vào, phần đã cộng credit, phần chưa khớp chưa xử lý."""
+
+    count: int = Field(ge=0, examples=[12])
+    received_vnd: Vnd = Field(examples=[3348000])
+    credited_count: int = Field(ge=0, examples=[11])
+    credited_vnd: Vnd = Field(examples=[3069000])
+    unmatched_count: int = Field(ge=0, description="Chưa cộng credit và chưa đánh dấu xử lý", examples=[1])
+    unmatched_vnd: Vnd = Field(examples=[279000])
+
+
+class BankTransfersResponse(ApiModel):
+    summary: BankTransfersSummary
+    items: list[BankTransferItem]
+    page: int = Field(ge=1)
+    page_size: int = Field(ge=1)
+    total: int = Field(ge=0)
+
+
 TRANSACTIONS_CSV_COLUMNS: tuple[str, ...] = (
     "code",
     "invoice_no",
@@ -518,6 +583,9 @@ TRANSACTIONS_CSV_COLUMNS: tuple[str, ...] = (
     "method",
     "status",
     "created_at",
+    "provider",
+    "provider_ref",
+    "paid_at",
 )
 """Cột của file CSV giao dịch (format=csv), đúng thứ tự."""
 
@@ -534,6 +602,11 @@ __all__ = [
     "AdminJobStatus",
     "AdminLoginRequest",
     "AdminLoginResponse",
+    "BankTransferItem",
+    "BankTransferOrder",
+    "BankTransferResultValue",
+    "BankTransfersResponse",
+    "BankTransfersSummary",
     "AdminLoginUser",
     "AdminMeResponse",
     "AdminMeUser",

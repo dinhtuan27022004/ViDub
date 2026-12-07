@@ -54,7 +54,7 @@ ruff check . && ruff format --check .
    `error_responses(401, 404)` cho tham số `responses=`.
 3. Quyền (bắt buộc, `tests/test_routes_have_auth.py` kiểm mọi route theo bảng 87 endpoint của kế hoạch):
    - `user: CurrentUser` cho router người dùng (cookie `session` hoặc X-API-Key);
-   - `admin: AdminUser` cho `/admin/*`, `/system/status`, `/system/cleanup`, `/jobs/import`, quản lý MOS,
+   - `admin: AdminUser` cho `/admin/*`, `/system/status`, `/system/cleanup`, quản lý MOS,
      `/internal/*`;
    - `OptionalUser`, `OptionalAdmin` chỉ cho hai endpoint đăng xuất;
    - kiểm chủ tài nguyên trước mọi việc khác: `job: OwnedJob`, `voice: OwnedVoice` (đọc),

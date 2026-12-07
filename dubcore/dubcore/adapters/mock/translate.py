@@ -8,7 +8,12 @@ dubcore.translate.api), tất định, không cần model:
   chữ khi dài; docs/adr/0993), item không có ngân sách âm tiết thì vừa max_chars nếu bỏ bớt chữ được;
 - shorten: bỏ chữ từ cuối câu, giữ từ gọi và từ tự xưng, tới khi vừa max_syllables (hoặc max_chars);
 - suggest_address: người nghe theo luật lùi (người nói ngay trước hoặc ngay sau lượt nói, câu gọi cả nhóm là
-  "all"), quan hệ chỉ có giới tính đoán theo cao độ, từ gọi theo default_term, tự xưng "tôi".
+  "all"), quan hệ chỉ có giới tính đoán theo cao độ (story có thì lấy giới tính, nhóm tuổi, vai trên trong
+  công việc từ story), từ gọi theo gợi ý của story rồi default_term, tự xưng theo story rồi "tôi";
+- read_story (docs/adr/1011): story tất định từ kịch bản: tóm tắt đếm câu và nhân vật, mỗi nhân vật có giới
+  tính đoán theo cao độ và số câu, mỗi cặp đổi lượt là một quan hệ "other";
+- review (docs/adr/1012): đề nghị sửa tất định khoảng một phần ba số câu (theo băm câu gốc) bằng cách thêm
+  tiểu từ "nhé" trước dấu chấm cuối câu, loại "naturalness"; câu vượt ngân sách thì bị khâu từ chối.
 """
 
 from __future__ import annotations
@@ -16,7 +21,7 @@ from __future__ import annotations
 import re
 import zlib
 from collections import Counter
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Collection, Sequence
 
 from dubcore.core.interfaces import (
     AdapterBase,
@@ -38,6 +43,7 @@ from dubcore.translate.address import (
 )
 from dubcore.translate.api import TranslateContext
 from dubcore.translate.budget import count_syllables
+from dubcore.translate.story import hint_term, self_hint, speaker_relations, talking_pairs
 
 # Vị ngữ giữ chỗ: không chứa âm tiết nào trùng từ xưng hô (anh, em, mình, ta...) để hậu kiểm không bắt nhầm.
 PREDICATES: tuple[str, ...] = (
@@ -199,14 +205,61 @@ class MockTranslator(AdapterBase):
                                         for n, it in enumerate(items)])
         progress(0.5, "Phân tích quan hệ giữa các nhân vật")
         relation: dict[str, dict[str, Any]] = {}
+        from_story = speaker_relations(ctx.story, list(speakers)) if ctx.story else {}
         for label in speakers:
             info = ctx.speakers.get(label) or {}
-            relation[label] = clean_relation(info.get("relation"), info.get("gender"))
+            raw = dict(info.get("relation") or {})
+            for key, value in (from_story.get(label) or {}).items():
+                if raw.get(key) is None and value is not None:
+                    raw[key] = value
+            relation[label] = clean_relation(raw, info.get("gender"))
         pairs = Counter((str(it.speaker), addressee[it.id]) for it in items)
-        terms = {(a, b): default_term(relation.get(a), relation.get(b), b) for (a, b) in pairs}
+        terms = {(a, b): (hint_term(ctx.story, a, b) if ctx.story and b != "all" else None)
+                 or default_term(relation.get(a), relation.get(b), b) for (a, b) in pairs}
+        self_terms = {label: (self_hint(ctx.story, label, [b for (a, b) in pairs if a == label])
+                              if ctx.story else None) or "tôi" for label in speakers}
         progress(1.0, "Gợi ý cách xưng hô")
-        return AddressSuggestion(addressee=addressee, relation=relation, terms=terms,
-                                 self_terms={label: "tôi" for label in speakers})
+        return AddressSuggestion(addressee=addressee, relation=relation, terms=terms, self_terms=self_terms)
+
+    # ---- StoryReader, TranslationReviewer ----
+
+    def read_story(self, items: Sequence[TranslateItem], speakers: Sequence[str], src_lang: str,
+                   progress: ProgressFn = _null, *,
+                   context: TranslateContext | None = None) -> dict[str, Any] | None:
+        self._require()
+        self.calls["read_story"] += 1
+        ctx = context or TranslateContext()
+        items = [it for it in items if (it.text or "").strip()]
+        if not items:
+            return None
+        counts = Counter(str(it.speaker) for it in items if it.speaker)
+        characters = {
+            label: {"name": None, "gender": (ctx.speakers.get(label) or {}).get("gender"), "age_group": None,
+                    "role": None, "description": f"Nói {counts.get(label, 0)} câu trong đoạn phim."}
+            for label in speakers}
+        relations = [{"a": a, "b": b, "type": "other", "detail": None, "senior": None, "formality": "neutral",
+                      "a_calls_b": None, "b_calls_a": None, "a_self": None, "b_self": None}
+                     for (a, b), _n in talking_pairs(items)]
+        progress(1.0, "Đọc hiểu kịch bản")
+        return {"summary": f"Đoạn phim có {len(items)} câu thoại giữa {len(speakers)} nhân vật.",
+                "setting": None, "genre": None, "era": "modern", "tone": "neutral", "address_style": None,
+                "characters": characters, "relations": relations, "chunks": 1}
+
+    def review(self, items: Sequence[TranslateItem], current_vi: Sequence[str | None], src_lang: str,
+               progress: ProgressFn = _null, *, context: TranslateContext | None = None,
+               fixed: Collection[int] = ()) -> list[dict[str, Any]]:
+        self._require(src_lang)
+        self.calls["review"] += 1
+        frozen = set(fixed)
+        out: list[dict[str, Any]] = []
+        for it, vi in zip(items, current_vi):
+            if it.id in frozen or not vi or not vi.endswith("."):
+                continue
+            if zlib.crc32(f"{self.seed}|review|{it.text}".encode()) % 3 == 0:
+                out.append({"id": it.id, "category": "naturalness", "vi": vi[:-1] + " nhé.",
+                            "note": "Thêm tiểu từ cho giống văn nói (adapter giả)."})
+        progress(1.0, "Soát lại bản dịch")
+        return out
 
 
 __all__ = ["PREDICATES", "MockTranslator"]

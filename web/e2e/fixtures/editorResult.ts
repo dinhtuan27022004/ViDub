@@ -33,7 +33,7 @@ export function makeJob(status: JobStatus, over: Record<string, unknown> = {}) {
     detected_lang_prob: 0.98,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -254,7 +254,8 @@ export function outputsList(withVideo: boolean, outputsStale = false, previews =
   return { job_id: JOB_ID, run_no: 1, outputs_stale: outputsStale, items };
 }
 
-export function sse(status: JobStatus): MockResponse {
+/** Ảnh chụp job.status; outputs_stale theo job để sự kiện không xoá cờ của GET job (nút Tạo lại video cần cờ này). */
+export function sse(status: JobStatus, outputsStale = false): MockResponse {
   const snapshot = {
     job_id: JOB_ID,
     status,
@@ -264,7 +265,7 @@ export function sse(status: JobStatus): MockResponse {
     queue_position: null,
     cancel_requested: false,
     run_no: 1,
-    outputs_stale: false,
+    outputs_stale: outputsStale,
     error: null,
     at: '2026-10-07T11:04:40Z',
   };
@@ -282,7 +283,7 @@ export function baseRoutes(job: ReturnType<typeof makeJob> | (() => ReturnType<t
     'GET /api/v1/credits/balance': { body: BALANCE },
     [`GET ${API}`]: () => ({ body: current() }),
     // Ảnh chụp job.status lúc kết nối theo đúng job hiện tại.
-    [`GET ${API}/events`]: () => sse(current().status),
+    [`GET ${API}/events`]: () => sse(current().status, current().outputs_stale),
     [`GET ${API}/speakers`]: { body: SPEAKERS },
   };
 }

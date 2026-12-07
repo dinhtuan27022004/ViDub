@@ -1,5 +1,5 @@
 /**
- * Dữ liệu giả cho e2e của Thông tin nhân vật và Ma trận xưng hô, theo ví dụ của Hợp đồng API (job_7k2m9qxa,
+ * Dữ liệu giả cho e2e của Thông tin nhân vật và ngăn kéo Cách xưng hô, theo ví dụ của Hợp đồng API (job_7k2m9qxa,
  * Phim mẫu 01, 3 nhân vật).
  */
 import { BALANCE, ME, type MockResponse } from '../mockApi';
@@ -27,7 +27,7 @@ export function job(status: JobStatusValue = 'awaiting_speakers', extra: Record<
     detected_lang_prob: 0.98,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -75,7 +75,6 @@ export function sse(data: ReturnType<typeof job>, retryMs = 60_000): MockRespons
     cancel_requested: false,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
     error: null,
     stages: data.stages,
     at: '2026-10-07T10:49:40Z',

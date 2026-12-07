@@ -58,6 +58,12 @@ os.environ.update(
         "DUB_PROFILE": "dev",
         "DUB_APP_DB_ROLE": "dub_app",
         "COOKIE_SECURE": "false",
+        # .env của máy có thể bật SePay thật: test luôn bắt đầu từ thanh toán thử (từng test tự đổi cổng).
+        "PAYMENT_PROVIDER": "simulated",
+        "PAYMENT_WEBHOOK_SECRET": "",
+        "SEPAY_BANK": "",
+        "SEPAY_ACCOUNT_NUMBER": "",
+        "SEPAY_ACCOUNT_NAME": "",
         # argon2id rẻ cho test (tham số thật đo ở test_passwords).
         "PASSWORD_HASH_TIME_COST": "1",
         "PASSWORD_HASH_MEMORY_KIB": "8",

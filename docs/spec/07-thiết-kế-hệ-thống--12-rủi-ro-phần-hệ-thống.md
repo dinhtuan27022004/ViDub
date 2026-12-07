@@ -22,7 +22,7 @@ Câu tiếng Việt thành chuỗi token quá dài với tokenizer tiktoken gố
 
 Video không thoại, chỉ có nhạc, hoặc ngôn ngữ khác en và zh làm các khâu sau ra rác.asr báo NO_SPEECH_DETECTED hoặc LANGUAGE_NOT_SUPPORTED, web gợi ý chọn ngôn ngữ thủ công; bộ test có clip chỉ có nhạc; điểm dừng awaiting_speakers, awaiting_review và cờ low_confidence, overlap để sửa tay.
 
-Phạm vi web phình to, lấn thời gian nghiên cứu.Làm web MVP trong GĐ1 trước (tạo job, tiến độ, danh sách, Thông tin nhân vật, Ma trận xưng hô, sửa bản dịch, duyệt, kết quả, health, đăng nhập); phần còn lại (web theo prototype và API tương ứng) làm trong GĐ2; cắt theo thứ tự cắt, bắt đầu từ các could mới của tài khoản và thanh toán (cổng sandbox, xác thực hai lớp, email) rồi tới tắt tiếng từng track, gộp nhân vật, Rút gọn giúp tôi, biểu đồ Trang chủ, dọn dẹp, import, hoá đơn, các trang quản trị phụ, thư viện giọng, trang hệ thống.
+Phạm vi web phình to, lấn thời gian nghiên cứu.Làm web MVP trong GĐ1 trước (tạo job, tiến độ, danh sách, Thông tin nhân vật, Ma trận xưng hô, sửa bản dịch, duyệt, kết quả, health, đăng nhập); phần còn lại (web theo prototype và API tương ứng) làm trong GĐ2; cắt theo thứ tự cắt, bắt đầu từ các could mới của tài khoản và thanh toán (cổng sandbox, xác thực hai lớp, email) rồi tới tắt tiếng từng track, gộp nhân vật, Rút gọn giúp tôi, biểu đồ Trang chủ, dọn dẹp, import (đã cắt, ADR 1019), hoá đơn, các trang quản trị phụ, thư viện giọng, trang hệ thống.
 
 Hết đĩa vì file WAV trung gian, các lượt r{n} so sánh adapter và model của nhiều adapter.Dọn dẹp có giới hạn, dọn sâu bằng archive; từ chối upload khi đĩa trống < 20 GB; /health trả checks.disk low khi < 50 GB; /data/models không đưa vào bản sao lưu.
 

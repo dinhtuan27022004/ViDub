@@ -169,6 +169,43 @@ export interface JobAddressMatrixSummary {
   approved_version: number | null;
 }
 
+/** Một nhân vật máy hiểu được từ kịch bản (ADR 1011). */
+export interface StoryCharacter {
+  name: string | null;
+  gender: string | null;
+  age_group: string | null;
+  role: string | null;
+  description: string | null;
+}
+
+/** Quan hệ và vai vế giữa hai nhân vật (ADR 1011); a, b, senior là speaker_id. */
+export interface StoryRelation {
+  a: string;
+  b: string;
+  type: string | null;
+  detail: string | null;
+  senior: string | null;
+  formality: string | null;
+  a_calls_b: string | null;
+  b_calls_a: string | null;
+  a_self: string | null;
+  b_self: string | null;
+}
+
+export interface JobStory {
+  summary: string | null;
+  setting: string | null;
+  genre: string | null;
+  era: string | null;
+  tone: string | null;
+  address_style: string | null;
+  characters: Record<string, StoryCharacter>;
+  relations: StoryRelation[];
+}
+
+/** Lý do job dừng chờ sửa trước khi lồng giọng (ADR 1010). */
+export type PauseReason = 'tts_unavailable' | 'segments_bad_time' | 'speakers_without_voice';
+
 /** GET /api/v1/jobs/{job_id} */
 export interface Job {
   id: string;
@@ -184,10 +221,10 @@ export interface Job {
   run_no: number;
   outputs_stale: boolean;
   /**
-   * Lượt chạy này đã được duyệt phụ đề (bấm Tiếp tục) hoặc không cần duyệt. false khi khâu tts đang lồng tiếng sẵn
-   * mọi câu trước khi dừng chờ duyệt (ADR 1007).
+   * Job dừng ở awaiting_review vì chưa lồng tiếng tiếp được (ADR 1010): adapter giọng đọc chưa sẵn sàng, có câu sai
+   * thời gian, hoặc nhân vật chưa có giọng. null khi job không dừng vì lý do này.
    */
-  review_approved: boolean;
+  pause_reason: PauseReason | null;
   has_video: boolean;
   is_sample: boolean;
   archived: boolean;
@@ -196,6 +233,10 @@ export interface Job {
   input: { filename: string; size_bytes: number; duration: number | null };
   counts: { segments: number; speakers: number };
   address_matrix: JobAddressMatrixSummary | null;
+  /** Máy đọc hiểu kịch bản và vai vế (ADR 1011); null khi chưa đọc. */
+  story?: JobStory | null;
+  /** Đoạn có tiếng người mà máy chưa nhận ra lời; video phát tiếng gốc ở đó (ADR 1013). */
+  uncovered_speech?: { start: number; end: number }[];
   stages: Stage[];
   billing: JobBilling | null;
   credits_spent: number;
@@ -277,6 +318,39 @@ export interface SegmentFlags {
   overlap: boolean;
   low_confidence: boolean;
   address_mismatch: boolean;
+  /** Máy nghe lại giọng Việt thấy vẫn đọc chưa khớp lời sau khi đọc lại (ADR 1014). */
+  voice_mismatch?: boolean;
+  /**
+   * Model âm học chắc nhưng LLM đọc kịch bản cho là người khác: giữ người nói của âm học, cần người dùng duyệt
+   * (ADR 1017). false khi người dùng đã chọn người nói hoặc câu giữ tiếng gốc.
+   */
+  speaker_conflict?: boolean;
+}
+
+/** Ai quyết người nói của câu (ADR 1017): model âm học, LLM đọc kịch bản hay người dùng. */
+export type SpeakerSource = 'acoustic' | 'llm' | 'user';
+
+/** Kết quả máy nghe lại giọng Việt của lần sinh được giữ (ADR 1014). */
+export interface SegmentTtsVerify {
+  ok: boolean;
+  /** Tỉ lệ ký tự sai so với lời Việt. */
+  cer: number;
+  /** Câu máy nghe được. */
+  asr_text: string | null;
+  attempts: number;
+}
+
+/** Lý do LLM đề nghị sửa câu khi soát bản dịch (ADR 1012). */
+export type ReviewCategory = 'meaning' | 'address' | 'omission' | 'terminology' | 'naturalness';
+
+/** Đề nghị sửa của lượt LLM soát bản dịch: applied là máy đã thay lời, không thì chỉ gợi ý. */
+export interface SegmentReview {
+  category: ReviewCategory;
+  applied: boolean;
+  previous_vi: string | null;
+  suggested_vi: string | null;
+  reject_reason: 'too_long' | 'too_short' | 'address' | 'glossary' | null;
+  note: string | null;
 }
 
 export interface SegmentTts {
@@ -287,6 +361,7 @@ export interface SegmentTts {
   target_duration: number | null;
   duration_mode: number | null;
   speed: number | null;
+  verify?: SegmentTtsVerify | null;
 }
 
 export interface Segment {
@@ -296,6 +371,12 @@ export interface Segment {
   end: number;
   duration: number;
   speaker: string | null;
+  /** Ai quyết người nói (ADR 1017); null khi chưa biết (job cũ, diarize không có bước LLM). */
+  speaker_source?: SpeakerSource | null;
+  /** Độ tin 0..1 của người nói máy gán; null khi chưa biết hoặc người dùng đã chọn. */
+  speaker_confidence?: number | null;
+  /** Lý do ngắn của LLM khi đổi người nói hoặc khi mâu thuẫn với âm học. */
+  speaker_reason?: string | null;
   addressee: string | null;
   text: string;
   words: { w: string; start: number; end: number }[];
@@ -312,7 +393,7 @@ export interface Segment {
   flags: SegmentFlags;
   vi_edited: boolean;
   timing_edited: boolean;
-  translation: { stale: boolean };
+  translation: { stale: boolean; reviewed?: boolean; review?: SegmentReview | null };
   version: number;
   tts: SegmentTts | null;
   /**

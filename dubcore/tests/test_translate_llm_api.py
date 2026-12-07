@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any, Iterator
@@ -18,6 +19,7 @@ class FakeAPI:
         self.queue: list[tuple[int, Any]] = []      # (status, body) trả lần lượt
         self.requests: list[dict[str, Any]] = []
         self.headers: list[dict[str, str]] = []
+        self.paths: list[str] = []
 
 
 @pytest.fixture
@@ -29,6 +31,7 @@ def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeAPI, str]]:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             fake.requests.append(body)
             fake.headers.append(dict(self.headers))
+            fake.paths.append(self.path)
             status, resp = fake.queue.pop(0) if fake.queue else (500, {"error": "hết câu trả lời"})
             data = json.dumps(resp).encode()
             self.send_response(status)
@@ -43,6 +46,7 @@ def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[FakeAPI, str]]:
     srv = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     monkeypatch.setenv("TEST_LLM_KEY", "sk-test")
+    monkeypatch.delenv("LLM_PROXY", raising=False)
     monkeypatch.setattr("time.sleep", lambda _s: None)
     yield fake, f"http://127.0.0.1:{srv.server_port}/v1"
     srv.shutdown()
@@ -116,3 +120,77 @@ def test_translate_batch_through_shared_prompts(api: tuple[FakeAPI, str]) -> Non
         out = tr.translate(items, "en", [])
     assert out == ["Anh đã ở đâu vậy?", "Anh ở chỗ làm."]
     assert "anh" in json.dumps(fake.requests[0]["messages"], ensure_ascii=False)
+
+
+def test_switches_to_backup_key_when_primary_rejected(api: tuple[FakeAPI, str],
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """Khoá chính bị từ chối (OpenRouter 400 "cannot be relayed"): gửi lại ngay bằng TEST_LLM_KEY_BACKUP."""
+    fake, url = api
+    monkeypatch.setenv("TEST_LLM_KEY_BACKUP", "sk-backup")
+    fake.queue += [(400, {"error": {"message": "Request path cannot be relayed", "code": 400}}), reply("ổn")]
+    with make(url) as tr:
+        out = tr.chat([{"role": "user", "content": "hi"}], max_new_tokens=8, temperature=0.0)
+    assert out == "ổn"
+    assert [h["Authorization"] for h in fake.headers] == ["Bearer sk-test", "Bearer sk-backup"]
+
+
+def test_backup_key_used_once_then_error(api: tuple[FakeAPI, str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Khoá dự phòng cũng bị từ chối: báo lỗi, không lặp vô hạn; không có khoá dự phòng thì 401 báo ngay."""
+    fake, url = api
+    monkeypatch.setenv("TEST_LLM_KEY_BACKUP", "sk-backup")
+    fake.queue += [(401, {"error": "bad key"}), (401, {"error": "bad key"})]
+    with make(url) as tr, pytest.raises(AdapterError):
+        tr.chat([{"role": "user", "content": "hi"}], max_new_tokens=8, temperature=0.0)
+    assert len(fake.requests) == 2
+    monkeypatch.delenv("TEST_LLM_KEY_BACKUP")
+    fake.requests.clear()
+    fake.queue += [(401, {"error": "bad key"})]
+    with make(url) as tr, pytest.raises(AdapterError):
+        tr.chat([{"role": "user", "content": "hi"}], max_new_tokens=8, temperature=0.0)
+    assert len(fake.requests) == 1
+
+
+@pytest.mark.parametrize("client", ["httpx", "urllib"])
+def test_calls_go_through_llm_proxy(api: tuple[FakeAPI, str], monkeypatch: pytest.MonkeyPatch,
+                                    client: str) -> None:
+    """LLM_PROXY đặt thì lời gọi đi qua proxy (máy chủ giả đóng vai proxy http, nhận URL tuyệt đối)."""
+    fake, url = api
+    if client == "urllib":
+        monkeypatch.setitem(sys.modules, "httpx", None)
+    monkeypatch.setenv("LLM_PROXY", url.removesuffix("/v1"))
+    fake.queue.append(reply("ổn"))
+    with make("http://llm.invalid/v1") as tr:
+        out = tr.chat([{"role": "user", "content": "hi"}], max_new_tokens=8, temperature=0.0)
+    assert out == "ổn"
+    assert fake.paths == ["http://llm.invalid/v1/chat/completions"]
+
+
+def test_socks_proxy_needs_httpx(api: tuple[FakeAPI, str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Venv không có httpx (moss) chỉ dùng được proxy http: báo lỗi rõ thay vì gọi thẳng."""
+    _, url = api
+    monkeypatch.setitem(sys.modules, "httpx", None)
+    monkeypatch.setenv("LLM_PROXY", "socks5://127.0.0.1:1")
+    with pytest.raises(AdapterError), make(url):
+        pass
+
+
+def test_length_cut_resends_with_bigger_budget(api: tuple[FakeAPI, str]) -> None:
+    """Model suy luận tiêu hết max_tokens (finish_reason "length"): gửi lại với trần lớn hơn (ADR 1024)."""
+    fake, url = api
+    cut = (200, {"choices": [{"message": {"content": '```json {"1":'}, "finish_reason": "length"}]})
+    fake.queue += [cut, reply('{"1": "Đủ rồi."}')]
+    with make(url) as tr:
+        out = tr.chat([{"role": "user", "content": "x"}], max_new_tokens=64, temperature=0)
+    assert out == '{"1": "Đủ rồi."}'
+    assert [r["max_tokens"] for r in fake.requests] == [64, 64 * 4 + 1024]
+
+
+def test_length_cut_at_cap_returns_as_is(api: tuple[FakeAPI, str]) -> None:
+    from dubcore.adapters.translate.llm_api import LENGTH_RETRY_CAP
+
+    fake, url = api
+    fake.queue.append((200, {"choices": [{"message": {"content": "cụt"}, "finish_reason": "length"}]}))
+    with make(url) as tr:
+        assert tr.chat([{"role": "user", "content": "x"}], max_new_tokens=LENGTH_RETRY_CAP,
+                       temperature=0) == "cụt"
+    assert len(fake.requests) == 1

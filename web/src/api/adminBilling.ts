@@ -25,6 +25,51 @@ export type OrderStatus = TransactionItem['status'];
 export type PaymentMethod = TransactionItem['method'];
 export type RefundResult = ApiSchemas['RefundResponse'];
 export type PublicPacksResponse = ApiSchemas['PacksResponse'];
+export type PaymentProvider = TransactionItem['provider'];
+export type BankTransfer = ApiSchemas['BankTransferItem'];
+export type BankTransfersResponse = ApiSchemas['BankTransfersResponse'];
+export type BankTransfersSummary = ApiSchemas['BankTransfersSummary'];
+export type BankTransferResult = BankTransfer['result'];
+
+/** Bộ lọc của GET /admin/billing/bank-transfers. */
+export interface BankTransferFilters {
+  unmatched?: boolean;
+  from?: string;
+  to?: string;
+  page?: number;
+  page_size?: number;
+}
+
+/**
+ * GET /api/v1/admin/billing/bank-transfers: tiền vào ngân hàng SePay báo về, kể cả khoản chưa cộng được credit
+ * (docs/adr/1029). summary tính trên khoảng ngày, không theo `unmatched`.
+ */
+export const bankTransfersQuery = (params: BankTransferFilters) =>
+  queryOptions({
+    queryKey: qk.admin.billing.bankTransfers({
+      unmatched: params.unmatched,
+      page: params.page,
+      from: params.from,
+      to: params.to,
+    }),
+    queryFn: ({ signal }) =>
+      api.get<BankTransfersResponse>('/admin/billing/bank-transfers', {
+        signal,
+        query: {
+          unmatched: params.unmatched ? 'true' : undefined,
+          from: params.from,
+          to: params.to,
+          page: params.page,
+          page_size: params.page_size,
+        },
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+/** POST /api/v1/admin/billing/bank-transfers/{id}/resolve: đánh dấu đã xử lý tay. 404 NOT_FOUND. */
+export function resolveBankTransfer(eventId: string): Promise<BankTransfer> {
+  return api.post<BankTransfer>(apiPath`/admin/billing/bank-transfers/${eventId}/resolve`);
+}
 
 /** Bộ lọc của GET /admin/billing/transactions (khoá cache dùng thêm from, to, pack_id). */
 export interface TransactionFilters extends AdminTransactionParams {

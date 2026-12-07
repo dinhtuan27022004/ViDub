@@ -1,6 +1,34 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_CLIP_SECONDS, DEMOS, FILM_CREDIT, HERO_SLIDES, POSTERS, STILLS, demoLineAt, demoVideoUrl } from './homeDemo';
+import {
+  DEMO_CLIP_SECONDS,
+  DEMOS,
+  FILM_CREDIT,
+  HERO_SLIDES,
+  POSTERS,
+  PROMO_VIDEO,
+  STILLS,
+  demoLineAt,
+  demoVideoUrl,
+  promoPhaseAt,
+} from './homeDemo';
+
+describe('video quảng cáo trước và sau khi lồng tiếng', () => {
+  it('nửa đầu là phim gốc, từ thẻ chuyển trở đi là bản lồng tiếng', () => {
+    expect(promoPhaseAt(0)).toBe('before');
+    expect(promoPhaseAt(PROMO_VIDEO.afterStartsAt - 0.01)).toBe('before');
+    expect(promoPhaseAt(PROMO_VIDEO.afterStartsAt)).toBe('after');
+    expect(promoPhaseAt(PROMO_VIDEO.duration)).toBe('after');
+  });
+
+  it('file video và ảnh bìa có trong public/promo', () => {
+    const files = Object.keys(import.meta.glob('../../../public/promo/*.{mp4,jpg}')).map((key) =>
+      key.replace('../../../public', ''),
+    );
+    expect(files).toContain(PROMO_VIDEO.src);
+    expect(files).toContain(PROMO_VIDEO.poster);
+  });
+});
 
 const [first, second] = DEMOS;
 

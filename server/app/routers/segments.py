@@ -280,8 +280,9 @@ def get_segment(job: OwnedJob, db: DbSession, seg_id: SegId) -> SegmentOut:
 def patch_segment(job: OwnedJob, db: DbSession, seg_id: SegId, body: SegmentPatch) -> SegmentOut:
     """Nhận vi và/hoặc keep_original cùng version. Lệch version: 409 VERSION_CONFLICT, details.current là
     Segment hiện tại. Sửa vi thì vi_edited=true, translation.stale=false, tts.stale=true nếu câu đã có giọng
-    và lời đổi. keep_original=true (ADR 0997): vi=null, vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu
-    không lồng tiếng, video phát giọng gốc); keep_original=false: câu dịch bình thường lại, vi là lời gửi
+    và lời đổi; lời đổi thì bỏ vi_phrases (ADR 1016). keep_original=true (ADR 0997): vi=null,
+    vi_edited=false, cờ xưng hô bỏ, tts.stale=false (câu không lồng tiếng, video phát giọng gốc);
+    keep_original=false: câu dịch bình thường lại, vi là lời gửi
     kèm hoặc null (câu cần dịch lại: trang gọi retranslate), tts.stale=true nếu câu đã có giọng; gửi vi
     khác rỗng cho câu đang giữ tiếng gốc cũng là keep_original=false. Cả hai ghi keep_original_by="user".
     Version tăng, job completed thì outputs_stale=true khi có đổi; tăng jobs.data_version và phát
@@ -303,6 +304,7 @@ def patch_segment(job: OwnedJob, db: DbSession, seg_id: SegId, body: SegmentPatc
         seg.keep_original_by = KeepOriginalBy.USER.value
         seg.vi_edited = False
         seg.vi_stale = False
+        seg.vi_phrases = None  # lời đổi: khâu tts chia lại theo tỉ lệ thời lượng (docs/adr/1016)
         if want_keep:
             seg.vi = None
             seg.address_mismatch = False
@@ -322,6 +324,14 @@ def patch_segment(job: OwnedJob, db: DbSession, seg_id: SegId, body: SegmentPatc
         seg.vi = body.vi
         seg.vi_edited = True
         seg.vi_stale = False
+        if vi_changed:
+            # Cách chia câu theo cụm lời gốc của máy không còn khớp lời mới: khâu tts chia lại theo tỉ lệ thời
+            # lượng (docs/adr/1016).
+            seg.vi_phrases = None
+        if vi_changed and seg.translation_review is not None:
+            # Người dùng đã tự quyết lời câu này: bỏ đề nghị của lượt soát bản dịch (docs/adr/1012).
+            seg.translation_review = None
+            fields.append("translation.review")
         if vi_changed and segment_has_tts(seg) and not seg.tts_stale:
             seg.tts_stale = True
             fields.append("tts")

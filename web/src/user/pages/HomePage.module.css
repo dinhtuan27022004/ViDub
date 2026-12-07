@@ -708,6 +708,86 @@
   color: #8f887c;
 }
 
+/* ---------- Video quảng cáo trước / sau trong khung màn hình ---------- */
+.promoScreen {
+  cursor: default;
+}
+
+/* Không phủ lớp tối ở đáy khung: phụ đề Việt nằm sẵn trong video. */
+.promoView::after {
+  display: none;
+}
+
+.promoVideo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #000;
+  cursor: pointer;
+}
+
+.promoView .screenPlay {
+  top: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.promoScreen .screenPi {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.promoScreen .screenPi:focus-visible,
+.promoView .screenPlay:focus-visible,
+.soundButton:focus-visible {
+  outline: 2px solid var(--a2);
+  outline-offset: 2px;
+}
+
+.promoTrack {
+  position: relative;
+  overflow: visible;
+}
+
+.screenTrack .promoFill {
+  animation: none;
+  transition: width 250ms linear;
+}
+
+/* Vạch chia chỗ chuyển từ phim gốc sang bản lồng tiếng. */
+.promoSplit {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.frameTag[data-phase='after'] {
+  color: #fff;
+  background: color-mix(in oklab, var(--a) 85%, transparent);
+}
+
+.soundButton {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background calc(var(--k) * 200ms);
+}
+
+.soundButton:hover {
+  background: rgba(40, 40, 48, 0.9);
+}
+
+.soundButton[aria-pressed='true'] {
+  color: var(--a2);
+}
+
 /* ---------- Nhãn trên khung hình ---------- */
 .frameTag,
 .frameWho {

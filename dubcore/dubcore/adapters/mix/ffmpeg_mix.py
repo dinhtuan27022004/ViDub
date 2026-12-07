@@ -5,7 +5,9 @@ Các bước của mix(inp, progress), file tạm nằm trong thư mục làm vi
 dubcore.mix.render.RenderInput.work_dir):
 1. Kế hoạch từng câu (dubcore.mix.plan): atempo = min(ngân sách / max(1, pre_speedup), max(1, độ dài /
    khe)), làm tròn xuống 4 chữ số; chỗ bắt đầu có tiếng đặt đúng mốc start của câu.
-2. Mỗi câu qua ffmpeg (theo lô): atrim bỏ lặng đầu, atempo (hoặc rubberband khi cấu hình và ffmpeg có),
+2. Mỗi câu (hoặc mảnh của câu nói theo cụm, docs/adr/1016) qua ffmpeg (theo lô): atrim bỏ lặng đầu (mảnh:
+   cắt [trim_start, trim_end], fade 10 ms hai mép), volume theo gain_db (khớp mức giọng gốc, docs/adr/1015),
+   filters của kế hoạch (khớp màu tiếng, docs/adr/1018), atempo (hoặc rubberband khi cấu hình và ffmpeg có),
    aresample 44,1 kHz mono float. Câu ngắn hơn khe được đọc chậm lại tới min_atempo (docs/adr/1008); câu
    vẫn ngắn hơn thì phần còn lại là lặng.
 3. Các câu được xếp vào làn không chồng nhau (assign_lanes), ghi tuần tự từng làn dài đúng bằng timeline,
@@ -17,6 +19,8 @@ dubcore.mix.render.RenderInput.work_dir):
    ±keep_original_max_gain_db) rồi đặt cùng track giọng, nên tiếng hét, tiếng cười vẫn là giọng thật của
    diễn viên và nhạc nền được hạ như với câu lồng tiếng.
 4. Hạ nhạc nền khi có giọng Việt bằng sidechaincompress với track giọng làm sidechain (mix/bgm_ducked.wav).
+   ducking "none" giữ nguyên nhạc nền; "auto" (mặc định từ docs/adr/1015) cũng là sidechaincompress nhưng
+   inp.ducking_db do khâu mix tính từ độ lọt giọng gốc trong nhạc nền (0 khi không lọt: giữ nguyên).
    Mức hạ đặt bằng tham số mix của filter (1 - 10^(ducking_db/20), có bù phần còn lại của bộ nén), mức
    sidechain chuẩn về -20 dBFS (level_sc) nên mức hạ gần đúng ducking_db dù giọng to hay nhỏ.
 5. Cộng giọng (đặt giữa, hai kênh) với nhạc nền đã hạ bằng amix, chuẩn hoá hai lượt (đo bằng ebur128 rồi
@@ -54,11 +58,11 @@ from dubcore.core.interfaces import AdapterBase, AdapterError, Capabilities, Mix
 from dubcore.core.preview import PreviewSettings, render_preview
 from dubcore.core.registry import register
 from dubcore.mix.loudness import EBUR128_FILTER, Loudness, loudnorm_filter, parse_ebur128_summary
-from dubcore.mix.plan import ClipPlan, assign_lanes, plan_clips
+from dubcore.mix.plan import PIECE_FADE_S, ClipPlan, assign_lanes, plan_clips
 
 log = logging.getLogger(__name__)
 
-DUCKING_MODES = ("sidechaincompress", "none")
+DUCKING_MODES = ("sidechaincompress", "auto", "none")   # auto: mức hạ do khâu mix đo độ lọt (ADR 1015)
 STRETCH_ENGINES = ("atempo", "rubberband")
 SC_REF_DB = -20.0             # mức sidechain sau khi chuẩn (dBFS), để mức hạ không phụ thuộc độ to giọng
 DUCK_RESIDUAL = 0.01          # phần còn lại của bộ nén (ratio 20, ngưỡng -60 dBFS) khi giọng ở -20 dBFS
@@ -272,10 +276,21 @@ class FfmpegMix(AdapterBase):
             outputs: list[str] = []
             for k, p in enumerate(batch):
                 args += ["-i", str(p.wav_path)]
-                parts = [_pan_mono(audio_info(p.wav_path).channels),
-                         f"atrim=start={p.trim_start:.6f}", "asetpts=PTS-STARTPTS"]
-                if p.trim_start > 0:
+                trim = f"atrim=start={p.trim_start:.6f}"
+                if p.trim_end is not None:
+                    trim += f":end={p.trim_end:.6f}"
+                parts = [_pan_mono(audio_info(p.wav_path).channels), trim, "asetpts=PTS-STARTPTS"]
+                if p.is_piece and p.trim_end is not None:
+                    # mảnh cắt giữa file (docs/adr/1016): fade ngắn ở hai mép cắt để không nghe tiếng tách
+                    length = max(0.0, p.trim_end - p.trim_start)
+                    fade = min(PIECE_FADE_S, length / 2)
+                    parts += [f"afade=t=in:st=0:d={fade:.4f}",
+                              f"afade=t=out:st={max(0.0, length - fade):.6f}:d={fade:.4f}"]
+                elif p.trim_start > 0:
                     parts.append(f"afade=t=in:st=0:d={FADE_IN_S}")
+                if abs(p.gain_db) > 0.01:
+                    parts.append(f"volume={p.gain_db:.2f}dB")   # khớp mức theo giọng gốc (docs/adr/1015)
+                parts += list(p.filters)                        # khớp màu tiếng (docs/adr/1018)
                 tempo = self._tempo_filter(p.atempo)
                 if tempo:
                     parts.append(tempo)

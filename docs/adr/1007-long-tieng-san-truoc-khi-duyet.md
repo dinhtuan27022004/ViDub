@@ -1,6 +1,6 @@
 # 1007. Lồng tiếng Việt sẵn trước khi duyệt phụ đề
 
-- Trạng thái: chấp nhận (21/10/2026, theo yêu cầu người dùng "chỗ duyệt phụ đề phải tự chạy lồng tiếng Việt luôn")
+- Trạng thái: thay bằng ADR 1010 (24/11/2026); trước đó chấp nhận (21/10/2026, theo yêu cầu người dùng "chỗ duyệt phụ đề phải tự chạy lồng tiếng Việt luôn")
 - Phạm vi: server (orchestrator, JobDetail), web (trang Duyệt phụ đề), migration 0007; sửa đổi "Trạng thái job"
   (docs/spec/07-thiết-kế-hệ-thống--03-trạng-thái-job.md)
 

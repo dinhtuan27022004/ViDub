@@ -25,7 +25,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, case, func, or_, select, text, update
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -36,13 +37,16 @@ from app.billing.providers import (
     SIMULATED_FAILURE_REASON,
     PaymentOutcome,
     PaymentProvider,
+    SepayProvider,
+    order_code_in_text,
     provider_by_name,
+    revenue_providers,
 )
-from app.core.enums import AuditAction, OrderMethod, OrderStatus, PaymentProviderName
+from app.core.enums import AuditAction, OrderMethod, OrderStatus, PaymentEventResult, PaymentProviderName
 from app.core.pagination import PageParams
 from app.core.timeutil import VN_TZ, ensure_utc, iso_utc, utcnow, vn_date_range, vn_today
 from app.credits import service as credits
-from app.db.models import ORDER_CODE_SEQ, CreditPack, Order, PricingSettings, User
+from app.db.models import ORDER_CODE_SEQ, CreditPack, Order, PaymentEvent, PricingSettings, User
 from app.db.session import get_for_update, lock_order, lock_user, unique_id
 from app.errors import ApiError, validation_error
 from app.ids import IdPrefix, invoice_no_for_order_code, is_valid_id, order_code
@@ -50,6 +54,10 @@ from app.lifecycle import register_startup_task
 from app.schemas.admin import (
     TRANSACTIONS_CSV_COLUMNS,
     AdminPack,
+    BankTransferItem,
+    BankTransferOrder,
+    BankTransfersResponse,
+    BankTransfersSummary,
     PackCreateRequest,
     PackUpdateRequest,
     PricingSettingsResponse,
@@ -63,6 +71,7 @@ from app.schemas.admin import (
 )
 from app.schemas.billing import (
     INVOICE_NOTE,
+    RECEIPT_NOTE,
     InvoiceBuyer,
     InvoiceResponse,
     OrderPackRef,
@@ -70,6 +79,7 @@ from app.schemas.billing import (
     PackPublic,
     PacksResponse,
     PricingPublic,
+    SepayWebhook,
 )
 from app.settings import get_settings
 
@@ -112,6 +122,7 @@ class TransactionFilters:
     to_day: date | None = None
     user_id: str | None = None
     q: str | None = None
+    provider: PaymentProviderName | None = None
 
 
 # ---- Gói ----
@@ -147,8 +158,8 @@ def _succeeded_count(db: Session, pack_id: str | None = None) -> dict[str, int]:
 
 def packs_response(db: Session) -> PacksResponse:
     """GET /billing/packs: gói is_active sắp theo sort_order (rồi id), pricing {credits_per_minute,
-    signup_bonus} của current_pricing, methods ["bank_qr", "e_wallet", "card"], simulated = PAYMENT_PROVIDER
-    là simulated."""
+    signup_bonus} của current_pricing, methods theo payment_methods(), simulated = PAYMENT_PROVIDER là
+    simulated."""
     packs = db.scalars(
         select(CreditPack)
         .where(CreditPack.is_active.is_(True))
@@ -160,9 +171,18 @@ def packs_response(db: Session) -> PacksResponse:
         pricing=PricingPublic(
             credits_per_minute=pricing.credits_per_minute, signup_bonus=pricing.signup_bonus
         ),
-        methods=list(PAYMENT_METHODS),  # type: ignore[arg-type]
+        methods=list(payment_methods()),  # type: ignore[arg-type]
         simulated=get_settings().PAYMENT_PROVIDER == "simulated",
+        provider=get_settings().PAYMENT_PROVIDER,
     )
+
+
+def payment_methods() -> tuple[str, ...]:
+    """Cách thanh toán mở cho người mua: SePay chỉ nhận chuyển khoản ngân hàng (bank_qr, docs/adr/1029); thanh
+    toán thử và sandbox mở cả ba."""
+    if PaymentProviderName.SEPAY.value == get_settings().PAYMENT_PROVIDER:
+        return (OrderMethod.BANK_QR.value,)
+    return PAYMENT_METHODS
 
 
 def admin_packs(db: Session) -> list[AdminPack]:
@@ -551,6 +571,7 @@ def complete_order(
     *,
     provider_ref: str | None,
     failure_reason: str | None = None,
+    accept_expired: bool = False,
 ) -> Order:
     """Áp kết quả thanh toán, dùng chung cho confirm và webhook.
 
@@ -559,6 +580,9 @@ def complete_order(
     expired và trả (không cộng credit). succeeded: credits.service.purchase (khoá order:<ord_id>), status
     succeeded, paid_at = utcnow(), invoice_no = HĐ-<số của mã đơn>, provider_ref. failed: status failed,
     failure_reason, provider_ref.
+
+    accept_expired (chỉ SePay, docs/adr/1029): tiền đã thật sự về tài khoản thì đơn quá hạn hoặc đã expired
+    vẫn được cộng credit (người dùng chuyển khoản chậm sau 15 phút, hoặc đã tạo đơn khác rồi mới trả đơn cũ).
     """
     if outcome not in ("succeeded", "failed"):
         raise ValueError(f"outcome lạ: {outcome!r}")
@@ -571,10 +595,11 @@ def complete_order(
     order = lock_order(db, order_id)
     if order is None:
         raise ApiError("ORDER_NOT_FOUND")
-    if order.status != OrderStatus.PENDING.value:
+    late_payment = accept_expired and outcome == "succeeded" and order.status == OrderStatus.EXPIRED.value
+    if order.status != OrderStatus.PENDING.value and not late_payment:
         return order
     now = utcnow()
-    if _is_stale(order, now):
+    if not accept_expired and _is_stale(order, now):
         order.status = OrderStatus.EXPIRED.value
         db.flush()
         return order
@@ -602,6 +627,9 @@ def handle_webhook(db: Session, *, provider: PaymentProvider, headers: dict[str,
     sau khi đơn đã có kết quả đều bỏ qua mà vẫn 200. Đơn không có hoặc không phải đơn sandbox: ghi log, vẫn
     coi là đã nhận.
     """
+    if isinstance(provider, SepayProvider):
+        handle_sepay_transfer(db, provider, provider.verify_webhook(headers, body))
+        return
     event = provider.verify_webhook(headers, body)
     outcome: PaymentOutcome = "succeeded" if event.type == "payment.succeeded" else "failed"
     provider_of_order = db.scalar(select(Order.provider).where(Order.id == event.order_id))
@@ -622,10 +650,121 @@ def handle_webhook(db: Session, *, provider: PaymentProvider, headers: dict[str,
     )
 
 
+def _sepay_time(value: str | None) -> datetime | None:
+    """transactionDate của SePay ("2026-12-05 11:08:33", giờ Việt Nam) -> datetime có múi giờ; sai dạng thì
+    None."""
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value.strip(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=VN_TZ)
+    except ValueError:
+        return None
+
+
+def _match_sepay_transfer(
+    db: Session, provider: SepayProvider, transfer: SepayWebhook
+) -> tuple[PaymentEventResult, Order | None]:
+    """Kết quả dự kiến của một giao dịch tiền vào, chưa ghi gì: (kết quả, đơn khớp nếu có)."""
+    ref = f"SEPAY-{transfer.id}"
+    expected = (provider.account_number or "").strip()
+    received = {(transfer.accountNumber or "").strip(), (transfer.subAccount or "").strip()}
+    if expected and expected not in received:
+        logger.warning(
+            "SePay %s: tài khoản %s không phải tài khoản nhận đã cấu hình", ref, transfer.accountNumber
+        )
+        return PaymentEventResult.WRONG_ACCOUNT, None
+    code = order_code_in_text(transfer.code, transfer.content, transfer.description)
+    if code is None:
+        logger.warning(
+            "SePay %s: tiền vào %s không có mã đơn trong nội dung %r",
+            ref,
+            transfer.transferAmount,
+            transfer.content,
+        )
+        return PaymentEventResult.NO_CODE, None
+    order = db.scalars(select(Order).where(Order.code == code)).first()
+    if order is None or order.provider != PaymentProviderName.SEPAY.value:
+        logger.warning("SePay %s: mã %s không khớp đơn SePay nào", ref, code)
+        return PaymentEventResult.UNKNOWN_ORDER, None
+    if transfer.transferAmount < order.amount_vnd:
+        logger.warning(
+            "SePay %s: đơn %s cần %s, chỉ nhận %s; không cộng credit, cần xử lý tay",
+            ref,
+            order.code,
+            order.amount_vnd,
+            transfer.transferAmount,
+        )
+        return PaymentEventResult.UNDERPAID, order
+    if order.status not in (OrderStatus.PENDING.value, OrderStatus.EXPIRED.value):
+        logger.warning(
+            "SePay %s: đơn %s đã ở trạng thái %s, không cộng lần nữa", ref, order.code, order.status
+        )
+        return PaymentEventResult.ALREADY_PAID, order
+    if transfer.transferAmount > order.amount_vnd:
+        logger.warning(
+            "SePay %s: đơn %s chuyển thừa %s", ref, order.code, transfer.transferAmount - order.amount_vnd
+        )
+    return PaymentEventResult.CREDITED, order
+
+
+def handle_sepay_transfer(
+    db: Session, provider: SepayProvider, transfer: SepayWebhook
+) -> PaymentEvent | None:
+    """Một giao dịch ngân hàng SePay báo về (docs/adr/1029). Trả dòng payment_events vừa ghi; None khi bỏ
+    qua (tiền ra) hoặc SePay gửi lại giao dịch đã ghi (cùng id).
+
+    Chỉ ghi tiền vào (transferType "in"). Kết quả (PaymentEventResult):
+    - wrong_account: tiền vào tài khoản khác SEPAY_ACCOUNT_NUMBER (so cả subAccount);
+    - no_code: không có mã GD (tìm trong code SePay, rồi content, rồi description);
+    - unknown_order: mã không phải đơn SePay;
+    - underpaid: ít hơn giá đơn;
+    - already_paid: đơn đã có kết quả (chuyển hai lần);
+    - credited: cộng credit qua complete_order(succeeded, accept_expired=True), provider_ref "SEPAY-<id>".
+    Mọi giao dịch tiền vào đều có một dòng để quản trị đối soát; dòng khác credited là tiền đã về mà chưa cộng
+    credit. Webhook vẫn trả 200 {"success": true} để SePay không gửi lại.
+    """
+    if transfer.transferType != "in":
+        return None
+    result, order = _match_sepay_transfer(db, provider, transfer)
+    event_id = unique_id(db, PaymentEvent)
+    inserted = db.scalar(
+        pg_insert(PaymentEvent)
+        .values(
+            id=event_id,
+            provider=PaymentProviderName.SEPAY.value,
+            event_id=str(transfer.id),
+            order_id=order.id if order is not None else None,
+            amount_vnd=transfer.transferAmount,
+            content=transfer.content,
+            reference_code=transfer.referenceCode,
+            account_number=transfer.accountNumber,
+            transferred_at=_sepay_time(transfer.transactionDate),
+            result=result.value,
+            payload=transfer.model_dump(mode="json"),
+        )
+        .on_conflict_do_nothing(index_elements=["provider", "event_id"])
+        .returning(PaymentEvent.id)
+    )
+    if inserted is None:
+        logger.info("SePay SEPAY-%s: giao dịch đã ghi từ trước, bỏ qua", transfer.id)
+        return None
+    event = db.get(PaymentEvent, inserted)
+    assert event is not None
+    if result == PaymentEventResult.CREDITED and order is not None:
+        ref = f"SEPAY-{transfer.id}"
+        done = complete_order(db, order.id, "succeeded", provider_ref=ref, accept_expired=True)
+        if done.status != OrderStatus.SUCCEEDED.value or done.provider_ref != ref:
+            # Giao dịch khác của cùng đơn vừa cộng trước (hai lần chuyển đến cùng lúc).
+            event.result = PaymentEventResult.ALREADY_PAID.value
+    db.flush()
+    return event
+
+
 # ---- Hoá đơn ----
 def invoice(db: Session, order: Order) -> InvoiceResponse:
     """Hoá đơn của đơn succeeded hoặc refunded (refunded_at khác null); trạng thái khác thì
-    ApiError("INVOICE_NOT_AVAILABLE"). buyer {name: display_name, email} đọc lúc xuất, note = INVOICE_NOTE,
+    ApiError("INVOICE_NOT_AVAILABLE"). buyer {name: display_name, email} đọc lúc xuất, note = INVOICE_NOTE
+    (RECEIPT_NOTE với đơn SePay),
     simulated = order.provider là simulated."""
     if order.status not in (OrderStatus.SUCCEEDED.value, OrderStatus.REFUNDED.value) or order.paid_at is None:
         raise ApiError("INVOICE_NOT_AVAILABLE")
@@ -643,7 +782,7 @@ def invoice(db: Session, order: Order) -> InvoiceResponse:
         method=order.method,  # type: ignore[arg-type]
         paid_at=order.paid_at,
         simulated=order.provider == PaymentProviderName.SIMULATED.value,
-        note=INVOICE_NOTE,
+        note=RECEIPT_NOTE if order.provider == PaymentProviderName.SEPAY.value else INVOICE_NOTE,
         refunded_at=order.refunded_at,
     )
 
@@ -731,6 +870,8 @@ def _filter_conditions(filters: TransactionFilters, *, with_status: bool) -> lis
         conditions.append(Order.pack_id == filters.pack_id)
     if filters.user_id:
         conditions.append(Order.user_id == filters.user_id)
+    if filters.provider is not None:
+        conditions.append(Order.provider == str(filters.provider))
     if filters.q and filters.q.strip():
         needle = filters.q.strip().lower()
         escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -752,11 +893,15 @@ def transactions(db: Session, filters: TransactionFilters, paging: PageParams) -
     """GET /admin/billing/transactions (format=json).
 
     Gọi expire_stale_orders trước khi đếm. summary tính trên khoảng ngày và mọi bộ lọc trừ status
-    (success_rate = succeeded / total làm tròn 2 chữ số, 0 khi total 0; revenue_vnd chỉ đơn succeeded).
+    (success_rate = succeeded / total làm tròn 2 chữ số, 0 khi total 0; revenue_vnd chỉ đơn succeeded); cổng
+    thật đang bật và không lọc provider thì summary bỏ đơn thanh toán thử (revenue_providers).
     items theo mọi bộ lọc, mới nhất trước (created_at DESC, id DESC); total là số đơn khớp mọi bộ lọc.
     from_day sau to_day: 400 VALIDATION_ERROR.
     """
     summary_conditions = _filter_conditions(filters, with_status=False)
+    counted = revenue_providers()
+    if filters.provider is None and counted is not None:
+        summary_conditions.append(Order.provider.in_(counted))
     item_conditions = _filter_conditions(filters, with_status=True)
     expire_stale_orders(db)
     succeeded = OrderStatus.SUCCEEDED.value
@@ -799,12 +944,169 @@ def transactions(db: Session, filters: TransactionFilters, paging: PageParams) -
             method=order.method,  # type: ignore[arg-type]
             status=order.status,  # type: ignore[arg-type]
             created_at=order.created_at,
+            provider=order.provider,  # type: ignore[arg-type]
+            provider_ref=order.provider_ref,
+            paid_at=order.paid_at,
         )
         for order, buyer in rows
     ]
     return TransactionsResponse(
         summary=summary, items=items, page=paging.page, page_size=paging.page_size, total=total
     )
+
+
+# ---- Tiền vào ngân hàng (SePay, quản trị) ----
+def _unmatched() -> ColumnElement[bool]:
+    return and_(PaymentEvent.result != PaymentEventResult.CREDITED.value, PaymentEvent.resolved_at.is_(None))
+
+
+def bank_transfers(
+    db: Session,
+    paging: PageParams,
+    *,
+    unmatched_only: bool = False,
+    from_day: date | None = None,
+    to_day: date | None = None,
+) -> BankTransfersResponse:
+    """GET /admin/billing/bank-transfers: giao dịch tiền vào SePay báo về (payment_events), mới nhất trước.
+
+    Ngày tính theo created_at (lúc ViDub nhận webhook), giờ Việt Nam, gồm hai đầu. summary trên khoảng ngày:
+    count, received_vnd (mọi khoản), credited_* (đã cộng credit), unmatched_* (chưa cộng và chưa đánh dấu đã
+    xử lý). unmatched_only lọc danh sách (không đổi summary). from_day sau to_day: 400 VALIDATION_ERROR.
+    """
+    try:
+        start, end = vn_date_range(from_day, to_day)
+    except ValueError:
+        raise validation_error([("from", "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc")]) from None
+    conditions: list[ColumnElement[bool]] = []
+    if start is not None:
+        conditions.append(PaymentEvent.created_at >= start)
+    if end is not None:
+        conditions.append(PaymentEvent.created_at < end)
+    credited = PaymentEvent.result == PaymentEventResult.CREDITED.value
+    unmatched = _unmatched()
+    row = db.execute(
+        select(
+            func.count(),
+            func.coalesce(func.sum(PaymentEvent.amount_vnd), 0),
+            func.count().filter(credited),
+            func.coalesce(func.sum(PaymentEvent.amount_vnd).filter(credited), 0),
+            func.count().filter(unmatched),
+            func.coalesce(func.sum(PaymentEvent.amount_vnd).filter(unmatched), 0),
+        ).where(*conditions)
+    ).one()
+    summary = BankTransfersSummary(
+        count=int(row[0]),
+        received_vnd=int(row[1]),
+        credited_count=int(row[2]),
+        credited_vnd=int(row[3]),
+        unmatched_count=int(row[4]),
+        unmatched_vnd=int(row[5]),
+    )
+    if unmatched_only:
+        conditions.append(unmatched)
+    total = int(db.scalar(select(func.count()).select_from(PaymentEvent).where(*conditions)) or 0)
+    events = db.scalars(
+        select(PaymentEvent)
+        .where(*conditions)
+        .order_by(PaymentEvent.created_at.desc(), PaymentEvent.id.desc())
+        .limit(paging.limit)
+        .offset(paging.offset)
+    ).all()
+    order_ids = {e.order_id for e in events if e.order_id}
+    orders = (
+        {
+            order.id: (order, buyer)
+            for order, buyer in db.execute(
+                select(Order, User).join(User, User.id == Order.user_id).where(Order.id.in_(order_ids))
+            ).all()
+        }
+        if order_ids
+        else {}
+    )
+    resolver_ids = {e.resolved_by for e in events if e.resolved_by}
+    resolvers = (
+        {
+            str(row[0]): str(row[1])
+            for row in db.execute(select(User.id, User.display_name).where(User.id.in_(resolver_ids)))
+        }
+        if resolver_ids
+        else {}
+    )
+    return BankTransfersResponse(
+        summary=summary,
+        items=[_bank_transfer_item(e, orders.get(e.order_id or ""), resolvers) for e in events],
+        page=paging.page,
+        page_size=paging.page_size,
+        total=total,
+    )
+
+
+def _bank_transfer_item(
+    event: PaymentEvent, order_row: tuple[Order, User] | None, resolvers: dict[str, str]
+) -> BankTransferItem:
+    order = None
+    if order_row is not None:
+        found, buyer = order_row
+        order = BankTransferOrder(
+            id=found.id,
+            code=found.code,
+            status=found.status,  # type: ignore[arg-type]
+            user=TransactionUser(id=buyer.id, display_name=buyer.display_name),
+        )
+    return BankTransferItem(
+        id=event.id,
+        event_id=event.event_id,
+        amount_vnd=event.amount_vnd,
+        content=event.content,
+        reference_code=event.reference_code,
+        transferred_at=event.transferred_at,
+        created_at=event.created_at,
+        result=event.result,  # type: ignore[arg-type]
+        order=order,
+        resolved_at=event.resolved_at,
+        resolved_by=resolvers.get(event.resolved_by or "") if event.resolved_by else None,
+    )
+
+
+def resolve_bank_transfer(db: Session, event_id: str, *, admin: User, ip: str | None) -> BankTransferItem:
+    """POST /admin/billing/bank-transfers/{id}/resolve: đánh dấu đã xử lý tay một khoản tiền vào chưa cộng
+    credit (đã cộng tay, đã hoàn tiền...). Khoản đã cộng credit hay đã đánh dấu: trả nguyên, không đổi. Không
+    có: ApiError("NOT_FOUND"). Ghi audit payment.resolve."""
+    if not is_valid_id(event_id, IdPrefix.PAYMENT_EVENT):
+        raise ApiError("NOT_FOUND")
+    event = db.scalars(select(PaymentEvent).where(PaymentEvent.id == event_id).with_for_update()).first()
+    if event is None:
+        raise ApiError("NOT_FOUND")
+    if event.result != PaymentEventResult.CREDITED.value and event.resolved_at is None:
+        event.resolved_at = utcnow()
+        event.resolved_by = admin.id
+        target_user = (
+            db.scalar(select(Order.user_id).where(Order.id == event.order_id)) if event.order_id else None
+        )
+        audit(
+            db,
+            admin,
+            AuditAction.PAYMENT_RESOLVE,
+            target_user,
+            {"resolved_at": None},
+            {"resolved_at": event.resolved_at, "result": event.result, "amount_vnd": event.amount_vnd},
+            None,
+            target=event.id,
+            ip=ip,
+        )
+        db.flush()
+    order_row = None
+    if event.order_id:
+        order_row = db.execute(
+            select(Order, User).join(User, User.id == Order.user_id).where(Order.id == event.order_id)
+        ).first()
+    resolvers = {admin.id: admin.display_name} if event.resolved_by == admin.id else {}
+    if event.resolved_by and event.resolved_by not in resolvers:
+        name = db.scalar(select(User.display_name).where(User.id == event.resolved_by))
+        if name:
+            resolvers[event.resolved_by] = name
+    return _bank_transfer_item(event, tuple(order_row) if order_row else None, resolvers)  # type: ignore[arg-type]
 
 
 def _csv_line(values: list[Any]) -> str:
@@ -840,6 +1142,9 @@ def transactions_csv(db: Session, filters: TransactionFilters) -> Iterator[str]:
                     order.method,
                     order.status,
                     iso_utc(order.created_at),
+                    order.provider,
+                    order.provider_ref or "",
+                    iso_utc(order.paid_at) if order.paid_at is not None else "",
                 ]
             )
         )

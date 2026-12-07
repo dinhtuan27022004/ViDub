@@ -26,6 +26,11 @@ API đọc ngày 11/10/2026 trong wheel faster-whisper 1.2.1 (faster_whisper/tra
       bằng EOT mà không có token mốc đóng câu. Adapter chạy lại VAD (cùng VadOptions mặc định của chế độ
       theo lô, rẻ) để tìm vùng có tiếng không câu nào phủ và chép lại riêng từng vùng đó bằng
       WhisperModel.transcribe tuần tự (seek đúng, có ngưỡng no_speech) (docs/adr/0706).
+      Lượt hai nới lỏng (docs/adr/1013): phần có tiếng còn sót từ 0,3 s (VAD ngưỡng 0,25) được chép lại một
+      lần theo lô: mỗi phần một lát có ngữ cảnh hai bên, các lát ghép vào cửa sổ 30 s (clip_timestamps,
+      without_timestamps=True: mỗi cửa sổ một câu, không rơi câu); chỉ giữ các từ nằm trong phần sót và qua
+      bộ lọc ảo giác (xác suất từ, tỉ lệ nén, câu quen thuộc của Whisper, lặp câu kề). Kết quả có thêm speech
+      (vùng có tiếng theo VAD ngưỡng 0,5, không đệm) để run_asr ghi uncovered_speech.
   CPU lai (P-core + E-core, ví dụ Intel Core Ultra 7 265KF của máy dev): kết quả int8 của CTranslate2 khác
       nhau theo loại nhân chạy phép nhân ma trận (float32 và căn mốc torch thì không), nên khi luồng rơi lúc
       vào P-core lúc vào E-core thì chạy lại cho mốc câu khác vài chục ms. Adapter ghim tiến trình vào P-core
@@ -41,9 +46,11 @@ from __future__ import annotations
 import logging
 import math
 import os
-from dataclasses import replace
+import unicodedata
+import zlib
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from dubcore.core.interfaces import (
     AdapterBase,
@@ -76,6 +83,49 @@ RECOVER_MIN_S = 0.8
 RECOVER_COVER_PAD_S = 0.4
 RECOVER_SLICE_PAD_S = 0.2
 RECOVER_MERGE_GAP_S = 0.5
+VAD_PAD_S = 0.4                  # speech_pad_ms mặc định của VadOptions (chế độ theo lô đệm vùng có tiếng)
+# Lượt hai nới lỏng (docs/adr/1013), tính trên vùng có tiếng KHÔNG đệm của VAD: phần sót từ RELAXED_MIN_S
+# giây (câu đã có coi như phủ thêm RELAXED_COVER_PAD_S mỗi bên); lát cắt rộng thêm tối đa RELAXED_CONTEXT_S
+# mỗi bên làm ngữ cảnh (không chồng lát kề), từ được giữ khi tâm từ nằm trong phần sót nới RELAXED_WORD_TOL_S.
+RELAXED_MIN_S = 0.3
+RELAXED_COVER_PAD_S = 0.2
+RELAXED_CONTEXT_S = 1.0
+RELAXED_WORD_TOL_S = 0.1
+RELAXED_MIN_WORD_PROB = 0.5      # xác suất trung bình các từ giữ lại tối thiểu
+RELAXED_MAX_CLIP_S = 28.0        # lát theo lô tối đa 30 s: phần sót dài hơn được chia
+RELAXED_PACK_GAP_S = 0.6         # lặng chèn giữa hai lát ghép chung một cửa sổ Whisper 30 s
+VAD_THRESHOLD = 0.5              # ngưỡng Silero mặc định (chế độ theo lô, speech, uncovered_speech)
+# Lượt hai tìm phần sót bằng VAD ngưỡng thấp hơn để nghe cả lời nhỏ, lời lẫn tiếng động mà ngưỡng 0,5 bỏ qua
+# (chế độ theo lô không bao giờ đưa các đoạn đó vào Whisper); bộ lọc ảo giác chặn phần không phải lời.
+RELAXED_VAD_THRESHOLD = 0.25
+# Lấp lỗ sau căn mốc (fill_gaps, docs/adr/1021): run_asr tìm lỗ theo mốc từ đã căn và năng lượng vocals
+# (dubcore.audio.gaps) rồi gọi transcribe_gaps; lời chép thêm chỉ là 1-3 từ ngay trước (hoặc ngay sau) nó
+# trong ECHO_WINDOW_S giây thì là tiếng vọng của từ đó (phần ngân bị căn mốc ép ngắn) và bị bỏ; lời mà
+# từ ECHO_NEAR_SHARE số chữ (tiếng Trung) hoặc số từ (thứ tiếng khác) đã có trong lời các câu sẵn có cách
+# không quá ECHO_NEAR_S giây cũng bị bỏ: mốc căn lệch (lời ngân dài của kịch cổ trang dời chữ đầu/cuối câu
+# 1-2 s) làm từ của câu kề rơi vào lỗ và được chép lại lần nữa.
+ECHO_WINDOW_S = 0.6
+ECHO_NEAR_S = 2.5
+ECHO_NEAR_SHARE = 0.6
+# Mảnh ngắn (tới FRAGMENT_CJK chữ Hán, hoặc một từ) chỉ giữ khi đứng riêng: không từ sẵn có nào cách nó dưới
+# FRAGMENT_GAP_S giây. Mảnh dính vào câu kề là chữ đầu/cuối của câu đó bị căn mốc đẩy ra ngoài, chép lại thì
+# lặp chữ, hoặc là chữ thật bị sót nhưng chia lại câu sẽ chèn nó lệch chỗ ("我给他丞准备的好酒").
+FRAGMENT_CJK = 2
+FRAGMENT_GAP_S = 0.3
+# Bộ lọc ảo giác cho câu chép lại (cả hai lượt): tỉ lệ nén zlib như Whisper (lời lặp vòng), câu quen thuộc
+# Whisper tự sinh trên đoạn lặng/nhạc (học từ phụ đề YouTube), câu lặp lời câu kề.
+MAX_COMPRESSION_RATIO = 2.4
+NEIGHBOR_WINDOW_S = 3.0          # câu kề: cách phần sót không quá chừng này
+NEIGHBOR_MIN_CHARS = 8           # lời (đã chuẩn hoá) ngắn hơn: chỉ coi là lặp câu kề khi trùng hẳn
+HALLUCINATION_PHRASES = (
+    "thanksforwatching", "thankyouforwatching", "thankyousomuchforwatching", "pleasesubscribe",
+    "subscribetomychannel", "likeandsubscribe", "dontforgettosubscribe", "seeyouinthenextvideo",
+    "subtitlesby", "captionsby", "transcribedby", "translatedby", "amaraorg",
+    "请不吝点赞", "点赞订阅", "订阅转发", "打赏支持", "明镜与点点", "字幕由", "字幕组", "中文字幕",
+    "感谢观看", "谢谢观看", "谢谢大家观看", "下期再见",
+    # gặp khi lấp lỗ trên đoạn nhạc của trailer (docs/adr/1021), cùng các câu cùng họ của Whisper tiếng Trung
+    "字幕志愿者", "独播剧场", "yoyotelevision", "televisionseriesexclusive", "不代表本台立场", "感谢收看",
+)
 # CPU lai của Intel (Alder Lake trở đi) liệt kê nhân hiệu năng ở đây; máy không phải CPU lai thì không có
 # file này.
 PCORE_CPULIST = Path("/sys/devices/cpu_core/cpus")
@@ -136,6 +186,178 @@ def uncovered_spans(speech: list[tuple[float, float]], covered: list[tuple[float
     return [(s, e) for s, e in merged if e - s >= min_len]
 
 
+@dataclass
+class WhisperAsrResult(AsrResult):
+    """AsrResult kèm vùng có tiếng theo VAD Silero (giây, không đệm, theo thời gian). run_asr dùng để ghi
+    uncovered_speech: phần có tiếng không câu nào phủ sau khi căn mốc (docs/adr/1013). None khi không chạy VAD
+    (ngôn ngữ ngoài en/zh)."""
+
+    speech: list[tuple[float, float]] | None = field(default=None)
+
+
+def pad_spans(spans: Sequence[tuple[float, float]], pad: float,
+              duration: float | None = None) -> list[tuple[float, float]]:
+    """Nới mỗi vùng `pad` giây mỗi bên (kẹp trong [0, duration]) rồi gộp vùng chồng nhau: cùng phần được phủ
+    như speech_pad_ms của VAD."""
+    out: list[tuple[float, float]] = []
+    for s, e in sorted(spans):
+        a = max(0.0, s - pad)
+        b = e + pad if duration is None else min(duration, e + pad)
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        elif b > a:
+            out.append((a, b))
+    return out
+
+
+def relaxed_windows(holes: Sequence[tuple[float, float]], duration: float, context: float = RELAXED_CONTEXT_S,
+                    max_clip: float = RELAXED_MAX_CLIP_S) -> list[tuple[float, float, float, float]]:
+    """Lát cắt của lượt hai: (đầu lát, cuối lát, đầu phần sót, cuối phần sót). Phần sót dài quá
+    max_clip - 2 × context được chia đều; ngữ cảnh mỗi bên tối đa `context` giây, không quá nửa khoảng trống
+    tới phần sót kề, nên hai lát không chồng nhau và mỗi câu trả về thuộc đúng một lát."""
+    parts: list[tuple[float, float]] = []
+    room = max(1.0, max_clip - 2 * context)
+    for lo, hi in sorted(holes):
+        n = max(1, math.ceil((hi - lo) / room - 1e-9))
+        step = (hi - lo) / n
+        parts += [(lo + k * step, lo + (k + 1) * step) for k in range(n)]
+    out: list[tuple[float, float, float, float]] = []
+    for k, (lo, hi) in enumerate(parts):
+        left = context if k == 0 else max(0.0, min(context, (lo - parts[k - 1][1]) / 2))
+        right = context if k == len(parts) - 1 else max(0.0, min(context, (parts[k + 1][0] - hi) / 2))
+        out.append((max(0.0, lo - left), min(duration, hi + right) if duration > 0 else hi + right, lo, hi))
+    return out
+
+
+def pack_windows(windows: Sequence[tuple[float, float, float, float]], max_len: float = RELAXED_MAX_CLIP_S,
+                 gap: float = RELAXED_PACK_GAP_S) -> list[list[int]]:
+    """Gom các lát (theo thứ tự) thành gói, mỗi gói là một cửa sổ Whisper: tổng độ dài các lát cộng gap giây
+    lặng giữa hai lát không quá max_len. Whisper luôn mã hoá đủ 30 s cho mỗi cửa sổ nên ghép nhiều phần sót
+    ngắn vào một cửa sổ (như chế độ theo lô gộp các vùng VAD) rẻ hơn nhiều so với mỗi phần sót một cửa sổ.
+    Trả chỉ số lát của từng gói."""
+    packs: list[list[int]] = []
+    used = 0.0
+    for k, (a, b, _lo, _hi) in enumerate(windows):
+        length = b - a
+        if packs and used + gap + length <= max_len:
+            packs[-1].append(k)
+            used += gap + length
+        else:
+            packs.append([k])
+            used = length
+    return packs
+
+
+def compression_ratio(text: str) -> float:
+    """Tỉ lệ nén zlib của lời (cách Whisper đo lời lặp vòng)."""
+    data = text.encode("utf-8")
+    return len(data) / len(zlib.compress(data)) if data else 0.0
+
+
+def normalize_text(text: str) -> str:
+    """Chữ thường, chỉ giữ chữ và số (bỏ dấu câu, khoảng trắng) để so lời."""
+    return "".join(ch.lower() for ch in unicodedata.normalize("NFKC", text or "")
+                   if unicodedata.category(ch)[0] in "LN")
+
+
+def _distinct_tokens(text: str) -> int:
+    """Số từ khác nhau (tiếng Trung: số chữ khác nhau) của lời, không tính dấu câu."""
+    norm = normalize_text(text)
+    if any("㐀" <= ch <= "鿿" for ch in norm):
+        return len(set(norm))
+    words = "".join(ch.lower() if unicodedata.category(ch)[0] in "LN" else " " for ch in text).split()
+    return len(set(words))
+
+
+def recovery_problem(text: str, neighbors: Sequence[str] = ()) -> str | None:
+    """Lý do câu chép lại bị coi là ảo giác (None khi ổn): lời lặp vòng (tỉ lệ nén > 2,4 với từ 3 từ khác
+    nhau trở lên; tiếng cười "ha ha ha..." chỉ một hai từ thì giữ để khâu dịch nhận là câu không lời), câu
+    quen thuộc Whisper tự sinh trên đoạn lặng hay nhạc, hoặc lặp lời một câu kề (trùng hẳn, hoặc là chuỗi con
+    từ NEIGHBOR_MIN_CHARS chữ)."""
+    norm = normalize_text(text)
+    if not norm:
+        return "không có chữ"
+    if compression_ratio(text.strip()) > MAX_COMPRESSION_RATIO and _distinct_tokens(text) >= 3:
+        return "lời lặp vòng"
+    if any(p in norm for p in HALLUCINATION_PHRASES):
+        return "câu ảo giác quen thuộc"
+    for nb in neighbors:
+        other = normalize_text(nb)
+        if other and (norm == other or (len(norm) >= NEIGHBOR_MIN_CHARS and norm in other)):
+            return "lặp câu kề"
+    return None
+
+
+def hallucinated_words(words: Sequence[str]) -> set[int]:
+    """Chỉ số các từ (của MỘT cửa sổ Whisper, theo thứ tự) nằm trong một câu ảo giác quen thuộc. Khi nhiều lát
+    ghép chung một cửa sổ, câu ảo giác ("优优独播剧场——YoYo Television Series Exclusive") có thể trải qua
+    nhiều lát; tách theo lát rồi mới lọc thì mỗi mảnh không còn khớp cụm nào, nên phải tìm trên lời cả cửa
+    sổ."""
+    chars: list[int] = []
+    norm = ""
+    for i, w in enumerate(words):
+        n = normalize_text(w)
+        norm += n
+        chars.extend([i] * len(n))
+    bad: set[int] = set()
+    for phrase in HALLUCINATION_PHRASES:
+        start = norm.find(phrase)
+        while start >= 0:
+            bad.update(chars[start:start + len(phrase)])
+            start = norm.find(phrase, start + 1)
+    return bad
+
+
+def _tokens_of(text: str) -> list[str]:
+    """Đơn vị so lời: chữ Hán từng chữ, thứ tiếng khác từng từ (chữ thường, bỏ dấu câu)."""
+    norm = normalize_text(text)
+    if any("\u3400" <= ch <= "\u9fff" for ch in norm):
+        return [ch for ch in norm]
+    return [w for w in (normalize_text(x) for x in (text or "").split()) if w]
+
+
+def echo_problem(seg: Segment, segments: Sequence[Segment], window: float = ECHO_WINDOW_S,
+                 near: float = ECHO_NEAR_S, share: float = ECHO_NEAR_SHARE) -> str | None:
+    """Lời chép thêm là tiếng vọng của câu sẵn có (`segments`, không tính các câu cùng lượt chép thêm):
+    - chỉ lặp 1-3 từ đứng ngay trước (đuôi) hoặc ngay sau (đầu) trong `window` giây: phần ngân của từ đó mà
+      căn mốc ép ngắn ("我就恨" rồi "恨"), hoặc mốc từ lệch ("端妃" có "端" chép thêm ngay trước);
+    - từ `share` số chữ (số từ) của nó đã có trong lời các câu cách không quá `near` giây: mốc căn lệch làm từ
+      của câu kề rơi vào lỗ ("岂" 2 s trước "岂不闻");
+    - mảnh ngắn (tới FRAGMENT_CJK chữ Hán, hoặc một từ) dính vào từ sẵn có (cách dưới FRAGMENT_GAP_S giây).
+    """
+    norm = normalize_text(seg.text)
+    if not norm:
+        return None
+    words = sorted((w for other in segments if other is not seg for w in other.words or []
+                    if (w.text or "").strip() and w.start is not None and w.end is not None),
+                   key=lambda w: (float(w.start), float(w.end)))
+    before = [w for w in words if -0.05 <= seg.start - float(w.end) <= window][-3:]
+    after = [w for w in words if -0.05 <= float(w.start) - seg.end <= window][:3]
+    tail = normalize_text("".join(w.text for w in before))
+    head = normalize_text("".join(w.text for w in after))
+    if tail and tail.endswith(norm):
+        return "lặp từ ngay trước"
+    if head and head.startswith(norm):
+        return "lặp từ ngay sau"
+    mine = _tokens_of(seg.text)
+    if mine:
+        close = {t for w in words if float(w.end) >= seg.start - near and float(w.start) <= seg.end + near
+                 for t in _tokens_of(w.text)}
+        if sum(t in close for t in mine) >= share * len(mine):
+            return "lời đã có ở câu kề"
+        cjk = any("\u3400" <= ch <= "\u9fff" for ch in "".join(mine))
+        if len(mine) <= (FRAGMENT_CJK if cjk else 1) and any(
+                float(w.start) < seg.end + FRAGMENT_GAP_S and float(w.end) > seg.start - FRAGMENT_GAP_S
+                for w in words):
+            return "mảnh dính vào câu kề"
+    return None
+
+
+def _neighbor_texts(segments: Sequence[Segment], lo: float, hi: float,
+                    window: float = NEIGHBOR_WINDOW_S) -> list[str]:
+    return [s.text for s in segments if s.end >= lo - window and s.start <= hi + window]
+
+
 def parse_cpu_list(text: str) -> set[int]:
     """Danh sách CPU dạng sysfs ("0-3,8,10-11") -> tập số hiệu CPU."""
     out: set[int] = set()
@@ -185,7 +407,8 @@ class FasterWhisperASR(AdapterBase):
     def __init__(self, model: str = "/data/models/faster-whisper-large-v3",
                  compute_type: str = "int8_float16", batch_size: int = 8, beam_size: int = 5,
                  vad_filter: bool = True, device: str = "cuda", word_timestamps: bool = True,
-                 cpu_threads: int | None = None) -> None:
+                 cpu_threads: int | None = None, recover_relaxed: bool = True,
+                 fill_gaps: bool = True) -> None:
         problems: list[str] = []
         if not isinstance(model, str) or not model:
             problems.append(f"model phải là đường dẫn thư mục model, nhận {model!r}")
@@ -194,8 +417,8 @@ class FasterWhisperASR(AdapterBase):
         for name, value, hi in (("batch_size", batch_size, 64), ("beam_size", beam_size, 20)):
             if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= hi:
                 problems.append(f"{name} phải là số nguyên 1..{hi}, nhận {value!r}")
-        if not isinstance(vad_filter, bool) or not isinstance(word_timestamps, bool):
-            problems.append("vad_filter, word_timestamps phải là true/false")
+        if not all(isinstance(v, bool) for v in (vad_filter, word_timestamps, recover_relaxed, fill_gaps)):
+            problems.append("vad_filter, word_timestamps, recover_relaxed, fill_gaps phải là true/false")
         if not isinstance(device, str) or not (device == "cpu" or device.startswith("cuda")):
             problems.append(f"device phải là cpu hoặc cuda[:n], nhận {device!r}")
         if cpu_threads is not None and (not isinstance(cpu_threads, int) or isinstance(cpu_threads, bool)
@@ -211,6 +434,8 @@ class FasterWhisperASR(AdapterBase):
         self.device = device
         self.word_timestamps = word_timestamps
         self.cpu_threads = cpu_threads            # luồng CTranslate2 khi chạy CPU (docs/adr/0705)
+        self.recover_relaxed = recover_relaxed    # lượt hai cho phần có tiếng còn sót (docs/adr/1013)
+        self.fill_gaps = fill_gaps                # run_asr lấp lỗ sau căn mốc (docs/adr/1021)
         gpu = device.startswith("cuda")
         small = "small" in Path(model).name
         self.capabilities = Capabilities(
@@ -326,6 +551,7 @@ class FasterWhisperASR(AdapterBase):
         segments: list[Segment] = []
         dropped = 0
         reached = 0.0                     # giây âm thanh đã chép (không lùi khi câu sau kết thúc sớm hơn)
+        done = 0.05                       # tiến độ đã báo (không lùi)
         for raw in seg_iter:
             seg = self._to_segment(raw, len(segments) + 1, duration)
             if seg is None:
@@ -333,8 +559,8 @@ class FasterWhisperASR(AdapterBase):
                 continue
             segments.append(seg)
             reached = max(reached, seg.end)
-            progress(0.05 + 0.95 * min(1.0, reached / duration if duration > 0 else 1.0),
-                     f"Đã nhận dạng {int(reached)}/{int(round(duration))} giây âm thanh")
+            done = 0.05 + 0.95 * min(1.0, reached / duration if duration > 0 else 1.0)
+            progress(done, f"Đã nhận dạng {int(reached)}/{int(round(duration))} giây âm thanh")
             if not supported:
                 # Ngôn ngữ ngoài en/zh: một câu là đủ làm bằng chứng có lời nói; run_asr báo
                 # LANGUAGE_NOT_SUPPORTED, không chép hết cả phim bằng ngôn ngữ không dùng được.
@@ -342,26 +568,46 @@ class FasterWhisperASR(AdapterBase):
         close = getattr(seg_iter, "close", None)
         if callable(close):
             close()
-        if self.vad_filter and supported and duration > 0:
-            found = self._recover(samples, sr, segments, language or detected)
+        speech: list[tuple[float, float]] | None = None
+        if supported and duration > 0:
+            speech = self._speech_spans(samples, sr)
+        if self.vad_filter and speech is not None:
+            lang = language or detected
+            found = self._recover(samples, sr, segments, lang, pad_spans(speech, VAD_PAD_S, duration))
             if found:
                 log.info("faster_whisper: chép lại %d câu ở vùng có tiếng bị bỏ sót", len(found))
-                merged = sorted(segments + found, key=lambda s: (s.start, s.end))
-                segments = [replace(s, id=i) for i, s in enumerate(merged, start=1)]
+                segments = _renumber(segments + found)
+            if self.recover_relaxed:
+                progress(max(done, 0.99), "Đang nghe lại các đoạn có tiếng chưa nhận ra")
+                cand = speech if RELAXED_VAD_THRESHOLD >= VAD_THRESHOLD else \
+                    self._speech_spans(samples, sr, RELAXED_VAD_THRESHOLD)
+                found = self._recover_relaxed(samples, sr, segments, lang, cand)
+                if found:
+                    log.info("faster_whisper: lượt hai chép lại thêm %d câu", len(found))
+                    segments = _renumber(segments + found)
         if dropped:
             log.info("faster_whisper: bỏ %d câu không có lời (no_speech_prob cao, avg_logprob thấp)", dropped)
         progress(1.0, f"Đã nhận dạng {int(round(duration))}/{int(round(duration))} giây âm thanh")
-        return AsrResult(segments=segments, language=language or detected, language_prob=prob)
+        return WhisperAsrResult(segments=segments, language=language or detected, language_prob=prob,
+                                speech=speech)
 
-    def _recover(self, samples: Any, sr: int, segments: list[Segment], language: str) -> list[Segment]:
-        """Chép lại tuần tự các vùng có tiếng mà chế độ theo lô bỏ sót (docs/adr/0706)."""
+    def _speech_spans(self, samples: Any, sr: int,
+                      threshold: float = VAD_THRESHOLD) -> list[tuple[float, float]]:
+        """Vùng có tiếng theo VAD Silero, không đệm: cùng VadOptions mặc định của
+        BatchedInferencePipeline.transcribe (ngưỡng 0,5, chunk_length 30 s, min_silence_duration_ms 160) nhưng
+        speech_pad_ms 0; pad_spans(..., VAD_PAD_S) cho lại đúng phần mà chế độ theo lô đưa vào Whisper."""
         from faster_whisper.vad import VadOptions, get_speech_timestamps
 
-        # Cùng VadOptions mặc định của BatchedInferencePipeline.transcribe (chunk_length 30 s).
         chunk = float(getattr(self._model.feature_extractor, "chunk_length", 30) or 30)
-        spans = get_speech_timestamps(samples, VadOptions(max_speech_duration_s=chunk,
-                                                          min_silence_duration_ms=160), sampling_rate=sr)
-        speech = [(float(t["start"]) / sr, float(t["end"]) / sr) for t in spans]
+        spans = get_speech_timestamps(samples, VadOptions(threshold=threshold, max_speech_duration_s=chunk,
+                                                          min_silence_duration_ms=160, speech_pad_ms=0),
+                                      sampling_rate=sr)
+        return [(float(t["start"]) / sr, float(t["end"]) / sr) for t in spans if t["end"] > t["start"]]
+
+    def _recover(self, samples: Any, sr: int, segments: list[Segment], language: str,
+                 speech: list[tuple[float, float]]) -> list[Segment]:
+        """Chép lại tuần tự các vùng có tiếng (đã đệm như VAD của chế độ theo lô) mà chế độ theo lô bỏ sót
+        (docs/adr/0706); câu chép lại qua recovery_problem không xét câu kề (docs/adr/1013)."""
         duration = len(samples) / sr
         found: list[Segment] = []
         for lo, hi in uncovered_spans(speech, [(s.start, s.end) for s in segments]):
@@ -385,9 +631,176 @@ class FasterWhisperASR(AdapterBase):
                     if we > ws:
                         seg = replace(seg, start=max(seg.start, ws), end=min(seg.end, we))
                 mid = (seg.start + seg.end) / 2
-                if lo - RECOVER_SLICE_PAD_S <= mid <= hi + RECOVER_SLICE_PAD_S:   # không chép trùng câu kề
-                    found.append(seg)
+                if not lo - RECOVER_SLICE_PAD_S <= mid <= hi + RECOVER_SLICE_PAD_S:   # không chép trùng câu
+                    continue
+                # Lát của lượt một không có lời câu kề (câu đã có coi như phủ thêm 0,4 s, lát chỉ rộng 0,2 s)
+                # nên không xét lặp câu kề: tiếng gọi lặp lại ("Mirabel!") là lời thật.
+                problem = recovery_problem(seg.text)
+                if problem:
+                    log.info("faster_whisper: bỏ câu chép lại %.2f-%.2f %r (%s)", seg.start, seg.end,
+                             seg.text, problem)
+                    continue
+                found.append(seg)
         return found
+
+    def _recover_relaxed(self, samples: Any, sr: int, segments: list[Segment], language: str,
+                         speech: list[tuple[float, float]]) -> list[Segment]:
+        """Lượt hai (docs/adr/1013): phần có tiếng (speech: VAD ngưỡng RELAXED_VAD_THRESHOLD, không đệm) còn
+        sót từ RELAXED_MIN_S giây sau lượt một được chép lại một lần theo lô (_relaxed_words), mỗi phần một
+        lát có ngữ cảnh hai bên. Chỉ giữ các từ có tâm nằm trong phần sót; câu bị bỏ khi xác suất trung bình
+        các từ giữ lại dưới RELAXED_MIN_WORD_PROB hoặc recovery_problem (có xét lặp câu kề). Cùng ngôn ngữ,
+        nhiệt độ 0 như lượt một nên chạy lại ra cùng kết quả."""
+        duration = len(samples) / sr
+        holes = uncovered_spans(speech, [(s.start, s.end) for s in segments], min_len=RELAXED_MIN_S,
+                                pad=RELAXED_COVER_PAD_S, merge_gap=RECOVER_MERGE_GAP_S)
+        if not holes:
+            return []
+        windows = relaxed_windows(holes, duration)
+        log.info("faster_whisper: lượt hai nghe lại %d đoạn có tiếng chưa nhận ra (%.1f giây)", len(windows),
+                 sum(hi - lo for _a, _b, lo, hi in windows))
+        found, rejected = self._decode_windows(samples, sr, windows, language, segments, echo=False)
+        if rejected:
+            log.info("faster_whisper: lượt hai bỏ %d câu nghi ảo giác", rejected)
+        return found
+
+    def transcribe_gaps(self, audio: Path, gaps: Sequence[tuple[float, float]], language: str,
+                        segments: Sequence[Segment], progress: ProgressFn | None = None) -> list[Segment]:
+        """Chép lại các lỗ run_asr tìm thấy sau căn mốc (docs/adr/1021; gọi sau load()). Như lượt hai: mỗi
+        lỗ một lát có ngữ cảnh tối đa 1 s mỗi bên, các lát ghép vào cửa sổ 28 s, chép MỘT lần theo lô (nhiệt
+        độ 0, cùng ngôn ngữ); giữ từ có tâm trong lỗ; bỏ câu xác suất từ trung bình dưới 0,5, câu ảo giác quen
+        thuộc, lời lặp vòng, lặp câu kề, và tiếng vọng của từ ngay trước/sau (echo_problem). Trả câu mới
+        (id 0) theo thời gian, mốc cả file."""
+        if self._pipeline is None:
+            raise AdapterError("MODEL_NOT_LOADED", "gọi load() trước")
+        if not gaps:
+            return []
+        from faster_whisper.audio import decode_audio
+
+        sr = int(self._model.feature_extractor.sampling_rate)
+        try:
+            samples = decode_audio(str(audio), sampling_rate=sr)
+            windows = relaxed_windows(sorted(gaps), len(samples) / sr)
+            log.info("faster_whisper: lấp lỗ, nghe lại %d đoạn có tiếng chưa có từ nào (%.1f giây)",
+                     len(windows), sum(hi - lo for _a, _b, lo, hi in windows))
+            if progress is not None:
+                progress(0.0, "Đang nghe lại các đoạn có tiếng chưa có lời")
+            found, rejected = self._decode_windows(samples, sr, windows, language, list(segments), echo=True)
+        except AdapterError:
+            raise
+        except Exception as e:
+            if is_ct2_oom(e):
+                raise AdapterError("GPU_OUT_OF_MEMORY", f"faster_whisper: hết VRAM khi lấp lỗ: {e}") from e
+            raise
+        log.info("faster_whisper: lấp lỗ thêm %d câu, bỏ %d câu nghi ảo giác", len(found), rejected)
+        if progress is not None:
+            progress(1.0, f"Đã nghe lại {len(windows)} đoạn")
+        return sorted(found, key=lambda s: (s.start, s.end))
+
+    def _decode_windows(self, samples: Any, sr: int, windows: Sequence[tuple[float, float, float, float]],
+                        language: str, segments: list[Segment], echo: bool) -> tuple[list[Segment], int]:
+        """Chép các lát (_relaxed_words) rồi lọc câu (lượt hai và lấp lỗ): trả (câu giữ lại, số câu bị bỏ)."""
+        duration = len(samples) / sr
+        words = self._relaxed_words(samples, sr, windows, language)
+        found: list[Segment] = []
+        rejected = 0
+        for k, (_a, _b, lo, hi) in enumerate(windows):
+            seg = self._relaxed_segment(words.get(k, []), lo, hi, duration)
+            if seg is None:
+                continue
+            problem = None
+            if seg.asr_confidence is None or seg.asr_confidence < RELAXED_MIN_WORD_PROB:
+                problem = f"độ tin cậy {seg.asr_confidence}"
+            else:
+                problem = recovery_problem(seg.text, _neighbor_texts(segments + found, lo, hi))
+                if problem is None and echo:
+                    problem = echo_problem(seg, segments)
+            if problem:
+                rejected += 1
+                log.info("faster_whisper: bỏ câu chép lại %.2f-%.2f %r (%s)", seg.start, seg.end, seg.text,
+                         problem)
+                continue
+            found.append(seg)
+        return found, rejected
+
+    def _relaxed_words(self, samples: Any, sr: int, windows: Sequence[tuple[float, float, float, float]],
+                       language: str) -> dict[int, list[tuple[str, float, float, float | None]]]:
+        """Chép các lát của lượt hai trong một lệnh theo lô: lát được ghép thành gói (pack_windows, lặng
+        RELAXED_PACK_GAP_S giữa hai lát), mỗi gói một cửa sổ (clip_timestamps, without_timestamps=True nên
+        không rơi câu nào). Mốc từ đổi từ mốc trong gói về mốc của cả file; từ nằm trong khoảng lặng chèn thêm
+        bị bỏ. Trả {chỉ số lát: [(từ, đầu, cuối, xác suất)]}."""
+        import numpy as np
+
+        packs = pack_windows(windows)
+        gap = np.zeros(int(round(RELAXED_PACK_GAP_S * sr)), dtype=samples.dtype)
+        parts: list[Any] = []
+        clips: list[dict[str, float]] = []
+        places: list[list[tuple[int, float, float]]] = []    # mỗi gói: (lát, đầu trong mảng ghép, độ dài)
+        pos = 0
+        for pack in packs:
+            first = pos
+            place: list[tuple[int, float, float]] = []
+            for j, k in enumerate(pack):
+                a, b, _lo, _hi = windows[k]
+                piece = samples[int(a * sr):int(b * sr)]
+                if j:
+                    parts.append(gap)
+                    pos += len(gap)
+                place.append((k, pos / sr, len(piece) / sr))
+                parts.append(piece)
+                pos += len(piece)
+            clips.append({"start": first / sr, "end": pos / sr})
+            places.append(place)
+        if hasattr(self._pipeline, "last_speech_timestamp"):
+            self._pipeline.last_speech_timestamp = 0.0    # mốc từ của gói không phụ thuộc lượt trước
+        seg_iter, _info = self._pipeline.transcribe(
+            np.concatenate(parts), language=language, beam_size=self.beam_size, batch_size=self.batch_size,
+            vad_filter=False, clip_timestamps=clips, word_timestamps=True, without_timestamps=True)
+        # Mốc từ của chế độ theo lô là mốc trên cả mảng ghép (clip_timestamps cộng đầu gói), và các lát không
+        # chồng nhau trên mảng đó, nên tâm từ chỉ thuộc tối đa một lát.
+        flat = [place for pack in places for place in pack]
+        out: dict[int, list[tuple[str, float, float, float | None]]] = {}
+        dropped = 0
+        for raw in seg_iter:
+            words = [w for w in raw.words or [] if str(w.word or "").strip()]
+            bad = hallucinated_words([str(w.word) for w in words])
+            dropped += len(bad)
+            for i, w in enumerate(words):
+                if i in bad:
+                    continue
+                text = str(w.word)
+                ws, we = float(w.start), float(w.end)
+                mid = (ws + we) / 2
+                for k, at, length in flat:
+                    if at <= mid <= at + length:
+                        a = windows[k][0]
+                        out.setdefault(k, []).append((text, a + max(0.0, ws - at), a + min(length, we - at),
+                                                      _num(w.probability)))
+                        break
+        close = getattr(seg_iter, "close", None)
+        if callable(close):
+            close()
+        if dropped:
+            log.info("faster_whisper: bỏ %d từ thuộc câu ảo giác quen thuộc trải qua nhiều lát", dropped)
+        return out
+
+    def _relaxed_segment(self, words: Sequence[tuple[str, float, float, float | None]], lo: float, hi: float,
+                         duration: float) -> Segment | None:
+        """Câu của lượt hai từ các từ (mốc cả file) có tâm nằm trong [lo, hi] (nới RELAXED_WORD_TOL_S): lời là
+        các từ nối lại (từ của faster-whisper đã kèm dấu cách đứng trước và dấu câu); None khi không còn từ
+        nào có chữ."""
+        kept = [w for w in words if lo - RELAXED_WORD_TOL_S <= (w[1] + w[2]) / 2 <= hi + RELAXED_WORD_TOL_S]
+        text = "".join(w[0] for w in kept).strip()
+        if not kept or not any(ch.isalnum() for ch in text):
+            return None
+        start = max(0.0, min(w[1] for w in kept))
+        end = max(w[2] for w in kept)
+        end = min(end, duration) if duration > 0 else end
+        if end <= start:
+            return None
+        out = [Word(text=t.strip(), start=min(max(ws, start), end), end=min(max(we, start), end), score=prob)
+               for t, ws, we, prob in kept if t.strip()]
+        return Segment(id=0, start=start, end=end, text=text, words=out if self.word_timestamps else [],
+                       asr_confidence=segment_confidence(out, None))
 
     def _to_segment(self, raw: Any, idx: int, duration: float) -> Segment | None:
         text = str(raw.text or "").strip()
@@ -409,6 +822,12 @@ class FasterWhisperASR(AdapterBase):
             words.append(Word(text=wt, start=ws, end=we, score=_num(w.probability)))
         return Segment(id=idx, start=start, end=end, text=text, words=words,
                        asr_confidence=segment_confidence(words, _num(raw.avg_logprob)))
+
+
+def _renumber(segments: list[Segment]) -> list[Segment]:
+    """Sắp câu theo thời gian, đánh số lại từ 1."""
+    merged = sorted(segments, key=lambda s: (s.start, s.end))
+    return [replace(s, id=i) for i, s in enumerate(merged, start=1)]
 
 
 def _shift(seg: Segment, offset: float) -> Segment:
@@ -437,5 +856,7 @@ def _split_device(device: str) -> tuple[str, int]:
     return device, 0
 
 
-__all__ = ["FasterWhisperASR", "is_ct2_oom", "is_hallucination", "parse_cpu_list", "pin_to_performance_cores",
-           "segment_confidence", "uncovered_spans"]
+__all__ = ["FasterWhisperASR", "WhisperAsrResult", "compression_ratio", "echo_problem", "hallucinated_words",
+           "is_ct2_oom", "is_hallucination", "normalize_text", "pad_spans", "parse_cpu_list",
+           "pin_to_performance_cores", "recovery_problem", "relaxed_windows", "segment_confidence",
+           "uncovered_spans"]

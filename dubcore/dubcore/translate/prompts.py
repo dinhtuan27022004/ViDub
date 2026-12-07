@@ -18,6 +18,13 @@ nguồn tiếng Anh và tiếng Trung) nằm trong prompt hệ thống của tra
 retranslate và dịch lại đầy đủ hơn); shorten_messages nhắc giữ văn nói. Khi ctx.allow_keep, LLM được trả
 đúng KEEP_MARKER "<GIỮ>" cho câu chỉ là âm thanh không lời (dubcore.translate.nonverbal); retranslate
 tắt quyền này.
+
+Đọc hiểu kịch bản (docs/adr/1011): story_messages đưa cả kịch bản (hay từng phần, khi model ngữ cảnh nhỏ) và
+story_merge_messages gộp các phần; khối story (ctx.story) được story_block đưa vào prompt suy người nghe,
+chọn từ gọi (kèm gợi ý cách gọi, tự xưng của từng cặp), dịch và soát (không kèm gợi ý vì ma trận đã duyệt là
+chuẩn).
+Soát bản dịch (docs/adr/1012): review_messages đưa một cửa sổ câu kèm lời gốc, lời Việt, xưng hô, ngân sách
+âm tiết và story, yêu cầu LLM chỉ trả các câu cần sửa kèm loại lỗi.
 """
 
 from __future__ import annotations
@@ -25,7 +32,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Collection, Mapping, Sequence
 
 from dubcore.core.interfaces import TranslateItem
 from dubcore.translate.api import ADDRESSEE_ALL, LANG_NAMES, ContextLine, TranslateContext
@@ -41,6 +48,8 @@ _TRAILING_COMMA = re.compile(r",\s*([}\]])")
 _LINE_ITEM = re.compile(r"^\s*[-*•]?\s*\[?\s*(?:seg_)?0*(\d{1,5})\s*\]?\s*[:：.)\-–—=]?\s*(.+?)\s*$")
 _ID_KEY = re.compile(r"^\s*\[?\s*(?:seg_|id\s*)?0*(\d{1,5})\s*\]?\s*$", re.IGNORECASE)
 _QUOTES = "\"'“”‘’«»「」『』"
+# Câu trả lời là mảnh JSON (bị cắt giữa chừng, rào ```), không phải câu trả lời trần (docs/adr/1024).
+_JSON_DEBRIS = re.compile(r"^\s*(?:```|[{\[])|[{\[]\s*\"[^\"]*\"\s*:")
 SAMPLE_CHARS = 160               # cắt câu mẫu trong prompt address_suggest
 RELATION_SAMPLES_PER_SPEAKER = 8
 TERM_SAMPLES_PER_PAIR = 3
@@ -123,6 +132,89 @@ def _notes_block(ctx: TranslateContext) -> list[str]:
     return ["Lưu ý thêm:", *[f"- {n}" for n in ctx.notes], ""]
 
 
+# ---- khối story (docs/adr/1011) ----
+
+GENDER_VI = {"male": "nam", "female": "nữ"}
+AGE_VI = {"child": "trẻ em", "teen": "thiếu niên", "young_adult": "thanh niên", "adult": "trưởng thành",
+          "middle_aged": "trung niên", "elderly": "cao tuổi"}
+ERA_VI = {"ancient": "cổ trang", "early_modern": "cận đại", "modern": "hiện đại", "future": "tương lai",
+          "fantasy": "giả tưởng"}
+TONE_VI = {"formal": "trang trọng", "neutral": "bình thường", "informal": "thân mật, suồng sã"}
+RELATION_VI = {"family": "gia đình", "work": "công việc", "teacher_student": "thầy trò", "friends": "bạn bè",
+               "romantic": "tình cảm", "hostile": "thù địch", "strangers": "người lạ", "other": "khác"}
+STORY_SUMMARY_CHARS = 300        # tóm tắt trong prompt dịch, soát, suy người nghe
+
+
+def _story_relation_line(r: Mapping[str, Any], ctx: TranslateContext, hints: bool) -> str:
+    a, b = str(r.get("a")), str(r.get("b"))
+    text = f"- Quan hệ {ctx.name_of(a)} và {ctx.name_of(b)}: {RELATION_VI.get(str(r.get('type')), 'khác')}"
+    if r.get("detail"):
+        text += f" ({r['detail']})"
+    if r.get("senior") in (a, b):
+        text += f"; vai trên: {ctx.name_of(str(r['senior']))}"
+    if r.get("formality") in TONE_VI:
+        text += f"; {TONE_VI[str(r['formality'])]}"
+    text += "."
+    if hints:
+        for x, y, call, own in ((a, b, "a_calls_b", "a_self"), (b, a, "b_calls_a", "b_self")):
+            parts = []
+            if r.get(call):
+                parts.append(f"gọi {ctx.name_of(y)} là {_quote(str(r[call]))}")
+            if r.get(own):
+                parts.append(f"tự xưng {_quote(str(r[own]))}")
+            if parts:
+                text += f" {ctx.name_of(x)} " + ", ".join(parts) + "."
+    return text
+
+
+def story_block(ctx: TranslateContext, labels: Sequence[str | None] | None = None, *, hints: bool = False,
+                summary_chars: int = STORY_SUMMARY_CHARS) -> list[str]:
+    """Khối "Bối cảnh phim" từ ctx.story: tóm tắt, thời đại, giọng điệu, xưng hô chung, nhân vật và quan hệ.
+    labels giới hạn nhân vật (và quan hệ giữa họ) theo câu trong lô; None là mọi nhân vật. hints=True kèm gợi
+    ý từ gọi và tự xưng của từng cặp (chỉ dùng khi chọn từ gọi; khi dịch và soát, ma trận đã duyệt là
+    chuẩn)."""
+    story = ctx.story
+    if not isinstance(story, Mapping):
+        return []
+    lines: list[str] = []
+    if story.get("summary"):
+        lines.append(f"- Tóm tắt: {_clip(str(story['summary']), summary_chars)}")
+    meta = []
+    if story.get("era") in ERA_VI:
+        meta.append(f"thời đại {ERA_VI[str(story['era'])]}")
+    if story.get("setting"):
+        meta.append(f"bối cảnh {story['setting']}")
+    if story.get("genre"):
+        meta.append(f"thể loại {story['genre']}")
+    if story.get("tone") in TONE_VI:
+        meta.append(f"giọng điệu {TONE_VI[str(story['tone'])]}")
+    if meta:
+        lines.append("- " + "; ".join(meta) + ".")
+    if story.get("address_style"):
+        lines.append(f"- Xưng hô chung: {story['address_style']}")
+    chars = story.get("characters") if isinstance(story.get("characters"), Mapping) else {}
+    assert isinstance(chars, Mapping)
+    wanted = list(dict.fromkeys(str(x) for x in (labels if labels is not None else chars)
+                                if x and x != ADDRESSEE_ALL))
+    for lab in wanted:
+        c = chars.get(lab)
+        if not isinstance(c, Mapping):
+            continue
+        traits = (GENDER_VI.get(str(c.get("gender"))), AGE_VI.get(str(c.get("age_group"))), c.get("role"))
+        desc = ", ".join(str(x) for x in traits if x)
+        line = f"- Nhân vật {ctx.name_of(lab)} ({lab})" + (f": {desc}." if desc else ".")
+        if c.get("description"):
+            line += f" {c['description']}"
+        lines.append(line)
+    keep = set(wanted)
+    for r in story.get("relations") or []:
+        if isinstance(r, Mapping) and r.get("a") in keep and r.get("b") in keep:
+            lines.append(_story_relation_line(r, ctx, hints))
+    if not lines:
+        return []
+    return ["Bối cảnh phim (máy tự đọc hiểu từ lời thoại, có thể chưa đúng hết):", *lines, ""]
+
+
 def _json_keys(items: Sequence[TranslateItem]) -> str:
     return ", ".join(f'"{it.id}"' for it in items)
 
@@ -159,6 +251,47 @@ STYLE_EXAMPLES: tuple[tuple[str, str, str], ...] = (
 )
 
 
+# Lời gốc là chữ máy nghe chép (ASR), không phải kịch bản (docs/adr/1024): LLM phải đoán lời thật khi chữ
+# chép nhầm đồng âm, gần âm làm câu vô nghĩa, thay vì dịch nguyên chữ sai. Ví dụ tự đặt, không lấy từ phim
+# thật để khỏi lệch đánh giá.
+ASR_NOTE = (
+    "Lời gốc do máy nghe rồi chép lại (ASR), không phải kịch bản: hay chép nhầm chữ đồng âm hoặc gần âm, "
+    "sót hay thừa chữ, ngắt câu và đặt dấu câu sai. Vì vậy:\n"
+    "- Đọc hết cả đoạn (câu cần dịch và câu ngữ cảnh) để hiểu chuyện gì đang xảy ra, ai đang làm gì với ai, "
+    "rồi mới dịch từng câu.\n"
+    "- Chữ hay cụm từ vô nghĩa, lạc ngữ cảnh hoặc làm câu trái mạch truyện thì gần như chắc là chép nhầm: "
+    "đoán lời thật sự được nói (đọc gần giống, hợp mạch và hợp vai người nói) rồi dịch theo lời đó; không "
+    "dịch nguyên chữ chép nhầm, không bịa thêm ý.\n"
+    "- Ví dụ: \"He's a real pain in the next\" là \"pain in the neck\" → \"Hắn đúng là của nợ\"; "
+    "\"这个人很有新机\" là \"心机\" → \"Người này thâm lắm\".\n"
+)
+ZH_ASR_NOTE = (
+    "- Phim tiếng Trung có thể nói tiếng Phổ thông hoặc tiếng Quảng Đông (phim Hồng Kông). Máy hay chép "
+    "tiếng Quảng Đông thành chữ Hán gần âm hoặc lẫn từ Quảng với Phổ thông: hiểu theo nghĩa tiếng Quảng "
+    "(唔 = 不, 係 = 是, 嘅 = 的, 佢 = 他, 咁 = 这么, 冇 = 没有, 喺 = 在, 嚟 = 来, 睇 = 看, 畀/俾 = 给, "
+    "咪 = 别 hoặc 不就是), kể cả khi chữ chép ra trông như tiếng Phổ thông.\n"
+)
+
+
+def asr_note(src_lang: str) -> str:
+    """Khối nhắc lời gốc là chữ ASR (docs/adr/1024); tiếng Trung thêm phần tiếng Quảng Đông."""
+    return ASR_NOTE + (ZH_ASR_NOTE if src_lang == "zh" else "")
+
+
+# Thứ tự ưu tiên khi dịch (docs/adr/1024): model hay lấp đủ âm tiết bằng tiểu từ mà bỏ ý của câu gốc.
+PRIORITY_RULE = (
+    "Thứ tự ưu tiên khi phải chọn: (1) đúng và ĐỦ các ý của câu gốc (ai làm gì, điều kiện, mức độ, lời "
+    "hứa, lời doạ); (2) đúng xưng hô; (3) vừa số âm tiết; (4) văn nói tự nhiên. Tiểu từ cuối câu và từ đệm "
+    "(nha, đó, nhé, đấy) chỉ thêm khi đã đủ ý mà còn dư âm tiết."
+)
+# Ngân sách chật: nói gọn mà vẫn đủ ý chính, không bỏ ý cho vừa (docs/adr/1024).
+COMPACT_RULE = (
+    "Ngân sách chật thì nói gọn mà vẫn ĐỦ Ý CHÍNH (bỏ chủ ngữ, từ đệm, chọn từ ngắn, gộp ý), không bỏ ý "
+    "chính cho vừa: \"Considering how rich you are, why are you so stingy?\" trong 5 âm tiết → "
+    "\"Giàu thế mà keo vậy?\"."
+)
+
+
 def style_examples_text() -> str:
     """Khối ví dụ văn nói: "- Gốc: ... | Tránh: ... | Nên: ..."."""
     lines = ["Ví dụ văn nói (chỉ bản \"Nên\" là cách dịch đúng):"]
@@ -166,6 +299,12 @@ def style_examples_text() -> str:
     return "\n".join(lines)
 
 
+# Câu ví dụ ngân sách chật mà vẫn đủ ý (đến sếp, im miệng, hiểu chưa), bỏ từ đệm "Listen" (docs/adr/1024).
+EXAMPLE_COMPACT_ITEM = (
+    "[10] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Nhắm 8 âm tiết (tối đa 8).\n"
+    "Lời gốc: Listen, when the boss gets here, you keep your mouth shut, got it?\n"
+)
+EXAMPLE_COMPACT_ANSWER = "\"10\": \"Sếp tới thì em im miệng, nghe chưa?\""
 # Ví dụ một lượt hỏi đáp trong prompt hệ thống: model nhỏ hay chép lại phần mô tả nếu không có ví dụ.
 TRANSLATE_EXAMPLE = (
     "Ví dụ:\n"
@@ -176,7 +315,9 @@ TRANSLATE_EXAMPLE = (
     "Lời gốc: I was at work.\n"
     "[9] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Khoảng 1–2 âm tiết (tối đa 2).\n"
     "Lời gốc: Aaargh!\n"
-    "Trả lời: {\"7\": \"Cả đêm qua anh đi đâu vậy?\", \"8\": \"Anh đi làm mà.\", \"9\": \"<GIỮ>\"}"
+    + EXAMPLE_COMPACT_ITEM +
+    "Trả lời: {\"7\": \"Cả đêm qua anh đi đâu vậy?\", \"8\": \"Anh đi làm mà.\", \"9\": \"<GIỮ>\", "
+    + EXAMPLE_COMPACT_ANSWER + "}"
 )
 TRANSLATE_EXAMPLE_NO_KEEP = (
     "Ví dụ:\n"
@@ -185,7 +326,9 @@ TRANSLATE_EXAMPLE_NO_KEEP = (
     "Lời gốc: Where have you been all night?\n"
     "[8] Người nói: Hùng (tự xưng: anh). Người nghe: Mai (gọi là: em). Khoảng 4–5 âm tiết (tối đa 5).\n"
     "Lời gốc: I was at work.\n"
-    "Trả lời: {\"7\": \"Cả đêm qua anh đi đâu vậy?\", \"8\": \"Anh đi làm mà.\"}"
+    + EXAMPLE_COMPACT_ITEM +
+    "Trả lời: {\"7\": \"Cả đêm qua anh đi đâu vậy?\", \"8\": \"Anh đi làm mà.\", "
+    + EXAMPLE_COMPACT_ANSWER + "}"
 )
 KEEP_RULE = (
     f"7. Câu chỉ là âm thanh không lời (tiếng hét, tiếng cười, tiếng thở, rên, ậm ừ, cảm thán như \"Aaah!\", "
@@ -198,7 +341,8 @@ MUST_TRANSLATE_NOTE = ("Câu này có lời nói thật: phải dịch thành l�
                        f"\"{KEEP_MARKER}\", không để trống.")
 # Dấu hiệu model chép lại phần mô tả của prompt thay cho câu dịch.
 _ECHO = re.compile(r"\((?:tự xưng|gọi là)\s*:|tối đa \d+ (?:ký tự|âm tiết)|khoảng \d+\s*[–-]\s*\d+ âm tiết"
-                   r"|người nói\s*:|người nghe\s*:|lời gốc\s*:|câu cần dịch|lời việt hiện tại", re.IGNORECASE)
+                   r"|người nói\s*:|người nghe\s*:|lời gốc\s*:|câu cần dịch|lời việt hiện tại"
+                   r"|lời việt\s*(?:\([^)]*\))?\s*:|\(không sửa|câu cần soát", re.IGNORECASE)
 
 
 def looks_like_echo(text: str) -> bool:
@@ -215,6 +359,7 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
         "NGHĨA, như lời thoại tự nhiên người Việt nói trong phim, KHÔNG dịch từng chữ; giữ đúng nghĩa, cảm "
         "xúc và giọng điệu của câu gốc. Lời dịch sẽ được đọc lồng tiếng vào đúng khoảng thời gian câu gốc "
         "nói.\n"
+        + asr_note(src_lang)
         + SPOKEN_STYLE + "\n"
         "Quy tắc:\n"
         "1. Chỉ dịch các câu ở mục \"Câu cần dịch\"; câu ngữ cảnh chỉ để hiểu mạch truyện.\n"
@@ -224,8 +369,9 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
         "3. Độ dài tính bằng ÂM TIẾT: mỗi tiếng tiếng Việt là một âm tiết, số đọc thành chữ (\"19\" là "
         "\"mười chín\", 2 âm tiết), dấu câu không tính. Mỗi câu ghi số âm tiết nên nhắm tới (đọc vừa khít "
         "thời gian nhân vật nói) và khoảng được phép: cố viết ĐÚNG hoặc sát con số nhắm tới để lời Việt dài "
-        "bằng lời gốc, không ngắn hơn nhiều; TUYỆT ĐỐI không vượt quá số âm tiết tối đa. Muốn dài hơn thì chọn cách nói đầy đủ, tự nhiên hơn, không thêm thông tin mới, không "
-        "thêm từ đệm vô nghĩa.\n"
+        "bằng lời gốc, không ngắn hơn nhiều; TUYỆT ĐỐI không vượt quá số âm tiết tối đa. Muốn dài hơn thì "
+        "chọn cách nói đầy đủ, tự nhiên hơn, không thêm thông tin mới, không "
+        "thêm từ đệm vô nghĩa. " + COMPACT_RULE + "\n" + PRIORITY_RULE + "\n"
         "4. Giữ đúng thuật ngữ và tên nhân vật đã cho.\n"
         "5. Không để lại chữ Hán, không phiên âm, không giải thích, không ghi chú.\n"
         "6. Chỉ trả về một đối tượng JSON, khoá là mã câu, giá trị là câu thoại tiếng Việt đã dịch. Không "
@@ -241,6 +387,7 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
     user: list[str] = []
     user += _glossary_block(_glossary_list(glossary), texts)
     user += _names_block(ctx, [it.speaker for it in items] + [it.addressee for it in items])
+    user += story_block(ctx, [it.speaker for it in items] + [it.addressee for it in items])
     user += _context_block("Ngữ cảnh trước (không dịch):", ctx.before, ctx)
     user.append("Câu cần dịch:")
     for it in items:
@@ -328,7 +475,8 @@ def addressee_messages(items: Sequence[TranslateItem], speakers: Sequence[str], 
         "Chỉ trả về một đối tượng JSON, khoá là mã câu, giá trị là mã người nghe, ví dụ "
         "{\"12\": \"SPK_1\", \"13\": \"all\"}."
     )
-    user = ["Nhân vật:", *[f"- {_speaker_desc(lab, ctx)}" for lab in speakers], "",
+    user = [*story_block(ctx, list(speakers)),
+            "Nhân vật:", *[f"- {_speaker_desc(lab, ctx)}" for lab in speakers], "",
             f"Đoạn hội thoại ({lang_name(src_lang)}):"]
     for it in items:
         user.append(f"[{it.id}] {it.speaker} ({ctx.name_of(it.speaker)}): {_clip(it.text)}")
@@ -385,13 +533,19 @@ def term_messages(pairs: Mapping[tuple[str, str], Sequence[str]], counts: Mappin
         "Câu mẫu là tiếng nước ngoài: không chép từ trong câu mẫu mà chọn từ tiếng Việt tương ứng (ví dụ "
         "您 hay \"sir\" với người lớn tuổi thường là \"ông\" hoặc \"bác\", 你们 hay \"guys\" là "
         "\"mọi người\").\n"
+        "Khoá \"self\" ghi từ tự xưng chung của từng nhân vật (tôi, ta, anh, em, con, bố, mẹ, tớ, tao...): "
+        "chỉ chọn khác \"tôi\" khi nhân vật xưng như vậy với hầu hết người nghe (ví dụ cổ trang \"ta\", trẻ "
+        "con nói với người lớn \"con\"); không chắc thì \"tôi\".\n"
+        "Có phần \"Bối cảnh phim\" thì dựa vào thời đại, vai vế và gợi ý cách gọi trong đó (cổ trang dùng "
+        "\"ta\", \"ngươi\", \"huynh\", \"muội\"...; hiện đại dùng \"tôi\", \"anh\", \"em\"...).\n"
         "Chỉ trả về một đối tượng JSON, khoá dạng \"SPK_0->SPK_1\", giá trị là từ gọi, ví dụ "
-        "{\"SPK_0->SPK_1\": \"anh\", \"SPK_1->all\": \"mọi người\"}."
+        "{\"SPK_0->SPK_1\": \"anh\", \"SPK_1->all\": \"mọi người\", "
+        "\"self\": {\"SPK_0\": \"tôi\", \"SPK_1\": \"em\"}}."
     )
     age = {"older": "lớn tuổi", "younger": "trẻ hơn", "peer": "ngang hàng"}
     role = {"superior": "cấp trên", "subordinate": "cấp dưới", "peer": "ngang hàng"}
     gender = {"male": "nam", "female": "nữ"}
-    user = ["Nhân vật:"]
+    user = [*story_block(ctx, list(relation), hints=True, summary_chars=400), "Nhân vật:"]
     for lab, rel in relation.items():
         parts = (gender.get(str(rel.get("gender")), ""), age.get(str(rel.get("age_group")), ""),
                  role.get(str(rel.get("role")), ""))
@@ -403,7 +557,8 @@ def term_messages(pairs: Mapping[tuple[str, str], Sequence[str]], counts: Mappin
         user.append(f"{pair_key(a, b)}: {ctx.name_of(a)} nói với {ctx.name_of(b)} ({n} câu)")
         user += [f"  - {_clip(s)}" for s in samples]
     keys = ", ".join(json.dumps(pair_key(a, b)) for a, b in pairs)
-    user += ["", f"Trả về JSON với đủ các khoá: {keys}."]
+    selfs = ", ".join(json.dumps(lab) for lab in relation)
+    user += ["", f"Trả về JSON với đủ các khoá: {keys}; và khoá \"self\" cho {selfs}."]
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(user)}]
 
 
@@ -411,6 +566,169 @@ def single_line_messages(item: TranslateItem, src_lang: str, glossary: Sequence[
                          ctx: TranslateContext | None = None) -> list[Message]:
     """Dịch riêng một câu khi lô không đọc được (vẫn yêu cầu JSON nhưng chấp nhận câu trả lời trần)."""
     return translate_messages([item], src_lang, glossary, ctx)
+
+
+# ---- đọc hiểu kịch bản (docs/adr/1011) ----
+
+STORY_SCHEMA = (
+    '{"summary": "...", "setting": "...", "genre": "...", "era": "modern", "tone": "informal", '
+    '"address_style": "...", "characters": {"SPK_0": {"name": "Hùng", "gender": "male", '
+    '"age_group": "adult", "role": "cảnh sát", "description": "..."}, "SPK_1": {"name": null, '
+    '"gender": "female", "age_group": "teen", "role": null, "description": "..."}}, '
+    '"relations": [{"a": "SPK_0", "b": "SPK_1", "type": "family", "detail": "anh em ruột", '
+    '"senior": "SPK_0", "formality": "informal", "a_calls_b": "em", "b_calls_a": "anh", "a_self": "anh", '
+    '"b_self": "em"}]}'
+)
+STORY_FIELDS = (
+    "- summary: tóm tắt nội dung bằng tiếng Việt, tối đa 3 câu.\n"
+    "- setting: nơi chốn, thời điểm (ngắn); genre: thể loại; era: \"ancient\" (cổ trang, cung đình, kiếm "
+    "hiệp), \"early_modern\" (cận đại), \"modern\" (hiện đại), \"future\" (tương lai, viễn tưởng), "
+    "\"fantasy\" (giả tưởng) hoặc null; tone: \"formal\", \"neutral\" hoặc \"informal\".\n"
+    "- address_style: một câu gợi ý cách xưng hô tiếng Việt chung hợp bối cảnh (cổ trang: \"ta – ngươi\", "
+    "\"thần – bệ hạ\"; hiện đại thân mật: \"tớ – cậu\", \"anh – em\").\n"
+    "- characters: MỖI nhãn SPK_n một mục: name (tên nhân vật như người khác gọi trong lời thoại; tên tiếng "
+    "Trung viết theo âm Hán Việt, tên phương Tây giữ nguyên; null nếu lời thoại không nhắc tên), gender "
+    "(\"male\", \"female\" hoặc null; dựa vào đại từ he/she, him/her, 他/她, danh xưng Mr./Mrs./Miss, "
+    "先生/小姐/哥/姐 và cách người khác gọi), age_group (\"child\", \"teen\", \"young_adult\", \"adult\", "
+    "\"middle_aged\", \"elderly\" hoặc null), role (nghề nghiệp hay vai trò, ngắn), description (tối đa 20 "
+    "từ tiếng Việt).\n"
+    "- relations: mỗi cặp nhân vật có nói chuyện với nhau: a, b (nhãn), type (\"family\", \"work\", "
+    "\"teacher_student\", \"friends\", \"romantic\", \"hostile\", \"strangers\", \"other\"), detail (ngắn, "
+    "ví dụ \"cha con\", \"sếp và nhân viên\"), senior (nhãn người vai trên: lớn tuổi hơn, bề trên trong nhà, "
+    "cấp trên, thầy; null nếu ngang hàng hay không rõ), formality (\"formal\", \"neutral\", \"informal\"), "
+    "a_calls_b và b_calls_a (từ xưng hô tiếng Việt a dùng gọi b và b gọi a, ví dụ \"bố\", \"con\", "
+    "\"anh\", \"em\", \"sếp\", \"ngươi\"; không dùng tên riêng), a_self và b_self (từ a tự xưng khi nói "
+    "với b và ngược lại, ví dụ \"bố\", \"con\", \"tôi\", \"ta\").\n"
+    "Không có bằng chứng thì để null, không đoán bừa. Giá trị mã (era, tone, gender, age_group, type, "
+    "formality, senior) giữ đúng tiếng Anh như trên; chữ còn lại bằng tiếng Việt, không chữ Hán."
+)
+# Gợi ý suy luận cho đọc hiểu kịch bản (docs/adr/1024): giới tính theo cao độ giọng hay sai, thời đại suy từ
+# chứng cứ trong lời thoại chứ không mặc định hiện đại.
+STORY_HINTS = (
+    "Lưu ý khi đọc hiểu:\n"
+    "- Giới tính ghi kèm nhãn là máy đoán theo giọng, có thể sai với giọng the thé, giọng diễn hài, "
+    "người già, trẻ con: lời thoại có bằng chứng (cách xưng gọi, danh xưng, đại từ) thì theo lời "
+    "thoại; không có thì tóm tắt và mô tả không khẳng định giới tính.\n"
+    "- era suy từ chứng cứ trong lời thoại (chức danh, xưng hô, đồ vật, tiền tệ, nghề nghiệp, cách nói cổ "
+    "như 公子, 大人, 老爷, 银两, 在下, 本官, \"my lord\", \"sire\"), không mặc định \"modern\"; không đủ "
+    "chứng cứ thì null.\n"
+    "- Tóm tắt nêu tình huống và mục đích của nhân vật (đang lừa ai, đang bán gì, đang cãi nhau vì sao), "
+    "không chỉ thuật lại câu chữ.\n"
+)
+
+
+def story_messages(lines: Sequence[str], speakers: Sequence[str], src_lang: str,
+                   ctx: TranslateContext | None = None, pairs: Sequence[tuple[tuple[str, str], int]] = (),
+                   part: tuple[int, int] | None = None) -> list[Message]:
+    """Prompt đọc hiểu kịch bản: lines là "[12] SPK_0: lời gốc" theo thời gian (cả phim, hay phần k/n khi
+    part=(k, n)); pairs là các cặp đổi lượt nhiều nhất (dubcore.translate.story.talking_pairs)."""
+    ctx = ctx or TranslateContext()
+    system = (
+        f"Bạn là biên kịch phụ trách lồng tiếng Việt. Bạn đọc lời thoại {lang_name(src_lang)} của một phim "
+        "(theo thứ tự thời gian, mỗi dòng \"[mã câu] SPK_n: lời\") để hiểu nội dung, nhân vật và vai vế giữa "
+        "họ, phục vụ việc chọn cách xưng hô tiếng Việt. Nhãn SPK_n do máy tách giọng nên đôi khi nhầm vài "
+        "câu.\n" + asr_note(src_lang) + STORY_HINTS + "Cần trả:\n" + STORY_FIELDS + "\n"
+        "Chỉ trả về một đối tượng JSON đúng mẫu:\n" + STORY_SCHEMA
+    )
+    if part is not None and part[1] > 1:
+        system += (f"\nĐây là phần {part[0]}/{part[1]} của phim: chỉ ghi những gì suy ra được từ phần này "
+                   "(nhân vật không xuất hiện trong phần này thì bỏ qua).")
+    user = ["Nhân vật (giới tính máy đoán theo giọng, có thể sai):",
+            *[f"- {_speaker_desc(lab, ctx)}" for lab in speakers], ""]
+    if pairs:
+        joined = "; ".join(f"{a} – {b} ({n} lượt)" for (a, b), n in pairs)
+        user += [f"Các cặp đối đáp nhiều nhất: {joined}", ""]
+    head = f"Lời thoại ({lang_name(src_lang)})"
+    if part is not None and part[1] > 1:
+        head += f", phần {part[0]}/{part[1]}"
+    user += [head + ":", *lines, ""]
+    user.append("Trả về JSON với \"characters\" cho các nhãn: " + ", ".join(speakers) + ".")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(user)}]
+
+
+def story_merge_messages(parts: Sequence[str], speakers: Sequence[str], src_lang: str,
+                         ctx: TranslateContext | None = None) -> list[Message]:
+    """Prompt gộp ghi chép đọc hiểu của từng phần (JSON của story_messages, theo thứ tự) thành một bản."""
+    ctx = ctx or TranslateContext()
+    system = (
+        "Bạn là biên kịch phụ trách lồng tiếng Việt. Dưới đây là ghi chép đọc hiểu từng phần (theo thứ tự "
+        f"thời gian) của cùng một phim {lang_name(src_lang)}. Gộp thành MỘT bản cho cả phim: summary tóm tắt "
+        "cả phim (tối đa 3 câu); mỗi nhân vật giữ thông tin có nhiều bằng chứng nhất (tên, giới tính có ở "
+        "phần nào thì giữ); gộp quan hệ của cùng một cặp; các phần mâu thuẫn thì tin phần có bằng chứng rõ "
+        "hơn, không chắc thì null.\nCác trường:\n" + STORY_FIELDS + "\n"
+        "Chỉ trả về một đối tượng JSON đúng mẫu:\n" + STORY_SCHEMA
+    )
+    user = ["Nhân vật:", *[f"- {_speaker_desc(lab, ctx)}" for lab in speakers], ""]
+    for k, part in enumerate(parts, 1):
+        user += [f"Phần {k}/{len(parts)}:", part, ""]
+    user.append("Trả về JSON với \"characters\" cho các nhãn: " + ", ".join(speakers) + ".")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(user)}]
+
+
+# ---- soát bản dịch (docs/adr/1012) ----
+
+REVIEW_RULES = (
+    "Chỉ sửa câu có LỖI RÕ RÀNG thuộc một trong các loại (ghi mã ở \"category\"):\n"
+    "- \"meaning\": sai nghĩa, hiểu nhầm ý, nhầm chủ thể hay đối tượng, sai thì, sai phủ định;\n"
+    "- \"address\": sai xưng hô: không gọi người nghe bằng từ đã ghi sau \"gọi là\", không tự xưng bằng từ "
+    "sau \"tự xưng\", nhầm ngôi;\n"
+    "- \"omission\": sót ý quan trọng của câu gốc hoặc thêm ý không có trong câu gốc;\n"
+    "- \"terminology\": sai tên riêng, tên nhân vật hay thuật ngữ đã cho;\n"
+    "- \"naturalness\": câu cứng, dịch kiểu máy, sai ngữ pháp, không giống lời người Việt nói.\n"
+    "Quy tắc:\n"
+    "1. Câu đúng và nghe tự nhiên thì KHÔNG đưa vào câu trả lời; không sửa chỉ vì thích cách nói khác.\n"
+    "2. Bản sửa giữ đúng từ gọi người nghe và từ tự xưng đã ghi cho câu, giữ văn nói đời thường, KHÔNG vượt "
+    "số âm tiết tối đa và nên nằm trong khoảng âm tiết đã ghi (mỗi tiếng là một âm tiết, số đọc thành chữ); "
+    "bản sửa dài quá tối đa sẽ bị bỏ. " + COMPACT_RULE + "\n"
+    "Lời Việt dịch theo đúng chữ chép nhầm của lời gốc (ra câu vô nghĩa hay trái mạch truyện) là lỗi "
+    "\"meaning\": sửa theo lời thật sự được nói.\n"
+    "3. Không sửa câu ghi \"(không sửa)\"; câu ngữ cảnh chỉ để hiểu mạch.\n"
+    "4. Lời Việt sửa không có chữ Hán, không giải thích, không chép phần mô tả (Người nói, Lời gốc...).\n"
+    "5. Chỉ trả về một đối tượng JSON: {\"corrections\": [{\"id\": 12, \"category\": \"meaning\", "
+    "\"vi\": \"lời Việt đã sửa\", \"note\": \"lý do ngắn bằng tiếng Việt\"}]}; không có câu nào cần sửa thì "
+    "{\"corrections\": []}."
+)
+
+
+def review_messages(items: Sequence[TranslateItem], current_vi: Sequence[str | None], src_lang: str,
+                    glossary: Sequence[tuple[str, str]] = (), ctx: TranslateContext | None = None,
+                    fixed: Collection[int] = ()) -> list[Message]:
+    """Prompt soát một cửa sổ câu: mỗi câu ghi người nói, người nghe, xưng hô, ngân sách âm tiết, lời gốc và
+    lời Việt hiện tại; câu có id trong fixed (người dùng đã sửa, giữ tiếng gốc, đã soát) ghi "(không sửa)"."""
+    ctx = ctx or TranslateContext()
+    system = (
+        f"Bạn là biên tập viên soát bản dịch lồng tiếng phim từ {lang_name(src_lang)} sang tiếng Việt. Đọc "
+        "lời gốc và lời Việt của từng câu trong đoạn, đối chiếu với bối cảnh phim và câu trước, câu sau.\n"
+        + asr_note(src_lang) + REVIEW_RULES + "\n" + SPOKEN_STYLE
+    )
+    texts = [it.text for it in items] + [v or "" for v in current_vi]
+    user: list[str] = []
+    user += _glossary_block(_glossary_list(glossary), texts)
+    user += _names_block(ctx, [it.speaker for it in items] + [it.addressee for it in items])
+    user += story_block(ctx, [it.speaker for it in items] + [it.addressee for it in items])
+    user += _context_block("Ngữ cảnh trước:", ctx.before, ctx)
+    user.append("Đoạn cần soát (theo thứ tự thời gian):")
+    frozen = set(fixed)
+    for it, vi in zip(items, current_vi):
+        mark = " (không sửa)" if it.id in frozen else ""
+        head = f"[{it.id}]{mark} {_speaker_line(it, ctx)}."
+        budget = budget_text(it)
+        if budget and not mark:
+            head += f" {budget}"
+        user.append(head)
+        user.append(f"Lời gốc: {it.text}")
+        if isinstance(vi, str) and vi.strip():
+            size = f" ({count_syllables(vi)} âm tiết)" if it.max_syllables and not mark else ""
+            user.append(f"Lời Việt{size}: {vi}")
+        else:
+            user.append("Lời Việt: (giữ tiếng gốc, không lồng tiếng)")
+    user.append("")
+    user += _context_block("Ngữ cảnh sau:", ctx.after, ctx)
+    user += _notes_block(ctx)
+    editable = [it.id for it in items if it.id not in frozen]
+    user.append("Chỉ được sửa các câu: " + ", ".join(str(x) for x in editable) + ". Trả về JSON "
+                "{\"corrections\": [...]} (danh sách rỗng nếu không câu nào cần sửa).")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(user).strip()}]
 
 
 def retry_json_message() -> Message:
@@ -507,6 +825,11 @@ def _id_of(key: Any) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def seg_id_of(key: Any) -> int | None:
+    """Mã câu LLM trả (12, "12", "seg_00012", "[12]") -> 12; sai dạng thì None."""
+    return _id_of(key)
+
+
 def parse_id_map(text: str, ids: Sequence[int]) -> dict[int, str]:
     """Câu trả lời dịch/rút gọn -> {id: lời Việt}; chỉ giữ id trong ids và giá trị không rỗng."""
     wanted = set(ids)
@@ -548,7 +871,7 @@ def parse_id_map(text: str, ids: Sequence[int]) -> dict[int, str]:
             out[int(m.group(1))] = clean_text(m.group(2))
     if not out and len(ids) == 1:                             # câu đơn trả lời trần
         plain = clean_text(text)
-        if plain and not plain.startswith(("{", "[")):
+        if plain and not _JSON_DEBRIS.search(plain):
             out[ids[0]] = plain
     return out
 
@@ -616,12 +939,29 @@ def parse_terms(text: str, pairs: Sequence[tuple[str, str]]) -> dict[tuple[str, 
     return out
 
 
+def parse_self_terms(text: str, speakers: Sequence[str]) -> dict[str, str]:
+    """Khoá "self" của câu trả lời từ gọi -> {SPK_n: từ tự xưng thô}; không có thì {}."""
+    data = extract_json(text)
+    raw = data.get("self") if isinstance(data, dict) else None
+    if not isinstance(raw, Mapping):
+        return {}
+    wanted = {s.upper(): s for s in speakers}
+    out: dict[str, str] = {}
+    for k, v in raw.items():
+        label = wanted.get(str(k).strip().upper())
+        if label and isinstance(v, str) and v.strip():
+            out[label] = v
+    return out
+
+
 __all__ = [
     "HAN_RE", "KEEP_MARKER", "KEEP_RULE", "MUST_TRANSLATE_NOTE", "NO_KEEP_RULE", "SPOKEN_STYLE",
     "STYLE_EXAMPLES", "TRANSLATE_EXAMPLE", "TRANSLATE_EXAMPLE_NO_KEEP", "Message", "style_examples_text",
     "addressee_messages", "budget_text", "clean_text",
     "extract_json", "has_han",
     "looks_like_echo", "pair_key",
-    "parse_id_map", "parse_label_map", "parse_relations", "parse_terms", "relation_messages",
-    "retry_json_message", "shorten_messages", "single_line_messages", "term_messages", "translate_messages",
+    "parse_id_map", "parse_label_map", "parse_relations", "parse_self_terms", "parse_terms",
+    "relation_messages", "retry_json_message", "review_messages", "seg_id_of", "shorten_messages",
+    "single_line_messages", "story_block", "story_merge_messages", "story_messages", "term_messages",
+    "translate_messages",
 ]

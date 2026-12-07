@@ -43,6 +43,8 @@ API đã đọc tại d9e41aa (bản cài trong .venvs/indextts):
     cắt câu tệ hơn tràn khe); chỉ phần mã vượt khe mới bị S2M nén (hệ số khe / số mã, sàn 1 / max_compress;
     phần khe chưa dùng của đoạn trước cộng cho đoạn sau). Không bao giờ cắt câu vì ước lượng thấp. Chạm trần
     thì meta.capped = true (DurationController sinh lại một lần với seed khác).
+    max_expand > 1 (docs/adr/1016): đoạn sinh ra ngắn hơn 80 % khe (model đọc nhanh hơn diễn viên) được S2M
+    giãn tới 80 % khe, tối đa max_expand lần (meta.s2m_expand), cùng cơ chế nhân ylens như khi nén.
   * "đúng T" (gọi adapter trực tiếp, không có natural_estimate; bộ contract, bench): chặn stop trước T token,
     T = giây × tốc độ mã âm. overflow=truncate ép dừng đúng tại T; overflow=compress (mặc định, docs/adr/0733)
     cho model nói hết, tối đa T × max_compress token, rồi nhân ylens của length_regulator với T / số mã để S2M
@@ -74,12 +76,15 @@ import unicodedata
 from collections import deque
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Mapping
 
 import numpy as np
 
 from dubcore.core.audio_utils import speech_bounds, write_wav
 from dubcore.core.interfaces import (
+    EMOTION_ALPHA_KEY,
+    EMOTION_REF_KEY,
+    GENERATION_KEY,
     AdapterBase,
     AdapterError,
     Stage,
@@ -114,6 +119,7 @@ GUARD_SEC_PER_SYLLABLE = 0.5         # trần sinh ở NONE/SPEED: khoảng 2 l�
 GUARD_BASE_S = 0.4                   # cộng thêm cho mỗi câu; "Ừ." có trần 0,9 s (hợp đồng: dưới 1,0 s)
 # TTSRequest.extra: ước lượng độ dài tự nhiên (giây); có khoá này thì TOKENS chạy chế độ "vừa khe"
 NATURAL_ESTIMATE_KEY = "natural_estimate"
+EXPAND_BELOW = 0.8      # vừa khe: đoạn ngắn hơn 80 % khe mới được giãn (max_expand), giãn tới tối đa 80 % khe
 MIN_STOP_RATIO = 0.6                 # chế độ vừa khe: chặn dừng trước 0,6 × ước lượng (docs/adr/0996)
 FIT_GUARD_RATIO = 2.2                # trần sinh của chế độ vừa khe: 2,2 × ước lượng + 1 s
 FIT_GUARD_S = 1.0
@@ -222,6 +228,7 @@ class _Plan:
     guard: bool = False                           # kế hoạch chỉ để chặn trần, không có T
     use_embedding: bool = False                   # mức 3: đặt embedding của T vào ô thời lượng
     compress: float = 1.0                         # > 1: cho sinh tới T × compress rồi S2M nén về T
+    expand: float = 1.0                           # > 1 (vừa khe): đoạn ngắn hẳn khe được S2M giãn tới đây
     used: list[int] = field(default_factory=list)  # T đã áp cho từng đoạn
     natural: list[int | None] = field(default_factory=list)  # bước đầu tiên model muốn dừng
     generated: list[int] = field(default_factory=list)      # số token sinh ra của từng đoạn (kể cả stop)
@@ -348,6 +355,9 @@ def _install_hooks(tts: Any, rt: _Runtime, *, patch_speed: bool, duration_emb: A
             allowed = max(1.0, slot + plan.carry)
             if plan.compress > 1.0 and codes > allowed:
                 scale = max(allowed / codes, 1.0 / plan.compress)
+            elif plan.expand > 1.0 and 0 < codes < EXPAND_BELOW * allowed:
+                # câu tự nhiên ngắn hẳn khe (model đọc nhanh): giãn nhẹ thay vì để giọng Việt dứt sớm
+                scale = min(EXPAND_BELOW * allowed / codes, plan.expand)
             plan.carry = allowed - codes * scale
         elif not plan.guard and cap > n_tokens:
             scale = n_tokens / max(n_tokens, codes)
@@ -420,7 +430,8 @@ class _IndexTTSBase(AdapterBase):
                  overflow: str | None = None, max_compress: float = 1.3, length_guard: bool = True,
                  guard_sec_per_syllable: float = GUARD_SEC_PER_SYLLABLE, guard_base_s: float = GUARD_BASE_S,
                  min_stop_ratio: float = MIN_STOP_RATIO, fit_guard_ratio: float = FIT_GUARD_RATIO,
-                 fit_guard_s: float = FIT_GUARD_S, vram_gb: float | None = None) -> None:
+                 fit_guard_s: float = FIT_GUARD_S, max_expand: float = 1.0,
+                 vram_gb: float | None = None) -> None:
         self.model_dir = Path(model_dir)
         self.cfg_path = Path(cfg_path) if cfg_path else self.model_dir / "config.yaml"
         self.device = device
@@ -452,6 +463,11 @@ class _IndexTTSBase(AdapterBase):
             raise AdapterError("INVALID_ADAPTER_PARAMS",
                                f"overflow {overflow!r} (compress|truncate), "
                                f"max_compress {max_compress} (1–2)")
+        # Chế độ vừa khe: đoạn sinh ra ngắn hơn EXPAND_BELOW × khe thì S2M giãn tới max_expand lần (1 là tắt),
+        # để câu Việt đọc quá nhanh không dứt sớm hơn diễn viên (docs/adr/1016).
+        self.max_expand = float(max_expand)
+        if not 1.0 <= self.max_expand <= 1.5:
+            raise AdapterError("INVALID_ADAPTER_PARAMS", f"max_expand {max_expand} (1–1,5)")
         # Trần sinh ở NONE/SPEED (docs/adr/0733): câu rất ngắn ("Ừ.") có thể không bao giờ ra stop_mel_token
         # và chạy tới max_mel_tokens (30 s âm vô nghĩa ở 2.0); ép dừng ở base + giây/âm tiết × số âm tiết.
         self.length_guard = bool(length_guard)
@@ -505,7 +521,7 @@ class _IndexTTSBase(AdapterBase):
             duration_controls=frozenset(controls),
             speed_range=SPEED_RANGE if DC.SPEED in controls else None,
             duration_embedding=self._duration_embedding_declared() and DC.TOKENS in controls,
-            max_ref_seconds=MAX_REF_SECONDS, seed_deterministic=True)
+            max_ref_seconds=MAX_REF_SECONDS, seed_deterministic=True, emotion_ref=True)
 
     def _vram_measured(self) -> bool:
         """vram_gb mặc định là số đo thật với đúng kiểu số thực đã đo (docs/adr/0733)."""
@@ -570,6 +586,7 @@ class _IndexTTSBase(AdapterBase):
         if req.control not in self.capabilities.duration_controls:
             raise AdapterError("DURATION_CONTROL_UNSUPPORTED", req.control.value)
         ref = self._ref_path(req)
+        emo, emo_alpha = self._emotion(req)
         text = prepare_text(req.text, vi_normalize=self.vi_normalize, lowercase=self.lowercase)
         if not _WORD.search(text):
             raise AdapterError("TTS_FAILED", f"không có chữ để đọc: {req.text[:60]!r}")
@@ -617,6 +634,19 @@ class _IndexTTSBase(AdapterBase):
             seed_everything(int(req.seed))
         self._invalidate_stale_ref(ref)
         gen = dict(self.generation)
+        overrides = self._generation_overrides(req)
+        if overrides:
+            # lần sinh lại sau khi nghe lại thấy đọc sai: đổi tham số lấy mẫu của riêng lần này
+            # (docs/adr/1027)
+            gen.update(overrides)
+            meta["generation"] = dict(overrides)
+        if emo is not None:
+            # cảm xúc theo mẫu riêng (đoạn gốc của câu), âm sắc vẫn theo ref: upstream trộn vector cảm xúc
+            # base(ref) + emo_alpha × (emo − base) và GPT chỉ dùng vector này (docs/adr/1020)
+            self._invalidate_stale_ref(emo)
+            gen["emo_audio_prompt"] = emo
+            gen["emo_alpha"] = emo_alpha
+            meta["emo_alpha"] = emo_alpha
         gen["max_mel_tokens"] = self.max_mel_tokens
         if plan is not None:
             gen["max_mel_tokens"] = max(max(plan.caps) + 2, 8)
@@ -643,7 +673,9 @@ class _IndexTTSBase(AdapterBase):
             meta.update(tokens_used=sum(plan.used), tokens_generated=sum(plan.generated),
                         natural_tokens=list(plan.natural), segments_mismatch=plan.mismatch,
                         s2m_scales=list(plan.scales), capped=any(plan.capped),
-                        s2m_speedup=round(1.0 / plan.min_scale, 4) if plan.scales else 1.0)
+                        s2m_speedup=round(1.0 / plan.min_scale, 4) if plan.scales else 1.0,
+                        s2m_expand=round(max(plan.scales), 4) if plan.scales and max(plan.scales) > 1.0
+                        else 1.0)
             if any(plan.capped):
                 log.warning("%s: model không tự dừng, ép dừng ở trần %s token cho %r", self.name,
                             meta.get("tokens_cap", sum(plan.used)), text[:60])
@@ -670,6 +702,45 @@ class _IndexTTSBase(AdapterBase):
             raise AdapterError("TTS_FAILED", f"không đọc được mẫu giọng {path}")
         return str(path.resolve())
 
+    @staticmethod
+    def _generation_overrides(req: TTSRequest) -> dict[str, Any]:
+        """Tham số lấy mẫu riêng của lần sinh (TTSRequest.extra[GENERATION_KEY]): temperature (0–2],
+        top_p (0–1], top_k (số nguyên >= 0). Khoá khác hay giá trị ngoài khoảng báo INVALID_ADAPTER_PARAMS."""
+        raw = req.extra.get(GENERATION_KEY) if req.extra else None
+        if not raw:
+            return {}
+        if not isinstance(raw, Mapping):
+            raise AdapterError("INVALID_ADAPTER_PARAMS", f"{GENERATION_KEY} phải là object, có {raw!r}")
+        out: dict[str, Any] = {}
+        for key, value in raw.items():
+            ok = not isinstance(value, bool) and isinstance(value, (int, float))
+            if key == "temperature" and ok and 0.0 < float(value) <= 2.0:
+                out[key] = float(value)
+            elif key == "top_p" and ok and 0.0 < float(value) <= 1.0:
+                out[key] = float(value)
+            elif key == "top_k" and ok and float(value).is_integer() and value >= 0:
+                out[key] = int(value)
+            else:
+                raise AdapterError("INVALID_ADAPTER_PARAMS",
+                                   f"{GENERATION_KEY}.{key} = {value!r} không hợp lệ")
+        return out
+
+    @staticmethod
+    def _emotion(req: TTSRequest) -> tuple[str | None, float]:
+        """Mẫu cảm xúc (đường dẫn tuyệt đối) và alpha từ TTSRequest.extra; alpha 0 hay thiếu mẫu thì None."""
+        raw = req.extra.get(EMOTION_REF_KEY) if req.extra else None
+        if raw is None:
+            return None, 1.0
+        alpha = req.extra.get(EMOTION_ALPHA_KEY, 1.0)
+        if isinstance(alpha, bool) or not isinstance(alpha, (int, float)) or not 0.0 <= float(alpha) <= 1.0:
+            raise AdapterError("INVALID_ADAPTER_PARAMS", f"emotion_alpha {alpha!r} ngoài khoảng 0..1")
+        path = Path(str(raw))
+        if not path.is_file():
+            raise AdapterError("TTS_FAILED", f"không đọc được mẫu cảm xúc {path}")
+        if float(alpha) <= 0.0:
+            return None, 1.0
+        return str(path.resolve()), round(float(alpha), 4)
+
     def _invalidate_stale_ref(self, ref: str) -> None:
         """IndexTTS cache điều kiện giọng theo ĐƯỜNG DẪN mẫu. File bị ghi đè cùng tên (đổi giọng mẫu,
         lồng lại) thì xoá cache để không dùng giọng cũ."""
@@ -695,7 +766,7 @@ class _IndexTTSBase(AdapterBase):
         caps = [max(m + 1, min(g if compress > 1.0 else min(s, g), self.max_mel_tokens))
                 for s, g, m in zip(slots, guard, mins)]
         return _Plan(tokens=deque(min(s, e) for s, e in zip(slots, est)), caps=deque(caps), mins=deque(mins),
-                     slots=deque(slots), fit=True, compress=compress)
+                     slots=deque(slots), fit=True, compress=compress, expand=self.max_expand)
 
     def _guard_tokens(self, text: str, weights: list[int], rate: float) -> list[int]:
         """Trần token của từng đoạn ở NONE/SPEED: (base + giây/âm tiết × số âm tiết) × tốc độ mã âm, chia

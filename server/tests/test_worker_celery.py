@@ -108,8 +108,8 @@ def test_enqueue_single_tasks(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_stage_timeout() -> None:
     assert runner.stage_timeout_sec(312.48) == pytest.approx(3 * 312.48 + 600)
-    # Chưa biết độ dài (trước extract): theo độ dài tối đa 600 giây.
-    assert runner.stage_timeout_sec(None) == pytest.approx(3 * 600 + 600)
+    # Chưa biết độ dài (trước extract): theo độ dài video tối đa 1800 giây (ADR 0999).
+    assert runner.stage_timeout_sec(None) == pytest.approx(3 * 1800 + 600)
 
 
 def test_progress_throttle_two_per_second() -> None:

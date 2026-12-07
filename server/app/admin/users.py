@@ -21,6 +21,7 @@ from sqlalchemy import Select, and_, func, or_, select, tuple_
 from sqlalchemy.orm import Session, aliased
 
 from app.admin.audit import audit
+from app.billing.providers import revenue_providers
 from app.core.enums import (
     AuditAction,
     BillingKind,
@@ -248,12 +249,16 @@ def stats(db: Session, range_key: str) -> AdminStatsResponse:
         )
         or 0
     )
+    # Cổng thật đang bật: doanh thu chỉ là tiền thật, bỏ đơn thanh toán thử (docs/adr/1029).
+    counted = revenue_providers()
+    revenue_scope = [Order.provider.in_(counted)] if counted is not None else []
     revenue_month = int(
         db.scalar(
             select(func.coalesce(func.sum(Order.amount_vnd), 0)).where(
                 Order.status == OrderStatus.SUCCEEDED.value,
                 Order.user_id != SYSTEM_USER_ID,
                 func.coalesce(Order.paid_at, Order.created_at) >= month_start,
+                *revenue_scope,
             )
         )
         or 0

@@ -4,7 +4,7 @@
  * của từng câu, câu đang phát theo thời điểm, cửa sổ dòng thời gian, trạng thái trang theo job. Không phụ thuộc
  * React để unit test.
  */
-import type { Job, Segment, Speaker } from '@/api/types';
+import type { Job, ReviewCategory, Segment, Speaker } from '@/api/types';
 import type { Tone } from '@/shared/theme/tokens';
 import { formatDuration } from '@/shared/format';
 import { countSyllables } from '@/shared/syllables';
@@ -113,7 +113,27 @@ export function isTooLong(vi: string | null | undefined, budget: SyllableBudget)
  * Nhãn thân thiện (5.11 của prototype), lời nhắc rút gọn một dòng như EditorGold (flagView). `check` gộp
  * address_mismatch (lệch xưng hô) và low_confidence (có thể nghe nhầm) thành một nhãn "Cần kiểm tra" (ADR 0920).
  */
-export type FlagKey = 'missing' | 'too_long' | 'check' | 'overlap' | 'edited' | 'needs_voice' | 'new_voice';
+export type FlagKey =
+  | 'missing'
+  | 'too_long'
+  | 'check'
+  | 'overlap'
+  | 'voice'
+  | 'speaker'
+  | 'machine_fixed'
+  | 'machine_suggests'
+  | 'edited'
+  | 'needs_voice'
+  | 'new_voice';
+
+/** Lý do LLM đề nghị sửa khi soát bản dịch (ADR 1012), viết để ghép vào câu. */
+export const REVIEW_CATEGORY_TEXT: Record<ReviewCategory, string> = {
+  meaning: 'sai nghĩa',
+  address: 'sai xưng hô',
+  omission: 'sót ý',
+  terminology: 'sai tên riêng hoặc thuật ngữ',
+  naturalness: 'chưa tự nhiên',
+};
 
 export interface FlagView {
   key: FlagKey;
@@ -141,6 +161,9 @@ export interface FlagContext {
 }
 
 const VOICE_STALE_TIP = 'Câu này đã đổi nên cần đọc lại giọng. Hệ thống làm việc này khi bạn tạo lại video.';
+
+/** Lời nhắc của nhãn "Người nói chưa chắc" khi máy không ghi lý do (ADR 1017). */
+export const SPEAKER_CONFLICT_TIP = 'Giọng nghe giống một người nhưng lời thoại hợp với người khác. Bạn nghe lại rồi chọn đúng người nói.';
 
 export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): FlagView {
   switch (key) {
@@ -176,6 +199,50 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         action: 'Nghe đoạn gốc',
         action2: 'Đã kiểm tra xong',
       };
+    case 'speaker': {
+      const reason = segment.speaker_reason?.trim();
+      return {
+        key,
+        label: 'Người nói chưa chắc',
+        tone: 'warning',
+        tip: reason ? `Máy chưa chắc ai nói câu này: ${reason}` : SPEAKER_CONFLICT_TIP,
+        action: 'Nghe đoạn gốc',
+        action2: 'Đã kiểm tra xong',
+      };
+    }
+    case 'voice': {
+      const heard = segment.tts?.verify?.asr_text;
+      return {
+        key,
+        label: 'Giọng đọc chưa khớp lời',
+        tone: 'warning',
+        tip: `Máy nghe lại thấy giọng Việt đọc chưa đúng lời${heard ? `, nghe thành “${heard}”` : ''}. Bạn nghe thử, hoặc tạo giọng mới.`,
+        action: 'Tạo giọng mới và nghe thử',
+        action2: null,
+      };
+    }
+    case 'machine_fixed': {
+      const review = segment.translation.review;
+      return {
+        key,
+        label: 'Máy đã sửa',
+        tone: 'info',
+        tip: `Khi soát lại bản dịch, máy thấy câu này ${review ? REVIEW_CATEGORY_TEXT[review.category] : 'chưa ổn'} nên đã sửa. Bản trước: “${review?.previous_vi ?? ''}”.`,
+        action: 'Dùng lại bản trước',
+        action2: null,
+      };
+    }
+    case 'machine_suggests': {
+      const review = segment.translation.review;
+      return {
+        key,
+        label: 'Máy gợi ý sửa',
+        tone: 'warning',
+        tip: `Máy thấy câu này ${review ? REVIEW_CATEGORY_TEXT[review.category] : 'chưa ổn'} và gợi ý: “${review?.suggested_vi ?? ''}”.`,
+        action: 'Dùng gợi ý',
+        action2: null,
+      };
+    }
     case 'overlap':
       return {
         key,
@@ -224,6 +291,13 @@ export function segmentFlagKeys(segment: Segment, ctx: FlagContext): FlagKey[] {
   const tooLong = !missing && (isTooLong(ctx.vi, segment) || (!ctx.dirty && segment.flags.too_long));
   if (tooLong) keys.push('too_long');
   if (!ctx.checked && (segment.flags.address_mismatch || segment.flags.low_confidence)) keys.push('check');
+  if (!ctx.checked && segment.flags.speaker_conflict) keys.push('speaker');
+  if (segment.flags.voice_mismatch && !ctx.dirty) keys.push('voice');
+  const review = segment.translation.review;
+  if (review && !ctx.dirty && !segment.vi_edited) {
+    if (review.applied && review.previous_vi) keys.push('machine_fixed');
+    else if (!review.applied && review.suggested_vi) keys.push('machine_suggests');
+  }
   if (segment.flags.overlap) keys.push('overlap');
   if (ctx.mode === 'review' && (segment.vi_edited || ctx.dirty)) keys.push('edited');
   if (ctx.mode === 'after') {
@@ -231,6 +305,46 @@ export function segmentFlagKeys(segment: Segment, ctx: FlagContext): FlagKey[] {
     else if (!missing && (segment.tts?.stale === true || ctx.dirty)) keys.push('needs_voice');
   }
   return keys;
+}
+
+/* ------------------------------------------------------------------ câu nên xem lại */
+
+/** Lý do máy đánh dấu một câu nên xem lại sau khi lồng tiếng tự động (ADR 1010). */
+export type ReviewReason = 'missing' | 'voice' | 'suggestion' | 'address' | 'speaker' | 'hearing' | 'too_long';
+
+/**
+ * Lý do một câu nên xem lại: chưa có lời Việt (video đang phát tiếng gốc ở câu này), giọng đọc chưa khớp lời (ADR
+ * 1014), máy soát bản dịch có gợi ý sửa mà chưa áp được (ADR 1012), xưng hô có thể chưa khớp, người nói chưa chắc
+ * (ADR 1017), có thể nghe nhầm lời gốc, hoặc dài so với lúc nhân vật nói. Câu giữ tiếng gốc không cần xem.
+ */
+export function reviewReasons(segment: Segment): ReviewReason[] {
+  if (segment.keep_original) return [];
+  const reasons: ReviewReason[] = [];
+  if (isMissingVi(segment.vi)) reasons.push('missing');
+  if (segment.flags.voice_mismatch) reasons.push('voice');
+  const review = segment.translation.review;
+  if (review && !review.applied && review.suggested_vi && !segment.vi_edited) reasons.push('suggestion');
+  if (segment.flags.address_mismatch) reasons.push('address');
+  if (segment.flags.speaker_conflict) reasons.push('speaker');
+  if (segment.flags.low_confidence) reasons.push('hearing');
+  if (segment.flags.too_long) reasons.push('too_long');
+  return reasons;
+}
+
+export function needsReview(segment: Segment): boolean {
+  return reviewReasons(segment).length > 0;
+}
+
+/** Số câu nên xem lại theo từng lý do (một câu có thể đếm ở nhiều lý do) và tổng số câu. */
+export function reviewSummary(segments: readonly Segment[]): Record<ReviewReason, number> & { total: number } {
+  const out = { missing: 0, voice: 0, suggestion: 0, address: 0, speaker: 0, hearing: 0, too_long: 0, total: 0 };
+  for (const segment of segments) {
+    const reasons = reviewReasons(segment);
+    if (reasons.length === 0) continue;
+    out.total += 1;
+    for (const r of reasons) out[r] += 1;
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ thời gian */
@@ -363,10 +477,13 @@ export function sourceLangLabel(lang: string): string {
  * - stopped: video gặp sự cố hoặc đã huỷ sau khi có phụ đề, vẫn sửa được nhưng không có nút lồng tiếng ở đây.
  */
 /**
- * Giai đoạn của trang Duyệt phụ đề. `voicing`: dịch xong, hệ thống đang lồng tiếng sẵn mọi câu trước khi mở cho
- * người dùng duyệt (ADR 1007); xem được phụ đề và video nhưng chưa sửa được.
+ * Giai đoạn của trang Sửa phụ đề (docs/adr/1010):
+ * - `review`: job dừng chờ sửa trước khi lồng giọng (pause_reason), hoặc job cũ đang chờ duyệt;
+ * - `after`: video đã xong, sửa rồi tạo lại video;
+ * - `dubbing`, `rerendering`: đang lồng tiếng lần đầu hoặc đang tạo lại, xem được nhưng chưa sửa được;
+ * - `preparing`: chưa dịch xong; `stopped`: lỗi hoặc đã huỷ sau khi đã dịch.
  */
-export type EditorPhase = 'review' | 'after' | 'dubbing' | 'rerendering' | 'voicing' | 'preparing' | 'stopped';
+export type EditorPhase = 'review' | 'after' | 'dubbing' | 'rerendering' | 'preparing' | 'stopped';
 
 function stageReached(job: Job, name: 'translate' | 'tts'): boolean {
   const stage = job.stages.find((s) => s.name === name);
@@ -389,7 +506,6 @@ export function editorPhase(job: Job): EditorPhase {
       const stage = job.current_stage;
       const dubbing = stage === 'tts' || stage === 'mix' || (stage === null && stageReached(job, 'translate'));
       if (!dubbing) return 'preparing';
-      if (!job.review_approved) return 'voicing';
       const kind = job.billing?.kind;
       return kind === 'rerender' || kind === 'new_version' ? 'rerendering' : 'dubbing';
     }
@@ -428,4 +544,15 @@ export function collectIssues(
 /** Nút nhảy tới câu trong lời báo: "1:23 · Lão Trương" kèm ghi chú "chưa có lời" hoặc "14 / 11 âm tiết". */
 export function jumpNote(issue: SegmentIssue): string {
   return issue.missing ? 'chưa có lời' : `${issue.length} / ${issue.segment.vi_max_syllables} âm tiết`;
+}
+
+/** Khoảng cách tối thiểu (px) giữa hai nhãn thời gian trên thước ("0:05" rộng khoảng 32 px). */
+const LABEL_MIN_PX = 44;
+const LABEL_STEPS = [5, 10, 15, 30, 60, 120, 300] as const;
+
+/** Bước (giây) giữa hai nhãn của thước dòng thời gian sao cho các nhãn không dính nhau khi thước hẹp. */
+export function labelStep(spanSeconds: number, widthPx: number): number {
+  if (spanSeconds <= 0 || widthPx <= 0) return LABEL_STEPS[0];
+  const pxPerSecond = widthPx / spanSeconds;
+  return LABEL_STEPS.find((step) => step * pxPerSecond >= LABEL_MIN_PX) ?? 300;
 }

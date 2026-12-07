@@ -44,7 +44,11 @@ from app.schemas.jobs import (
     JobListItem,
     JobOptions,
     JobStageOut,
+    JobStory,
+    SpeechSpan,
     StageError,
+    StoryCharacter,
+    StoryRelation,
 )
 from app.schemas.segments import Segment as SegmentOut
 from app.schemas.segments import SegmentFlags, SegmentTranslation, SegmentTts, Word
@@ -288,7 +292,7 @@ def segment_out(
     (sec_per_syllable, min_fill) của job (app.core.review.length_budget) để khỏi đọc cấu hình mỗi câu."""
     from dubcore.translate.budget import length_flags
 
-    from app.core.review import length_budget, syllable_budget_of
+    from app.core.review import length_budget, review_out, syllable_budget_of, tts_verify_out
 
     options = job.options or {}
     max_cps = float(((options.get("translation") or {}).get("max_chars_per_second")) or 17.0)
@@ -309,6 +313,7 @@ def segment_out(
             except (OSError, ValueError):
                 audio_exists = False
         tts = SegmentTts(
+            verify=tts_verify_out(seg),
             status=seg.tts_status or ("done" if seg.tts_audio else "pending"),  # type: ignore[arg-type]
             stale=bool(seg.tts_stale),
             audio_url=(
@@ -333,6 +338,9 @@ def segment_out(
         end=seg.end_sec,
         duration=round(seg.end_sec - seg.start_sec, 3),
         speaker=api_speaker_ref(seg.speaker_label),
+        speaker_source=seg.speaker_source,  # type: ignore[arg-type]
+        speaker_confidence=seg.speaker_confidence,
+        speaker_reason=seg.speaker_reason,
         addressee=api_speaker_ref(seg.addressee),
         text=seg.text,
         words=words,
@@ -347,10 +355,15 @@ def segment_out(
             overlap=overlap,
             low_confidence=seg.asr_confidence is not None and seg.asr_confidence < LOW_CONFIDENCE_THRESHOLD,
             address_mismatch=bool(seg.address_mismatch) and not kept,
+            voice_mismatch=not kept and tts is not None and not tts.stale and tts.verify is not None
+            and not tts.verify.ok,
+            speaker_conflict=bool(seg.speaker_conflict) and not kept,
         ),
         vi_edited=bool(seg.vi_edited),
         timing_edited=False,
-        translation=SegmentTranslation(stale=bool(seg.vi_stale)),
+        translation=SegmentTranslation(
+            stale=bool(seg.vi_stale), reviewed=bool(seg.translation_reviewed), review=review_out(seg)
+        ),
         version=seg.version,
         tts=tts,
         keep_original=kept,
@@ -410,6 +423,63 @@ def job_stages(db: Session, job_id: str) -> list[JobStage]:
     )
 
 
+def _story_out(raw: Any) -> JobStory | None:
+    """jobs.story -> JobStory với nhãn nhân vật dạng spk_n; khối hỏng thì coi như chưa đọc."""
+    if not isinstance(raw, Mapping):
+        return None
+    try:
+        characters = {
+            api_speaker_ref(str(label)) or str(label): StoryCharacter.model_validate(dict(info))
+            for label, info in (raw.get("characters") or {}).items()
+            if isinstance(info, Mapping)
+        }
+        relations = []
+        for rel in raw.get("relations") or []:
+            if not isinstance(rel, Mapping) or not rel.get("a") or not rel.get("b"):
+                continue
+            item = dict(rel)
+            for key in ("a", "b", "senior"):
+                if isinstance(item.get(key), str):
+                    item[key] = api_speaker_ref(item[key])
+            relations.append(StoryRelation.model_validate(item))
+        fields = ("summary", "setting", "genre", "era", "tone", "address_style")
+        return JobStory(
+            **{key: raw.get(key) if isinstance(raw.get(key), str) else None for key in fields},
+            characters=characters,
+            relations=relations,
+        )
+    except ValueError:
+        return None
+
+
+def _uncovered_out(db: Session, job: Job) -> list[SpeechSpan]:
+    """jobs.uncovered_speech (docs/adr/1013) trừ phần các câu hiện có đã phủ (người dùng có thể đã thêm câu),
+    cùng cách tính của khâu asr (dubcore.audio.asr.uncovered_speech)."""
+    raw: list[tuple[float, float]] = []
+    for item in job.uncovered_speech or []:
+        if isinstance(item, Mapping):
+            try:
+                raw.append((float(item["start"]), float(item["end"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+    if not raw:
+        return []
+    from dubcore.audio.asr import uncovered_speech
+
+    rows = db.execute(select(Segment.start_sec, Segment.end_sec).where(Segment.job_id == job.id)).all()
+    spans = uncovered_speech(raw, [{"start": a, "end": b} for a, b in rows], job.duration)
+    return [SpeechSpan(start=span["start"], end=span["end"]) for span in spans]
+
+
+_PAUSE_REASONS = frozenset({"tts_unavailable", "segments_bad_time", "speakers_without_voice"})
+
+
+def _pause_reason(job: Job) -> Any:
+    """Lý do job dừng chờ sửa trước khâu tts (docs/adr/1010); chỉ có nghĩa khi job đang awaiting_review."""
+    reason = (job.run_params or {}).get("pause_reason")
+    return reason if job.status == JobStatus.AWAITING_REVIEW and reason in _PAUSE_REASONS else None
+
+
 def job_detail(db: Session, job: Job, *, queue_position: int | None) -> JobDetail:
     """JobDetail đầy đủ (stages đủ 7 phần tử, billing của lượt hiện tại)."""
     matrix = db.get(JobAddressMatrix, job.id)
@@ -428,7 +498,7 @@ def job_detail(db: Session, job: Job, *, queue_position: int | None) -> JobDetai
         detected_lang_prob=job.detected_lang_prob,
         run_no=job.run_no,
         outputs_stale=bool(job.outputs_stale),
-        review_approved=bool((job.run_params or {}).get("review_approved")),
+        pause_reason=_pause_reason(job),
         has_video=bool(job.has_video),
         is_sample=bool(job.is_sample),
         archived=bool(job.archived),
@@ -440,6 +510,8 @@ def job_detail(db: Session, job: Job, *, queue_position: int | None) -> JobDetai
         ),
         counts=_counts(db, job.id),
         address_matrix=matrix_brief(matrix),
+        story=_story_out(job.story),
+        uncovered_speech=_uncovered_out(db, job),
         stages=stage_outs(job_stages(db, job.id)),
         billing=billing_for_job(db, job),
         credits_spent=credits_spent_for_jobs(db, [job.id]).get(job.id, 0),

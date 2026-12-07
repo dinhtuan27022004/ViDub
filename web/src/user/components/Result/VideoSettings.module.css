@@ -1,0 +1,146 @@
+.drawerTitle {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: 16px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionTitle {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vd-color-muted);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--vd-color-border);
+  background: var(--vd-color-surface);
+  color: var(--vd-color-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color calc(var(--vd-motion-k) * 160ms),
+    border-color calc(var(--vd-motion-k) * 160ms);
+}
+
+.item:hover:not(:disabled) {
+  background: var(--vd-color-neutral-soft);
+  border-color: var(--vd-color-border-strong);
+}
+
+.item:disabled {
+  cursor: not-allowed;
+  color: var(--vd-color-disabled);
+}
+
+.item > svg {
+  flex: none;
+  color: var(--vd-color-muted);
+}
+
+.itemText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.itemTitle {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.itemHint {
+  font-size: 14px;
+  color: var(--vd-color-muted);
+  line-height: 1.45;
+}
+
+.redo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--vd-color-bg);
+  border: 1px solid var(--vd-color-divider);
+}
+
+.cost {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.reviewLead {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.reasons {
+  margin: 0 0 8px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--vd-color-text);
+}
+
+.muted,
+.busy {
+  margin: 0;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+  line-height: 1.5;
+}
+
+.busy {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-text);
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vd-color-divider);
+}

@@ -18,14 +18,20 @@ Prompt và cách đọc câu trả lời ở dubcore.translate.prompts. Câu tr�
 một lần cho đúng những câu thiếu, rồi dịch riêng từng câu; câu vẫn rỗng hoặc còn chữ Hán thì báo lỗi
 (StageError STAGE_FAILED, details.adapter_code TRANSLATION_FAILED). address_suggest: JSON sai dạng thì hỏi
 lại một lần rồi để trống phần đó cho luật lùi của dubcore.translate.address.suggest_address.
+
+read_story (docs/adr/1011): đọc cả kịch bản trong một lượt khi vừa story_chunk_chars ký tự (llm_api mặc định
+60000, Qwen cục bộ 6000 cho ngữ cảnh 8192 token); dài hơn thì đọc từng phần rồi gộp (map-reduce: gộp theo
+nhóm vừa ngân sách, bước gộp hỏng thì gộp theo luật). review (docs/adr/1012): một lượt cho một cửa sổ câu, chỉ
+nhận JSON {"corrections": [...]}; sai dạng hai lần thì coi như không có bản sửa.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 from collections import Counter
 from dataclasses import replace
-from typing import Callable, Mapping, Sequence, TypeVar
+from typing import Any, Callable, Collection, Mapping, Sequence, TypeVar
 
 from dubcore.core.interfaces import (
     AdapterError,
@@ -36,8 +42,10 @@ from dubcore.core.interfaces import (
     TranslateItem,
 )
 from dubcore.translate import prompts
+from dubcore.translate import story as story_mod
 from dubcore.translate.address import fallback_addressee, label_or_all
 from dubcore.translate.api import ContextLine, TranslateContext
+from dubcore.translate.review import MSG_REVIEW, parse_review
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +53,7 @@ T = TypeVar("T")
 TOKENS_PER_LINE = 64              # ngân sách token sinh cho mỗi câu (lời Việt ~ 46 ký tự cộng khoá JSON)
 TOKENS_BASE = 64
 SUGGEST_OVERLAP = 2               # cửa sổ suy người nghe chồng 2 câu (mục Giao diện nội bộ)
+MSG_STORY = "Đọc hiểu kịch bản"
 
 
 def chat_capabilities(*, vram_gb: float = 0.0, needs_gpu: bool = False, license: str = "unknown",
@@ -87,11 +96,13 @@ class ChatTranslator:
     capabilities: TranslateCapabilities
 
     def __init__(self, *, batch_lines: int = 20, context_lines: int = 3, temperature: float = 0.3,
-                 max_new_tokens: int = 1024) -> None:
+                 max_new_tokens: int = 1024,
+                 story_chunk_chars: int = story_mod.DEFAULT_CHUNK_CHARS) -> None:
         self.batch_lines = max(1, int(batch_lines))
         self.context_lines = max(0, int(context_lines))
         self.temperature = float(temperature)
         self.max_new_tokens = max(32, int(max_new_tokens))
+        self.story_chunk_chars = max(1000, int(story_chunk_chars))
 
     # ---- lớp con cài ----
 
@@ -207,6 +218,38 @@ class ChatTranslator:
             progress(n / max(1, len(items)), f"Đã rút gọn {n}/{len(items)} câu")
         return out
 
+    # ---- gán người nói có LLM đọc kịch bản (docs/adr/1017) ----
+
+    def attribute_speakers(self, units: Sequence[Any], src_lang: str, *, window: int = 80, overlap: int = 15,
+                           strong: tuple[float, float, float] = (0.15, 1.5, 0.9)) -> Any:
+        """LLMResult cho các đơn vị lời (dubcore.translate.attribution.ask_attribution)."""
+        from dubcore.translate.attribution import ask_attribution
+
+        return ask_attribution(self.chat, units, src_lang, window, overlap, strong)
+
+    # ---- chia câu Việt theo cụm lời gốc (docs/adr/1016) ----
+
+    def align_phrases(self, items: Sequence[Any], src_lang: str) -> dict[int, list[str]]:
+        """Chèn dấu ｜ vào câu Việt cho khớp các cụm lời gốc (dubcore.translate.phrasing); theo lô
+        phrasing.ALIGN_BATCH câu, câu trả sai được hỏi lại một lần trong lô nhỏ hơn; câu vẫn sai không có
+        trong
+        kết quả (người gọi dùng luật lùi)."""
+        from dubcore.translate import phrasing
+
+        items = list(items)
+        out: dict[int, list[str]] = {}
+        for start in range(0, len(items), phrasing.ALIGN_BATCH):
+            chunk = items[start:start + phrasing.ALIGN_BATCH]
+            text = self.chat(phrasing.align_messages(chunk, src_lang),
+                             max_new_tokens=self._budget(len(chunk)), temperature=0.0)
+            out.update(phrasing.parse_alignment(text, chunk))
+            missing = [it for it in chunk if it.id not in out]
+            if missing:
+                text = self.chat(phrasing.align_messages(missing, src_lang),
+                                 max_new_tokens=self._budget(len(missing)), temperature=0.0)
+                out.update(phrasing.parse_alignment(text, missing))
+        return out
+
     def _ask_json(self, messages: list[prompts.Message], parse: Callable[[str], T | None],
                   max_new_tokens: int) -> T | None:
         """Hỏi LLM, đọc JSON; sai dạng thì hỏi lại một lần (kèm câu trả lời trước), vẫn sai thì None."""
@@ -242,8 +285,12 @@ class ChatTranslator:
         final = {it.id: addressee.get(it.id) or rules[it.id] for it in items}
         with_listener = [TranslateItem(id=it.id, text=it.text, max_chars=it.max_chars, speaker=it.speaker,
                                        addressee=final[it.id]) for it in items]
-        relation = self._ask_json(prompts.relation_messages(with_listener, labels, src_lang, ctx),
-                                  lambda t: prompts.parse_relations(t, labels), 96 * max(1, len(labels)) + 64)
+        if story_mod.characters_of(ctx.story):     # đã đọc hiểu kịch bản: quan hệ lấy từ story, đỡ một lượt
+            relation: dict[str, dict[str, Any]] | None = story_mod.speaker_relations(ctx.story, labels)
+        else:
+            relation = self._ask_json(prompts.relation_messages(with_listener, labels, src_lang, ctx),
+                                      lambda t: prompts.parse_relations(t, labels),
+                                      96 * max(1, len(labels)) + 64)
         relation = relation or {}
         progress(0.75, "Gợi ý cách xưng hô")
         counts = Counter((str(it.speaker), final[it.id]) for it in items)
@@ -254,16 +301,126 @@ class ChatTranslator:
                 samples[pair].append(it.text)
         pairs = {p: samples.get(p, []) for p in sorted(counts, key=lambda p: (-counts[p], p))}
         terms: dict[tuple[str, str], str] = {}
+        self_terms: dict[str, str] = {}
         if pairs:
-            rel_for_prompt = {
-                lab: relation.get(lab) or {"gender": (ctx.speakers.get(lab) or {}).get("gender")}
-                for lab in labels}
-            got_terms = self._ask_json(prompts.term_messages(pairs, counts, rel_for_prompt, ctx),
-                                       lambda t: prompts.parse_terms(t, list(pairs)),
-                                       24 * len(pairs) + 64)
-            terms = dict(got_terms or {})
+            rel_for_prompt: dict[str, dict[str, Any]] = {}
+            for lab in labels:          # giới tính theo ngữ cảnh (story, LLM) trước, theo giọng sau
+                rel_for_prompt[lab] = dict(relation.get(lab) or {})
+                if not rel_for_prompt[lab].get("gender"):
+                    rel_for_prompt[lab]["gender"] = (ctx.speakers.get(lab) or {}).get("gender")
+
+            def parse_terms(text: str) -> tuple[dict[tuple[str, str], str], dict[str, str]] | None:
+                got = prompts.parse_terms(text, list(pairs))
+                return None if got is None else (got, prompts.parse_self_terms(text, labels))
+
+            answer = self._ask_json(prompts.term_messages(pairs, counts, rel_for_prompt, ctx), parse_terms,
+                                    24 * len(pairs) + 16 * len(labels) + 64)
+            if answer is not None:
+                terms, self_terms = dict(answer[0]), dict(answer[1])
         progress(1.0, "Gợi ý cách xưng hô")
-        return AddressSuggestion(addressee=addressee, relation=relation, terms=terms, self_terms={})
+        return AddressSuggestion(addressee=addressee, relation=relation, terms=terms, self_terms=self_terms)
+
+    # ---- StoryReader (docs/adr/1011) ----
+
+    def _story_budget(self, n_labels: int, n_pairs: int) -> int:
+        """Token sinh cho một bản story: theo số nhân vật và số cặp, tối đa gấp đôi max_new_tokens."""
+        want = 320 + 150 * max(1, n_labels) + 90 * n_pairs
+        return max(512, min(max(self.max_new_tokens, 1024) * 2, want))
+
+    def read_story(self, items: Sequence[TranslateItem], speakers: Sequence[str], src_lang: str,
+                   progress: ProgressFn = _null_progress, *,
+                   context: TranslateContext | None = None) -> dict[str, Any] | None:
+        """Đọc hiểu cả kịch bản: một lượt khi vừa story_chunk_chars ký tự, không thì từng phần rồi gộp. Trả
+        nội dung story đã làm sạch kèm "chunks" (số phần), hoặc None khi LLM không trả được (JSON sai hai lần
+        ở mọi phần)."""
+        ctx = context or TranslateContext()
+        labels = list(speakers)
+        items = [it for it in items if str(it.text or "").strip()]
+        if not items:
+            return None
+        pairs = story_mod.talking_pairs(items)
+        lines = [story_mod.transcript_line(it) for it in items]
+        chunks = story_mod.chunk_lines(lines, self.story_chunk_chars)
+        budget = self._story_budget(len(labels), len(pairs))
+
+        def parse(text: str) -> dict[str, Any] | None:
+            return story_mod.parse_story(text, labels)
+
+        progress(0.0, MSG_STORY)
+        if len(chunks) == 1:
+            messages = prompts.story_messages(chunks[0], labels, src_lang, ctx, pairs)
+            got = self._ask_json(messages, parse, budget)
+            progress(1.0, MSG_STORY)
+            return {**got, "chunks": 1} if got else None
+        parts: list[dict[str, Any]] = []
+        for k, chunk in enumerate(chunks, 1):
+            got = self._ask_json(prompts.story_messages(chunk, labels, src_lang, ctx, pairs,
+                                                        part=(k, len(chunks))), parse, budget)
+            if got:
+                parts.append(got)
+            progress(0.8 * k / len(chunks), f"{MSG_STORY} ({k}/{len(chunks)})")
+        if not parts:
+            return None
+        merged = self._merge_story(parts, labels, src_lang, ctx, budget)
+        progress(1.0, MSG_STORY)
+        return {**merged, "chunks": len(chunks)} if merged else None
+
+    def _merge_story(self, parts: list[dict[str, Any]], labels: Sequence[str], src_lang: str,
+                     ctx: TranslateContext, budget: int) -> dict[str, Any] | None:
+        """Gộp story từng phần theo nhóm vừa story_chunk_chars ký tự (mỗi nhóm ít nhất hai phần) cho tới khi
+        còn một; nhóm nào LLM gộp hỏng thì gộp theo luật (dubcore.translate.story.merge_partials)."""
+        def compact(part: Mapping[str, Any]) -> str:
+            return json.dumps(_drop_nulls(part), ensure_ascii=False)
+
+        def parse(text: str) -> dict[str, Any] | None:
+            return story_mod.parse_story(text, labels)
+
+        while len(parts) > 1:
+            groups: list[list[dict[str, Any]]] = []
+            size = 0
+            for part in parts:
+                n = len(compact(part))
+                if groups and (len(groups[-1]) < 2 or size + n <= self.story_chunk_chars):
+                    groups[-1].append(part)
+                    size += n
+                else:
+                    groups.append([part])
+                    size = n
+            if len(groups) > 1 and len(groups[-1]) == 1:   # phần lẻ cuối gộp vào nhóm trước
+                groups[-2] += groups.pop()
+            merged: list[dict[str, Any]] = []
+            for group in groups:
+                messages = prompts.story_merge_messages([compact(p) for p in group], labels, src_lang, ctx)
+                got = self._ask_json(messages, parse, budget)
+                merged.append(got or story_mod.merge_partials(group, labels) or group[0])
+            parts = merged
+        return parts[0] if parts else None
+
+    # ---- TranslationReviewer (docs/adr/1012) ----
+
+    def review(self, items: Sequence[TranslateItem], current_vi: Sequence[str | None], src_lang: str,
+               progress: ProgressFn = _null_progress, *, context: TranslateContext | None = None,
+               fixed: Collection[int] = ()) -> list[dict[str, Any]]:
+        """Soát một cửa sổ câu: trả các bản sửa thô [{"id", "vi", "category", "note"}] cho câu không thuộc
+        fixed; JSON sai dạng hai lần thì [] (khâu coi như không có gì để sửa)."""
+        ctx = context or TranslateContext()
+        frozen = set(fixed)
+        editable = [it.id for it in items if it.id not in frozen]
+        if not editable:
+            return []
+        got = self._ask_json(prompts.review_messages(items, current_vi, src_lang, ctx.glossary, ctx, frozen),
+                             lambda t: parse_review(t, editable), self._budget(len(editable)))
+        progress(1.0, MSG_REVIEW)
+        return list(got or [])
 
 
-__all__ = ["SUGGEST_OVERLAP", "ChatTranslator", "chat_capabilities", "sliding"]
+def _drop_nulls(value: Any) -> Any:
+    """Bỏ khoá null trong dict lồng (JSON gọn hơn cho bước gộp story)."""
+    if isinstance(value, Mapping):
+        return {k: _drop_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [_drop_nulls(v) for v in value]
+    return value
+
+
+__all__ = ["MSG_STORY", "SUGGEST_OVERLAP", "ChatTranslator", "chat_capabilities", "sliding"]

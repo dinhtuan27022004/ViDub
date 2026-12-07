@@ -1,76 +1,24 @@
 import { expect, test } from '@playwright/test';
 
+import {
+  API,
+  JOB_ID,
+  baseRoutes,
+  makeJob,
+  outputsList,
+  reviewSegments,
+  segmentList,
+  serveMedia,
+} from './fixtures/editorResult';
 import { DASHBOARD, JOB_LIST } from './fixtures/jobs';
+import { capabilities, matrix, voices } from './fixtures/speakersAddress';
 import { BALANCE, ME, UNAUTHORIZED, errorBody, mockApi } from './mockApi';
-
-const JOB_ID = 'job_7k2m9qxa';
 
 const HEALTH_OK = {
   status: 'ok',
   checks: { database: 'ok', redis: 'ok', gpu_worker: 'ok', cpu_worker: 'ok', disk: 'ok' },
   gpu_last_heartbeat: '2026-10-07T10:58:20Z',
   time: '2026-10-07T10:58:25Z',
-};
-
-const JOB = {
-  id: JOB_ID,
-  title: 'Phim mẫu 01',
-  owner_id: ME.id,
-  status: 'awaiting_speakers',
-  current_stage: null,
-  progress: 0.45,
-  queue_position: null,
-  cancel_requested: false,
-  detected_lang: 'zh',
-  detected_lang_prob: 0.98,
-  run_no: 1,
-  outputs_stale: false,
-  review_approved: true,
-  has_video: true,
-  is_sample: false,
-  archived: false,
-  options: {
-    source_lang: 'auto',
-    diarize: { enabled: true, min_speakers: null, max_speakers: null },
-    translation: { adapter: 'qwen25_hf', max_chars_per_second: 17, glossary: [] },
-    tts: { adapter: 'indextts2_vi', duration_mode: 2, default_voice: 'clone' },
-    mix: { ducking_db: -12, max_atempo: 1.3, burn_subtitles: false },
-  },
-  input: { filename: 'phim_mau_01.mp4', size_bytes: 48211967, duration: 312.48 },
-  counts: { segments: 142, speakers: 3 },
-  address_matrix: null,
-  stages: ['extract', 'separate', 'asr', 'diarize', 'translate', 'tts', 'mix'].map((name, i) => ({
-    name,
-    status: i < 4 ? 'done' : 'pending',
-    progress: i < 4 ? 1 : 0,
-    started_at: null,
-    finished_at: null,
-    elapsed_sec: null,
-    message: null,
-    error: null,
-  })),
-  billing: { kind: 'dub', status: 'held', credits: 6, run_no: 1, hold_id: 'hld_2m7q4w9c' },
-  credits_spent: 0,
-  error: null,
-  thumbnail_url: null,
-  created_at: '2026-10-07T10:35:02Z',
-  started_at: '2026-10-07T10:35:04Z',
-  finished_at: null,
-  updated_at: '2026-10-07T10:49:40Z',
-};
-
-const SNAPSHOT = {
-  job_id: JOB_ID,
-  status: 'awaiting_speakers',
-  previous: null,
-  progress: 0.45,
-  current_stage: null,
-  queue_position: null,
-  cancel_requested: false,
-  run_no: 1,
-  outputs_stale: false,
-  error: null,
-  at: '2026-10-07T10:49:40Z',
 };
 
 test('chưa đăng nhập mở /jobs thì sang /login, giữ đường quay lại', async ({ page }) => {
@@ -140,43 +88,66 @@ test('phiên hết hạn giữa chừng (401) thì về /login', async ({ page }
   expect(meCalls).toBeGreaterThan(0);
 });
 
-test('trang của một video có thanh hành trình 4 bước, bước nào cũng bấm được', async ({ page }) => {
-  await mockApi(page, {
-    'GET /api/v1/auth/me': { body: ME },
-    'GET /api/v1/credits/balance': { body: BALANCE },
-    [`GET /api/v1/jobs/${JOB_ID}`]: { body: JOB },
-    [`GET /api/v1/jobs/${JOB_ID}/events`]: {
-      headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
-      raw: `retry: 60000\n\nevent: job.status\ndata: ${JSON.stringify(SNAPSHOT)}\n\n`,
-    },
+test('trang video là nơi về: Cài đặt mở các công cụ, công cụ có thanh "Về video" thay thanh hành trình', async ({
+  page,
+}) => {
+  const api = await mockApi(page, {
+    ...baseRoutes(makeJob('completed')),
+    [`GET ${API}/outputs`]: { body: outputsList(true) },
+    [`GET ${API}/segments`]: { body: segmentList(reviewSegments()) },
+    [`GET ${API}/address-matrix`]: { body: matrix({ approved_version: 3 }) },
+    'GET /api/v1/voices': { body: voices() },
+    'GET /api/v1/system/capabilities': { body: capabilities() },
   });
-  await page.goto(`/jobs/${JOB_ID}/speakers`);
+  await serveMedia(page, null);
+  const RESULT = `/jobs/${JOB_ID}/result`;
+  const settings = page.getByRole('dialog', { name: 'Cài đặt video' });
+  const openTool = async (name: RegExp) => {
+    await page.getByRole('button', { name: 'Cài đặt' }).click();
+    await settings.getByRole('link', { name }).click();
+    await expect(settings).toHaveCount(0);
+  };
+  const back = page.getByRole('link', { name: 'Về video' });
 
+  await page.goto(RESULT);
   const crumbs = page.getByRole('navigation', { name: 'Vị trí' });
   await expect(crumbs.getByRole('link', { name: 'Dự án của tôi' })).toHaveAttribute('href', '/jobs');
   await expect(crumbs.getByText('Phim mẫu 01')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Phim mẫu 01' })).toBeAttached();
+  // Thanh hành trình 4 bước đã bỏ (docs/adr/1010).
+  await expect(page.getByRole('list', { name: 'Các bước của video' })).toHaveCount(0);
 
-  const steps = page.getByRole('list', { name: 'Các bước của video' }).getByRole('link');
-  await expect(steps).toHaveCount(4);
-  // Số thứ tự chỉ để nhìn (aria-hidden như prototype); trình đọc màn hình nghe tên bước kèm trạng thái.
-  await expect(steps).toHaveText([
-    /^1\.\s*Thông tin nhân vật/,
-    /^2\.\s*Ma trận xưng hô/,
-    /^3\.\s*Duyệt phụ đề/,
-    /^4\.\s*Hoàn thành/,
-  ]);
-  await expect(steps.nth(0)).toHaveAccessibleName('Thông tin nhân vật (bước hiện tại)');
-  await expect(steps.nth(1)).toHaveAccessibleName('Ma trận xưng hô (chưa tới)');
-  await expect(steps.nth(2)).toHaveAccessibleName('Duyệt phụ đề (chưa tới)');
-  await expect(steps.nth(3)).toHaveAccessibleName('Hoàn thành (chưa tới)');
-  // Bước hiện tại nền than #18181B (giao diện sáng).
-  await expect(steps.nth(0)).toHaveCSS('background-color', 'rgb(24, 24, 27)');
-  await expect(page.locator('li[aria-current="step"]')).toHaveText(/Thông tin nhân vật/);
+  // Nhân vật và giọng: thanh công cụ có Về video, tên công cụ, một dòng giải thích và nút Lưu thay đổi.
+  await openTool(/^Nhân vật và giọng/);
+  await expect(page).toHaveURL(`/jobs/${JOB_ID}/speakers`);
+  await expect(page).toHaveTitle('Thông tin nhân vật · Lồng Tiếng Việt');
+  await expect(page.getByRole('heading', { level: 2, name: 'Nhân vật và giọng' })).toBeVisible();
+  await expect(
+    page.getByText('Đổi tên, chọn giọng cho từng nhân vật. Câu đổi giọng được đọc lại khi bạn tạo lại video.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  await expect(page.getByRole('list', { name: 'Các bước của video' })).toHaveCount(0);
+  await expect(back).toHaveAttribute('href', RESULT);
+  await back.click();
+  await expect(page).toHaveURL(RESULT);
 
-  await steps.nth(2).click();
+  // Sửa phụ đề: nút chính là Tạo lại video, chưa sửa gì thì chưa bấm được.
+  await openTool(/^Sửa phụ đề/);
   await expect(page).toHaveURL(`/jobs/${JOB_ID}/editor`);
   await expect(page).toHaveTitle('Duyệt phụ đề · Lồng Tiếng Việt');
+  await expect(page.getByRole('heading', { level: 2, name: 'Sửa phụ đề' })).toBeVisible();
+  await expect(
+    page.getByText('Sửa lời Việt, nghe thử giọng mới. Câu đã sửa được đọc lại khi bạn tạo lại video.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tạo lại video với các thay đổi' })).toBeDisabled();
+  await back.click();
+  await expect(page).toHaveURL(RESULT);
+
+  // Cách xưng hô: Sửa phụ đề mở sẵn ngăn kéo.
+  await openTool(/^Cách xưng hô/);
+  await expect(page).toHaveURL(`/jobs/${JOB_ID}/editor?xung-ho=1`);
+  await expect(page.getByRole('dialog', { name: 'Cách xưng hô' })).toBeVisible();
+  expect(api.unexpected).toEqual([]);
 });
 
 test('video không tồn tại hiện lời dễ hiểu, không lộ mã lỗi', async ({ page }) => {

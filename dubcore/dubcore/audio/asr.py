@@ -5,11 +5,18 @@
 
 Đầu vào: stems/vocals.wav, cfg["options"]["source_lang"] (auto, en, zh), cfg["stages"]["asr"] (adapter
 faster_whisper cùng khối con align dùng whisperx_align trong cùng venv; profile dev dùng mock). Ghi vào
-job.json: source_lang, detected_lang, detected_lang_prob và segments (id từ 1 theo start; start, end, text,
-words, asr_confidence, flags.low_confidence); chạy lại asr thì thay toàn bộ segments. Câu được chia lại theo
-dấu câu và mốc từng từ (_resegment), mốc câu bó vào từ đầu, từ cuối. Không ra câu nào thì
-StageError NO_SPEECH_DETECTED; source_lang=auto mà ngôn ngữ nhận ra không phải en/zh thì StageError
-LANGUAGE_NOT_SUPPORTED kèm details {detected_lang, detected_lang_prob}.
+job.json: source_lang, detected_lang, detected_lang_prob, segments (id từ 1 theo start; start, end, text,
+words, asr_confidence, flags.low_confidence) và uncovered_speech; chạy lại asr thì thay toàn bộ segments và
+uncovered_speech. Câu được chia lại theo dấu câu và mốc từng từ (_resegment), mốc câu bó vào từ đầu, từ cuối.
+Không ra câu nào thì StageError NO_SPEECH_DETECTED; source_lang=auto mà ngôn ngữ nhận ra không phải en/zh thì
+StageError LANGUAGE_NOT_SUPPORTED kèm details {detected_lang, detected_lang_prob}.
+
+uncovered_speech (docs/adr/1013): [{start, end}] theo thời gian, các đoạn có tiếng (theo VAD của adapter,
+thuộc tính speech của kết quả transcribe, ví dụ WhisperAsrResult của faster_whisper) mà không câu nào phủ sau
+khi căn mốc và chia lại câu: câu coi như phủ thêm UNCOVERED_COVER_PAD_S mỗi bên, hai đoạn cách nhau không quá
+UNCOVERED_MERGE_GAP_S thì nối, bỏ đoạn ngắn hơn UNCOVERED_MIN_S. Đây là lời có thể bị bỏ sót (hoặc tiếng
+không lời mà VAD coi là lời): khâu mix phát lại giọng gốc ở đó thay vì để lặng, giao diện báo "N giây lời chưa
+nhận ra". Adapter không có VAD (mock, vad tắt) thì danh sách rỗng.
 """
 
 from __future__ import annotations
@@ -21,6 +28,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from dubcore.audio.gaps import find_gaps, snap_to_voice, split_around
 from dubcore.audio.words import group_zh_words, is_punct_token
 from dubcore.core import jobfile, registry
 from dubcore.core.audio_utils import audio_info, resample_wav
@@ -44,6 +52,11 @@ PAUSE_GAP = 1.5               # lặng từ 1,5 giây sau dấu phẩy (hoặc l
 MAX_SEG = 20.0                # câu dài hơn thì cắt ở khoảng lặng lớn nhất bên trong
 ALWAYS_UPPER = frozenset({"I", "I'm", "I'll", "I've", "I'd"})   # viết hoa giữa câu: không coi là đầu câu mới
 EDGE_PAD = 0.15               # mốc câu bó vào từ đầu, từ cuối, chừa thêm mỗi bên
+# uncovered_speech (docs/adr/1013): câu coi như phủ thêm UNCOVERED_COVER_PAD_S mỗi bên, nối đoạn cách nhau
+# không quá UNCOVERED_MERGE_GAP_S, bỏ đoạn ngắn hơn UNCOVERED_MIN_S giây.
+UNCOVERED_COVER_PAD_S = 0.2
+UNCOVERED_MERGE_GAP_S = 0.3
+UNCOVERED_MIN_S = 0.3
 
 
 def _r(t: float) -> float:
@@ -283,13 +296,119 @@ def _finalize(segments: Sequence[Segment], language: str, duration: float) -> li
     return out
 
 
+def uncovered_speech(speech: Sequence[tuple[float, float]] | None, segments: Sequence[Mapping[str, Any]],
+                     duration: float | None = None, pad: float = UNCOVERED_COVER_PAD_S,
+                     merge_gap: float = UNCOVERED_MERGE_GAP_S,
+                     min_len: float = UNCOVERED_MIN_S) -> list[dict[str, float]]:
+    """Đoạn có tiếng (speech, giây) không câu nào của segments phủ (xem đầu module), dạng [{start, end}] làm
+    tròn 10 ms, theo thời gian, kẹp trong [0, duration]."""
+    spans = sorted((float(a), float(b)) for a, b in speech or ()
+                   if _finite(a) and _finite(b) and float(b) > float(a))
+    cover = sorted((float(s["start"]) - pad, float(s["end"]) + pad) for s in segments
+                   if _finite(s.get("start")) and _finite(s.get("end")))
+    holes: list[tuple[float, float]] = []
+    for s, e in spans:
+        cur = s
+        for cs, ce in cover:
+            if ce <= cur or cs >= e:
+                continue
+            if cs > cur:
+                holes.append((cur, cs))
+            cur = max(cur, ce)
+            if cur >= e:
+                break
+        if cur < e:
+            holes.append((cur, e))
+    merged: list[list[float]] = []
+    for s, e in sorted(holes):
+        if merged and s - merged[-1][1] <= merge_gap:
+            merged[-1][1] = max(merged[-1][1], e)
+        else:
+            merged.append([s, e])
+    out: list[dict[str, float]] = []
+    for s, e in merged:
+        s = _r(max(0.0, s))
+        e = _r(min(e, float(duration)) if duration is not None and duration > 0 else e)
+        if e - s >= min_len - 1e-6:
+            out.append({"start": s, "end": e})
+    return out
+
+
+VOICE_TIMING_KEYS = {"rel_db", "pause", "word_ext", "tail", "head"}
+
+
+def voice_timing_params(cfg: Any) -> dict[str, float] | None:
+    """stages.asr.voice_timing -> tham số của gaps.snap_to_voice, hoặc None khi tắt (thiếu khối hoặc
+    enabled: false). Khoá lạ hoặc giá trị không phải số thì StageError."""
+    if not isinstance(cfg, Mapping) or not cfg.get("enabled", True):
+        return None
+    out: dict[str, float] = {}
+    for key, value in cfg.items():
+        if key == "enabled":
+            continue
+        if key not in VOICE_TIMING_KEYS or not _finite(value):
+            raise StageError("STAGE_FAILED", f"stages.asr.voice_timing.{key}={value!r} không hợp lệ "
+                             f"(nhận {sorted(VOICE_TIMING_KEYS)} là số)", {"key": key})
+        out[key] = float(value)
+    return out
+
+
+def _read_mono(path: Path) -> tuple[Any, int]:
+    import soundfile as sf
+
+    samples, sr = sf.read(str(path), dtype="float32", always_2d=False)
+    if getattr(samples, "ndim", 1) > 1:
+        samples = samples.mean(axis=1)
+    return samples, int(sr)
+
+
+def _fill_gaps(asr: Any, aligner: Aligner | None, wav16: Path, segments: list[Segment], language: str,
+               duration: float, speech: Sequence[tuple[float, float]], prog: ProgressFn, samples: Any,
+               sr: int, snap: Mapping[str, float] | None) -> list[Segment]:
+    """Lấp lỗ sau căn mốc (docs/adr/1021): vùng có tiếng (năng lượng vocals, cộng vùng VAD của adapter) không
+    TỪ nào phủ được chép lại bằng asr.transcribe_gaps (nạp lại model ASR sau khi đã giải phóng aligner), câu
+    mới được căn mốc (và kéo mốc theo giọng khi `snap`), câu cũ trải qua chỗ chèn được tách (split_around) để
+    chia lại câu nối từ đúng thứ tự."""
+    gaps = find_gaps(samples, sr, segments, extra=[(float(a), float(b)) for a, b in speech])
+    if not gaps:
+        return segments
+    log.info("asr: %d lỗ có tiếng chưa có từ nào (%.1f giây), nghe lại", len(gaps),
+             sum(b - a for a, b in gaps))
+    prog(0.97, "Đang nghe lại các đoạn có tiếng chưa có lời")
+    asr.load()
+    try:
+        found = asr.transcribe_gaps(wav16, gaps, language, segments)
+    finally:
+        asr.unload()
+    found = _clean_segments(found, duration)
+    if not found:
+        return segments
+    if aligner is not None:
+        prog(0.98, "Đang căn mốc các câu vừa nghe thêm")
+        aligner.load()
+        try:
+            aligned = _clean_segments(aligner.align(wav16, found, language, null_progress), duration)
+        finally:
+            aligner.unload()
+        found = aligned or found
+    log.info("asr: lấp lỗ thêm %d câu: %s", len(found), "; ".join(f"{s.start:.2f} {s.text}" for s in found))
+    merged = sorted([*split_around(segments, found, language), *found], key=lambda s: (s.start, s.end))
+    return snap_to_voice(merged, samples, sr, **snap) if snap is not None else merged
+
+
 def run_asr(asr: ASR, aligner: Aligner | None, audio_path: str, lang: str = "auto",
-            progress: ProgressFn | None = None) -> dict[str, Any]:
+            progress: ProgressFn | None = None,
+            voice_timing: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Nhận dạng lời thoại của audio_path (stems/vocals.wav) rồi căn mốc từng từ.
 
     Hàm tự đổi audio về 16 kHz mono (file tạm, vì Protocol ASR/Aligner nhận đường dẫn) và đưa cùng một file
     cho cả hai adapter. Gọi asr.unload() trước aligner.load() để profile gpu12 không giữ hai model cùng lúc.
-    lang là auto, en hoặc zh. Trả {"language", "language_prob", "segments"}, segments theo dạng job.json."""
+    lang là auto, en hoặc zh. Trả {"language", "language_prob", "segments", "uncovered_speech"}, segments
+    theo dạng job.json; uncovered_speech tính từ thuộc tính speech (nếu có) của kết quả adapter. Adapter có
+    fill_gaps và transcribe_gaps (faster_whisper) thì sau căn mốc còn bước lấp lỗ (_fill_gaps, ADR 1021).
+    voice_timing (stages.asr.voice_timing, ADR 1021): sau căn mốc, mốc từ được kéo tới chỗ diễn viên còn phát
+    âm theo năng lượng audio (gaps.snap_to_voice), trước khi tìm lỗ; None hoặc enabled: false thì giữ mốc của
+    aligner."""
     prog = progress or null_progress
     if lang not in SOURCE_LANG_OPTIONS:
         raise StageError("LANGUAGE_NOT_SUPPORTED", f"Ngôn ngữ nguồn {lang} chưa được hỗ trợ, chỉ nhận "
@@ -307,6 +426,7 @@ def run_asr(asr: ASR, aligner: Aligner | None, audio_path: str, lang: str = "aut
         finally:
             asr.unload()
         segments = _clean_segments(res.segments, duration)
+        speech = getattr(res, "speech", None)     # vùng có tiếng theo VAD của adapter (docs/adr/1013)
         detected = (res.language or "").strip().lower() or None
         prob = float(res.language_prob) if _finite(res.language_prob) else None
         if not segments:
@@ -333,10 +453,24 @@ def run_asr(asr: ASR, aligner: Aligner | None, audio_path: str, lang: str = "aut
             if not segments:
                 raise StageError("NO_SPEECH_DETECTED", "Không còn câu thoại nào sau khi căn mốc từng từ",
                                  {"detected_lang": detected})
+        fill = bool(getattr(asr, "fill_gaps", False)) and callable(getattr(asr, "transcribe_gaps", None))
+        snap = voice_timing_params(voice_timing)
+        if fill or snap is not None:
+            samples, sr = _read_mono(wav16)
+            if snap is not None:
+                # mốc theo giọng thật TRƯỚC khi tìm lỗ: phần ngân của chữ bị căn mốc ép ngắn không còn là lỗ
+                segments = snap_to_voice(segments, samples, sr, **snap)
+            if fill:
+                segments = _fill_gaps(asr, aligner, wav16, segments, language, duration,
+                                      speech if isinstance(speech, Sequence) else (), prog, samples, sr, snap)
     out = _finalize(_resegment(segments, language), language, duration)
+    missed = uncovered_speech(speech if isinstance(speech, Sequence) else None, out, duration)
+    if missed:
+        log.info("asr: %.1f giây có tiếng chưa câu nào phủ (%d đoạn)",
+                 sum(m["end"] - m["start"] for m in missed), len(missed))
     prog(1.0, f"Đã nhận dạng {len(out)} câu thoại ({LANG_NAMES.get(language, language)})")
     return {"language": language, "language_prob": round(prob, 4) if prob is not None else 1.0,
-            "segments": out}
+            "segments": out, "uncovered_speech": missed}
 
 
 def job_segment(item: Mapping[str, Any]) -> dict[str, Any]:
@@ -368,7 +502,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
     aligner = None
     if isinstance(align_cfg, Mapping) and align_cfg.get("adapter"):
         aligner = registry.create_from_config(Stage.ALIGN, align_cfg)
-    result = run_asr(asr, aligner, str(vocals), lang, progress)  # type: ignore[arg-type]
+    result = run_asr(asr, aligner, str(vocals), lang, progress,  # type: ignore[arg-type]
+                     voice_timing=st.get("voice_timing"))
     with jobfile.edit(job_dir) as job:
         job["source_lang"] = result["language"]
         if lang == "auto":
@@ -378,10 +513,12 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
             job["detected_lang"] = None
             job["detected_lang_prob"] = None
         job["segments"] = [job_segment(s) for s in result["segments"]]
+        job["uncovered_speech"] = [dict(m) for m in result.get("uncovered_speech") or []]
     low = sum(1 for s in result["segments"]
               if s.get("asr_confidence") is not None and s["asr_confidence"] < LOW_CONFIDENCE)
     log.info("asr: %d câu, ngôn ngữ %s, %d câu độ tin cậy thấp", len(result["segments"]),
              result["language"], low)
 
 
-__all__ = ["LOW_CONFIDENCE", "SOURCE_LANG_OPTIONS", "SUPPORTED_LANGS", "job_segment", "run", "run_asr"]
+__all__ = ["LOW_CONFIDENCE", "SOURCE_LANG_OPTIONS", "SUPPORTED_LANGS", "UNCOVERED_MIN_S", "job_segment",
+           "run", "run_asr", "uncovered_speech"]

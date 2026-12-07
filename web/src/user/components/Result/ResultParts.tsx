@@ -1,6 +1,6 @@
 /**
- * Các khối của trang Hoàn thành theo ResultGold.dc.html: đầu trang (huy hiệu dấu tick lớn + "Bước 4 · Hoàn thành"),
- * thẻ Tải về và khung chờ khi đang tải.
+ * Các khối của trang video theo ResultGold.dc.html: đầu trang (huy hiệu dấu tick lớn + trạng thái video), thẻ Tải về
+ * và khung chờ khi đang tải.
  */
 import { Button } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
@@ -15,9 +15,15 @@ import classes from './Result.module.css';
 
 export type ResultMedal = 'done' | 'neutral' | 'failed';
 
+const HERO_TITLE: Record<ResultMedal, string> = {
+  done: 'Đã lồng tiếng xong',
+  neutral: 'Video lồng tiếng',
+  failed: 'Lồng tiếng dừng giữa chừng',
+};
+
 /**
  * Dòng tiêu đề hiện của trang: huy hiệu (dấu tick vẽ dần khi video đã xong; phim khi đang chuẩn bị hoặc đang tạo lại;
- * dấu chấm than khi lồng tiếng dừng giữa chừng) và "Bước 4 · Hoàn thành". Tên video là h1 ẩn ở JobHeader.
+ * dấu chấm than khi lồng tiếng dừng giữa chừng) và trạng thái video. Tên video là h1 ẩn ở JobHeader.
  */
 export function ResultHero({ medal, langLine }: { medal: ResultMedal; langLine: string | null }) {
   return (
@@ -48,7 +54,7 @@ export function ResultHero({ medal, langLine }: { medal: ResultMedal; langLine: 
         )}
       </span>
       <div className={classes.heroText}>
-        <span className={classes.heroTitle}>Bước 4 · Hoàn thành</span>
+        <span className={classes.heroTitle}>{HERO_TITLE[medal]}</span>
         {langLine ? <span className={classes.heroMeta}>{langLine}</span> : null}
       </div>
     </div>

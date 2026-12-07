@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="1540" viewBox="0 0 1344 1540">
+<defs>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#111111" stroke-width="1.8"/>
+  </marker>
+  <marker id="open-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#a9a89f" stroke-width="1.8"/>
+  </marker>
+  <marker id="filled" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L13,6 L1,11 Z" fill="#111111"/>
+  </marker>
+  <marker id="hollow" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="22" markerHeight="22" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L19,10 L1,19 Z" fill="#fff" stroke="#111111" stroke-width="1.6"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1344" height="1540" fill="#ffffff"/>
+<text x="42" y="47" font-family="'Be Vietnam Pro', sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#111111">Biểu đồ hoạt động của quy trình lồng tiếng một video</text>
+<rect x="28" y="70" width="1288" height="1448" rx="0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<rect x="28" y="70" width="1288" height="50" rx="0" fill="#ededeb" stroke="#111111" stroke-width="2.0"/>
+<path d="M452,70 L452,1518" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M891,70 L891,1518" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="240" y="103" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Người dùng</text>
+<text x="672" y="103" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">API server, orchestrator</text>
+<text x="1103" y="103" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Worker, dubcore</text>
+<circle cx="240" cy="145" r="12" fill="#111111" stroke="#111111" stroke-width="2.0"/>
+<path d="M240,157 L240,176" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="50.0" y="177.0" width="380" height="60" rx="30.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="240.0" y="213.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Tải video, chọn ngôn ngữ nguồn</text>
+<path d="M240,237 L240,268 L672,268 L672,281" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="482.0" y="283.0" width="380" height="60" rx="30.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="672.0" y="319.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Kiểm hàng đợi, giữ credit, tạo job</text>
+<path d="M672,343 L672,377" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="482.0" y="379.0" width="380" height="60" rx="30.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="672.0" y="415.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Xếp lượt, đẩy khâu vào hàng đợi</text>
+<path d="M862,409 L911,409" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="913.0" y="372.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1103.0" y="402.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">extract → separate → asr → diarize</text>
+<text x="1103.0" y="427.8" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6b6b66">asr dò lại đoạn lời bị sót</text>
+<path d="M1103,446 L1103,492" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="913.0" y="493.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1103.0" y="523.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">translate: đọc hiểu kịch bản, chọn xưng</text>
+<text x="1103.0" y="548.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">hô theo vai vế, dịch, soát lại</text>
+<path d="M1103,567 L1103,590 L672,590 L672,604" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<polygon points="672,606 706,640 672,674 638,640" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="716" y="628" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">lồng được?</text>
+<path d="M638,640 L432,640" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="622" y="628" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="end" fill="#6b6b66">[không lồng được]</text>
+<rect x="50.0" y="603.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="240.0" y="633.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Sửa chỗ chặn (pause_reason),</text>
+<text x="240.0" y="658.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">bấm Tiếp tục lồng tiếng</text>
+<path d="M240,677 L240,760 L911,760" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<path d="M706,640 L1103,640 L1103,720" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="732" y="662" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">[lồng được]</text>
+<rect x="913.0" y="723.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1103.0" y="753.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">tts: đọc từng câu, nghe lại bằng ASR,</text>
+<text x="1103.0" y="778.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">đọc lại câu đọc sai</text>
+<path d="M1103,797 L1103,836" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="913.0" y="836.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1103.0" y="866.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">mix: ghép video, phát tiếng gốc ở chỗ</text>
+<text x="1103.0" y="891.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">chưa có giọng Việt</text>
+<path d="M1103,910 L1103,940 L672,940 L672,960" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="482.0" y="960.0" width="380" height="60" rx="30.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="672.0" y="996.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Đặt completed, chốt credit</text>
+<path d="M672,1020 L672,1050 L240,1050 L240,1066" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="50.0" y="1061.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="240.0" y="1091.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Xem video, xem câu máy</text>
+<text x="240.0" y="1116.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">đánh dấu nên xem lại</text>
+<path d="M240,1135 L240,1166" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<polygon points="240,1166 274,1200 240,1234 206,1200" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M240,1234 L240,1262" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="252" y="1255" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">[muốn sửa]</text>
+<rect x="110" y="1263" width="330" height="74" rx="37" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="275.0" y="1293.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Cài đặt: sửa nhân vật, phụ đề,</text>
+<text x="275.0" y="1318.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">xưng hô; bấm Tạo lại video</text>
+<path d="M440,1300 L911,1300" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<rect x="913.0" y="1263.0" width="380" height="74" rx="37.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="1103.0" y="1293.8" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">tts chỉ câu đã sửa → mix</text>
+<text x="1103.0" y="1318.8" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#6b6b66">miễn phí, không trừ thêm credit</text>
+<path d="M1295,1300 L1296,1300 L1296,990 L864,990" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<path d="M206,1200 L60,1200 L60,1420 L90,1420" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<text x="70" y="1190" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#6b6b66">[ổn]</text>
+<rect x="90.0" y="1390.0" width="300" height="60" rx="30.0" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<text x="240.0" y="1426.3" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Tải video MP4</text>
+<path d="M240,1450 L240,1478" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#open)"/>
+<circle cx="240" cy="1494" r="15" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+<circle cx="240" cy="1494" r="9" fill="#111111" stroke="#111111" stroke-width="2.0"/></svg>

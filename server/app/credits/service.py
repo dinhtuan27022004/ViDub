@@ -33,7 +33,6 @@ from app.core.enums import (
     LedgerType,
     NewVoicePolicy,
     StageName,
-    StageStatus,
 )
 from app.core.events import credit_updated
 from app.core.pagination import PageParams
@@ -376,10 +375,6 @@ ADJUST_MAX_ABS = 500
 
 # Trạng thái job còn được phép có khoản giữ held (Luồng credit mục 13).
 ACTIVE_JOB_STATUSES: tuple[str, ...] = ("queued", "running", "awaiting_speakers", "awaiting_review")
-_RERENDER_STAGES: frozenset[str] = frozenset({StageName.TTS.value, StageName.MIX.value})
-_RERUNNABLE_STAGE_STATUSES: frozenset[str] = frozenset(
-    {StageStatus.FAILED.value, StageStatus.PENDING.value, StageStatus.RUNNING.value}
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -438,14 +433,6 @@ def minutes_for(duration: float) -> int:
     return max(1, math.ceil(round(float(duration), 2) / 60))
 
 
-def _effective_from_stage(job: Job) -> str:
-    """from_stage null của rerun: khâu failed, đang chạy hoặc pending đầu tiên; mọi khâu đã xong thì mix."""
-    for stage in sorted(job.stages, key=lambda item: item.seq):
-        if stage.status in _RERUNNABLE_STAGE_STATUSES:
-            return stage.stage
-    return StageName.MIX.value
-
-
 def _holds_of_job(db: Session, job_id: str, status: HoldStatus) -> list[CreditHold]:
     return list(
         db.scalars(
@@ -467,11 +454,12 @@ def quote(
 
     - job None: video mới, cần duration (giây) -> kind dub, đủ giá.
     - job khác None, xét theo thứ tự:
-      (1) job còn khoản giữ held (awaiting_speakers hoặc awaiting_review) -> reuse_hold, credits 0;
-      (2) from_stage là tts, mix hoặc None rơi vào tts/mix (khâu failed, đang chạy hoặc pending đầu tiên)
-          và voice_key đã có hold charged trên job -> rerender: rerender_free thì 0 và free true, ngược lại
-          đủ giá (purpose new_version);
-      (3) from_stage là tts, voice_key chưa có hold charged nhưng job đã có ít nhất một hold charged
+      (1) job còn khoản giữ held (awaiting_review, awaiting_speakers của job cũ) -> reuse_hold, credits 0;
+      (2) voice_key đã có hold charged trên job -> rerender, chạy lại từ khâu nào cũng vậy: lồng tiếng trước,
+          sửa sau (docs/adr/1010) nên người dùng trả tiền trước khi kịp sửa nhân vật hay bản dịch, chạy lại
+          để sửa không tính lại tiền. rerender_free thì 0 và free true, ngược lại đủ giá (purpose
+          new_version);
+      (3) voice_key chưa có hold charged nhưng job đã có ít nhất một hold charged (lồng lại bằng giọng khác)
           -> new_version: full đủ giá, half ceil(giá / 2), free 0 và free true;
       (4) còn lại -> dub, đủ giá.
     - Giá đủ = minutes_for(duration) × credits_per_minute của cài đặt hiện hành; duration lấy từ job.duration
@@ -518,17 +506,16 @@ def quote(
     if _holds_of_job(db, job.id, HoldStatus.HELD):
         return make("reuse_hold", 0, free=False, purpose=None)
 
-    stage = str(from_stage) if from_stage is not None else _effective_from_stage(job)
     charged_keys = {hold.voice_key for hold in _holds_of_job(db, job.id, HoldStatus.CHARGED)}
 
-    # (2) Sửa phụ đề rồi tạo lại video với giọng đã trả.
-    if stage in _RERENDER_STAGES and key is not None and key in charged_keys:
+    # (2) Sửa rồi tạo lại video với giọng đã trả (từ khâu nào cũng vậy, docs/adr/1010).
+    if key is not None and key in charged_keys:
         if pricing.rerender_free:
             return make("rerender", 0, free=True, purpose=None)
         return make("rerender", full, free=False, purpose=HoldPurpose.NEW_VERSION)
 
     # (3) Lồng lại bằng giọng khác trên video đã trả.
-    if stage == StageName.TTS.value and charged_keys:
+    if charged_keys:
         policy = pricing.new_voice_policy
         if policy == NewVoicePolicy.FREE.value:
             return make("new_version", 0, free=True, purpose=None)

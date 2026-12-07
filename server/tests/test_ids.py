@@ -45,6 +45,7 @@ def test_every_spec_prefix_is_listed() -> None:
         "ord",
         "pack",
         "aud",
+        "pev",  # payment_events, docs/adr/1029
     }
 
 

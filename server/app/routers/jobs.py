@@ -2,9 +2,9 @@
 
 Endpoint: POST /jobs, GET /jobs, GET /jobs/{job_id}, POST /jobs/{job_id}/cancel, POST /jobs/{job_id}/rerun,
 POST /jobs/{job_id}/approve, DELETE /jobs/{job_id}, GET /jobs/{job_id}/export, GET /jobs/{job_id}/metrics
-(CurrentUser, OwnedJob); POST /jobs/import (AdminUser). GET /jobs/{job_id}/events nằm ở router events.
+(CurrentUser, OwnedJob). GET /jobs/{job_id}/events nằm ở router events.
 
-POST /jobs và POST /jobs/import nhận `Request` thay vì UploadFile: hợp đồng yêu cầu kiểm QUEUE_FULL và
+POST /jobs nhận `Request` thay vì UploadFile: hợp đồng yêu cầu kiểm QUEUE_FULL và
 DISK_FULL TRƯỚC khi đọc body (FastAPI đọc hết form trước khi gọi handler nếu khai báo File/Form), và trả 413
 ngay khi luồng upload vượt 500 MB. Schema multipart vì thế khai báo bằng openapi_extra (JOB_CREATE_MULTIPART).
 Body của rerun đọc bằng dependency để lỗi trong options là 422 INVALID_OPTIONS, lỗi khác là 400
@@ -27,13 +27,12 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy import delete, func, or_, select
 
-from app.auth.deps import AdminUser, CurrentUser, OwnedJob
+from app.auth.deps import CurrentUser, OwnedJob
 from app.core import events, orchestrator, storage
 from app.core import jobfile_sync as sync
 from app.core import tasks as task_service
 from app.core.enums import BillingKind, InputExt, JobStatus, StageName
 from app.core.job_options import (
-    deep_merge,
     default_options,
     input_dump,
     merge_options,
@@ -55,7 +54,6 @@ from app.ids import SYSTEM_USER_ID
 from app.schemas.common import error_responses
 from app.schemas.jobs import (
     JOB_CREATE_MULTIPART,
-    JOB_IMPORT_MULTIPART,
     AddressMetrics,
     ApproveRequest,
     ApproveResponse,
@@ -88,7 +86,6 @@ _LOCATION_HEADER = {
 _VIDEO_EXTS = frozenset(ext.value for ext in InputExt)
 _TEXT_FIELD_MAX = 256 * 1024
 _FORM_OVERHEAD = 2 * 1024 * 1024
-_TIME_TOLERANCE = 0.05
 
 
 def job_status_filter(
@@ -129,7 +126,7 @@ def job_status_filter(
 
 
 # =====================================================================================================
-# Tải lên: dùng chung cho POST /jobs và POST /jobs/import
+# Tải lên (POST /jobs)
 # =====================================================================================================
 @dataclass(frozen=True, slots=True)
 class ProbedMedia:
@@ -393,129 +390,6 @@ def list_jobs(
 
 
 # =====================================================================================================
-# Import
-# =====================================================================================================
-def _check_segments_within(document: Mapping[str, Any], duration: float) -> None:
-    """Câu trong job_json phải nằm trong độ dài video thật (400 VALIDATION_ERROR với details.fields)."""
-    issues: list[tuple[str, str]] = []
-    for position, seg in enumerate(document.get("segments") or []):
-        if isinstance(seg, Mapping) and float(seg.get("end", 0)) > duration + _TIME_TOLERANCE:
-            issues.append((f"segments[{position}].end", f"end={seg.get('end')} vượt độ dài video {duration}"))
-    if issues:
-        raise validation_error(issues[:50])
-
-
-def _import_job_tx(
-    *,
-    job_id: str,
-    filename: str,
-    ext: str,
-    size: int,
-    probed: ProbedMedia,
-    options: dict[str, Any],
-    document: dict[str, Any],
-) -> None:
-    asr_skipped, translate_skipped = sync.document_skips(document)
-    skipped = [
-        stage
-        for stage, flag in ((StageName.ASR, asr_skipped), (StageName.TRANSLATE, translate_skipped))
-        if flag
-    ]
-    with SessionLocal() as db:
-        owner = db.get(User, SYSTEM_USER_ID)
-        if owner is None:
-            raise ApiError("UNAUTHORIZED")
-        orchestrator.check_queue_capacity(db, owner)
-        job = orchestrator.create_job_record(
-            db,
-            job_id=job_id,
-            owner=owner,
-            title=_title_from(filename),
-            input_filename=filename or f"video.{ext}",
-            input_ext=ext,
-            size_bytes=size,
-            duration=probed.duration,
-            has_video=probed.has_video,
-            media_info={"probe": probed.info},
-            options=options,
-            billing_kind=BillingKind.EXEMPT,
-            skipped_stages=skipped,
-        )
-        sync.seed_job_from_document(db, job, document)
-        sync.export_job_json(db, job_id, None, force=True)
-        orchestrator.emit_job_status(db, job, None)
-        db.commit()
-
-
-@router.post(
-    "/jobs/import",
-    status_code=status.HTTP_201_CREATED,
-    response_model=JobDetail,
-    summary="Tạo job mới từ video và một job.json có sẵn (chỉ quản trị viên hoặc X-API-Key)",
-    openapi_extra={"requestBody": JOB_IMPORT_MULTIPART},
-    responses={
-        201: {"description": "Đã tạo job", "headers": _LOCATION_HEADER},
-        **error_responses(400, 401, 403, 413, 415, 422, 429, 507),
-    },
-)
-async def import_job(request: Request, admin: AdminUser, response: Response) -> JobDetail:
-    """multipart/form-data: file, job_json (tối đa 5 MB, sai job.schema.json thì 400 VALIDATION_ERROR với
-    details.fields như segments[3].start), options (gộp đè lên options trong file).
-
-    Job thuộc tài khoản hệ thống usr_00000001, billing_kind exempt, không ghi sổ credit. extract và separate
-    luôn chạy lại; asr skipped khi mọi câu có text, translate skipped khi mọi câu có vi; diarize chỉ cắt lại
-    refs theo speaker có sẵn; tts cũ trong file bị bỏ qua. translate skipped thì job bỏ qua awaiting_speakers
-    và ma trận xưng hô, đi thẳng tới awaiting_review. Kiểm hàng đợi và đĩa như POST /jobs.
-    """
-    settings = get_settings()
-    job_id = await run_in_threadpool(_reserve_job, SYSTEM_USER_ID)
-    try:
-        form = await parse_multipart(
-            request,
-            files={
-                "file": _video_field(job_id),
-                "job_json": FileField(
-                    max_bytes=settings.job_json_max_bytes,
-                    too_large_details={"max_mb": settings.JOB_JSON_MAX_MB},
-                ),
-            },
-            texts={"options": _TEXT_FIELD_MAX},
-            max_total_bytes=settings.max_upload_bytes + settings.job_json_max_bytes + _FORM_OVERHEAD,
-        )
-        received = form.files.get("file")
-        if received is None or received.path is None:
-            raise validation_error([("file", "bắt buộc phải có file video")])
-        raw_document = form.files.get("job_json")
-        if raw_document is None or raw_document.data is None:
-            raise validation_error([("job_json", "bắt buộc phải có file job.json")])
-        document = await run_in_threadpool(sync.parse_import_document, raw_document.data)
-        file_options = parse_options_value(document.get("options"))
-        form_options = parse_options_json(form.texts.get("options"))
-        explicit = deep_merge(input_dump(file_options), input_dump(form_options))
-        options = merge_options(default_options(), explicit)
-        await run_in_threadpool(validate_adapters, options, explicit=explicit)
-        probed = await run_in_threadpool(probe_upload, received.path)
-        _check_segments_within(document, probed.duration)
-        await run_in_threadpool(
-            lambda: _import_job_tx(
-                job_id=job_id,
-                filename=received.filename,
-                ext=received.ext,
-                size=received.size,
-                probed=probed,
-                options=options,
-                document=document,
-            )
-        )
-    except BaseException:
-        await _discard_job_dir(job_id)
-        raise
-    detail = await run_in_threadpool(_finish_creation, job_id)
-    response.headers["Location"] = f"/api/v1/jobs/{job_id}"
-    return detail
-
-
-# =====================================================================================================
 # Một job
 # =====================================================================================================
 @router.get(
@@ -604,8 +478,8 @@ def rerun_job(
     body: Annotated[RerunRequest, Depends(rerun_body)],
 ) -> RerunResponse:
     """Lỗi: 409 JOB_BUSY (queued hoặc running), TASK_ALREADY_PENDING (details.task_ids), JOB_ARCHIVED,
-    PRICE_CHANGED, ADDRESS_MATRIX_NOT_APPROVED (from_stage translate khi ma trận chưa duyệt); 402
-    INSUFFICIENT_CREDITS; 422 INVALID_OPTIONS (details.field); 429 QUEUE_FULL. Xem orchestrator.rerun."""
+    PRICE_CHANGED; 402 INSUFFICIENT_CREDITS; 422 INVALID_OPTIONS (details.field); 429 QUEUE_FULL. Video đã trả
+    chạy lại cùng giọng từ khâu nào cũng miễn phí (docs/adr/1010). Xem orchestrator.rerun."""
     result = orchestrator.rerun(
         db,
         job,
@@ -634,7 +508,7 @@ def _advance_after_commit(db: Any, job_id: str) -> None:
     "/jobs/{job_id}/approve",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=ApproveResponse,
-    summary="Xác nhận đã duyệt phụ đề, bản dịch và giọng; job chạy tiếp tts rồi mix",
+    summary="Tiếp tục lồng tiếng khi job dừng chờ sửa (pause_reason): job chạy tiếp tts rồi mix",
     responses=error_responses(400, 401, 404, 409, 422, 429),
 )
 def approve_job(
@@ -645,8 +519,8 @@ def approve_job(
 ) -> ApproveResponse:
     """Body tuỳ chọn (web gửi rỗng). Lỗi: 409 JOB_BUSY, TASK_ALREADY_PENDING; 422 INVALID_OPTIONS (job không ở
     awaiting_review, details.field "status"; adapter TTS available=false, details.field "tts.adapter"); 422
-    REVIEW_INCOMPLETE details {segments_missing_vi, segments_bad_time, speakers_without_voice}; 429
-    QUEUE_FULL. Câu quá dài chỉ sinh cảnh báo VI_TOO_LONG. Không giữ thêm credit. Xem
+    REVIEW_INCOMPLETE details {segments_missing_vi (luôn rỗng), segments_bad_time, speakers_without_voice};
+    429 QUEUE_FULL. Câu quá dài chỉ sinh cảnh báo VI_TOO_LONG. Không giữ thêm credit. Xem
     orchestrator.approve_review."""
     result = orchestrator.approve_review(db, job, actor=user, note=body.note if body else None)
     db.commit()

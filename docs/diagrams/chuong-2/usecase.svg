@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="1150" viewBox="0 0 1520 1150">
+<defs>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#111111" stroke-width="1.8"/>
+  </marker>
+  <marker id="open-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#a9a89f" stroke-width="1.8"/>
+  </marker>
+  <marker id="filled" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L13,6 L1,11 Z" fill="#111111"/>
+  </marker>
+  <marker id="hollow" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="22" markerHeight="22" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L19,10 L1,19 Z" fill="#fff" stroke="#111111" stroke-width="1.6"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1520" height="1150" fill="#ffffff"/>
+<text x="42" y="47" font-family="'Be Vietnam Pro', sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#111111">Biểu đồ use case tổng quát của hệ thống ViDub</text>
+<rect x="190" y="76" width="1185" height="858" rx="10" fill="#fbfdff" stroke="#111111" stroke-width="2"/>
+<text x="212" y="106" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#111111">Hệ thống ViDub</text>
+<path d="M128,217 L250,150" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M128,217 L250,225" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M128,217 L250,300" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<ellipse cx="400" cy="150" rx="150" ry="27" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="400" y="156.48" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Đăng ký tài khoản</text>
+<ellipse cx="400" cy="225" rx="150" ry="27" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="400" y="231.48" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Tham gia khảo sát MOS</text>
+<ellipse cx="400" cy="300" rx="150" ry="27" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="400" y="306.48" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Đăng nhập</text>
+<ellipse cx="800" cy="300" rx="140" ry="27" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="800" y="306.48" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Khôi phục mật khẩu</text>
+<path d="M660,300 L552,300" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="606.0" y="290" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M400,432 L400,329" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="446" y="384.5" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«include»</text>
+<path d="M995,446 L1060,958" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M995,758 L1060,958" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M995,810 L1060,958" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M850,885 L850,958" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M703,446 L574.1399765928973,518.8549635592756" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="638.5699882964486" y="486.4274817796378" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,498 L587.7048436879854,542.962779736294" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="645.3524218439927" y="524.4813898681471" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,550 L598.0857373047154,572.3432271708448" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="650.5428686523577" y="565.1716135854224" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,602 L602.8674183897438,605.4469698888608" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="652.9337091948719" y="607.7234849444304" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,654 L600.6992514366589,639.2241592142284" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="651.8496257183294" y="650.6120796071142" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,706 L592.2133444180419,670.3149323780194" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="647.6066722090209" y="692.1574661890097" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,758 L579.5773150427532,696.5255344139081" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="641.2886575213765" y="731.2627672069541" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,810 L565.2059352285522,717.3009022139454" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="634.1029676142762" y="767.6504511069727" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<path d="M703,862 L550.8660819559473,733.2017065212683" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="626.9330409779736" y="801.6008532606342" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«extend»</text>
+<ellipse cx="400" cy="612" rx="200" ry="180" fill="#9ccbf3" stroke="#24527f" stroke-width="2.2"/>
+<text x="400" y="494" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Sử dụng dịch vụ lồng tiếng</text>
+<path d="M241.21057207588967,510 L558.7894279241103,510" fill="none" stroke="#24527f" stroke-width="1.2"/>
+<text x="400" y="534" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1d3a5c">extension points</text>
+<text x="400" y="557" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Tạo job lồng tiếng</text>
+<text x="400" y="578" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Theo dõi tiến độ xử lý</text>
+<text x="400" y="599" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý nhân vật và giọng</text>
+<text x="400" y="620" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Xem và tải kết quả</text>
+<text x="400" y="641" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý job</text>
+<text x="400" y="662" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý thư viện giọng</text>
+<text x="400" y="683" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Sửa cách xưng hô</text>
+<text x="400" y="704" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Sửa phụ đề, tạo lại video</text>
+<text x="400" y="725" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý credit và mua gói</text>
+<ellipse cx="850" cy="446" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="452.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Tạo job lồng tiếng</text>
+<ellipse cx="850" cy="498" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="504.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Theo dõi tiến độ xử lý</text>
+<ellipse cx="850" cy="550" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="556.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý nhân vật và giọng</text>
+<ellipse cx="850" cy="602" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="608.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Xem và tải kết quả</text>
+<ellipse cx="850" cy="654" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="660.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý job</text>
+<ellipse cx="850" cy="706" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="712.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý thư viện giọng</text>
+<ellipse cx="850" cy="758" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="764.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Sửa cách xưng hô</text>
+<ellipse cx="850" cy="810" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="816.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Sửa phụ đề, tạo lại video</text>
+<ellipse cx="850" cy="862" rx="145" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="850" y="868.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý credit và mua gói</text>
+<ellipse cx="1180" cy="130" rx="140" ry="27" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="1180" y="136.48" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#111111">Đăng nhập quản trị</text>
+<path d="M1180,228 L1180,159" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="1226" y="197.5" font-family="'Be Vietnam Pro', sans-serif" font-size="13" text-anchor="middle" fill="#6b6b66" stroke="#fbfdff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">«include»</text>
+<path d="M1305,516 L1340,516" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6"/>
+<path d="M1305,568 L1340,568" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6"/>
+<path d="M1305,620 L1340,620" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6"/>
+<path d="M1305,672 L1340,672" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6"/>
+<path d="M1340,672 L1340,378.75981728892117" fill="none" stroke="#7d838c" stroke-width="1.5" stroke-dasharray="7 6" marker-end="url(#open-gray)"/>
+<text x="1357" y="594.0" font-family="'Be Vietnam Pro', sans-serif" font-size="13" fill="#6b6b66" text-anchor="middle" transform="rotate(90 1357 594.0)">«extend»</text>
+<ellipse cx="1180" cy="342" rx="168" ry="114" fill="#9ccbf3" stroke="#24527f" stroke-width="2.2"/>
+<text x="1180" y="268" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Quản trị hệ thống</text>
+<path d="M1041.3685742741943,284 L1318.6314257258057,284" fill="none" stroke="#24527f" stroke-width="1.2"/>
+<text x="1180" y="308" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1d3a5c">extension points</text>
+<text x="1180" y="331" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý người dùng</text>
+<text x="1180" y="352" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý gói, giá, giao dịch</text>
+<text x="1180" y="373" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Quản lý khảo sát MOS</text>
+<text x="1180" y="394" font-family="'Be Vietnam Pro', sans-serif" font-size="15" font-weight="400" text-anchor="middle" fill="#111111">Giám sát và dọn hệ thống</text>
+<ellipse cx="1180" cy="516" rx="125" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="1180" y="522.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý người dùng</text>
+<ellipse cx="1180" cy="568" rx="125" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="1180" y="574.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý gói, giá, giao dịch</text>
+<ellipse cx="1180" cy="620" rx="125" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="1180" y="626.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Quản lý khảo sát MOS</text>
+<ellipse cx="1180" cy="672" rx="125" ry="23" fill="#cfe6fb" stroke="#3b6ea5" stroke-width="1.8"/>
+<text x="1180" y="678.12" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#111111">Giám sát và dọn hệ thống</text>
+<circle cx="100" cy="187" r="16" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M100,203 L100,240" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M74,217 L126,217" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M100,240 L80,268" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M100,240 L120,268" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="100" y="298" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#111111">Khách</text>
+<circle cx="100" cy="582" r="16" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M100,598 L100,635" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M74,612 L126,612" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M100,635 L80,663" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M100,635 L120,663" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="100" y="693" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#111111">Người dùng</text>
+<path d="M100,563 L100,312" fill="none" stroke="#111111" stroke-width="2.0" marker-end="url(#hollow)"/>
+<path d="M128,612 L200,612" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<path d="M1348,342 L1412,342" fill="none" stroke="#7d838c" stroke-width="1.6"/>
+<circle cx="1440" cy="312" r="16" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M1440,328 L1440,365" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1414,342 L1466,342" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1440,365 L1420,393" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1440,365 L1460,393" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="1440" y="423" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#111111">Quản trị viên</text>
+<circle cx="850" cy="977" r="16" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M850,993 L850,1030" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M824,1007 L876,1007" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M850,1030 L830,1058" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M850,1030 L870,1058" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="850" y="1088" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#111111">Cổng thanh toán</text>
+<text x="850" y="1115" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#6b6b66">«hệ thống ngoài»</text>
+<circle cx="1060" cy="977" r="16" fill="#ffffff" stroke="#111111" stroke-width="2.0"/>
+<path d="M1060,993 L1060,1030" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1034,1007 L1086,1007" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1060,1030 L1040,1058" fill="none" stroke="#111111" stroke-width="2.0"/>
+<path d="M1060,1030 L1080,1058" fill="none" stroke="#111111" stroke-width="2.0"/>
+<text x="1060" y="1088" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#111111">Dịch vụ LLM</text>
+<text x="1060" y="1115" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#6b6b66">«hệ thống ngoài»</text></svg>

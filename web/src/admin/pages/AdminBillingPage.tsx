@@ -3,11 +3,12 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { adminPacksQuery, publicPacksQuery, transactionsQuery } from '@/api/adminBilling';
+import { adminPacksQuery, bankTransfersQuery, publicPacksQuery, transactionsQuery } from '@/api/adminBilling';
 import { adminStatsQuery } from '@/api/adminSystem';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 
 import { AdminPageHeader } from '../components/AdminPageHeader';
+import { BankTransfersPanel } from '../components/Billing/BankTransfersPanel';
 import classes from '../components/Billing/Billing.module.css';
 import { KitBadge, KitTabsList } from '../components/Dashboard/AdminKit';
 import { currentMonth } from '../components/Billing/billingModel';
@@ -20,6 +21,8 @@ import { TransactionsPanel } from '../components/Billing/TransactionsPanel';
 const TABS = [
   { key: 'overview', label: 'Tổng quan' },
   { key: 'transactions', label: 'Giao dịch' },
+  // Chỉ hiện khi thanh toán thật qua SePay đang bật (docs/adr/1029).
+  { key: 'bank', label: 'Tiền vào ngân hàng' },
   { key: 'pricing', label: 'Bảng giá' },
   { key: 'packs', label: 'Gói credit' },
 ] as const;
@@ -36,7 +39,7 @@ export function AdminBillingPage() {
   usePageTitle('Credit và giao dịch');
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab');
-  const tab: TabKey = isTab(rawTab) ? rawTab : 'overview';
+  const tabParam: TabKey = isTab(rawTab) ? rawTab : 'overview';
   // Tháng tính một lần khi mở trang (giờ Việt Nam) để khoá cache không đổi mỗi lần vẽ lại.
   const month = useMemo(() => currentMonth(), []);
 
@@ -60,8 +63,16 @@ export function AdminBillingPage() {
       : null;
   const packStatsError = perPack.find((q) => q.error)?.error ?? null;
   const simulated = publicPacks.data?.simulated ?? false;
+  const sepay = publicPacks.data?.provider === 'sepay';
   const pending = monthSummary.data?.summary.pending ?? 0;
+  const bankSummary = useQuery({
+    ...bankTransfersQuery({ from: month.from, to: month.to, page: 1, page_size: 1 }),
+    enabled: sepay,
+  });
+  const unmatched = sepay ? (bankSummary.data?.summary.unmatched_count ?? 0) : 0;
+  const tabs = TABS.filter((t) => t.key !== 'bank' || sepay);
 
+  const tab: TabKey = tabParam === 'bank' && !sepay ? 'overview' : tabParam;
   const pick = (value: string | null) => {
     if (!isTab(value)) return;
     setParams(
@@ -82,13 +93,17 @@ export function AdminBillingPage() {
         <KitTabsList
           label="Phần của trang Credit và giao dịch"
           className="vd-fade-up"
-          items={TABS.map((t) => ({
+          items={tabs.map((t) => ({
             value: t.key,
             label: t.label,
             extra:
               t.key === 'transactions' && pending > 0 ? (
                 <KitBadge tone="warning" size="sm" className={`${classes.tabCount} vd-pop`}>
                   {pending} đang chờ
+                </KitBadge>
+              ) : t.key === 'bank' && unmatched > 0 ? (
+                <KitBadge tone="danger" size="sm" className={`${classes.tabCount} vd-pop`}>
+                  {unmatched} cần xử lý
                 </KitBadge>
               ) : undefined,
           }))}
@@ -104,8 +119,15 @@ export function AdminBillingPage() {
             packStats={packStats}
             packStatsError={packStatsError ?? packs.error}
             creditsUsed={stats.data?.tiles.credits_used_this_month ?? null}
+            unmatched={bankSummary.data?.summary ?? null}
+            onOpenBank={() => pick('bank')}
           />
         </Tabs.Panel>
+        {sepay ? (
+          <Tabs.Panel value="bank" className={classes.panel}>
+            <BankTransfersPanel month={month} />
+          </Tabs.Panel>
+        ) : null}
         <Tabs.Panel value="transactions" className={classes.panel}>
           <div className={classes.stack}>
             {simulated ? <SimulatedNotice /> : null}

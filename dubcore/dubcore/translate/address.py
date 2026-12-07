@@ -210,6 +210,11 @@ MAX_TERM_CHARS = 20                    # PUT address-matrix: term tối đa 20 k
 # Đại từ chỉ dùng để tự xưng: LLM gợi ý làm từ gọi người nghe thì bỏ, lùi về default_term.
 FIRST_PERSON_ONLY: frozenset[str] = frozenset({"tôi", "tớ", "tao", "ta", "chúng tôi", "chúng tớ", "bọn tao",
                                                "tụi tao", "chúng tao"})
+# Từ chỉ dùng để gọi người nghe: LLM gợi ý làm từ tự xưng thì bỏ, lùi về "tôi" (docs/adr/1011).
+SECOND_PERSON_ONLY: frozenset[str] = frozenset({
+    "mày", "ngươi", "các ngươi", "bạn", "các bạn", "mọi người", "chúng mày", "bọn mày", "tụi mày", "quý vị",
+    "các anh", "các chị", "các em", "các cậu",
+})
 
 
 class AddressSuggestionDict(TypedDict):
@@ -325,14 +330,18 @@ class _Plan:
 
 
 def _adapter_plan(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: Mapping[str, SpeakerInfo],
-                  labels: Sequence[str], source_lang: str, window: int, progress: ProgressFn) -> _Plan | None:
+                  labels: Sequence[str], source_lang: str, window: int, progress: ProgressFn,
+                  story: Mapping[str, Any] | None = None) -> _Plan | None:
     if llm is None or not is_suggester(llm):
         return None
     items = [make_item(s, int(s.get("vi_max_chars") or 0), None, False) for s in segments]
     kwargs: dict[str, Any] = {}
     if uses_context(llm):
-        kwargs["context"] = TranslateContext(names={k: str(v.get("name") or k) for k, v in speakers.items()},
-                                             speakers=dict(speakers), window=window)
+        from dubcore.translate.story import display_names
+
+        names = display_names({k: str(v.get("name") or k) for k, v in speakers.items()}, story)
+        kwargs["context"] = TranslateContext(names=names, speakers=dict(speakers), window=window,
+                                             story=dict(story) if story else None)
     res: AdapterSuggestion = llm.suggest_address(items, list(labels), source_lang, progress, **kwargs)
     return _Plan(addressee=dict(getattr(res, "addressee", {}) or {}),
                  relation=dict(getattr(res, "relation", {}) or {}),
@@ -342,13 +351,21 @@ def _adapter_plan(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: Map
 
 def suggest_address(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: Mapping[str, Any],
                     source_lang: str, window: int = 8,
-                    progress: ProgressFn | None = None) -> AddressSuggestionDict:
+                    progress: ProgressFn | None = None, *,
+                    story: Mapping[str, Any] | None = None) -> AddressSuggestionDict:
     """Gợi ý ma trận xưng hô cho cả job (lệnh dubcore.run address_suggest).
 
     llm là adapter dịch có AddressSuggester (qwen25_hf...) hoặc None. Adapter suy người nghe theo cửa sổ
     window câu, quan hệ và từ gọi; phần adapter không trả được (JSON sai đã hỏi lại một lần) thì lùi về
     luật: người nghe theo fallback_addressee, quan hệ chỉ có giới tính đoán theo cao độ, từ gọi theo
-    default_term, tự xưng "tôi". cells đủ mọi cặp kể cả "all"; cặp 0 câu có term None."""
+    default_term, tự xưng "tôi". cells đủ mọi cặp kể cả "all"; cặp 0 câu có term None.
+
+    story là khối story của job (docs/adr/1011) hoặc None: adapter nhận trong context.story; luật lùi dùng nó
+    trước bảng mặc định: quan hệ (giới tính suy theo ngữ cảnh, nhóm tuổi, vai trên trong công việc) lấp chỗ
+    adapter để trống, từ gọi theo gợi ý của cặp, tự xưng theo gợi ý khi nhân vật xưng như nhau với mọi người
+    nghe."""
+    from dubcore.translate import story as story_mod
+
     prog: ProgressFn = progress or _null_progress
     segs = [s for s in segments if s.get("speaker")]
     infos: dict[str, SpeakerInfo] = {}
@@ -363,7 +380,7 @@ def suggest_address(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: M
     def sub(fraction: float, message: str | None = None) -> None:
         prog(0.9 * max(0.0, min(1.0, fraction)), message or "Phân tích quan hệ giữa các nhân vật")
 
-    plan = _adapter_plan(llm, segs, infos, labels, source_lang, window, sub)
+    plan = _adapter_plan(llm, segs, infos, labels, source_lang, window, sub, story)
     rules = fallback_addressee(segs)
     valid_to = set(labels) | {ADDRESSEE_ALL}
     addressee: dict[int, str] = {}
@@ -372,8 +389,15 @@ def suggest_address(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: M
         raw = (plan.addressee.get(sid) or plan.addressee.get(str(sid))) if plan else None
         cand = label_or_all(raw)
         addressee[sid] = cand if cand in valid_to and cand != speaker else rules[sid]
-    relation = {lab: clean_relation((plan.relation.get(lab) if plan else None), infos[lab].get("gender"))
-                for lab in labels}
+    from_story = story_mod.speaker_relations(story, labels) if story else {}
+    relation: dict[str, dict[str, Any]] = {}
+    for lab in labels:
+        raw = dict(plan.relation.get(lab) or {}) if plan and isinstance(plan.relation.get(lab), Mapping) \
+            else {}
+        for key, value in (from_story.get(lab) or {}).items():   # story lấp chỗ adapter để trống
+            if raw.get(key) in (None, "", "null") and value is not None:
+                raw[key] = value
+        relation[lab] = clean_relation(raw, infos[lab].get("gender"))
     prog(0.9, "Gợi ý cách xưng hô")
     pairs = Counter((str(s["speaker"]), addressee[int(s["id"])]) for s in segs)
     cells: list[dict[str, Any]] = []
@@ -384,10 +408,17 @@ def suggest_address(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: M
             term = clean_term(plan.terms.get((a, b))) if plan else None
             if term in FIRST_PERSON_ONLY:
                 term = None
-            term = term or default_term(relation.get(a), relation.get(b), b)
+            term = term or (story_mod.hint_term(story, a, b) if story and b != ADDRESSEE_ALL else None) \
+                or default_term(relation.get(a), relation.get(b), b)
         cells.append({"from": a, "to": b, "term": term, "line_count": n})
-    self_terms = {lab: (clean_term(plan.self_terms.get(lab)) if plan else None) or DEFAULT_SELF_TERM
-                  for lab in labels}
+    self_terms: dict[str, str] = {}
+    for lab in labels:
+        own = clean_term(plan.self_terms.get(lab)) if plan else None
+        if own in SECOND_PERSON_ONLY:
+            own = None
+        listeners = [b for (a, b), n in pairs.items() if a == lab and n > 0]
+        hinted = story_mod.self_hint(story, lab, listeners) if story and listeners else None
+        self_terms[lab] = own or hinted or DEFAULT_SELF_TERM
     prog(1.0, "Gợi ý cách xưng hô")
     return AddressSuggestionDict(addressee=addressee, relation=relation, cells=cells, self_terms=self_terms)
 
@@ -410,6 +441,11 @@ def _null_progress(_fraction: float, _message: str | None = None) -> None:
 def _label_key(label: str) -> tuple[int, str]:
     m = re.fullmatch(r"SPK_(\d+)", label)
     return (int(m.group(1)), label) if m else (1 << 30, label)
+
+
+def label_key(label: str) -> tuple[int, str]:
+    """Khoá sắp xếp nhãn theo số: SPK_2 trước SPK_10, nhãn lạ ở cuối."""
+    return _label_key(str(label))
 
 
 def build_matrix(suggestion: AddressSuggestionDict, previous: Mapping[str, Any] | None = None
@@ -464,8 +500,8 @@ def build_matrix(suggestion: AddressSuggestionDict, previous: Mapping[str, Any] 
 
 __all__ = [
     "AGE_GROUPS", "COMMON_TERMS", "FIRST_PERSON_ONLY", "GENDERS", "MAX_TERM_CHARS", "NON_ADDRESS_COMPOUNDS",
-    "NON_ADDRESS_PREFIXED", "ROLES", "THIRD_PERSON_MARKERS", "AddressSuggestionDict", "addresses_group",
-    "all_pairs", "build_matrix", "check_address", "clean_relation", "clean_term", "default_term",
-    "fallback_addressee", "find_terms", "has_phrase", "has_second_person", "label_or_all", "matrix_terms",
-    "norm", "other_terms_for", "suggest_address", "tokens",
+    "NON_ADDRESS_PREFIXED", "ROLES", "SECOND_PERSON_ONLY", "THIRD_PERSON_MARKERS", "AddressSuggestionDict",
+    "addresses_group", "all_pairs", "build_matrix", "check_address", "clean_relation", "clean_term",
+    "default_term", "fallback_addressee", "find_terms", "has_phrase", "has_second_person", "label_key",
+    "label_or_all", "matrix_terms", "norm", "other_terms_for", "suggest_address", "tokens",
 ]

@@ -23,7 +23,7 @@ import { kit } from '../Dashboard/kitStyle';
 import { TechDetails } from '../TechDetails';
 
 import classes from './Billing.module.css';
-import { METHOD_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, monthOf, type MonthRange } from './billingModel';
+import { METHOD_LABEL, ORDER_STATUS_LABEL, ORDER_STATUS_TONE, PROVIDER_LABEL, monthOf, type MonthRange } from './billingModel';
 
 const REFUND_ERRORS: Record<string, FriendlyError> = {
   ORDER_NOT_REFUNDABLE: {
@@ -172,7 +172,11 @@ export function TransactionDetail({ transaction: t, packs, month, simulated, onB
           <Field label="Người dùng" value={user} />
           <Field label="Gói" value={credits === null ? t.pack_name : `${t.pack_name} · ${formatNumber(credits)} credit`} />
           <Field label="Số tiền" value={amount} />
-          <Field label="Cách thanh toán" value={METHOD_LABEL[t.method]} />
+          <Field label="Cách thanh toán" value={`${METHOD_LABEL[t.method]} · ${PROVIDER_LABEL[t.provider]}`} />
+          {t.provider_ref ? <Field label="Mã giao dịch phía cổng" value={t.provider_ref} /> : null}
+          {t.paid_at ? (
+            <Field label="Thanh toán lúc" value={`${formatDate(t.paid_at)} lúc ${formatTime(t.paid_at)}`} />
+          ) : null}
           <Field label="Thời gian" value={`${formatDate(t.created_at)} lúc ${formatTime(t.created_at)}`} />
           <Field label="Credit" value={creditLine} />
           {t.invoice_no ? <Field label="Hoá đơn" value={t.invoice_no} /> : null}
@@ -222,7 +226,9 @@ export function TransactionDetail({ transaction: t, packs, month, simulated, onB
               {inMonth
                 ? `Doanh thu tháng ${month.month} sẽ giảm ${amount}.`
                 : `Giao dịch này thuộc tháng ${monthOf(t.created_at)}, số liệu tháng ${month.month} không đổi.`}
-              {simulated ? ' Thanh toán thử: không có tiền thật được chuyển.' : ''}
+              {simulated || t.provider === 'simulated'
+                ? ' Thanh toán thử: không có tiền thật được chuyển.'
+                : ' Hệ thống chỉ thu lại credit: bạn tự chuyển trả tiền cho người dùng qua ngân hàng.'}
             </>
           }
           icon="rerun"

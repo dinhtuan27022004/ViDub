@@ -14,6 +14,9 @@ và suy luận). Hàm chỉ đổi những thứ TTS không đọc được thà
 - Đơn vị và tiền tệ đi kèm số: %, km, m, cm, kg, g, l, ml, km/h, m², °C, đ, VNĐ, USD, $, €, k (nghìn),
   tr (triệu)...; ký hiệu &, @, +, =, × khi đứng riêng.
 - Chữ viết tắt thông dụng: TP.HCM, TP., VN, v.v., GS., PGS., TS., ThS., BS., ko, đc, OK.
+- Dấu thanh của vần oa, oe, uy không có âm cuối theo kiểu cũ (hoà -> hòa, khoẻ -> khỏe, thuỷ -> thủy), như
+  toàn bộ văn bản PhoAudiobook model đã học. Kiểu mới là ký tự khác nên tokenizer tách thành mảnh chữ model
+  ít gặp (docs/adr/1027).
 
 Hàm luỹ đẳng: normalize_vi(normalize_vi(x)) == normalize_vi(x). Bản ghi quyết định: docs/adr/0177.
 """
@@ -373,6 +376,32 @@ def _keep_case(original: str, expansion: str) -> str:
     return expansion
 
 
+_TONE_MARKS = frozenset("̣̀́̃̉")   # huyền, sắc, ngã, hỏi, nặng (NFD)
+_WORD_RE = re.compile(r"[" + _LETTER + r"]+")
+# Vần oa, oe, uy đứng cuối âm tiết (không có âm cuối); "qu" + "y" (quý, quỳ) không phải vần uy.
+_GLIDE_RHYME = re.compile(r"(.*?)([oO][aAeE]|[uU][yY])")
+
+
+def _old_style_word(m: re.Match[str]) -> str:
+    word = m.group(0)
+    decomposed = unicodedata.normalize("NFD", word)
+    tones = [c for c in decomposed if c in _TONE_MARKS]
+    if len(tones) != 1:
+        return word
+    base = unicodedata.normalize("NFC", "".join(c for c in decomposed if c not in _TONE_MARKS))
+    g = _GLIDE_RHYME.fullmatch(base)
+    if g is None or (g.group(2).lower() == "uy" and g.group(1).lower().endswith("q")):
+        return word
+    head, rhyme = g.group(1), g.group(2)
+    return head + unicodedata.normalize("NFC", rhyme[0] + tones[0]) + rhyme[1]
+
+
+def old_style_tones(text: str) -> str:
+    """Đặt dấu thanh của vần oa, oe, uy không có âm cuối ở nguyên âm đầu: "hoà" -> "hòa", "Thuỷ" -> "Thủy",
+    "khoẻ" -> "khỏe". Từ có âm cuối (hoàn, khuyết), "quý", "quỳ" giữ nguyên."""
+    return _WORD_RE.sub(_old_style_word, text)
+
+
 _MULTI_SPACE = re.compile(r" {2,}")
 _SPACE_BEFORE_PUNCT = re.compile(r" +([,.;:!?…)\]}”’])")
 _SPACE_AFTER_OPEN = re.compile(r"([(\[{“‘]) +")
@@ -405,10 +434,11 @@ def normalize_vi(text: str) -> str:
     t = _sub_ordinals(t)
     t = _sub_numbers(t)
     t = _sub_symbols(t)
-    return _cleanup(unicodedata.normalize("NFC", t))
+    t = old_style_tones(unicodedata.normalize("NFC", t))
+    return _cleanup(t)
 
 
 __all__ = [
-    "CURRENCY_BEFORE", "DIGITS", "MAX_GROUPED_DIGITS", "UNITS_AFTER", "normalize_vi", "read_digits",
-    "read_number", "read_numeral", "read_ordinal", "roman_to_int",
+    "CURRENCY_BEFORE", "DIGITS", "MAX_GROUPED_DIGITS", "UNITS_AFTER", "normalize_vi", "old_style_tones",
+    "read_digits", "read_number", "read_numeral", "read_ordinal", "roman_to_int",
 ]

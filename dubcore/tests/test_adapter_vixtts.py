@@ -357,6 +357,7 @@ def _stage_cfg(cfg: dict[str, Any], jd: Path, preset: str) -> dict[str, Any]:
     """cfg như dubcore.run dựng cho khâu tts với --preset (paths trỏ vào thư mục dữ liệu của test)."""
     job = jobfile.load(jd)
     st = registry.resolve_stage(cfg, "tts", "gpu12", 0, preset, job.get("options"))
+    st["borrow_max_s"] = 0.0   # kiểm luật nén, too_long trên đúng khe; lấn khoảng trống (ADR 1025) test riêng
     data = jd.parents[1]
     return {"interface_version": "1.0", "command": "tts", "stage": "tts", "profile": "gpu12",
             "device": "cuda", "degrade": 0, "oom_level": 0, "adapter": st["adapter"], "preset": preset,

@@ -84,6 +84,27 @@ export const FILM_CREDIT =
   'Hình ảnh phim: Big Buck Bunny, Elephants Dream, Sintel, Tears of Steel, Cosmos Laundromat, Caminandes, Sprite ' +
   'Fright, Charge © Blender Foundation (CC BY 2.5, 3.0, 4.0); Spring (CC0). Nguồn: Wikimedia Commons.';
 
+/**
+ * Video quảng cáo ở khung màn hình phần giới thiệu: một file ghép bản gốc và bản lồng tiếng của cùng một đoạn phim
+ * (job_mf0ecd1r, đoạn 22 giây tiếng Trung, bản render r3). Thứ tự trong file: 22,02 giây phim gốc, 1,8 giây thẻ
+ * "Sau khi lồng tiếng Việt", rồi 22,02 giây bản lồng tiếng có phụ đề Việt in sẵn.
+ */
+export const PROMO_VIDEO = {
+  src: '/promo/truoc-sau.mp4',
+  poster: '/promo/truoc-sau.jpg',
+  /** Giây bắt đầu thẻ chuyển sang bản lồng tiếng. */
+  afterStartsAt: 22.02,
+  /** Tổng thời lượng file (giây), để vẽ vạch chia trước khi video nạp xong. */
+  duration: 45.86,
+} as const;
+
+export type PromoPhase = 'before' | 'after';
+
+/** Đoạn đang phát của video quảng cáo ở giây `t`: phim gốc hay bản lồng tiếng (kể cả thẻ chuyển). */
+export function promoPhaseAt(t: number): PromoPhase {
+  return t < PROMO_VIDEO.afterStartsAt ? 'before' : 'after';
+}
+
 /** Độ dài đoạn trích minh hoạ (giây) và độ dài mỗi câu. */
 export const DEMO_CLIP_SECONDS = 24;
 export const DEMO_LINE_SECONDS = 6;

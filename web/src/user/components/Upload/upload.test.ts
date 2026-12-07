@@ -9,7 +9,7 @@ import { uploadErrorView } from './uploadErrors';
 import {
   checkVideoFile,
   jobTracker,
-  secondsUntilSpeakers,
+  secondsUntilDone,
   titleFromFilename,
   trackerSubline,
   uploadSubline,
@@ -48,7 +48,7 @@ function job(patch: Partial<Job> = {}): Job {
     detected_lang_prob: null,
     run_no: 1,
     outputs_stale: false,
-    review_approved: true,
+    pause_reason: null,
     has_video: true,
     is_sample: false,
     archived: false,
@@ -94,52 +94,67 @@ describe('kiểm tra file trên trình duyệt', () => {
   });
 });
 
-describe('tracker 5 mục', () => {
-  it('đang tải lên: mục đầu chạy, phần trăm tổng là 1/4 của phần đã gửi', () => {
+describe('tracker từ tải lên tới video lồng tiếng', () => {
+  it('đang tải lên: mục đầu chạy, phần trăm tổng là 1/7 của phần đã gửi', () => {
     const view = uploadTracker({ kind: 'uploading', fraction: 0.62 });
     expect(view.items.map((i) => i.label)).toEqual([
       'Tải video lên',
       'Tách lời khỏi nhạc nền',
       'Nhận dạng lời thoại',
       'Nhận ra nhân vật',
-      'Thông tin nhân vật',
+      'Đọc hiểu và dịch phụ đề',
+      'Lồng giọng tiếng Việt',
+      'Ghép thành video',
+      'Xem video lồng tiếng',
     ]);
     expect(view.items[0]).toMatchObject({ state: 'running', stateText: '62%' });
     expect(view.title).toBe('Đang tải lên 62%');
-    expect(view.percent).toBe(16);
+    expect(view.percent).toBe(9);
     expect(uploadTracker({ kind: 'checking' }).items[0]?.stateText).toBe('Đang kiểm tra video');
     expect(uploadTracker({ kind: 'cancelled' }).title).toBe('Đã huỷ tải lên');
   });
 
-  it('job đang nhận dạng lời: mục theo khâu, phần trăm tổng, tiêu đề bằng lời', () => {
+  it('job đang nhận dạng lời: mục theo khâu, phần trăm theo tiến độ của job, tiêu đề bằng lời', () => {
     const view = jobTracker(job());
-    expect(view.items.map((i) => i.state)).toEqual(['done', 'done', 'running', 'pending', 'pending']);
+    expect(view.items.map((i) => i.state)).toEqual([
+      'done',
+      'done',
+      'running',
+      'pending',
+      'pending',
+      'pending',
+      'pending',
+      'pending',
+    ]);
     expect(view.items[2]?.stateText).toBe('42%');
-    expect(view.percent).toBe(61);
+    expect(view.percent).toBe(23);
     expect(view.title).toBe('Hệ thống đang xử lý: nhận dạng lời thoại');
     expect(view.ready).toBe(false);
   });
 
-  it('chờ thông tin nhân vật: mục cuối Sẵn sàng; đã qua bước này thì Xong', () => {
-    const ready = jobTracker(
-      job({
-        status: 'awaiting_speakers',
-        current_stage: null,
-        stages: stages({ extract: DONE, separate: DONE, asr: DONE, diarize: DONE }),
-      }),
-    );
-    expect(ready.ready).toBe(true);
-    expect(ready.items[4]).toMatchObject({ state: 'next', stateText: 'Sẵn sàng' });
-    expect(ready.title).toBe('Đã xử lý xong, sẵn sàng chọn giọng');
-    expect(ready.percent).toBe(100);
-    const later = jobTracker(
+  it('lồng tiếng xong: mục cuối Sẵn sàng, 100%', () => {
+    const done = jobTracker(
       job({
         status: 'completed',
+        progress: 1,
         stages: stages({ extract: DONE, separate: DONE, asr: DONE, diarize: DONE, translate: DONE, tts: DONE, mix: DONE }),
       }),
     );
-    expect(later.items[4]?.state).toBe('done');
-    expect(later.title).toBe('Đã lồng tiếng xong');
+    expect(done.ready).toBe(true);
+    expect(done.items[7]).toMatchObject({ state: 'next', stateText: 'Sẵn sàng' });
+    expect(done.items.slice(0, 7).every((i) => i.state === 'done')).toBe(true);
+    expect(done.title).toBe('Đã lồng tiếng xong');
+    expect(done.percent).toBe(100);
+  });
+
+  it('dừng chờ sửa trước khi lồng giọng, và job cũ chờ chọn giọng', () => {
+    const paused = jobTracker(job({ status: 'awaiting_review', pause_reason: 'speakers_without_voice' }));
+    expect(paused.title).toBe('Cần bạn sửa một chút trước khi lồng giọng');
+    expect(paused.badge).toBe('Chờ bạn sửa');
+    expect(paused.ready).toBe(false);
+    const old = jobTracker(job({ status: 'awaiting_speakers' }));
+    expect(old.title).toBe('Video đang chờ bạn lồng tiếng tiếp');
+    expect(old.badge).toBe('Chờ bạn');
   });
 
   it('gặp sự cố và đã huỷ', () => {
@@ -160,17 +175,16 @@ describe('tracker 5 mục', () => {
     expect(uploadTracker({ kind: 'cancelled' }).badge).toBe('Đã huỷ');
     expect(jobTracker(job()).badge).toBe('Đang xử lý');
     expect(jobTracker(job({ status: 'queued' })).badge).toBe('Đang xếp hàng');
-    expect(jobTracker(job({ status: 'awaiting_speakers' })).badge).toBe('Sẵn sàng');
-    expect(jobTracker(job({ status: 'awaiting_review' })).badge).toBe('Chờ bạn duyệt');
+    expect(jobTracker(job({ status: 'awaiting_review' })).badge).toBe('Chờ bạn sửa');
     expect(jobTracker(job({ status: 'completed' })).badge).toBe('Xong');
     expect(jobTracker(job({ status: 'failed' })).badge).toBe('Gặp sự cố');
     expect(jobTracker(job({ status: 'cancelled' })).badge).toBe('Đã huỷ');
   });
 
-  it('thời gian còn lại tới Thông tin nhân vật', () => {
-    // asr: đã chạy 42 giây được 42% → còn 58 giây; diarize ước 25 giây.
-    expect(secondsUntilSpeakers(job())).toBeCloseTo(83, 0);
-    expect(trackerSubline(job())).toBe('Còn khoảng 2 phút, rồi bạn chọn giọng cho từng nhân vật');
+  it('thời gian còn lại tới khi có video lồng tiếng', () => {
+    // asr: đã chạy 42 giây được 42% → còn 58 giây; diarize 25, dịch 90, lồng giọng 609, ghép 30 giây.
+    expect(secondsUntilDone(job())).toBeCloseTo(812, 0);
+    expect(trackerSubline(job())).toBe('Còn khoảng 14 phút, rồi bạn xem được video lồng tiếng');
     expect(trackerSubline(job({ status: 'queued', queue_position: 3 }))).toBe('Đang xếp hàng · Trước bạn còn 2 video');
     expect(trackerSubline(job({ status: 'queued', queue_position: 1 }))).toBe('Đang xếp hàng · Sắp bắt đầu');
     expect(trackerSubline(job({ cancel_requested: true }))).toBe('Hệ thống đang dừng trong vài giây.');

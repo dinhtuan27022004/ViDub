@@ -1,11 +1,10 @@
 """Tích hợp: API + worker Celery thật (tiến trình con `python -m app.worker`) + Redis + PostgreSQL (dev).
 
 Một video tổng hợp ngắn (hai giọng giả, nhạc nền) đi trọn đường của hệ thống (Thiết kế hệ thống, Một job đi
-qua hệ thống): POST /jobs -> extract (ffmpeg thật, hàng cpu) -> separate, asr, diarize (mock, hàng gpu) ->
-awaiting_speakers -> POST speakers/confirm (task address_suggest ở hàng gpu_interactive) -> POST
-address-matrix/approve -> translate -> tts (lồng sẵn, docs/adr/1007) -> awaiting_review -> POST approve ->
-tts -> mix (ffmpeg thật) ->
-completed; rồi một task synthesize lẻ; cuối cùng huỷ một job thứ hai giữa chừng. Kiểm trạng thái CSDL (khâu
+qua hệ thống), lồng tiếng trước, sửa sau (docs/adr/1010): POST /jobs -> extract (ffmpeg thật, hàng cpu) ->
+separate, asr, diarize (mock, hàng gpu) -> translate (tự gợi ý và tự duyệt ma trận xưng hô) -> tts -> mix
+(ffmpeg thật) -> completed, không dừng chờ người dùng; rồi một task synthesize lẻ; cuối cùng huỷ một job thứ
+hai giữa chừng. Kiểm trạng thái CSDL (khâu
 done kèm worker_id, adapter, elapsed_sec), sự kiện trên Redis Stream (stage.started/progress/completed,
 task.updated, job.status, credit.updated), heartbeat và capabilities do worker ghi, file output, credit hoàn
 khi huỷ.
@@ -183,37 +182,17 @@ def test_full_pipeline_with_real_worker(
 
         return check
 
-    # extract -> separate -> asr -> diarize, rồi dừng chờ xác nhận nhân vật.
-    wait_for(reached("awaiting_speakers"), 240, "job tới awaiting_speakers", worker, tmp_path)
+    # extract -> separate -> asr -> diarize -> translate -> tts -> mix -> completed (docs/adr/1010).
+    wait_for(reached("completed"), 540, "job hoàn tất", worker, tmp_path)
     speakers = client.get(f"/api/v1/jobs/{job_id}/speakers").json()["items"]
     assert speakers, "diarize mock phải tạo nhân vật"
     segments = client.get(f"/api/v1/jobs/{job_id}/segments").json()["items"]
     assert segments and all(seg["text"] for seg in segments)
-
-    # Xác nhận nhân vật: task address_suggest chạy ở hàng gpu_interactive.
-    response = client.post(f"/api/v1/jobs/{job_id}/speakers/confirm", json={"speakers": []})
-    assert response.status_code == 202, response.text
-
-    def matrix_ready() -> dict[str, Any] | None:
-        matrix = client.get(f"/api/v1/jobs/{job_id}/address-matrix").json()
-        return matrix if matrix.get("status") == "ready" else None
-
-    matrix = wait_for(matrix_ready, 180, "ma trận xưng hô sẵn sàng", worker, tmp_path)
-    response = client.post(
-        f"/api/v1/jobs/{job_id}/address-matrix/approve", json={"version": matrix["version"]}
-    )
-    assert response.status_code in (200, 202), response.text
-
-    # translate xong thì lồng tiếng sẵn (tts) rồi mới chờ duyệt phụ đề (docs/adr/1007).
-    wait_for(reached("awaiting_review"), 240, "job tới awaiting_review", worker, tmp_path)
-    segments = client.get(f"/api/v1/jobs/{job_id}/segments").json()["items"]
     assert all(seg["vi"] for seg in segments)
     assert all(seg["tts"] and seg["tts"]["status"] == "done" for seg in segments)
-    response = client.post(f"/api/v1/jobs/{job_id}/approve", json={})
-    assert response.status_code in (200, 202), response.text
-
-    # tts (chỉ câu đã sửa, ở đây không có) -> mix -> completed.
-    wait_for(reached("completed"), 300, "job hoàn tất", worker, tmp_path)
+    # Khâu translate tự gợi ý và tự duyệt ma trận xưng hô.
+    matrix = client.get(f"/api/v1/jobs/{job_id}/address-matrix").json()
+    assert matrix["status"] == "ready" and matrix["approved_version"] == matrix["version"]
     job = client.get(f"/api/v1/jobs/{job_id}").json()
     assert job["progress"] == 1.0
 
@@ -247,19 +226,17 @@ def test_full_pipeline_with_real_worker(
     kinds_seen = [kind for kind, _ in events]
     started = [d["stage"] for k, d in events if k == "stage.started"]
     completed = [d["stage"] for k, d in events if k == "stage.completed"]
-    expected = ["extract", "separate", "asr", "diarize", "translate", "tts", "tts", "mix"]
+    expected = ["extract", "separate", "asr", "diarize", "translate", "tts", "mix"]
     assert started == expected and completed == expected
     assert "stage.progress" in kinds_seen
     gpu_started = {d["stage"]: d for k, d in events if k == "stage.started"}
     assert gpu_started["asr"]["message"] == "Đang nạp model, khoảng 30 giây"
     assert gpu_started["extract"]["message"] is None
     statuses = [d["status"] for k, d in events if k == "job.status"]
-    for status in ("running", "awaiting_speakers", "queued", "awaiting_review", "completed"):
-        assert status in statuses, statuses
+    assert "awaiting_speakers" not in statuses and "awaiting_review" not in statuses, statuses
     assert statuses[-1] == "completed"
-    suggest = [d for k, d in events if k == "task.updated" and d["action"] == "address_suggest"]
-    assert [d["status"] for d in suggest][-2:] == ["running", "done"]
-    assert suggest[-1]["result"]["version"] >= 1
+    matrix_events = [d for k, d in events if k == "address_matrix.updated"]
+    assert matrix_events and matrix_events[-1]["reason"] == "approved"
     assert "credit.updated" in kinds_seen
 
     # Task lẻ synthesize sau khi đã có kết quả: chạy ở gpu_interactive, segment.updated rồi task.updated.
@@ -315,7 +292,7 @@ def test_full_pipeline_with_real_worker(
     def started() -> bool:
         current = job_status(client, second)
         assert current not in ("failed", "completed", "cancelled"), current
-        return current in ("running", "awaiting_speakers")
+        return current == "running"
 
     wait_for(started, 120, "job thứ hai bắt đầu chạy", worker, tmp_path)
     response = client.post(f"/api/v1/jobs/{second}/cancel")
