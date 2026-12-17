@@ -1,0 +1,147 @@
+/* Nhóm nút có vạch trượt (VoicesGold.dc.html .tabs). --n: số lựa chọn, --i: lựa chọn đang chọn. */
+
+.tabs {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  /* Rộng theo nội dung kể cả khi nằm trong khối flex dọc. */
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--vd-color-neutral-soft);
+}
+
+.ind {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / var(--n));
+  transform: translateX(calc(var(--i) * 100%));
+  border-radius: 10px;
+  background: var(--vd-color-surface);
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.12);
+  transition: transform calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring);
+}
+
+.tabs button {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.2;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--vd-color-muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: color calc(var(--vd-motion-k) * 200ms);
+}
+
+.tabs button:hover {
+  color: var(--vd-color-text);
+}
+
+.tabs button[data-on='true'] {
+  color: var(--vd-color-text);
+}
+
+.tabs button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid var(--vd-color-primary);
+  outline-offset: -2px;
+}
+
+.tabs[data-size='big'] button {
+  min-height: 52px;
+  font-size: 15px;
+  padding: 0 24px;
+}
+
+.tabs[data-size='sm'] button {
+  font-size: 14px;
+  padding: 0 14px;
+}
+
+.label {
+  min-width: 0;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  border-radius: var(--vd-radius-pill);
+  background: var(--vd-color-border-strong);
+  color: var(--vd-color-text-chart);
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
+}
+
+.tabs button[data-on='true'] .count {
+  background: var(--vd-gradient-brand);
+  color: #fff;
+}
+
+/* Điện thoại: giãn hết chiều ngang, các ô chia đều, chữ co lại và xuống dòng (không tràn). */
+@media (max-width: 560px) {
+  .tabs {
+    display: grid;
+    width: 100%;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .tabs button {
+    padding: 0 6px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: center;
+    gap: 5px;
+  }
+
+  .tabs[data-size='big'] button {
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .tabs[data-size='sm'] button {
+    font-size: 13px;
+    padding: 0 6px;
+  }
+
+  /* Số đếm nổi ở góc trên phải để nhãn có đủ chỗ (tối đa hai dòng). */
+  .tabs button:has(.count) {
+    padding-right: 14px;
+  }
+
+  .count {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 11px;
+  }
+}

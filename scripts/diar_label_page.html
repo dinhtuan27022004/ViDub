@@ -1,0 +1,66 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Gán nhãn __CID__</title>
+<style>
+:root{--bg:#fff;--fg:#1b1b1f;--mut:#6b6b76;--line:#e4e4ea;--acc:#D7263D;--hl:#fdecee;--warn:#b26b00}
+@media (prefers-color-scheme:dark){:root{--bg:#141418;--fg:#ececf1;--mut:#9a9aa6;--line:#2c2c34;--hl:#3a1d22;--warn:#f0b04a}}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+video{width:min(480px,100%);border-radius:6px;background:#000}
+.side{flex:1;min-width:260px}
+h1{font-size:18px;margin:0 0 6px}
+.chars{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--line);border-radius:12px;padding:1px 9px;font-size:13px}
+.chip b{color:var(--acc)}
+button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 10px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+table{border-collapse:collapse;width:100%}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+tr.cur{background:var(--hl)}
+td.t{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums;cursor:pointer}
+td.t:hover{color:var(--acc)}
+select{font:inherit;padding:2px 4px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;max-width:180px}
+.low{color:var(--warn);font-size:12px}
+.note{color:var(--mut);font-size:13px}
+main{padding:0 16px 40px}
+</style></head><body>
+<header><__TAG__ id="v" controls preload="metadata" src="__MEDIA__"></__TAG__>
+<div class="side"><h1>__TITLE__</h1>
+<div class="note">Bấm mốc giờ (hoặc phím <b>Space</b> trên dòng đang chọn) để nghe đúng câu. Phím <b>J/K</b>: câu sau/trước, <b>1–9</b>: chọn nhân vật theo số.
+Câu có lời của hai người chọn <i>multi</i>, không nghe rõ chọn <i>?</i>, không phải lời thoại chọn <i>none</i>.
+__HINT__</div>
+<div class="chars" id="chars"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<input id="newc" placeholder="Thêm nhân vật" style="font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)">
+<button id="add">Thêm</button><button class="pri" id="dl">Tải nhãn (__CID__.json)</button><button id="reset">Về nhãn nháp</button>
+<span class="note" id="stat"></span></div></div></header>
+<main><table id="tb"></table></main>
+<script>
+const DATA=__DATA__;const KEY="vidub-label-"+DATA.testset+"-"+DATA.item;
+let st;try{st=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){st=null}
+if(!st)st={characters:DATA.characters.slice(),labels:Object.fromEntries(DATA.segments.map(s=>[s.id,s.speaker]))};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const v=document.getElementById("v");let cur=0,stopAt=null;
+v.addEventListener("timeupdate",()=>{if(stopAt!==null&&v.currentTime>=stopAt){v.pause();stopAt=null}});
+function play(i){const s=DATA.segments[i];cur=i;mark();v.currentTime=Math.max(0,s.start-0.15);stopAt=s.end+0.15;v.play()}
+function opts(){return st.characters.concat(["multi","?","none"])}
+function chips(){const c=document.getElementById("chars");c.innerHTML="";st.characters.forEach((n,i)=>{const e=document.createElement("span");e.className="chip";
+const cnt=Object.values(st.labels).filter(x=>x===n).length;e.innerHTML=`<b>${i+1}</b> ${n} <span class="note">(${cnt})</span>`;c.appendChild(e)})}
+function fmt(t){const m=Math.floor(t/60),s=(t-m*60).toFixed(1).padStart(4,"0");return m+":"+s}
+function render(){const tb=document.getElementById("tb");tb.innerHTML="";DATA.segments.forEach((s,i)=>{const tr=document.createElement("tr");tr.id="r"+i;
+const t=document.createElement("td");t.className="t";t.textContent=fmt(s.start)+"–"+fmt(s.end);t.onclick=()=>play(i);
+const sel=document.createElement("td");const se=document.createElement("select");opts().forEach(o=>{const op=document.createElement("option");op.value=o;op.textContent=o;se.appendChild(op)});
+se.value=st.labels[s.id];se.onchange=()=>{st.labels[s.id]=se.value;save();chips();stat()};sel.appendChild(se);
+if(s.confidence==="low"&&st.labels[s.id]===s.speaker){const l=document.createElement("div");l.className="low";l.textContent="● nháp chưa chắc";sel.appendChild(l)}
+const tx=document.createElement("td");tx.textContent=s.text;if(s.note){const n=document.createElement("div");n.className="note";n.textContent=s.note;tx.appendChild(n)}
+tr.append(t,sel,tx);tr.onclick=()=>{cur=i;mark()};tb.appendChild(tr)});mark();chips();stat()}
+function mark(){document.querySelectorAll("tr.cur").forEach(e=>e.classList.remove("cur"));const r=document.getElementById("r"+cur);if(r){r.classList.add("cur");r.scrollIntoView({block:"nearest"})}}
+function stat(){const ch=DATA.segments.filter(s=>st.labels[s.id]!==s.speaker).length;document.getElementById("stat").textContent=`${DATA.segments.length} câu · đã sửa ${ch}`}
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.key==="j"){cur=Math.min(cur+1,DATA.segments.length-1);mark()}
+else if(e.key==="k"){cur=Math.max(cur-1,0);mark()}else if(e.key===" "){e.preventDefault();play(cur)}
+else if(/^[1-9]$/.test(e.key)&&st.characters[+e.key-1]){st.labels[DATA.segments[cur].id]=st.characters[+e.key-1];save();render()}});
+document.getElementById("add").onclick=()=>{const n=document.getElementById("newc").value.trim();if(n&&!st.characters.includes(n)){st.characters.push(n);save();render()}document.getElementById("newc").value=""};
+document.getElementById("reset").onclick=()=>{if(confirm("Bỏ mọi chỉnh sửa, về nhãn nháp?")){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};
+document.getElementById("dl").onclick=()=>{const out={item:DATA.item,verified:true,characters:st.characters,segments:DATA.segments.map(s=>({id:s.id,start:s.start,end:s.end,text:s.text,speaker:st.labels[s.id]}))};
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download=DATA.item+".json";a.click()};
+render();
+</script></body></html>

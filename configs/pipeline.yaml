@@ -1,0 +1,323 @@
+# configs/pipeline.yaml: đổi model = đổi "adapter" + "params" (hoặc --preset), không sửa code khâu.
+# Mọi model là đường dẫn cục bộ dưới ${DUB_DATA_DIR}/models (canon mục 18; trong Docker là /data/models).
+# scripts/fetch_models.py tải trước và ghi repo HF, revision, sha256 vào models.lock.yaml ở gốc repo.
+# Lúc chạy đặt HF_HUB_OFFLINE=1. Chuỗi ${VAR} và ${VAR:-mặc định} được dubcore.core.config mở rộng:
+# DUB_DATA_DIR mặc định /data, DUB_VENVS_DIR mặc định /opt/venvs (máy dev: source scripts/dev-env.sh đặt
+# ./data và ./.venvs). Chuỗi có ${...} luôn đặt trong dấu nháy để YAML không hiểu nhầm dấu ngoặc nhọn.
+version: 1
+interface_version: "1.0"
+models_dir: "${DUB_DATA_DIR:-/data}/models"
+includes: [presets.ckpt.yaml]          # preset checkpoint indextts25_vi_s<step> do scripts/register_ckpt.py sinh (GĐ2)
+
+paths:                                 # cfg["paths"] của khâu (mục Giao diện nội bộ)
+  data_dir: "${DUB_DATA_DIR:-/data}"
+  jobs_dir: "${DUB_DATA_DIR:-/data}/jobs"
+  voices_dir: "${DUB_DATA_DIR:-/data}/voices"
+  models_dir: "${DUB_DATA_DIR:-/data}/models"
+
+envs:                                  # venv dựng bằng scripts/build_envs.sh <env> (uv), không commit
+  core:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/core/bin/python"}      # API, orchestrator, runner, extract, mix, single_speaker, mock
+  demucs:   {python: "${DUB_VENVS_DIR:-/opt/venvs}/demucs/bin/python"}
+  speech:   {python: "${DUB_VENVS_DIR:-/opt/venvs}/speech/bin/python"}    # faster-whisper + whisperx + pyannote.audio 4
+  llm:      {python: "${DUB_VENVS_DIR:-/opt/venvs}/llm/bin/python"}       # transformers + bitsandbytes; nllb200; mms_tts_vie
+  gguf:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/gguf/bin/python"}      # llama-cpp-python build CUDA
+  f5tts:    {python: "${DUB_VENVS_DIR:-/opt/venvs}/f5tts/bin/python"}     # f5-tts==1.1.22 (canon mục 18)
+  indextts: {python: "${DUB_VENVS_DIR:-/opt/venvs}/indextts/bin/python"}  # IndexTTS commit d9e41aa (2.0 và 2.5)
+  xtts:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/xtts/bin/python"}      # fork thinhlpg/TTS tag 0.1.1, Python 3.10
+  nemo:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/nemo/bin/python"}     # NeMo main 218d0b44, Python 3.12 (ADR 1002)
+  moss:     {python: "${DUB_VENVS_DIR:-/opt/venvs}/moss/bin/python"}     # MOSS-Transcribe-Diarize e3bdd93f, Python 3.12 (ADR 1005)
+  bench:    {python: "${DUB_VENVS_DIR:-/opt/venvs}/bench/bin/python"}     # jiwer, sacrebleu, COMET, UTMOS, speaker embedding
+
+# timeout_s là đề xuất, chỉnh sau khi đo thời gian thật trong GĐ1. Quá hạn thì runner kill và ghi STAGE_TIMEOUT.
+stages:
+  extract:
+    adapter: ffmpeg_extract
+    params: {asr_sr: 16000, sep_sr: 44100, thumbnail_at: 0.1,
+             preview: true}                # input/source_preview.mp4: H.264 480p CRF 28, trần 900k, veryfast, AAC 96k
+    timeout_s: 900
+  separate:                            # BS-RoFormer thay htdemucs_ft (docs/adr/0708)
+    adapter: roformer
+    params: {model: bs_roformer_viperx_1297, repo: "${DUB_DATA_DIR:-/data}/models/roformer", num_overlap: 2,
+             batch_size: 2, fp16: true, device: cuda}
+    oom_fallback:                      # hết VRAM: Demucs htdemucs nhẹ (0,5 GB), segment 5, shifts 0 (docs/adr/0700)
+      adapter: demucs
+      params: {model: htdemucs, repo: "${DUB_DATA_DIR:-/data}/models/demucs", two_stems: vocals, segment: 5,
+               shifts: 0, overlap: 0.25, other_method: minus, device: cuda}
+    timeout_s: 3600
+  asr:
+    adapter: faster_whisper
+    params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-large-v3", compute_type: int8_float16,
+             batch_size: 8, beam_size: 5, vad_filter: true, word_timestamps: true, device: cuda,   # docs/adr/0702
+             recover_relaxed: true,            # lượt hai chép lại phần có tiếng còn sót (docs/adr/1013)
+             fill_gaps: true,                  # sau căn mốc: lấp lỗ theo mốc từ + năng lượng vocals (ADR 1021)
+             check_skips: true}                # chép lại không token mốc, bù câu Whisper nhảy cóc (ADR 1038)
+    oom_fallback:                      # batch 4; căn mốc chạy CPU (bảng "Chạy model trên GPU")
+      params: {batch_size: 4}
+      align: {params: {device: cpu}}
+    timeout_s: 3600
+    overlap: {enabled: true, model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1/segmentation",
+              device: auto, onset: 0.5, offset: 0.4, min_s: 0.2, merge_gap_s: 0.2}
+                                       # vùng hai người nói cùng lúc (dubcore.audio.overlap, ADR 1039): câu ở đó
+                                       # được chia tại dấu câu, giọng Việt được đè lên người kia thay vì bị nén;
+                                       # thiếu model thì bỏ qua
+    voice_timing: {enabled: true, rel_db: -18, pause: 0.12, word_ext: 0.8, tail: 1.0, head: 0.5}
+                                       # sau căn mốc: kéo mốc từ tới chỗ diễn viên còn phát âm theo năng lượng
+                                       # vocals (căn mốc CTC ép chữ cuối còn 20-60 ms), trước khi lấp lỗ (ADR 1021)
+    align:                             # bước con: cùng venv speech, nạp sau khi giải phóng whisper
+      adapter: whisperx_align
+      params: {model_name: null, model_dir: "${DUB_DATA_DIR:-/data}/models/whisperx_align", model_cache_only: true,
+               return_char_alignments: false, device: cuda}   # model_name null = model mặc định của WhisperX
+  diarize:                             # MOSS-Transcribe-Diarize một lượt cho cả phim trên vocals (ADR 1005)
+    adapter: moss
+    input: vocals                      # stems/vocals.wav; trên Ninjago tốt hơn tiếng gốc 6 điểm
+    params: {model: "${DUB_DATA_DIR:-/data}/models/moss-transcribe-diarize", device: cuda, exclusive: true,
+             max_new_tokens: 32768, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+    attribute: {enabled: true, llm_speaker: false, llm_crosstalk: true, strong_margin: 0.15, strong_min_s: 1.5, strong_share: 0.9,
+                new_max_sim: 0.45, merge_min_sim: 0.6, allow_new: true, split_min_s: 4.0, window: 80, overlap: 15}
+                                       # đơn vị lời, LLM đọc kịch bản đánh dấu câu không lời, dấu câu, kết câu, lỗi
+                                       # đồng âm; chia lại câu (dubcore.audio.attribution, docs/adr/1017). Người nói
+                                       # theo nhãn âm học; llm_speaker: true cho LLM đổi người nói ở chỗ âm học yếu
+                                       # (tắt theo ADR 1030); llm_crosstalk: chỉ xét LLM ở chỗ hai người nói chồng
+                                       # hay chính giọng cũng nghiêng về LLM (ADR 1039). Adapter dịch không có LLM thì gán theo lượt nói như cũ
+    evidence: {enabled: true, model: "${DUB_DATA_DIR:-/data}/models/wavlm-base-plus-sv", device: auto,
+               gender_model: "${DUB_DATA_DIR:-/data}/models/voice-gender-classifier"}
+                                       # embedding giọng WavLM x-vector + cao độ cho từng đơn vị lời; giới tính
+                                       # theo model ECAPA (dubcore.audio.gender), cao độ chỉ khi thiếu model
+    disabled:                          # options.diarize.enabled=false (canon mục 3): venv core, không cần model
+      adapter: single_speaker
+      input: vocals
+      params: {ref_min_s: 4.0, ref_max_s: 10.0}
+      attribute: {enabled: false}
+    oom_fallback: {params: {device: cpu}}
+    timeout_s: 3600
+  translate:                           # mặc định: LLM qua API xah (OpenAI-compatible); khoá trong .env (ADR 0500)
+    adapter: llm_api
+    params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
+             model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
+             temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    story: {enabled: true}             # LLM đọc hiểu cả kịch bản và vai vế trước khi gợi ý xưng hô (ADR 1011)
+    review: {enabled: true, window: 25, context_lines: 3}   # LLM soát lại bản dịch theo cửa sổ 25 câu (ADR 1012);
+                                       # adapter không có LLM (nllb200) bỏ qua cả hai
+    timeout_s: 3600
+  tts:
+    adapter: indextts25_vi             # GĐ3: bản fine-tune tiếng Việt của nhóm (Run 3) qua cổng kiểm tra (ADR 0992)
+    params: {model_dir: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/ckpt_main",
+             cfg_path: "${DUB_DATA_DIR:-/data}/models/indextts25_vi/config.yaml",
+             use_bf16: false, forced_stop: true, overflow: compress, max_compress: 1.3,   # ADR 0733
+             max_expand: 1.0,              # 1 = tắt; thử 1,15 thì CER các câu được giãn tăng mạnh (docs/adr/1016)
+             duration_embedding: false, text_normalization: false, vi_normalize: true,
+             lowercase: true}  # giống hệt lúc chuẩn bị dữ liệu fine-tune
+    seed: 1234
+    borrow_max_s: 0.4                  # câu dài hơn khe lấn tối đa chừng này vào khoảng trống sau thay vì bị nén
+                                       # (dubcore.tts.stage.borrowed_target, docs/adr/1025); 0 là tắt
+    duration: {tolerance: 0.05, max_attempts: 2, min_speed: 1.0, max_speed: 1.3, max_total_speedup: 1.3,
+               sec_per_syllable: 0.24, top_db: 40, stretch_engine: atempo, fallback_post_stretch: true}
+                                       # 0,24 s/âm tiết: tốc độ nói tự nhiên đo được của indextts25_vi (ADR 0733);
+                                       # preset và profile đổi adapter TTS ghim số của mình
+    ref_conditioning: {enabled: true, max_gap_s: 0.25, keep_gap_s: 0.12, target_dbfs: -23.0, peak_dbfs: -1.0,
+                       min_speech_s: 3.0, min_activity: 0.5, drop_sparse_source: true, target_speech_s: 6.5,
+                       max_total_s: 10.0}
+                                       # refs/SPK_n.cond.wav: rút lặng, chuẩn hoá, ghép câu liền mạch khi mẫu thưa
+                                       # lời (dubcore.tts.ref_condition, ADR 0996)
+    verify: {enabled: true, judge: phowhisper_small, model_path: "${DUB_DATA_DIR:-/data}/models/PhoWhisper-small",
+             device: auto, gpu_min_free_gb: 3.0, batch_size: 8, max_cer: 0.35, min_errors: 3, max_attempts: 3,
+             max_syllable_error_rate: 0.15, retakes: [{temperature: 0.5}, {emotion_alpha: 0.35}]}
+                                       # nghe lại giọng Việt (dubcore.tts.verify, ADR 1014): ASR chép lại câu vừa
+                                       # sinh; sai quá 15 % số âm tiết (câu dưới 7 âm tiết: sai 1 âm tiết, tính cả
+                                       # dấu thanh) thì sinh lại, tổng max_attempts lần, giữ lần ít âm tiết sai nhất;
+                                       # lần 2 hạ nhiệt độ lấy mẫu, lần 3 theo cảm xúc câu gốc một nửa: khác cấu
+                                       # hình thì ít lặp lại lỗi cũ hơn chỉ đổi seed (ADR 1027); CER > max_cer thì
+                                       # flags.voice_mismatch; auto: GPU khi còn trống >= 3 GB sau khi nạp TTS
+    emotion: {enabled: true, alpha: 0.7, min_sec: 0.5, max_sec: 15.0, min_snr_db: 10.0, short_window_s: 0.8,
+              intense_ref: true, intense_z: 0.6, intense_min_speech_s: 3.0,
+              soft_ref: true, soft_db: 9.0, soft_min_speech_s: 2.5,   # câu nhỏ hơn mẫu thường từ 9 dB: mẫu giọng
+                                       # nhỏ refs/SPK_n.soft.cond.wav (ADR 1039)
+              adaptive: false, alpha_min: 0.6, alpha_max: 0.9, full_z: 1.5}
+                                       # cảm xúc theo câu gốc (dubcore.tts.emotion, ADR 1020): adapter có
+                                       # emotion_ref (IndexTTS) nhận refs/emo/{idx}.wav làm emo_audio_prompt,
+                                       # âm sắc vẫn theo mẫu nhân vật; alpha = mức theo cảm xúc diễn viên.
+                                       # ADR 1022: câu mạnh dùng mẫu giọng mạnh refs/SPK_n.intense.cond.wav
+                                       # (S2M lấy chất giọng từ mẫu giọng); câu < min_sec nới cửa sổ cắt tới
+                                       # short_window_s; adaptive (alpha theo câu) tắt vì A/B kém hơn alpha 0,7
+    oom_fallback: {params: {max_text_tokens_per_segment: 60}}
+    timeout_s: 7200
+  mix:
+    adapter: ffmpeg_mix
+    params: {ducking: auto, loudnorm_i: -16, loudnorm_tp: -1.0, audio_codec: aac,   # auto: chỉ hạ nhạc nền
+             audio_bitrate: 192k, video_codec: copy, stretch_engine: atempo,   # khi giọng gốc lọt vào stem
+             preview: true,                # output/r{n}/preview.mp4 cho trình phát web; tải về vẫn là dubbed.mp4
+             subtitle_style: "FontName=Noto Sans,FontSize=12,Bold=1,Outline=1.2,Shadow=0,MarginV=16,MarginL=16,MarginR=16",
+                                           # kiểu phụ đề ghép vào hình (libass force_style; video dọc tự thu cỡ chữ)
+             min_atempo: 0.95,             # câu Việt ngắn hơn đoạn nói gốc đọc chậm tới 0,95 (0,9 ở ADR 1008
+                                           # nghe lề mề, docs/adr/1025); phần còn lại là lặng
+             keep_original_match_level: false}   # giọng Việt đã cùng mức giọng gốc: giữ tiếng gốc nguyên mức
+    subtitled_copy: true               # ghi thêm output/r{n}/dubbed_subtitled.mp4 (phụ đề Việt trong hình) để chọn
+                                       # lúc tải về; mã hoá lại hình nên khâu mix lâu hơn (docs/adr/1037)
+    original_fallback: true            # câu chưa có giọng Việt, đoạn uncovered_speech: phát giọng gốc (docs/adr/1013)
+    level_match: {enabled: true, max_gain_db: 12.0, smooth: 0.25, min_gated_s: 0.3}   # mức giọng Việt theo
+                                       # giọng gốc từng câu (dubcore.mix.level, docs/adr/1015)
+    loudness_target: source            # độ to bản xuất theo tiếng gốc; fixed: loudnorm_i (-16 LUFS, canon mục 18)
+    tone: {enabled: true, bands: 10, max_gain_db: 6.0, min_speech_s: 4.0, reverb: true, max_wet: 0.25}
+                                       # khớp màu tiếng và độ vang theo nhân vật (dubcore.mix.tone, docs/adr/1018)
+    pieces: {min_atempo: 0.95, max_atempo: 1.25, keep_pauses: true, max_lead_s: 1.0, same_tempo: true}
+                                       # câu nói theo cụm: mảnh sau cách mảnh trước đúng bằng khoảng ngừng của
+                                       # diễn viên, không chờ tới mốc gốc (docs/adr/1016, 1025); mọi mảnh của câu
+                                       # cùng một tốc độ, chỉ cắt ở khoảng lặng, giữ trọn đuôi âm (docs/adr/1026)
+    vocal_sounds: {enabled: true, below_speech_db: 35.0, floor_db: -55.0, tail_drop_db: 15.0,
+                   max_below_bgm_db: 12.0, inner_pauses: true}   # tiếng thở dài, tiếng thở giữa các câu:
+                                       # phát giọng gốc (dubcore.mix.sounds, docs/adr/1023); inner_pauses: cả
+                                       # khoảng ngừng giữa hai vế của một câu, phần nhỏ hơn lời (docs/adr/1026)
+    timeout_s: 1800
+
+presets:                               # --preset <tên>, hoặc options.tts.adapter / options.translation.adapter
+  tts:                                 # (canon mục 19). Tên trùng adapter gốc thì dùng khối stages.<khâu>
+    f5tts_vi:
+      adapter: f5tts_vi
+      params: {ckpt_file: "${DUB_DATA_DIR:-/data}/models/F5-TTS-Vietnamese-ViVoice/model_last.pt",
+               vocab_file: "${DUB_DATA_DIR:-/data}/models/F5-TTS-Vietnamese-ViVoice/config.json",   # file này là danh sách ký tự
+               vocoder_local_path: "${DUB_DATA_DIR:-/data}/models/vocos-mel-24khz",
+               model_cfg: F5TTS_Base, vocoder_name: vocos, nfe_step: 32, cfg_strength: 2.0,
+               lowercase: true, sec_per_syllable: 0.22}
+      duration: {sec_per_syllable: 0.22}   # ghim, không thừa hưởng số của khối gốc
+      oom_fallback: {params: {nfe_step: 16}}
+    vixtts:
+      adapter: vixtts
+      params: {checkpoint_dir: "${DUB_DATA_DIR:-/data}/models/viXTTS", language: vi, temperature: 0.3, top_k: 30,
+               top_p: 0.85, repetition_penalty: 10.0, length_penalty: 1.0, enable_text_splitting: true}
+      duration: {sec_per_syllable: 0.22}
+    indextts25_base:                   # 'vi' có trong bảng ngôn ngữ nhưng chưa huấn luyện: mốc trước fine-tune
+      adapter: indextts25_base
+      params: {model_dir: "${DUB_DATA_DIR:-/data}/models/IndexTTS-2.5",
+               cfg_path: "${DUB_DATA_DIR:-/data}/models/IndexTTS-2.5/config.yaml",
+               use_bf16: false, forced_stop: true, overflow: compress, max_compress: 1.3,
+               text_normalization: false, vi_normalize: true, lowercase: true}
+      duration: {sec_per_syllable: 0.17}   # tốc độ nói tự nhiên đo được của preset (ADR 0733)
+      oom_fallback: {params: {max_text_tokens_per_segment: 60}}   # đoạn văn bản ngắn hơn, ít VRAM hơn
+    indextts2_vi:                      # baseline GĐ1: IndexTTS2 tiếng Việt cộng đồng (dinhthuan)
+      adapter: indextts2_vi
+      params: {model_dir: "${DUB_DATA_DIR:-/data}/models/index-tts-2-vietnamese",
+               cfg_path: "${DUB_DATA_DIR:-/data}/models/index-tts-2-vietnamese/config.yaml",
+               use_fp16: true, use_qwen_emo: false, forced_stop: true, patch_duration_factor: false,
+               overflow: compress, max_compress: 1.3,   # nói hết rồi S2M nén về T (ADR 0733)
+               vi_normalize: true, lowercase: false}   # dinhthuan học trên chữ hoa của upstream (ADR 0731)
+      duration: {sec_per_syllable: 0.27}   # tốc độ nói tự nhiên đo được của indextts2_vi (ADR 0981)
+      oom_fallback: {params: {max_text_tokens_per_segment: 60}}
+    mms_tts_vie:
+      adapter: mms_tts_vie
+      params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: auto}   # cuda khi có, không thì cpu
+      duration: {sec_per_syllable: 0.22}
+  diarize:                             # chỉ dùng cho bench (--presets); job luôn chạy stages.diarize (ADR 1001)
+    pyannote:                          # mặc định cũ: community-1 trên stems/vocals.wav (ADR 0704), làm mốc so sánh
+      adapter: pyannote
+      input: vocals
+      params: {model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1", device: cuda,
+               exclusive: true, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+      oom_fallback: {params: {device: cpu}}
+    nemotron3:                         # mặc định trước ADR 1005: Nemotron-3 trên tiếng gốc, cửa sổ + nối nhãn (ADR 1002, 1003)
+      adapter: nemotron3
+      input: mix
+      params: {model: "${DUB_DATA_DIR:-/data}/models/nemotron-3-diarization", device: cuda, exclusive: true,
+               embedding_model: "${DUB_DATA_DIR:-/data}/models/titanet-large",
+               window_s: 300.0, overlap_s: 30.0, min_window_s: 60.0, link_threshold: 0.5,
+               ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+      oom_fallback: {params: {device: cpu}}
+    pyannote_mix:                      # community-1 trên tiếng gốc
+      adapter: pyannote
+      input: mix
+      params: {model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1", device: cuda,
+               exclusive: true, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
+  translate:
+    xah:                               # = khối stages.translate (preset trùng tên để chọn được qua options)
+      adapter: llm_api
+      params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
+               model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    openrouter:
+      adapter: llm_api
+      params: {provider: openrouter, base_url: "https://openrouter.ai/api/v1", api_key_env: OPENROUTER_API_KEY,
+               model: "${OPENROUTER_MODEL:-google/gemini-3.8-flash}", batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    xai:
+      adapter: llm_api
+      params: {provider: xai, base_url: "https://api.x.ai/v1", api_key_env: XAI_API_KEY,
+               model: "${XAI_MODEL:-grok-4-fast-non-reasoning}", batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+    qwen25_hf:                         # Qwen2.5-7B cục bộ trên GPU (bản gốc của kế hoạch)
+      adapter: qwen25_hf
+      params: {model: "${DUB_DATA_DIR:-/data}/models/Qwen2.5-7B-Instruct", quant: nf4, batch_lines: 20, context_lines: 3,
+               temperature: 0.3, max_new_tokens: 1024}
+      oom_fallback:                      # hạ 1 bậc = đổi sang GGUF (canon mục 10)
+        adapter: qwen25_gguf
+        params: {model_path: "${DUB_DATA_DIR:-/data}/models/qwen2.5-7b-instruct-gguf/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf",
+                 n_gpu_layers: -1, n_ctx: 8192, batch_lines: 20, context_lines: 3, temperature: 0.3}
+                 # trỏ vào phần 00001: llama.cpp tự nạp phần 00002 (đã kiểm chứng, docs/adr/0721)
+      timeout_s: 1800
+    nllb200:
+      adapter: nllb200
+      params: {model: "${DUB_DATA_DIR:-/data}/models/nllb-200-distilled-600M", src_codes: {en: eng_Latn, zh: zho_Hans},
+               tgt_code: vie_Latn, num_beams: 4, max_length: 256, batch_size: 16}   # device auto: cuda khi có
+
+profiles:                              # --profile hoặc DUB_PROFILE; khối stages trên đã là gpu12
+  gpu12:                               # mặc định trên máy GPU 12 GB
+    device: cuda
+  gpu24:
+    device: cuda
+    stages:
+      asr: {params: {batch_size: 16, compute_type: float16}}
+      tts: {verify: {judge: phowhisper_large, model_path: "${DUB_DATA_DIR:-/data}/models/PhoWhisper-large",
+                     gpu_min_free_gb: 6.0}}   # giám khảo lớn chính xác hơn, fp16 khoảng 3,1 GB (ADR 1014)
+  cpu_debug:                           # model thật nhỏ chạy CPU, chỉ để thử luồng trên máy không GPU
+    device: cpu
+    stages:
+      separate: {adapter: demucs, params: {model: htdemucs, repo: "${DUB_DATA_DIR:-/data}/models/demucs",
+                                           two_stems: vocals, segment: 7, shifts: 1, overlap: 0.25,
+                                           other_method: minus, device: cpu, cpu_threads: 4}}   # docs/adr/0705, 0708
+      asr: {params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-small", compute_type: int8, batch_size: 1,
+                     device: cpu, cpu_threads: 4},
+            align: {params: {device: cpu, cpu_threads: 4}}}
+      diarize: {adapter: single_speaker, input: vocals, params: {ref_min_s: 4.0, ref_max_s: 10.0}}
+      translate: {adapter: nllb200, params: {model: "${DUB_DATA_DIR:-/data}/models/nllb-200-distilled-600M",
+                  src_codes: {en: eng_Latn, zh: zho_Hans}, tgt_code: vie_Latn, num_beams: 4, max_length: 256,
+                  batch_size: 8, device: cpu, cpu_threads: 4}}   # cpu_threads: docs/adr/0724
+      tts: {adapter: mms_tts_vie, params: {model: "${DUB_DATA_DIR:-/data}/models/mms-tts-vie", device: cpu,
+                                              cpu_threads: 4}, duration: {sec_per_syllable: 0.22},
+            verify: {device: cpu, cpu_threads: 4, max_attempts: 2}}
+  dev:                                 # CI, test, laptop: adapter mock ở venv core; extract và mix vẫn là ffmpeg thật
+    device: cpu
+    stages:
+      separate: {adapter: mock, params: {}}
+      asr: {adapter: mock, params: {}, align: {adapter: mock, params: {}}}
+      diarize: {adapter: mock, input: vocals, params: {}}
+      translate: {adapter: mock, params: {}}
+      tts: {adapter: mock, params: {}, duration: {sec_per_syllable: 0.22},
+            verify: {judge: mock, model_path: null, device: cpu, params: {fail_rate: 0.0}}}   # giám khảo giả (ADR 1014)
+
+bench:                                 # một CLI (canon mục 18): python -m dubcore.bench run|score|report
+  runs_dir: "${DUB_DATA_DIR:-/data}/eval/runs"   #   --suite <tên> --presets <a,b,c>; kết quả ở <runs_dir>/{run_id}/
+  suites:
+    tts:
+      testset: "${DUB_DATA_DIR:-/data}/eval/bench/tts_v1"   # manifest.jsonl kèm sha256: câu vi, target_duration, mẫu giọng en/zh/vi có ref_text
+      presets: [indextts25_vi, indextts2_vi, f5tts_vi, vixtts, indextts25_base, mms_tts_vie]
+      duration_modes: [1, 2, 3]        # khoá hệ thống <preset>_m<mức> (canon mục 18); mức không hỗ trợ ghi skipped
+      strategies: [none, regenerate, native, post_stretch]   # ép từng chiến lược để so riêng; none = tốc độ tự nhiên
+      seeds: [1234]
+      asr_judge: "${DUB_DATA_DIR:-/data}/models/PhoWhisper-large"   # vinai/PhoWhisper-large, chấm CER/WER
+      metrics: [cer, wer, secs_wavlm, secs_ecapa, utmos, dur_error, overflow_rate, total_speedup, rtf,
+                load_s, vram_peak_gb]
+    diarize:                           # python -m dubcore.bench run --suite diarize (ADR 1001)
+      testset: "${DUB_DATA_DIR:-/data}/eval/bench/diar_v1"   # manifest.jsonl kèm sha256; nhãn theo câu ASR, đã nghe kiểm
+      presets: [default, nemotron3, pyannote]   # default = stages.diarize (moss, ADR 1005); nemotron3, pyannote = các mặc định cũ
+      baseline: default
+    # Các bộ khác (separate, asr, translate, e2e, gate, smoke) khai báo cùng dạng.
+
+# Cách dùng:
+#   python -m dubcore.run tts --job-dir /data/jobs/job_7k2m9qxa --profile gpu12      (adapter theo options.tts.adapter)
+#   python -m dubcore.run tts --job-dir /data/jobs/job_7k2m9qxa --profile gpu12 --preset f5tts_vi
+#   python -m dubcore.run synthesize --job-dir /data/jobs/job_7k2m9qxa --profile gpu12 --segments seg_00012,seg_00015
+#   python -m dubcore.run selfcheck --profile dev
+#   python -m dubcore.bench run --suite tts --presets indextts2_vi,f5tts_vi
+#   Runner gặp mã thoát 10 (OOM) thì chạy lại khâu một lần với --oom-level 1 (áp oom_fallback).
+# Kiểm trong dubcore/tests/test_core_registry.py: YAML hợp lệ; resolve_stage cho tts + preset f5tts_vi + oom 1
+# ra {adapter: f5tts_vi, params: {..., nfe_step: 16}, seed, duration, timeout_s}, không lẫn params của IndexTTS;
+# diarize với options.diarize.enabled=false ra single_speaker ở venv core; translate --oom-level 1 ra venv gguf;
+# profile cpu_debug cho asr.align nhận device cpu; profile dev ra adapter mock ở venv core.

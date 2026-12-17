@@ -1,0 +1,22 @@
+# Venv "moss": adapter diarize.moss (OpenMOSS-Team/MOSS-Transcribe-Diarize, docs/adr/1005).
+# Python 3.12 theo hướng dẫn của model. Gói moss-transcribe-diarize (tiện ích dựng prompt, sinh, đọc kết quả)
+# chỉ có trên GitHub nên ghim commit đã kiểm (e3bdd93f, 10/10/2026); trọng số và mã model (trust_remote_code)
+# nạp từ thư mục cục bộ /data/models/moss-transcribe-diarize. Đổi commit thì chạy lại bench --suite diarize.
+# File này là đầu vào; khoá đầy đủ nằm ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock moss
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+
+moss-transcribe-diarize @ git+https://github.com/OpenMOSS/MOSS-Transcribe-Diarize@e3bdd93f8ad58418e04659818efd5fd87a0bc486
+transformers==5.20.1
+accelerate==1.15.0
+
+soundfile==0.14.0
+pyyaml==6.0.3
+
+# pytest KHÔNG nằm trong khoá: cài tay khi chạy bộ kiểm thử chung adapter trong venv này
+#   uv pip install --python .venvs/moss/bin/python pytest
+
+# Gọi LLM gán người nói (llm_api, docs/adr/1017) qua LLM_PROXY http hoặc socks5
+httpx[socks]==0.28.1

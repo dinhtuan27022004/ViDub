@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Khảo sát giọng lồng tiếng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 800px; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: {{ mainMax }}; margin: 0 auto; padding: clamp(24px, 3vw, 32px) 16px 32px; box-sizing: border-box;">
+
+    <!-- Top row: wordmark (the page's only way out, to the sign-in page) and the 4 steps -->
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; margin-bottom: 20px;">
+    <div style="display: flex;">
+      <a href="Login.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt</span>
+      </a>
+    </div>
+
+    <!-- 4 simple steps of the survey -->
+    <ol aria-label="Các bước khảo sát" style="flex: 1 1 420px; list-style: none; max-width: 640px; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
+      <sc-for list="{{ steps }}" as="sp" hint-placeholder-count="4">
+        <li aria-current="{{ sp.current }}" style="position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+          <span aria-hidden="true" style="display: block; height: 4px; border-radius: 999px; background: {{ sp.bar }};"></span>
+          <span style="font-size: 13px; line-height: 1.3; font-weight: {{ sp.weight }}; color: {{ sp.color }};">{{ sp.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ sp.sr }}</span></span>
+        </li>
+      </sc-for>
+    </ol>
+    </div>
+
+    <!-- ================= BƯỚC 1: CHÀO BẠN ================= -->
+    <sc-if value="{{ isWelcome }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+
+        <sc-if value="{{ isLost }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <div style="font-weight: 600; color: #8A4B00;">Không tìm thấy phần bạn làm dở</div>
+              <div style="font-size: 14px; margin-top: 2px;">Máy này còn nhớ lần trả lời trước của bạn, nhưng phần đó không còn trên hệ thống, có thể đã được xoá theo yêu cầu. Bạn bấm Bắt đầu để làm lại từ câu 1 nhé.</div>
+            </div>
+            <button type="button" aria-label="Đóng thông báo" onClick="{{ dismissLost }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; margin: -8px -4px 0 0; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #8A4B00; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ guideClosed }}" hint-placeholder-val="{{ true }}">
+        <section aria-labelledby="welcome-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 4vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start;">
+          <div style="flex: 1 1 380px; min-width: 0;">
+          <h1 id="welcome-title" style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Khảo sát giọng lồng tiếng</h1>
+          <p style="margin: 8px 0 0; font-size: 15px; color: #5A6170;">Nhóm Lồng Tiếng Việt đang thử các cách lồng tiếng Việt tự động cho phim và rất cần đôi tai của bạn. Bạn nghe từng câu thoại ngắn rồi trả lời 3 câu hỏi, mỗi câu hỏi chọn một mức từ Rất kém đến Rất tốt.</p>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 16px;">
+            <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+              <span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-size: 15px; font-weight: 700;">30 câu thoại</span><span style="font-size: 13px; color: #5A6170;">mỗi câu vài giây</span></span>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-size: 15px; font-weight: 700;">Khoảng 15 phút</span><span style="font-size: 13px; color: #5A6170;">chia làm nhiều lần cũng được</span></span>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2348C9" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M4 6h10"></path><path d="M18 6h2"></path><circle cx="16" cy="6" r="2"></circle><path d="M4 12h4"></path><path d="M12 12h8"></path><circle cx="10" cy="12" r="2"></circle><path d="M4 18h12"></path><circle cx="18" cy="18" r="2"></circle></svg>
+              <span style="display: flex; flex-direction: column; min-width: 0;"><span style="font-size: 15px; font-weight: 700;">3 câu hỏi</span><span style="font-size: 13px; color: #5A6170;">chọn mức từ 1 đến 5</span></span>
+            </div>
+          </div>
+
+          <h2 style="margin: 20px 0 8px; font-size: 17px; line-height: 28px; font-weight: 600;">Trước khi bắt đầu</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 15px;">
+            <li style="display: flex; align-items: flex-start; gap: 10px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Tiếng Việt là tiếng mẹ đẻ của bạn.</span></li>
+            <li style="display: flex; align-items: flex-start; gap: 10px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Đeo tai nghe và ngồi ở chỗ yên tĩnh, không dùng loa ngoài.</span></li>
+            <li style="display: flex; align-items: flex-start; gap: 10px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Cứ trả lời theo cảm nhận của bạn, không có đúng hay sai.</span></li>
+          </ul>
+          <button type="button" onClick="{{ openGuide }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; padding: 0 8px; margin-left: -8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2348C9; font-size: 15px; font-weight: 600; cursor: pointer;">Xem trước 3 câu hỏi bạn sẽ trả lời<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+          </div>
+          <div style="flex: 1 1 340px; min-width: 0;">
+
+          <!-- Came back on the same device: continue where you stopped -->
+          <sc-if value="{{ isResume }}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 16px; border: 1px solid #C9D4F6; border-radius: 10px; background: #F5F6F8;">
+              <h2 style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Bạn đang làm dở</h2>
+              <p style="margin: 2px 0 0; font-size: 14px; color: #14171C;">Lần trước, trên máy này, bạn (biệt danh “{{ seedNick }}”) đã trả lời {{ ratedBefore }}/{{ total }} câu.</p>
+              <div role="progressbar" aria-label="Phần đã làm lần trước" aria-valuemin="0" aria-valuemax="30" aria-valuenow="{{ ratedBefore }}" aria-valuetext="{{ resumeText }}" style="display: flex; align-items: center; gap: 3px; height: 14px; margin-top: 12px;">
+                <sc-for list="{{ resumeTicks }}" as="rk" hint-placeholder-count="30">
+                  <span aria-hidden="true" style="flex: 1 1 0; min-width: 2px; height: {{ rk.h }}px; border-radius: 2px; background: {{ rk.bg }}; box-shadow: {{ rk.ring }};"></span>
+                </sc-for>
+              </div>
+              <div style="margin-top: 6px; font-size: 13px; color: #5A6170;">{{ resumeLeft }}</div>
+              <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 14px;">
+                <button type="button" onClick="{{ continueResume }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Làm tiếp từ câu {{ resumeAt }}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+                <button type="button" onClick="{{ newSession }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;">Bắt đầu lại từ đầu</button>
+              </div>
+              <p style="margin: 10px 0 0; font-size: 13px; color: #5A6170;">Câu trả lời cũ không hiện lại, để không ảnh hưởng cách bạn nghe các câu còn lại.</p>
+            </div>
+          </sc-if>
+
+          <!-- First visit: optional nickname, then start -->
+          <sc-if value="{{ showStartForm }}" hint-placeholder-val="{{ true }}">
+            <div style="padding: 16px; border: 1px solid #DDE1E7; border-radius: 10px; background: #F5F6F8;">
+
+            <sc-if value="{{ leftOld }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 10px 14px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; font-size: 14px; color: #14171C;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+                <span>{{ ratedBefore }} câu bạn trả lời lần trước vẫn được giữ và tính vào kết quả. Lần này bạn làm lại từ câu 1.</span>
+              </div>
+            </sc-if>
+
+            <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+              <label for="nick" style="font-size: 14px; font-weight: 500; color: #14171C;">Biệt danh (không bắt buộc)</label>
+              <input id="nick" type="text" value="{{ nick }}" onChange="{{ setNick }}" disabled="{{ creating }}" placeholder="Ví dụ: Mèo Mun" autocomplete="off" aria-invalid="{{ nickTooLong }}" aria-describedby="nick-help" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ nickBorder }}; border-radius: 8px; background: {{ nickBg }}; color: #14171C; font-size: 16px;">
+              <div id="nick-help" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 13px; color: {{ nickHelpColor }};">
+                <span style="min-width: 0;">{{ nickHelp }}</span>
+                <span style="flex: none; font-variant-numeric: tabular-nums;">{{ nickCount }}/40</span>
+              </div>
+            </div>
+
+            <div style="margin-top: 16px;">
+              <sc-if value="{{ startEnabled }}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{ start }}" aria-describedby="start-note" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Bắt đầu<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+              </sc-if>
+              <sc-if value="{{ startBusy }}" hint-placeholder-val="{{ false }}">
+                <button type="button" disabled="" aria-describedby="start-note" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #1A3699; border-radius: 8px; background: #1A3699; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: progress;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Đang chuẩn bị…</button>
+              </sc-if>
+              <sc-if value="{{ startBlocked }}" hint-placeholder-val="{{ false }}">
+                <button type="button" disabled="" aria-describedby="start-note" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 8px; background: #EEF0F3; color: #7A808C; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: not-allowed;">Bắt đầu</button>
+              </sc-if>
+              <p id="start-note" style="margin: 8px 0 0; font-size: 13px; color: {{ startNoteColor }}; text-align: center;">{{ startNote }}</p>
+            </div>
+            </div>
+          </sc-if>
+          </div>
+          </div>
+
+        </section>
+        </sc-if>
+
+        <!-- "Xem trước 3 câu hỏi": the question guide replaces the welcome card until "Quay lại" -->
+        <sc-if value="{{ guideOpen }}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="ask-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 4vw, 24px); min-width: 0;">
+          <h2 id="ask-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Bạn sẽ được hỏi gì</h2>
+          <p style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">Mỗi câu thoại có 3 câu hỏi (câu nào không kèm đoạn phim thì chỉ có 2). Bạn chọn một mức từ 1 (Rất kém) đến 5 (Rất tốt).</p>
+          <ol style="list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 24px;">
+            <sc-for list="{{ guide }}" as="g" hint-placeholder-count="3">
+              <li style="display: flex; align-items: flex-start; gap: 12px; min-width: 0;">
+                <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">{{ g.n }}</span>
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                  <span style="font-size: 15px; font-weight: 600; line-height: 1.5;">{{ g.question }}</span>
+                  <span style="font-size: 14px; color: #14171C;">{{ g.tip }}</span>
+                  <span style="font-size: 13px; color: #5A6170;">1: {{ g.lo }} · 5: {{ g.hi }}</span>
+                </span>
+              </li>
+            </sc-for>
+          </ol>
+          <div style="display: flex; align-items: flex-start; gap: 12px; margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: #F5F6F8;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5160" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M3 3l18 18"></path><path d="M10.6 5.1A9.6 9.6 0 0 1 12 5c6 0 9.5 7 9.5 7a16.8 16.8 0 0 1-2.9 3.9"></path><path d="M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.4 9.4 0 0 0 5.4-1.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg>
+            <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px;">
+              <span style="font-weight: 600;">Bạn sẽ không biết câu nào được lồng bằng cách nào</span>
+              <span>Có câu do người thật đọc, có câu do máy lồng. Thứ tự câu được xáo riêng cho từng người và âm lượng đã chỉnh bằng nhau, nên bạn cứ trả lời theo những gì mình nghe.</span>
+            </span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #DDE1E7;">
+            <button type="button" onClick="{{ closeGuide }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Quay lại</button>
+          </div>
+        </section>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- ================= BƯỚC 2: KIỂM TRA TAI NGHE ================= -->
+    <sc-if value="{{ isCheck }}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="check-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 4vw, 24px); min-width: 0;">
+        <h1 id="check-title" style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Kiểm tra tai nghe</h1>
+        <p style="margin: 8px 0 0; font-size: 15px; color: #5A6170;">Đeo tai nghe, chỉnh âm lượng ở mức nghe thoải mái rồi giữ nguyên mức đó đến hết khảo sát. Tiếng bíp chỉ phát ở một bên tai.</p>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start; margin-top: 16px;">
+        <div style="flex: 1 1 340px; min-width: 0;">
+
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 20px 16px; border-radius: 12px; background: #F5F6F8;">
+          <svg viewBox="0 0 240 180" aria-hidden="true" style="display: block; width: 100%; max-width: 220px; height: auto;">
+            <path d="M52 108V86a68 68 0 0 1 136 0v22" fill="none" stroke="#14171C" stroke-width="8" stroke-linecap="round"></path>
+            <rect x="32" y="94" width="40" height="58" rx="12" fill="{{ leftCup }}" stroke="#14171C" stroke-width="3"></rect>
+            <rect x="168" y="94" width="40" height="58" rx="12" fill="{{ rightCup }}" stroke="#14171C" stroke-width="3"></rect>
+            <g opacity="{{ waveOpacity }}" fill="none" stroke="#2348C9" stroke-width="3" stroke-linecap="round">
+              <path d="M22 106a24 24 0 0 0 0 34"></path>
+              <path d="M12 98a36 36 0 0 0 0 50"></path>
+              <path d="M218 106a24 24 0 0 1 0 34"></path>
+              <path d="M228 98a36 36 0 0 1 0 50"></path>
+            </g>
+            <text x="52" y="174" text-anchor="middle" font-size="15" font-weight="600" fill="#14171C">Trái</text>
+            <text x="188" y="174" text-anchor="middle" font-size="15" font-weight="600" fill="#14171C">Phải</text>
+          </svg>
+          <div style="width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px;">
+            <button type="button" onClick="{{ playTone }}" disabled="{{ toneOn }}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 18px; box-sizing: border-box; border: 1px solid {{ toneBtnBg }}; border-radius: 8px; background: {{ toneBtnBg }}; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: {{ toneBtnCursor }};">
+              <sc-if value="{{ toneIdle }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+              <sc-if value="{{ toneOn }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg></sc-if>
+              <span>{{ toneBtnLabel }}</span>
+            </button>
+            <div role="progressbar" aria-label="Tiếng bíp thử" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ tonePct }}" style="height: 6px; border-radius: 999px; background: #DDE1E7; overflow: hidden;">
+              <div style="height: 6px; width: {{ tonePct }}%; border-radius: 999px; background: #2348C9;"></div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: 13px; color: #5A6170;">
+              <span>Tiếng bíp dài 1,5 giây</span>
+              <span>{{ playsText }}</span>
+            </div>
+          </div>
+        </div>
+
+        </div>
+        <div style="flex: 1 1 340px; min-width: 0;">
+        <h2 id="ear-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Bạn nghe tiếng bíp ở bên nào?</h2>
+        <p id="ear-desc" style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ earDesc }}</p>
+        <div role="group" aria-labelledby="ear-title" aria-describedby="ear-desc" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px;">
+          <sc-for list="{{ ears }}" as="e" hint-placeholder-count="2">
+            <button type="button" aria-pressed="{{ e.pressed }}" disabled="{{ e.disabled }}" onClick="{{ e.pick }}" style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; box-sizing: border-box; border: 1px {{ e.bstyle }} {{ e.border }}; border-radius: 12px; background: {{ e.bg }}; box-shadow: {{ e.ring }}; color: #14171C; text-align: left; cursor: {{ e.cursor }}; min-width: 0;">
+              <span aria-hidden="true" style="flex: none; width: 20px; height: 20px; box-sizing: border-box; border-radius: 999px; border: {{ e.dot }}; background: #FFFFFF;"></span>
+              <span style="display: flex; flex-direction: column; min-width: 0;">
+                <span style="font-size: 18px; line-height: 24px; font-weight: 600; color: {{ e.color }};">{{ e.label }}</span>
+                <span style="font-size: 13px; color: #5A6170;">{{ e.sub }}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{ checkOk }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <div style="font-weight: 600; color: #146C3A;">Đúng rồi, tiếng bíp phát ở {{ sideText }}</div>
+              <div style="font-size: 14px; margin-top: 2px;">Tai nghe đã đeo đúng chiều. Bạn có thể bắt đầu nghe.</div>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ checkWrong }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <div style="font-weight: 600; color: #8A4B00;">Chưa khớp: tiếng bíp phát ở {{ sideText }}</div>
+              <div style="font-size: 14px; margin-top: 2px;">Bạn chọn {{ earText }}. Có thể tai nghe đang đeo ngược, hoặc máy đang phát cùng một tiếng ra cả hai bên. Bạn kiểm tra lại rồi bấm Phát lại, lần sau tiếng bíp có thể ở bên kia.</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #DDE1E7;">
+          <button type="button" onClick="{{ continueCheck }}" disabled="{{ cannotContinue }}" aria-describedby="check-reason" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid {{ contBorder }}; border-radius: 8px; background: {{ contBg }}; color: {{ contColor }}; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: {{ contCursor }};">Bắt đầu nghe<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+          <p id="check-reason" style="margin: 8px 0 0; font-size: 13px; color: #5A6170; text-align: center;">{{ checkReason }}</p>
+        </div>
+
+        <p style="display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; font-size: 13px; color: #5A6170;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><span>Không nghe thấy gì? Bạn kiểm tra tai nghe đã cắm chặt chưa và máy có đang tắt tiếng không, rồi phát lại.</span></p>
+
+        </div>
+        </div>
+      </section>
+    </sc-if>
+
+    <!-- ================= BƯỚC 3: NGHE VÀ TRẢ LỜI ================= -->
+    <sc-if value="{{ isRate }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+
+        <section aria-labelledby="rate-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: 16px clamp(16px, 4vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;">
+            <div style="min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px;">
+              <h1 id="rate-title" style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">Câu {{ itemNo }}/{{ total }}</h1>
+              <div style="font-size: 13px; color: #5A6170; overflow-wrap: anywhere;">{{ rateKicker }}</div>
+            </div>
+            <div role="status" style="display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: 14px; font-weight: 500; color: {{ saveStatusColor }};">
+              <sc-if value="{{ statusOk }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg></sc-if>
+              <sc-if value="{{ statusBusy }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></sc-if>
+              <sc-if value="{{ statusErr }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+              <span>{{ saveStatus }}</span>
+            </div>
+          </div>
+          <div role="progressbar" aria-label="Tiến độ khảo sát" aria-valuemin="0" aria-valuemax="30" aria-valuenow="{{ savedCount }}" aria-valuetext="{{ progressText }}" style="display: flex; align-items: center; gap: 3px; height: 14px; margin-top: 12px;">
+            <sc-for list="{{ ticks }}" as="tk" hint-placeholder-count="30">
+              <span aria-hidden="true" style="flex: 1 1 0; min-width: 2px; height: {{ tk.h }}px; border-radius: 2px; background: {{ tk.bg }}; box-shadow: {{ tk.ring }};"></span>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 6px; font-size: 13px; color: #5A6170; font-variant-numeric: tabular-nums;">
+            <span>Đã trả lời {{ savedCount }}/{{ total }} câu</span>
+            <span>{{ remainingText }}</span>
+          </div>
+        </section>
+
+        <!-- Friendly error: the answer did not reach the server -->
+        <sc-if value="{{ hasSaveErr }}" hint-placeholder-val="{{ false }}">
+          <section aria-labelledby="save-err-title" style="padding: clamp(16px, 2vw, 20px); border: 1px solid #F5C2BE; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 14px;">
+              <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #FDE8E7; color: #B42318; display: inline-flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></span>
+              <div style="flex: 1 1 420px; min-width: 0;">
+                <h2 id="save-err-title" style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 600; color: #14171C;">Chưa lưu được câu trả lời của câu {{ itemNo }}</h2>
+                <p style="margin: 4px 0 0; font-size: 15px; color: #14171C;">Mạng đang chập chờn nên hệ thống chưa nhận được. Lựa chọn của bạn vẫn còn nguyên.</p>
+                <p style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">Bạn bấm Thử lại để gửi lần nữa. Câu trả lời chỉ được tính một lần, dù bạn gửi lại bao nhiêu lần.</p>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; align-self: center;">
+                  <button type="button" onClick="{{ retry }}" disabled="{{ saving }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: {{ retryCursor }};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"></path><path d="M21 3v5h-5"></path></svg>{{ retryLabel }}</button>
+              </div>
+            </div>
+          </section>
+        </sc-if>
+
+        <!-- Two columns on a wide screen: the clip on the left, one question at a time on the right -->
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
+        <section aria-labelledby="listen-title" style="flex: 1 1 400px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 4vw, 24px); min-width: 0;">
+          <h2 id="listen-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Nghe đoạn lồng tiếng</h2>
+          <p style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ listenLead }}</p>
+          <p style="margin: 10px 0 0; font-size: 15px;"><span style="color: #5A6170;">Lời thoại:</span> <span style="font-weight: 600;">“{{ itemText }}”</span></p>
+
+          <div class="on-dark" style="margin-top: 12px; padding: 14px 16px 16px; border-radius: 12px; background: #111317; color: #E8EAED;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;">
+              <button type="button" aria-label="{{ sampleAria }}" onClick="{{ toggleSample }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 999px; background: #E8EAED; color: #111317; cursor: pointer;">
+                <sc-if value="{{ samplePaused }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                <sc-if value="{{ samplePlaying }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+              </button>
+              <div style="flex: 1 1 140px; min-width: 0;">
+                <div style="font-size: 15px; font-weight: 600;">Đoạn lồng tiếng của câu {{ itemNo }}</div>
+                <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #9AA1AD; font-variant-numeric: tabular-nums;">{{ sampleTime }} / {{ sampleDur }}</div>
+              </div>
+              <sc-if value="{{ sampleHeard }}" hint-placeholder-val="{{ false }}">
+                <span style="flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid #3A3F48; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 500; color: #E8EAED; white-space: nowrap;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5CC8BA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Đã nghe hết</span>
+              </sc-if>
+            </div>
+            <sc-if value="{{ showWave }}" hint-placeholder-val="{{ true }}">
+            <div aria-hidden="true" style="position: relative; height: 48px; margin-top: 12px; display: flex; align-items: center; gap: 2px;">
+              <sc-for list="{{ bars }}" as="b" hint-placeholder-count="64">
+                <span style="flex: 1 1 0; min-width: 1px; height: {{ b.h }}px; border-radius: 1px; background: {{ b.bg }};"></span>
+              </sc-for>
+              <span style="position: absolute; top: 0; left: {{ samplePct }}%; width: 2px; height: 48px; background: #FFFFFF;"></span>
+            </div>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{ hasPrevNote }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; font-size: 14px; color: #14171C;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <span role="status" style="display: block;">{{ prevNote }}</span>
+                <sc-if value="{{ canKeepSaved }}" hint-placeholder-val="{{ false }}">
+                  <button type="button" onClick="{{ keepSaved }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-top: 8px; padding: 0 14px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #FFFFFF; color: #2348C9; font-size: 14px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Giữ câu trả lời cũ, sang câu {{ nextNo }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+
+
+          <!-- Question 2 (giống giọng gốc) shows the character's real voice here -->
+          <sc-if value="{{ showRef }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 8px 12px; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; min-width: 0;">
+              <button type="button" aria-label="{{ refAria }}" onClick="{{ toggleRef }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 999px; background: #2348C9; color: #FFFFFF; cursor: pointer;">
+                <sc-if value="{{ refPaused }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                <sc-if value="{{ refPlaying }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+              </button>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 14px;">
+                  <span style="min-width: 0; font-weight: 500;">Giọng thật của nhân vật (tiếng gốc)</span>
+                  <span style="flex: none; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #5A6170; font-variant-numeric: tabular-nums;">{{ refTime }} / {{ refDur }}</span>
+                </div>
+                <div role="progressbar" aria-label="Đã nghe giọng thật" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ refPct }}" style="margin-top: 6px; height: 4px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+                  <div style="height: 4px; width: {{ refPct }}%; background: #2348C9;"></div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+
+          <!-- Question 3 (khớp khẩu hình) shows the film clip here -->
+          <sc-if value="{{ showVideo }}" hint-placeholder-val="{{ false }}">
+            <div class="on-dark" style="margin-top: 16px; background: #111317; border-radius: 12px; overflow: hidden; color: #E8EAED;">
+              <div style="position: relative;">
+                <svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Khung hình minh hoạ của đoạn phim lồng tiếng: hai nhân vật trong phòng khách buổi tối" style="display: block; width: 100%; height: clamp(160px, 18vw, 220px);">
+                  <rect width="1280" height="720" fill="#1A1D23"></rect>
+                  <rect x="770" y="90" width="360" height="250" rx="6" fill="#232833"></rect>
+                  <path d="M770 215h360M950 90v250" stroke="#2C323E" stroke-width="6"></path>
+                  <rect y="560" width="1280" height="160" fill="#15181D"></rect>
+                  <circle cx="420" cy="300" r="62" fill="#2B303A"></circle>
+                  <path d="M300 560c0-120 54-190 120-190s120 70 120 190z" fill="#2B303A"></path>
+                  <circle cx="880" cy="332" r="54" fill="#262B34"></circle>
+                  <path d="M780 560c0-104 45-168 100-168s100 64 100 168z" fill="#262B34"></path>
+                </svg>
+                <span style="position: absolute; top: 12px; left: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #9AA1AD; font-size: 12px;">Khung hình minh hoạ</span>
+                <div style="position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; justify-content: center; text-align: center;">
+                  <span style="padding: 2px 10px; border-radius: 4px; background: rgba(0,0,0,.55); color: #FFFFFF; font-size: clamp(14px, 2vw, 18px); line-height: 1.35; font-weight: 600; text-shadow: 0 1px 2px #000000;">{{ itemText }}</span>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid #262A31;">
+                <button type="button" aria-label="{{ videoAria }}" onClick="{{ toggleVideo }}" style="flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 999px; background: #E8EAED; color: #111317; cursor: pointer;">
+                  <sc-if value="{{ videoPaused }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                  <sc-if value="{{ videoPlaying }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                </button>
+                <span style="flex: none; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #E8EAED; white-space: nowrap; font-variant-numeric: tabular-nums;">{{ videoTime }} <span style="color: #9AA1AD;">/ {{ videoDur }}</span></span>
+                <div role="progressbar" aria-label="Đã xem đoạn phim" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ videoPct }}" style="flex: 1 1 auto; min-width: 40px; height: 4px; border-radius: 999px; background: #262A31; overflow: hidden;">
+                  <div style="height: 4px; width: {{ videoPct }}%; background: #E8EAED;"></div>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ noVideo }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 14px 16px; border: 1px dashed #B9C0CA; border-radius: 10px; background: #F5F6F8;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6170" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16"></path><path d="M17 4v16"></path><path d="m3 3 18 18"></path></svg>
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px;">
+                  <span style="font-weight: 600;">Câu thoại này không kèm đoạn phim</span>
+                  <span style="color: #5A6170;">Bạn bỏ qua câu hỏi 3, chỉ cần trả lời câu hỏi 1 và 2.</span>
+                </span>
+              </div>
+          </sc-if>
+        </section>
+
+        <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+
+
+          <section aria-labelledby="qs-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 4vw, 24px); min-width: 0;">
+            <h2 id="qs-title" style="position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">Câu hỏi {{ qNo }}/{{ need }}</h2>
+            <!-- One question per page: jump with these buttons, or with Quay lại / Câu hỏi tiếp below -->
+            <ol aria-label="Các câu hỏi của câu {{ itemNo }}" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px;">
+              <sc-for list="{{ qTabs }}" as="qt" hint-placeholder-count="3">
+                <li style="min-width: 0;">
+                  <button type="button" aria-current="{{ qt.current }}" onClick="{{ qt.go }}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; box-sizing: border-box; border: 1px solid {{ qt.border }}; border-radius: 10px; background: {{ qt.bg }}; color: #14171C; text-align: left; cursor: pointer;">
+                    <span aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 999px; background: {{ qt.dotBg }}; color: {{ qt.dotColor }}; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;"><sc-if value="{{ qt.done }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></sc-if><sc-if value="{{ qt.todo }}" hint-placeholder-val="{{ true }}">{{ qt.mark }}</sc-if></span>
+                    <span style="min-width: 0; font-size: 13px; line-height: 1.3; font-weight: {{ qt.weight }};">{{ qt.label }}<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;">{{ qt.sr }}</span></span>
+                  </button>
+                </li>
+              </sc-for>
+            </ol>
+
+            <sc-if value="{{ qIs1 }}" hint-placeholder-val="{{ true }}">
+              <!-- Câu hỏi 1: tự nhiên -->
+              <div style="margin-top: 16px; min-width: 0;">
+                <div style="display: flex; align-items: flex-start; gap: 10px;">
+                  <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">1</span>
+                  <div style="flex: 1 1 auto; min-width: 0;">
+                    <h3 id="q1-title" style="margin: 0; font-size: 16px; line-height: 28px; font-weight: 600;">{{ q1.question }}</h3>
+                    <p id="q1-tip" style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ q1.tip }}</p>
+                  </div>
+                </div>
+                <div role="group" aria-labelledby="q1-title" aria-describedby="q1-tip" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px;">
+                  <sc-for list="{{ q1.opts }}" as="a1" hint-placeholder-count="5">
+                    <button type="button" aria-pressed="{{ a1.pressed }}" disabled="{{ a1.disabled }}" onClick="{{ a1.pick }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 2px; box-sizing: border-box; border: 1px solid {{ a1.border }}; border-radius: 10px; background: {{ a1.bg }}; box-shadow: {{ a1.ring }}; color: #14171C; text-align: center; cursor: {{ a1.cursor }}; min-width: 0;">
+                      <span style="font-size: 20px; line-height: 24px; font-weight: 700; color: {{ a1.numColor }}; font-variant-numeric: tabular-nums;">{{ a1.v }}</span>
+                      <span style="font-size: 12px; line-height: 16px; font-weight: {{ a1.wordWeight }}; color: {{ a1.wordColor }};">{{ a1.word }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 6px; font-size: 12px; color: #5A6170;">
+                  <span>1: {{ q1.lo }}</span>
+                  <span>5: {{ q1.hi }}</span>
+                </div>
+                <div style="margin-top: 6px; font-size: 13px; font-weight: {{ q1.statusWeight }}; color: {{ q1.statusColor }};">{{ q1.status }}</div>
+              </div>
+
+            </sc-if>
+            <sc-if value="{{ qIs2 }}" hint-placeholder-val="{{ false }}">
+              <!-- Câu hỏi 2: giống giọng gốc, kèm giọng thật để so -->
+              <div style="margin-top: 16px; min-width: 0;">
+                <div style="display: flex; align-items: flex-start; gap: 10px;">
+                  <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">2</span>
+                  <div style="flex: 1 1 auto; min-width: 0;">
+                    <h3 id="q2-title" style="margin: 0; font-size: 16px; line-height: 28px; font-weight: 600;">{{ q2.question }}</h3>
+                    <p id="q2-tip" style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ q2.tip }}</p>
+                  </div>
+                </div>
+                <div role="group" aria-labelledby="q2-title" aria-describedby="q2-tip" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px;">
+                  <sc-for list="{{ q2.opts }}" as="a2" hint-placeholder-count="5">
+                    <button type="button" aria-pressed="{{ a2.pressed }}" disabled="{{ a2.disabled }}" onClick="{{ a2.pick }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 2px; box-sizing: border-box; border: 1px solid {{ a2.border }}; border-radius: 10px; background: {{ a2.bg }}; box-shadow: {{ a2.ring }}; color: #14171C; text-align: center; cursor: {{ a2.cursor }}; min-width: 0;">
+                      <span style="font-size: 20px; line-height: 24px; font-weight: 700; color: {{ a2.numColor }}; font-variant-numeric: tabular-nums;">{{ a2.v }}</span>
+                      <span style="font-size: 12px; line-height: 16px; font-weight: {{ a2.wordWeight }}; color: {{ a2.wordColor }};">{{ a2.word }}</span>
+                    </button>
+                  </sc-for>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 6px; font-size: 12px; color: #5A6170;">
+                  <span>1: {{ q2.lo }}</span>
+                  <span>5: {{ q2.hi }}</span>
+                </div>
+                <div style="margin-top: 6px; font-size: 13px; font-weight: {{ q2.statusWeight }}; color: {{ q2.statusColor }};">{{ q2.status }}</div>
+              </div>
+
+            </sc-if>
+            <sc-if value="{{ qIs3 }}" hint-placeholder-val="{{ false }}">
+              <!-- Câu hỏi 3: khớp khẩu hình, kèm đoạn phim có hình (nếu có) -->
+              <div style="margin-top: 16px; min-width: 0;">
+                <div style="display: flex; align-items: flex-start; gap: 10px;">
+                  <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: {{ q3.numBg }}; color: {{ q3.numColor }}; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">3</span>
+                  <div style="flex: 1 1 auto; min-width: 0;">
+                    <h3 id="q3-title" style="margin: 0; font-size: 16px; line-height: 28px; font-weight: 600; color: {{ q3.titleColor }};">{{ q3.question }}</h3>
+                    <p id="q3-tip" style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ q3.tip }}</p>
+                  </div>
+                </div>
+                <sc-if value="{{ hasVideo }}" hint-placeholder-val="{{ true }}">
+                  <div role="group" aria-labelledby="q3-title" aria-describedby="q3-tip" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px;">
+                    <sc-for list="{{ q3.opts }}" as="a3" hint-placeholder-count="5">
+                      <button type="button" aria-pressed="{{ a3.pressed }}" disabled="{{ a3.disabled }}" onClick="{{ a3.pick }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 6px 2px; box-sizing: border-box; border: 1px solid {{ a3.border }}; border-radius: 10px; background: {{ a3.bg }}; box-shadow: {{ a3.ring }}; color: #14171C; text-align: center; cursor: {{ a3.cursor }}; min-width: 0;">
+                        <span style="font-size: 20px; line-height: 24px; font-weight: 700; color: {{ a3.numColor }}; font-variant-numeric: tabular-nums;">{{ a3.v }}</span>
+                        <span style="font-size: 12px; line-height: 16px; font-weight: {{ a3.wordWeight }}; color: {{ a3.wordColor }};">{{ a3.word }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-top: 6px; font-size: 12px; color: #5A6170;">
+                    <span>1: {{ q3.lo }}</span>
+                    <span>5: {{ q3.hi }}</span>
+                  </div>
+                  <div style="margin-top: 6px; font-size: 13px; font-weight: {{ q3.statusWeight }}; color: {{ q3.statusColor }};">{{ q3.status }}</div>
+                </sc-if>
+              </div>
+
+            </sc-if>
+
+            <!-- Optional comment -->
+            <div style="margin-top: 20px; padding-top: 4px; border-top: 1px solid #EEF0F3;">
+              <button type="button" aria-expanded="{{ commentOpen }}" aria-controls="comment-panel" onClick="{{ toggleComment }}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: #14171C; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; transform: rotate({{ commentRot }}deg); transition: transform .15s;"><path d="m9 6 6 6-6 6"></path></svg>
+                <span>Thêm nhận xét</span>
+                <span style="font-size: 13px; font-weight: 400; color: #5A6170;">{{ commentHint }}</span>
+              </button>
+              <sc-if value="{{ commentOpen }}" hint-placeholder-val="{{ false }}">
+                <div id="comment-panel" style="display: flex; flex-direction: column; gap: 6px; padding: 4px 0 4px 26px; min-width: 0;">
+                  <label for="comment" style="font-size: 14px; font-weight: 500; color: #14171C;">Nhận xét cho câu {{ itemNo }}</label>
+                  <textarea id="comment" value="{{ comment }}" onChange="{{ setComment }}" disabled="{{ saving }}" rows="3" placeholder="Ví dụ: Cuối câu đọc hơi nhanh" aria-invalid="{{ commentTooLong }}" aria-describedby="comment-help" style="width: 100%; min-height: 88px; padding: 10px 12px; box-sizing: border-box; border: 1px solid {{ commentBorder }}; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 16px; line-height: 1.5; resize: vertical;"></textarea>
+                  <div id="comment-help" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; font-size: 13px; color: {{ commentHelpColor }};">
+                    <span style="min-width: 0;">{{ commentHelp }}</span>
+                    <span style="flex: none; font-variant-numeric: tabular-nums;">{{ commentCount }}/500</span>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 16px; border-top: 1px solid #DDE1E7;">
+              <button type="button" onClick="{{ back }}" disabled="{{ backDisabled }}" style="flex: 1 1 100px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid {{ backBorder }}; border-radius: 8px; background: {{ backBg }}; color: {{ backColor }}; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: {{ backCursor }};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Quay lại</button>
+              <button type="button" onClick="{{ primary }}" disabled="{{ nextDisabled }}" aria-describedby="next-reason" style="flex: 2 1 180px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid {{ nextBorder }}; border-radius: 8px; background: {{ nextBg }}; color: {{ nextColor }}; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: {{ nextCursor }};">
+                <sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></sc-if>
+                <span>{{ nextLabel }}</span>
+                <sc-if value="{{ notSaving }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></sc-if>
+              </button>
+            </div>
+            <p id="next-reason" style="margin: 8px 0 0; font-size: 13px; color: {{ reasonColor }}; text-align: center;">{{ nextReason }}</p>
+
+          </section>
+        </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- ================= BƯỚC 4: CẢM ƠN ================= -->
+    <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="done-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(20px, 5vw, 32px); min-width: 0;">
+        <div style="display: flex; flex-direction: column; align-items: center; text-align: center;">
+          <span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 999px; background: #E3F4EA; color: #146C3A; display: inline-flex; align-items: center; justify-content: center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+          <h1 id="done-title" style="margin: 16px 0 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Cảm ơn bạn đã hoàn thành khảo sát</h1>
+          <p style="margin: 8px 0 0; font-size: 15px; color: #5A6170;">Bạn đã trả lời đủ {{ savedCount }}/{{ total }} câu. Câu trả lời của bạn giúp nhóm làm giọng lồng tiếng Việt tự nhiên hơn. Bạn có thể đóng trang này.</p>
+        </div>
+
+        <div role="progressbar" aria-label="Tiến độ khảo sát" aria-valuemin="0" aria-valuemax="30" aria-valuenow="{{ savedCount }}" aria-valuetext="{{ progressText }}" style="display: flex; align-items: center; gap: 3px; height: 14px; margin-top: 20px;">
+          <sc-for list="{{ doneTicks }}" as="dk" hint-placeholder-count="30">
+            <span aria-hidden="true" style="flex: 1 1 0; min-width: 2px; height: {{ dk.h }}px; border-radius: 2px; background: {{ dk.bg }}; box-shadow: {{ dk.ring }};"></span>
+          </sc-for>
+        </div>
+
+        <dl style="margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;">
+          <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+            <dt style="font-size: 13px; color: #5A6170;">Câu đã trả lời</dt>
+            <dd style="margin: 2px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;">{{ savedCount }}/{{ total }}</dd>
+          </div>
+          <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+            <dt style="font-size: 13px; color: #5A6170;">Biệt danh</dt>
+            <dd style="margin: 2px 0 0; font-size: 16px; font-weight: 600; line-height: 30px; color: {{ nickShowColor }}; overflow-wrap: anywhere;">{{ nickShow }}</dd>
+          </div>
+        </dl>
+
+        <div role="separator" style="height: 1px; background: #DDE1E7; margin: 24px 0 20px;"></div>
+
+        <h2 id="withdraw-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Muốn rút lại câu trả lời?</h2>
+        <p style="margin: 2px 0 0; font-size: 14px; color: #14171C;">Bạn gửi mã dưới đây cho người đã chia sẻ link khảo sát với bạn, nhóm sẽ xoá mọi câu trả lời gắn với mã này. Nhóm chỉ lưu biệt danh, không lưu tên thật hay email.</p>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 14px; border: 1px solid #DDE1E7; border-radius: 10px; background: #F5F6F8;">
+          <span style="display: flex; flex-direction: column; min-width: 0;">
+            <span style="font-size: 13px; color: #5A6170;">Mã lượt trả lời của bạn</span>
+            <span style="font-size: 20px; font-weight: 700; letter-spacing: 0.06em; font-variant-numeric: tabular-nums;">{{ friendlyCode }}</span>
+          </span>
+          <button type="button" onClick="{{ copyCode }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: pointer;">
+            <sc-if value="{{ notCopied }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg></sc-if>
+            <sc-if value="{{ isCopied }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+            <span>{{ copyLabel }}</span>
+          </button>
+        </div>
+        <p role="status" style="margin: 8px 0 0; min-height: 20px; font-size: 13px; color: #146C3A;">{{ copyMsg }}</p>
+
+      </section>
+    </sc-if>
+
+    <!-- Reassurance on every step -->
+    <p style="display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 20px 0 0; font-size: 13px; color: #5A6170;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path><path d="M12 16v4"></path></svg>
+      <span>Tiến độ của bạn được lưu trên máy này. {{ savedTail }}</span>
+    </p>
+
+  </main>
+
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:840},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;welcome&quot;,&quot;resume&quot;,&quot;session_lost&quot;,&quot;headphones&quot;,&quot;rating&quot;,&quot;save_error&quot;,&quot;done&quot;],&quot;default&quot;:&quot;rating&quot;,&quot;section&quot;:&quot;Trạng thái&quot;},&quot;question&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;1&quot;,&quot;2&quot;,&quot;3&quot;],&quot;default&quot;:&quot;1&quot;,&quot;section&quot;:&quot;Trạng thái&quot;}}">
+// Public survey page (SPEC2 section 6 survey.public). No shell: the wordmark is the only exit.
+const TOTAL = 30;
+const MIN_PER_ITEM = 0.5;               // 30 câu khoảng 15 phút
+const SESSION_ID = 'mos_5q8w2e3r';       // the session this device remembers
+const NEW_SESSION_ID = 'mos_7h3k8d2p';   // a fresh session after the old one was dropped or lost
+const SET_TECH = 'set_4m8q2x7c (Bộ chính v1) · 30 bài · 6 hệ thống';
+const SEED_NICK = 'Hội đồng 1';
+const NICK_MAX = 40;
+const COMMENT_MAX = 500;
+const RATED_BEFORE = 6;                  // the remembered session already saved câu 1 to 6
+
+// The 30 items in this session's shuffled order. Blind: no system names on the page.
+// Items without a video clip have no "khớp thời gian" question (sync = null).
+const NO_VIDEO = [2, 5, 8, 11, 14, 17, 20, 23, 26, 29];
+const LINES = [
+  ['mi_a4k9d2xp', 'Mấy giờ rồi mà vẫn chưa thấy đâu.', 2.9],
+  ['mi_7t2m5q8w', 'Lão Trương, ông vẫn còn đợi tôi à?', 3.15],
+  ['mi_k3v9n6c1', 'Hôm nay họp hành thế nào rồi?', 2.4],
+  ['mi_p8w1z4r7', 'Vậy ông định làm thế nào?', 2.25],
+  ['mi_d6j2h9s3', 'Uống ngụm trà đã, mai tính tiếp.', 3.4],
+  ['mi_x5b8f1m4', 'Mọi người im lặng một chút, nghe tôi nói đã.', 3.4],
+  ['mi_q7w2k9ze', 'Sao giờ anh mới tới?', 2.68],
+  ['mi_3v8n1c6x', 'Đường kẹt xe quá, xin lỗi nhé.', 2.55],
+  ['mi_r9c4t7y2', 'Thôi, vào nhanh đi, ngoài trời lạnh lắm.', 2.8],
+  ['mi_h2n6w3k8', 'Được thôi.', 1.3],
+  ['mi_z1q5v8d4', 'Vậy tôi về trước nhé, mọi người nghỉ ngơi sớm đi.', 2.4],
+  ['mi_m7e3j9p6', 'Đi đường cẩn thận, về đến nhà thì gọi cho tôi.', 2.9],
+  ['mi_c4x8s2n5', 'Mai bàn tiếp nhé, hôm nay ai cũng mệt rồi.', 3.65],
+  ['mi_w6k1b7t3', 'Đừng nhắc nữa, sếp lại cắt một nửa ngân sách.', 3.1],
+  ['mi_f3p9m2r8', 'Cậu đã ăn tối chưa?', 1.6],
+  ['mi_y8d4q6h1', 'Tôi không ngờ anh lại nói vậy.', 2.2],
+  ['mi_b2t7k5w9', 'Chờ tôi ở cổng trường nhé.', 1.9],
+  ['mi_n5r1x8c3', 'Chuyện này để tôi lo, cậu cứ yên tâm.', 2.75],
+  ['mi_j9w4e2v7', 'Trời sắp mưa rồi, mang ô theo đi.', 2.3],
+  ['mi_s1h6p3d9', 'Sáng mai bảy giờ chúng ta xuất phát.', 2.45],
+  ['mi_e7m2z8k4', 'Tôi đã nói bao nhiêu lần rồi mà.', 2.1],
+  ['mi_u4c9r1q6', 'Cảm ơn anh đã giúp tôi hôm đó.', 2.15],
+  ['mi_g8v3n7b2', 'Đừng lo, mọi chuyện rồi sẽ ổn thôi.', 2.35],
+  ['mi_t2j6y9x5', 'Anh có nghe thấy tiếng gì không?', 1.95],
+  ['mi_k5d1w4m8', 'Cửa hàng này mở đến mấy giờ vậy?', 2.05],
+  ['mi_v9s7c3h2', 'Lần sau nhớ gọi điện báo trước nhé.', 2.25],
+  ['mi_o3f8t1z6', 'Tôi tưởng cô đã về quê rồi chứ.', 2.1],
+  ['mi_l6q2d9n4', 'Cái này bao nhiêu tiền một cân?', 1.85],
+  ['mi_a8r3m6k1', 'Chúng ta còn bao nhiêu thời gian nữa?', 2.2],
+  ['mi_w2z7c4p9', 'Hẹn gặp lại vào tuần sau.', 1.7]
+];
+const ITEMS = LINES.map((l, i) => ({
+  no: i + 1,
+  id: l[0],
+  text: l[1],
+  dur: l[2],
+  ref: Math.round((l[2] * 1.15 + 0.3) * 10) / 10,
+  video: NO_VIDEO.indexOf(i + 1) < 0,
+  clip: Math.round((10 + ((i * 37) % 100) / 10) * 10) / 10
+}));
+
+const BARS = [10,16,22,14,28,36,24,18,30,42,34,22,14,18,28,40,46,36,24,16,12,18,30,40,34,28,18,12,10,16,24,34,44,52,40,28,18,16,22,30,36,28,18,12,16,22,28,34,24,16,12,10,16,22,18,14,10,16,20,12,8,12,16,10];
+
+// SPEC2 survey.public: scale and questions verbatim.
+const SCALE = ['Rất kém', 'Kém', 'Tạm được', 'Tốt', 'Rất tốt'];
+const QUESTIONS = [
+  { key: 'naturalness', n: 1, question: 'Giọng nghe có tự nhiên không?',
+    tip: 'Để ý ngữ điệu, chỗ ngắt nghỉ và dấu thanh, như khi nghe một người đang nói.',
+    lo: 'nghe rõ là máy đọc', hi: 'như người thật đang nói', needsVideo: false },
+  { key: 'similarity', n: 2, question: 'Giọng có giống giọng gốc của nhân vật không?',
+    tip: 'Nghe giọng thật của nhân vật (nói tiếng gốc) rồi so với đoạn lồng tiếng. Chỉ so chất giọng, không cần hiểu lời.',
+    lo: 'như hai người khác nhau', hi: 'như cùng một người', needsVideo: false },
+  { key: 'sync', n: 3, question: 'Lời nói có khớp với khẩu hình và thời gian không?',
+    tip: 'Xem đoạn phim: lời Việt có bắt đầu và dừng đúng lúc nhân vật mở miệng không?',
+    lo: 'lệch rõ so với khẩu hình', hi: 'khớp hoàn toàn', needsVideo: true,
+    skipTip: 'Câu hỏi này chỉ dành cho câu thoại có kèm đoạn phim.' }
+];
+
+const STEP_LIST = [
+  { key: 'welcome', label: 'Bắt đầu' },
+  { key: 'check', label: 'Kiểm tra tai nghe' },
+  { key: 'rate', label: 'Nghe và trả lời' },
+  { key: 'done', label: 'Hoàn tất' }
+];
+const STEP_STYLE = {
+  done: { bar: '#2348C9', color: '#14171C', weight: 500, sr: ' (đã xong)' },
+  current: { bar: '#2348C9', color: '#2348C9', weight: 700, sr: ' (bước hiện tại)' },
+  todo: { bar: '#DDE1E7', color: '#5A6170', weight: 500, sr: ' (chưa tới)' }
+};
+
+const ZERO_POS = { sample: 0, ref: 0, video: 0 };
+const NOT_HEARD = { sample: false, ref: false, video: false };
+const SIDE = { left: 'tai trái', right: 'tai phải' };
+
+function mmss(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+// Elapsed time of a player; at the end it shows the full length so "0:03 / 0:03" lines up.
+function playTime(dur, pct) { return pct >= 100 ? mmss(Math.round(dur)) : mmss(Math.min(dur * pct / 100, Math.round(dur))); }
+function len(str) { return Array.from(str || '').length; }
+function ratedUpTo(n) { const r = {}; for (let i = 0; i < n; i++) r[i] = true; return r; }
+function minutesLeft(n) { return Math.max(1, Math.round(n * MIN_PER_ITEM)); }
+// A short code people can read out or paste in a message: mos_5q8w2e3r -> 5Q8W-2E3R.
+function friendly(sid) { const c = String(sid || '').replace('mos_', '').toUpperCase(); return c.slice(0, 4) + '-' + c.slice(4); }
+function joinVi(list) { return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' và ' + list[list.length - 1]; }
+// Short names for the question pages in Bước 3.
+const QSHORT = ['Tự nhiên', 'Giống giọng gốc', 'Khớp khẩu hình'];
+function hasLocalAny(a) { return !!(a.naturalness || a.similarity || a.sync); }
+function techLines(list) { return list.map(t => ({ text: t })); }
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.createTimer = null;
+    this.toneTimer = null;
+    this.mediaTimer = null;
+    this.saveTimer = null;
+    this.copyTimer = null;
+    this.state = this.seed(this.props.state ?? 'rating');
+  }
+
+  // Keyed reset: the "state" tweak seeds the whole flow; switching it re-seeds without lifecycle hooks.
+  seed(t) {
+    const base = {
+      tweak: t, step: 'welcome', nick: '', sid: '', oldSid: '', resume: false, lost: false, leftOld: false, creating: false,
+      plays: 0, side: '', toneOn: false, tonePct: 0, ear: '',
+      idx: 0, rated: {}, answers: {}, lastSaved: -1, saving: false, saveErr: false, commentOpen: false,
+      playing: '', pos: ZERO_POS, heard: NOT_HEARD, copied: false,
+      guideOpen: false, qi: 0, qTweak: this.qTweak()
+    };
+    const atSeven = { nick: SEED_NICK, sid: SESSION_ID, idx: RATED_BEFORE, rated: ratedUpTo(RATED_BEFORE), lastSaved: RATED_BEFORE - 1 };
+    if (t === 'resume') return Object.assign(base, { resume: true, oldSid: SESSION_ID });
+    if (t === 'session_lost') return Object.assign(base, { lost: true, oldSid: SESSION_ID });
+    if (t === 'headphones') return Object.assign(base, { step: 'check', nick: SEED_NICK, sid: SESSION_ID });
+    if (t === 'rating') return Object.assign(base, { step: 'rate' }, atSeven);
+    if (t === 'save_error') {
+      return Object.assign(base, { step: 'rate', saveErr: true,
+        answers: { 6: { naturalness: 4, similarity: 3, sync: 4, comment: '' } } }, atSeven);
+    }
+    if (t === 'done') {
+      return Object.assign(base, { step: 'done', nick: SEED_NICK, sid: SESSION_ID, idx: TOTAL - 1, rated: ratedUpTo(TOTAL), lastSaved: TOTAL - 1 });
+    }
+    return base;
+  }
+
+  cur() {
+    const t = this.props.state ?? 'rating';
+    const qt = this.qTweak();
+    let s = this.state.tweak === t ? this.state : Object.assign({}, this.seed(t));
+    // Tweak "question" picks which question page of the current item is shown (for the canvas preview).
+    if (s.qTweak !== qt || s.qSeeded !== true) s = Object.assign({}, s, { qi: Math.min(qt, this.need(s.idx)) - 1, qTweak: qt, qSeeded: true });
+    return s;
+  }
+  qTweak() { const q = parseInt(this.props.question ?? '1', 10); return q >= 1 && q <= 3 ? q : 1; }
+  // Questions for one item: 3, or 2 when the item has no film clip.
+  need(idx) { const it = ITEMS[Math.min(Math.max(idx, 0), TOTAL - 1)]; return it.video ? 3 : 2; }
+  // Bước 3 shows one question per page; these move between the pages of the current item.
+  goQ(i) {
+    const s = this.cur();
+    if (s.step !== 'rate' || s.saving || i < 0 || i >= this.need(s.idx) || i === s.qi) return;
+    const stop = s.playing === 'ref' || s.playing === 'video';
+    if (stop) this.stopMedia();
+    this.upd({ qi: i, playing: stop ? '' : s.playing });
+  }
+  nextQ() {
+    const s = this.cur();
+    const q = QUESTIONS[s.qi];
+    if (!q || !(s.answers[s.idx] || {})[q.key]) return;
+    this.goQ(s.qi + 1);
+  }
+
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  componentWillUnmount() {
+    this.stopMedia();
+    this.stopTone();
+    if (this.createTimer) { clearTimeout(this.createTimer); this.createTimer = null; }
+    if (this.saveTimer) { clearTimeout(this.saveTimer); this.saveTimer = null; }
+    if (this.copyTimer) { clearTimeout(this.copyTimer); this.copyTimer = null; }
+  }
+
+  // Bước 1: create a session, then go to the headphone check.
+  start() {
+    const s = this.cur();
+    if (s.step !== 'welcome' || s.resume || s.creating || len(s.nick) > NICK_MAX) return;
+    const tweak = s.tweak;
+    this.upd({ creating: true, lost: false });
+    if (this.createTimer) clearTimeout(this.createTimer);
+    this.createTimer = setTimeout(() => {
+      this.createTimer = null;
+      const now = this.cur();
+      if (now.tweak !== tweak || !now.creating) { if (now !== this.state) this.setState(now); return; }
+      this.upd({
+        creating: false, step: 'check', sid: now.oldSid ? NEW_SESSION_ID : SESSION_ID, nick: now.nick.trim(),
+        idx: 0, rated: {}, answers: {}, lastSaved: -1, plays: 0, side: '', ear: '', toneOn: false, tonePct: 0
+      });
+    }, 700);
+  }
+
+  // Resume: jump to the first item the server has not saved yet.
+  continueResume() {
+    const s = this.cur();
+    if (s.step !== 'welcome' || !s.resume) return;
+    this.upd({ step: 'rate', resume: false, nick: SEED_NICK, sid: SESSION_ID, idx: RATED_BEFORE, qi: 0,
+      rated: ratedUpTo(RATED_BEFORE), answers: {}, lastSaved: -1, saveErr: false });
+  }
+
+  newSession() {
+    const s = this.cur();
+    if (s.step !== 'welcome' || !s.resume) return;
+    this.upd({ resume: false, leftOld: true });
+  }
+
+  // Bước 2: the tone plays right, left, right... on each play.
+  stopTone() { if (this.toneTimer) { clearInterval(this.toneTimer); this.toneTimer = null; } }
+
+  playTone() {
+    const s = this.cur();
+    if (s.step !== 'check' || s.toneOn) return;
+    const side = s.plays % 2 === 0 ? 'right' : 'left';
+    this.stopTone();
+    this.upd({ toneOn: true, tonePct: 0, side: side, plays: s.plays + 1, ear: '' });
+    this.toneTimer = setInterval(() => {
+      const now = this.cur();
+      if (now.step !== 'check' || !now.toneOn) {
+        this.stopTone();
+        if (now !== this.state) this.setState(now);
+        return;
+      }
+      const p = Math.min(100, now.tonePct + 10);
+      this.upd({ tonePct: p, toneOn: p < 100 });
+      if (p >= 100) this.stopTone();
+    }, 150);
+  }
+
+  // After a wrong answer the page has shown the side, so the choice locks until the tone plays again.
+  pickEar(e) {
+    const s = this.cur();
+    if (s.step !== 'check' || s.plays === 0 || s.toneOn) return;
+    if (s.ear !== '' && s.ear !== s.side) return;
+    this.upd({ ear: e });
+  }
+
+  continueCheck() {
+    const s = this.cur();
+    if (s.step !== 'check' || s.ear === '' || s.ear !== s.side) return;
+    this.stopTone();
+    this.upd({ step: 'rate', toneOn: false, idx: 0, qi: 0, playing: '', pos: ZERO_POS, heard: NOT_HEARD });
+  }
+
+  // Bước 3: three players, only one plays at a time.
+  stopMedia() { if (this.mediaTimer) { clearInterval(this.mediaTimer); this.mediaTimer = null; } }
+
+  toggleMedia(kind) {
+    const s = this.cur();
+    if (s.step !== 'rate') return;
+    const it = ITEMS[s.idx];
+    if (kind === 'video' && !it.video) return;
+    this.stopMedia();
+    if (s.playing === kind) { this.upd({ playing: '' }); return; }
+    const pos = Object.assign({}, s.pos);
+    if (pos[kind] >= 100) pos[kind] = 0;
+    this.upd({ playing: kind, pos: pos });
+    const dur = kind === 'sample' ? it.dur : (kind === 'ref' ? it.ref : it.clip);
+    const inc = 10 / dur; // percent per 100 ms
+    const idx = s.idx;
+    this.mediaTimer = setInterval(() => {
+      const now = this.cur();
+      if (now.step !== 'rate' || now.playing !== kind || now.idx !== idx) {
+        this.stopMedia();
+        if (now !== this.state) this.setState(now);
+        return;
+      }
+      const p = Math.min(100, now.pos[kind] + inc);
+      const np = Object.assign({}, now.pos);
+      np[kind] = p;
+      if (p >= 100) {
+        this.stopMedia();
+        const nh = Object.assign({}, now.heard);
+        nh[kind] = true;
+        this.upd({ pos: np, playing: '', heard: nh });
+      } else {
+        this.upd({ pos: np });
+      }
+    }, 100);
+  }
+
+  pickScore(key, v) {
+    const s = this.cur();
+    if (s.step !== 'rate' || s.saving) return;
+    const a = Object.assign({}, s.answers[s.idx] || {});
+    a[key] = v;
+    const answers = Object.assign({}, s.answers);
+    answers[s.idx] = a;
+    this.upd({ answers: answers });
+  }
+
+  setComment(text) {
+    const s = this.cur();
+    if (s.step !== 'rate' || s.saving) return;
+    const a = Object.assign({}, s.answers[s.idx] || {}, { comment: text });
+    const answers = Object.assign({}, s.answers);
+    answers[s.idx] = a;
+    this.upd({ answers: answers });
+  }
+
+  // Numbers of the questions still unanswered for the current item.
+  missing(s, idx) {
+    const it = ITEMS[idx];
+    const a = s.answers[idx] || {};
+    return QUESTIONS.filter(q => (!q.needsVideo || it.video) && !a[q.key]).map(q => q.n);
+  }
+
+  // Each answer is saved right away, keyed by (lượt, câu), so sending again replaces instead of doubling.
+  submit() {
+    const s = this.cur();
+    if (s.step !== 'rate' || s.saving) return;
+    const a = s.answers[s.idx] || {};
+    if (this.missing(s, s.idx).length > 0 || len(a.comment) > COMMENT_MAX) return;
+    this.stopMedia();
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    const tweak = s.tweak;
+    const idx = s.idx;
+    this.upd({ saving: true, playing: '' });
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      const now = this.cur();
+      if (now.tweak !== tweak || !now.saving || now.idx !== idx) { if (now !== this.state) this.setState(now); return; }
+      const rated = Object.assign({}, now.rated);
+      rated[idx] = true;
+      // Saved answers live on the server only; the page never shows them again.
+      const answers = Object.assign({}, now.answers);
+      delete answers[idx];
+      const change = { saving: false, saveErr: false, rated: rated, answers: answers, lastSaved: idx, qi: 0, playing: '', pos: ZERO_POS, heard: NOT_HEARD, commentOpen: false };
+      if (idx + 1 >= TOTAL) change.step = 'done';
+      else change.idx = idx + 1;
+      this.upd(change);
+    }, 450);
+  }
+
+  back() {
+    const s = this.cur();
+    if (s.step !== 'rate' || s.saving) return;
+    if (s.qi > 0) { this.goQ(s.qi - 1); return; }
+    if (s.idx === 0) return;
+    this.stopMedia();
+    this.upd({ idx: s.idx - 1, qi: 0, saveErr: false, playing: '', pos: ZERO_POS, heard: NOT_HEARD, commentOpen: false });
+  }
+
+  // On an item already saved: move on without answering again (drops new, unsent picks).
+  keepSaved() {
+    const s = this.cur();
+    if (s.step !== 'rate' || s.saving || !s.rated[s.idx] || s.idx + 1 >= TOTAL) return;
+    this.stopMedia();
+    const answers = Object.assign({}, s.answers);
+    delete answers[s.idx];
+    this.upd({ idx: s.idx + 1, qi: 0, answers: answers, saveErr: false, playing: '', pos: ZERO_POS, heard: NOT_HEARD, commentOpen: false });
+  }
+
+  copyCode() {
+    const s = this.cur();
+    if (s.step !== 'done') return;
+    if (this.copyTimer) clearTimeout(this.copyTimer);
+    const tweak = s.tweak;
+    this.upd({ copied: true });
+    this.copyTimer = setTimeout(() => {
+      this.copyTimer = null;
+      const now = this.cur();
+      if (now.tweak === tweak) this.upd({ copied: false });
+      else if (now !== this.state) this.setState(now);
+    }, 2000);
+  }
+
+  ticks(curIdx, rated) {
+    return ITEMS.map((x, i) => {
+      const isCur = i === curIdx;
+      const saved = !!rated[i];
+      let bg = saved ? '#2348C9' : '#DDE1E7';
+      if (isCur) bg = saved ? '#C9D4F6' : '#FFFFFF';
+      return { h: isCur ? 14 : 10, bg: bg, ring: isCur ? 'inset 0 0 0 2px #2348C9' : 'none' };
+    });
+  }
+
+  // One question block: status line and the 5 answer buttons.
+  question(q, s, it, a) {
+    const active = !q.needsVideo || it.video;
+    const val = a[q.key] || 0;
+    let status = 'Chưa chọn';
+    if (!active) status = 'Không cần trả lời ở câu này';
+    else if (val) status = 'Bạn chọn: ' + val + ' · ' + SCALE[val - 1];
+    return {
+      question: q.question, tip: active ? q.tip : q.skipTip, lo: q.lo, hi: q.hi,
+      status: status,
+      statusColor: active && val ? '#1A3699' : '#5A6170',
+      statusWeight: active && val ? 600 : 400,
+      titleColor: active ? '#14171C' : '#5A6170',
+      numBg: active ? '#E8EDFC' : '#EEF0F3',
+      numColor: active ? '#2348C9' : '#5A6170',
+      opts: SCALE.map((word, i) => {
+        const v = i + 1;
+        const on = val === v;
+        return {
+          v: v, word: word, pressed: on, disabled: s.saving,
+          bg: on ? '#E8EDFC' : '#FFFFFF',
+          border: on ? '#2348C9' : '#B9C0CA',
+          ring: on ? 'inset 0 0 0 1px #2348C9' : 'none',
+          numColor: on ? '#2348C9' : '#14171C',
+          wordColor: on ? '#1A3699' : '#5A6170',
+          wordWeight: on ? 600 : 500,
+          cursor: s.saving ? 'progress' : 'pointer',
+          pick: () => this.pickScore(q.key, v)
+        };
+      })
+    };
+  }
+
+  renderVals() {
+    const s = this.cur();
+    const step = s.step;
+    const idx = Math.min(Math.max(s.idx, 0), TOTAL - 1);
+    const it = ITEMS[idx];
+    const a = s.answers[idx] || {};
+    const savedCount = Object.keys(s.rated).length;
+    const sid = s.sid || NEW_SESSION_ID;
+
+    // 4-step bar
+    const at = STEP_LIST.findIndex(x => x.key === step);
+    const steps = STEP_LIST.map((x, i) => {
+      const st = i < at ? 'done' : i === at ? 'current' : 'todo';
+      const k = STEP_STYLE[st];
+      return { label: x.label, current: st === 'current' ? 'step' : 'false', bar: k.bar, color: k.color, weight: k.weight, sr: k.sr };
+    });
+
+    // Bước 1
+    const nickCount = len(s.nick);
+    const nickTooLong = nickCount > NICK_MAX;
+    let startNote = 'Bước tiếp theo: kiểm tra tai nghe, mất khoảng 30 giây.';
+    if (s.creating) startNote = 'Đang xáo thứ tự 30 câu riêng cho bạn.';
+    else if (nickTooLong) startNote = 'Rút gọn biệt danh để bắt đầu.';
+    const welcomeTech = [
+      'POST /api/v1/eval/mos/sessions · ' + SET_TECH,
+      'Thứ tự bài xáo riêng cho từng phiên, trang không biết tên hệ thống',
+      'session_id lưu trong localStorage của trình duyệt'
+    ];
+    if (s.resume) welcomeTech.push('GET /api/v1/eval/mos/sessions/' + SESSION_ID + ' · rated_item_ids: ' + RATED_BEFORE + ' bài');
+    if (s.lost) welcomeTech.push('404 MOS_SESSION_NOT_FOUND · ' + SESSION_ID + ' (đã bỏ khỏi máy này)');
+
+    // Bước 2
+    const answered = s.ear !== '';
+    const checkOk = answered && s.ear === s.side;
+    const checkWrong = answered && s.ear !== s.side;
+    const cup = which => {
+      if (answered) return s.side === which ? '#2348C9' : '#FFFFFF';
+      return s.toneOn ? '#E8EDFC' : '#FFFFFF';
+    };
+    const earsLocked = s.plays === 0 || s.toneOn || checkWrong;
+    const ears = [['left', 'Trái', 'Tai trái'], ['right', 'Phải', 'Tai phải']].map(e => {
+      const on = s.ear === e[0];
+      return {
+        label: e[1], sub: e[2], pressed: on, disabled: earsLocked,
+        bstyle: earsLocked && !on ? 'dashed' : 'solid',
+        border: on ? '#2348C9' : '#B9C0CA',
+        bg: earsLocked && !on ? '#F5F6F8' : (on ? '#E8EDFC' : '#FFFFFF'),
+        ring: on ? 'inset 0 0 0 1px #2348C9' : 'none',
+        dot: on ? '6px solid #2348C9' : (earsLocked ? '2px dashed #B9C0CA' : '2px solid #7A808C'),
+        cursor: earsLocked ? 'not-allowed' : 'pointer',
+        color: earsLocked && !on ? '#5A6170' : '#14171C',
+        pick: () => this.pickEar(e[0])
+      };
+    });
+    let toneBtnLabel = s.plays === 0 ? 'Phát tiếng bíp' : 'Phát lại';
+    if (s.toneOn) toneBtnLabel = 'Đang phát…';
+    let earDesc = 'Chọn một bên. Nếu chưa chắc, bạn bấm Phát lại.';
+    if (s.plays === 0) earDesc = 'Bấm Phát tiếng bíp trước, rồi chọn bên bạn vừa nghe thấy.';
+    else if (s.toneOn) earDesc = 'Đang phát, bạn nghe kỹ nhé.';
+    else if (checkWrong) earDesc = 'Bấm Phát lại, nghe kỹ rồi chọn lại nhé.';
+    let checkReason = 'Chọn đúng bên tai để tiếp tục.';
+    if (checkOk) checkReason = 'Tiếp theo: câu 1/' + TOTAL + '.';
+    else if (checkWrong) checkReason = 'Phát lại tiếng bíp và chọn đúng bên để tiếp tục.';
+
+    // Bước 3: players
+    const sp = s.pos.sample, rp = s.pos.ref, vp = s.pos.video;
+    const off = (idx * 7) % 64;
+    const bars = BARS.map((x, i) => ({
+      h: Math.max(6, Math.round(BARS[(i + off) % 64] * 0.8)),
+      bg: (i + 0.5) / 64 * 100 <= sp ? '#8EA6F5' : '#4B525E'
+    }));
+
+    // Bước 3: questions and the next button
+    const q1 = this.question(QUESTIONS[0], s, it, a);
+    const q2 = this.question(QUESTIONS[1], s, it, a);
+    const q3 = this.question(QUESTIONS[2], s, it, a);
+    const need = it.video ? 3 : 2;
+    const missing = this.missing(s, idx);
+    const comment = a.comment || '';
+    const commentCount = len(comment);
+    const commentTooLong = commentCount > COMMENT_MAX;
+    const isLast = idx === TOTAL - 1;
+    const canNext = step === 'rate' && !s.saving && missing.length === 0 && !commentTooLong;
+    const savedHere = !!s.rated[idx];
+
+    let nextReason = isLast ? 'Bấm để lưu câu cuối và hoàn tất.' : 'Câu trả lời được lưu ngay khi bạn bấm Câu tiếp.';
+    if (s.saving) nextReason = 'Đang lưu câu trả lời của câu ' + it.no + '.';
+    else if (missing.length === need && savedHere && !isLast) nextReason = 'Câu này đã lưu. Bấm “Giữ câu trả lời cũ” để sang câu ' + (it.no + 1) + ', hoặc trả lời lại đủ ' + need + ' câu hỏi.';
+    else if (missing.length > 0) nextReason = 'Bạn trả lời đủ ' + need + ' câu hỏi để ' + (savedHere ? 'thay câu trả lời cũ' : (isLast ? 'hoàn tất' : 'sang câu tiếp')) + ' nhé. Còn thiếu câu hỏi ' + joinVi(missing.map(String)) + '.';
+    else if (commentTooLong) nextReason = 'Nhận xét hơi dài, bạn rút gọn còn tối đa 500 ký tự nhé.';
+    else if (s.saveErr) nextReason = 'Bấm Thử lại ở trên hoặc bấm ' + (isLast ? 'Lưu và hoàn tất' : 'Câu tiếp') + ' để gửi lại câu trả lời.';
+    else if (savedHere) nextReason = 'Bấm ' + (isLast ? 'Lưu và hoàn tất' : 'Câu tiếp') + ' để thay câu trả lời cũ của câu này.';
+
+    let nextLabel = isLast ? 'Lưu và hoàn tất' : 'Câu tiếp';
+    if (s.saving) nextLabel = 'Đang lưu…';
+
+    // One question per page: before the last page the main button goes to the next question.
+    const qi = Math.min(Math.max(s.qi || 0, 0), need - 1);
+    const onLastQ = qi === need - 1;
+    const curQ = QUESTIONS[qi];
+    const curAnswered = !!a[curQ.key];
+    let primaryOk = canNext;
+    if (!onLastQ) {
+      primaryOk = step === 'rate' && !s.saving && curAnswered;
+      nextLabel = 'Câu hỏi tiếp';
+      if (savedHere && !hasLocalAny(a)) nextReason = 'Câu này đã lưu. Bấm “Giữ câu trả lời cũ” để sang câu ' + (it.no + 1) + ', hoặc trả lời lại từng câu hỏi.';
+      else nextReason = curAnswered ? 'Còn ' + (need - qi - 1) + ' câu hỏi nữa cho câu thoại này.' : 'Bạn chọn một mức từ 1 đến 5 để sang câu hỏi tiếp nhé.';
+    }
+    const qTabs = QUESTIONS.slice(0, need).map((q, i) => {
+      const on = i === qi;
+      const done = !!a[q.key];
+      return {
+        label: QSHORT[i], mark: String(q.n), done: done, todo: !done,
+        current: on ? 'step' : 'false',
+        sr: ' · câu hỏi ' + q.n + (done ? ' (đã chọn)' : ' (chưa chọn)') + (on ? ' (đang xem)' : ''),
+        border: on ? '#2348C9' : '#DDE1E7', bg: on ? '#E8EDFC' : '#FFFFFF', weight: on ? 600 : 500,
+        dotBg: done ? '#2348C9' : (on ? '#FFFFFF' : '#EEF0F3'), dotColor: done ? '#FFFFFF' : '#2348C9',
+        go: () => this.goQ(i)
+      };
+    });
+
+    const hasLocal = !!(a.naturalness || a.similarity || a.sync);
+    let prevNote = '';
+    if (savedHere && !hasLocal) prevNote = 'Câu này bạn đã trả lời rồi. Câu trả lời cũ không hiện lại để bạn nghe khách quan; nếu trả lời lại, câu trả lời mới sẽ thay câu trả lời cũ.';
+    else if (savedHere) prevNote = 'Bạn đang trả lời lại một câu đã lưu. Bấm Câu tiếp để thay câu trả lời cũ.';
+    const backOff = (idx === 0 && (s.qi || 0) === 0) || s.saving;
+
+    let saveStatus = savedCount > 0 ? 'Đã lưu ' + savedCount + ' câu' : 'Chưa lưu câu nào';
+    let saveStatusColor = '#5A6170';
+    if (s.saving) saveStatus = 'Đang lưu câu ' + it.no + '…';
+    else if (s.saveErr) { saveStatus = 'Chưa lưu được câu ' + it.no; saveStatusColor = '#B42318'; }
+    else if (s.lastSaved >= 0) { saveStatus = 'Đã tự lưu câu ' + (s.lastSaved + 1); saveStatusColor = '#146C3A'; }
+    const remaining = TOTAL - savedCount;
+
+    const rateTech = [
+      'item ' + it.id + ' · session ' + sid,
+      'POST /api/v1/eval/mos/sessions/' + sid + '/ratings',
+      'naturalness, similarity, sync: 1 đến 5' + (it.video ? '' : ' · sync = null (bài không kèm hình)') + ' · ghi theo (session_id, item_id)'
+    ];
+    const errTech = [
+      'POST /api/v1/eval/mos/sessions/' + sid + '/ratings · ' + it.id,
+      'Lỗi mạng khi gửi (mô phỏng), máy chủ chưa ghi; gửi lại ghi đè cùng khoá'
+    ];
+
+    // Saved note under every step
+    let savedTail = 'Nếu bỏ dở, bạn mở lại link này trên cùng máy để làm tiếp từ câu chưa trả lời.';
+    if (step === 'welcome' && !s.resume) savedTail = 'Sau khi bắt đầu, nếu bỏ dở, bạn chỉ cần mở lại link này trên cùng máy để làm tiếp.';
+    if (step === 'done') savedTail = 'Bạn đã làm xong, không cần làm gì thêm.';
+
+    const remainingResume = TOTAL - RATED_BEFORE;
+
+    return {
+      steps: steps,
+      mainMax: step === 'rate' ? '1040px' : (step === 'done' ? '720px' : '960px'),
+      guideOpen: step === 'welcome' && s.guideOpen,
+      guideClosed: !(step === 'welcome' && s.guideOpen),
+      openGuide: () => this.upd({ guideOpen: true }),
+      closeGuide: () => this.upd({ guideOpen: false }),
+      total: TOTAL,
+      isWelcome: step === 'welcome',
+      isCheck: step === 'check',
+      isRate: step === 'rate',
+      isDone: step === 'done',
+
+      // Bước 1
+      isLost: s.lost,
+      dismissLost: () => this.upd({ lost: false }),
+      isResume: s.resume,
+      seedNick: SEED_NICK,
+      ratedBefore: RATED_BEFORE,
+      resumeAt: RATED_BEFORE + 1,
+      resumeText: 'Đã trả lời ' + RATED_BEFORE + ' trên ' + TOTAL + ' câu',
+      resumeLeft: 'Còn ' + remainingResume + ' câu, khoảng ' + minutesLeft(remainingResume) + ' phút',
+      resumeTicks: this.ticks(RATED_BEFORE, ratedUpTo(RATED_BEFORE)),
+      continueResume: () => this.continueResume(),
+      newSession: () => this.newSession(),
+      showStartForm: !s.resume,
+      leftOld: s.leftOld,
+      nick: s.nick,
+      setNick: e => this.upd({ nick: e.target.value }),
+      creating: s.creating,
+      nickCount: nickCount,
+      nickTooLong: nickTooLong,
+      nickBorder: nickTooLong ? '#B42318' : '#B9C0CA',
+      nickBg: s.creating ? '#F5F6F8' : '#FFFFFF',
+      nickHelpColor: nickTooLong ? '#B42318' : '#5A6170',
+      nickHelp: nickTooLong ? 'Biệt danh hơi dài, bạn rút gọn còn tối đa 40 ký tự nhé.' : 'Chỉ để phân biệt các lượt trả lời. Nhóm không lưu tên thật hay email.',
+      startEnabled: !s.creating && !nickTooLong,
+      startBusy: s.creating,
+      startBlocked: !s.creating && nickTooLong,
+      start: () => this.start(),
+      startNote: startNote,
+      startNoteColor: nickTooLong && !s.creating ? '#B42318' : '#5A6170',
+      welcomeTech: techLines(welcomeTech),
+      guide: QUESTIONS.map(q => ({ n: q.n, question: q.question, tip: q.tip, lo: q.lo, hi: q.hi })),
+
+      // Bước 2
+      leftCup: cup('left'),
+      rightCup: cup('right'),
+      // While the tone plays both sides light up, so the drawing never gives the answer away.
+      waveOpacity: s.toneOn ? 1 : 0,
+      toneOn: s.toneOn,
+      toneIdle: !s.toneOn,
+      toneBtnLabel: toneBtnLabel,
+      toneBtnBg: s.toneOn ? '#1A3699' : '#2348C9',
+      toneBtnCursor: s.toneOn ? 'progress' : 'pointer',
+      tonePct: s.tonePct,
+      playTone: () => this.playTone(),
+      playsText: s.plays === 0 ? 'Chưa phát lần nào' : 'Đã phát ' + s.plays + ' lần',
+      earDesc: earDesc,
+      ears: ears,
+      checkOk: checkOk,
+      checkWrong: checkWrong,
+      sideText: SIDE[s.side] || '',
+      earText: SIDE[s.ear] || '',
+      cannotContinue: !checkOk,
+      contBg: checkOk ? '#2348C9' : '#EEF0F3',
+      contBorder: checkOk ? '#2348C9' : '#DDE1E7',
+      contColor: checkOk ? '#FFFFFF' : '#7A808C',
+      contCursor: checkOk ? 'pointer' : 'not-allowed',
+      checkReason: checkReason,
+      continueCheck: () => this.continueCheck(),
+      checkTech: techLines(['session_id ' + sid + ' · ' + SET_TECH, 'Tiếng bíp 1 kHz, 1,5 giây, chỉ một kênh trái hoặc phải']),
+
+      // Bước 3
+      rateKicker: s.nick !== '' ? 'Khảo sát giọng lồng tiếng · ' + s.nick : 'Khảo sát giọng lồng tiếng',
+      itemNo: it.no,
+      itemText: it.text,
+      listenLead: 'Nghe đoạn này rồi trả lời lần lượt ' + need + ' câu hỏi. Nghe bao nhiêu lần cũng được, mỗi lúc chỉ phát một đoạn.',
+      need: need,
+      qNo: qi + 1,
+      qTabs: qTabs,
+      qIs1: qi === 0, qIs2: qi === 1, qIs3: qi === 2,
+      showVideo: it.video && qi === 2,
+      showWave: !(it.video && qi === 2),
+      showRef: qi === 1,
+      primary: () => { if (onLastQ) this.submit(); else this.nextQ(); },
+      savedCount: savedCount,
+      progressText: 'Đã trả lời ' + savedCount + ' trên ' + TOTAL + ' câu',
+      remainingText: remaining > 0 ? 'Còn khoảng ' + minutesLeft(remaining) + ' phút' : 'Đã trả lời đủ',
+      ticks: this.ticks(step === 'rate' ? idx : -1, s.rated),
+      doneTicks: this.ticks(-1, s.rated),
+      saveStatus: saveStatus,
+      saveStatusColor: saveStatusColor,
+      statusOk: !s.saving && !s.saveErr && s.lastSaved >= 0,
+      statusBusy: s.saving,
+      statusErr: !s.saving && s.saveErr,
+      hasSaveErr: s.saveErr,
+      retry: () => this.submit(),
+      retryLabel: s.saving ? 'Đang gửi lại…' : 'Thử lại',
+      retryCursor: s.saving ? 'progress' : 'pointer',
+      errTech: techLines(errTech),
+      saving: s.saving,
+      notSaving: !s.saving,
+
+      bars: bars,
+      samplePct: Math.round(sp * 10) / 10,
+      sampleTime: playTime(it.dur, sp),
+      sampleDur: mmss(Math.round(it.dur)),
+      samplePlaying: s.playing === 'sample',
+      samplePaused: s.playing !== 'sample',
+      sampleAria: s.playing === 'sample' ? 'Tạm dừng đoạn lồng tiếng' : 'Phát đoạn lồng tiếng',
+      sampleHeard: s.heard.sample,
+      toggleSample: () => this.toggleMedia('sample'),
+
+      refPct: Math.round(rp),
+      refTime: playTime(it.ref, rp),
+      refDur: mmss(Math.round(it.ref)),
+      refPlaying: s.playing === 'ref',
+      refPaused: s.playing !== 'ref',
+      refAria: s.playing === 'ref' ? 'Tạm dừng giọng thật của nhân vật' : 'Phát giọng thật của nhân vật',
+      toggleRef: () => this.toggleMedia('ref'),
+
+      hasVideo: it.video,
+      noVideo: !it.video,
+      videoPct: Math.round(vp),
+      videoTime: playTime(it.clip, vp),
+      videoDur: mmss(Math.round(it.clip)),
+      videoPlaying: s.playing === 'video',
+      videoPaused: s.playing !== 'video',
+      videoAria: s.playing === 'video' ? 'Tạm dừng đoạn phim' : 'Phát đoạn phim',
+      toggleVideo: () => this.toggleMedia('video'),
+
+      hasPrevNote: prevNote !== '',
+      prevNote: prevNote,
+      canKeepSaved: savedHere && !isLast && !s.saving,
+      nextNo: it.no + 1,
+      keepSaved: () => this.keepSaved(),
+      q1: q1,
+      q2: q2,
+      q3: q3,
+
+      commentOpen: s.commentOpen,
+      commentRot: s.commentOpen ? 90 : 0,
+      commentHint: comment !== '' ? 'đã viết ' + commentCount + ' ký tự' : 'không bắt buộc',
+      toggleComment: () => this.upd({ commentOpen: !this.cur().commentOpen }),
+      comment: comment,
+      setComment: e => this.setComment(e.target.value),
+      commentCount: commentCount,
+      commentTooLong: commentTooLong,
+      commentBorder: commentTooLong ? '#B42318' : '#B9C0CA',
+      commentHelpColor: commentTooLong ? '#B42318' : '#5A6170',
+      commentHelp: commentTooLong ? 'Nhận xét hơi dài, bạn rút gọn còn tối đa 500 ký tự nhé.' : 'Gửi kèm câu trả lời, giúp nhóm hiểu vì sao bạn chọn như vậy.',
+
+      back: () => this.back(),
+      backDisabled: backOff,
+      backBg: backOff ? '#EEF0F3' : '#FFFFFF',
+      backBorder: backOff ? '#DDE1E7' : '#B9C0CA',
+      backColor: backOff ? '#7A808C' : '#14171C',
+      backCursor: backOff ? 'not-allowed' : 'pointer',
+      submit: () => this.submit(),
+      nextDisabled: !primaryOk,
+      nextLabel: nextLabel,
+      // During a save error "Thử lại" in the error card is the one primary action; this button steps back to an outline.
+      nextBg: primaryOk ? (s.saveErr && onLastQ ? '#FFFFFF' : '#2348C9') : (s.saving ? '#1A3699' : '#EEF0F3'),
+      nextBorder: primaryOk ? '#2348C9' : (s.saving ? '#1A3699' : '#DDE1E7'),
+      nextColor: primaryOk ? (s.saveErr && onLastQ ? '#2348C9' : '#FFFFFF') : (s.saving ? '#FFFFFF' : '#7A808C'),
+      nextCursor: primaryOk ? 'pointer' : (s.saving ? 'progress' : 'not-allowed'),
+      nextReason: nextReason,
+      reasonColor: commentTooLong && !s.saving ? '#B42318' : '#5A6170',
+      rateTech: techLines(rateTech),
+
+      // Bước 4
+      nickShow: s.nick !== '' ? s.nick : 'Không đặt',
+      nickShowColor: s.nick !== '' ? '#14171C' : '#5A6170',
+      friendlyCode: friendly(sid),
+      copyCode: () => this.copyCode(),
+      isCopied: s.copied,
+      notCopied: !s.copied,
+      copyLabel: s.copied ? 'Đã chép mã' : 'Sao chép mã',
+      copyMsg: s.copied ? 'Đã chép mã ' + friendly(sid) + '. Bạn dán vào tin nhắn gửi cho người đã chia sẻ link nhé.' : '',
+      doneTech: techLines(['session_id ' + sid + ' · ' + savedCount + ' bài đã ghi', 'Nhóm xoá phiên theo yêu cầu trên máy chủ; điểm của phiên xoá theo']),
+
+      savedTail: savedTail
+    };
+  }
+}
+</script>
+
+
+</body></html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Đăng nhập quản trị</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <main style="flex: 1 0 auto; width: 100%; max-width: 980px; margin: 0 auto; padding: clamp(24px, 5vh, 56px) 16px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 32px 64px;">
+
+    <!-- Left column: wordmark (non-link: nothing to go back to before signing in) with the "Khu quản trị" badge, plus the side notes -->
+    <div style="flex: 1 1 320px; max-width: 440px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 16px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;">
+        <div style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+            <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+            <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+          </svg>
+          <span>Lồng Tiếng Việt</span>
+        </div>
+        <span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; background: #FDF0DC; color: #8A4B00; font-size: 12px; line-height: 18px; font-weight: 700; white-space: nowrap;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path></svg>Khu quản trị</span>
+      </div>
+      <p style="margin: 0; font-size: clamp(24px, 2.6vw, 30px); line-height: 1.3; font-weight: 700; letter-spacing: -0.01em;">Trang riêng cho nhóm vận hành, tách khỏi trang của người dùng.</p>
+      <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 14px; color: #5A6170;">
+        <span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #1F9D55; box-shadow: 0 0 0 3px #E3F4EA;"></span>Hệ thống sẵn sàng</span>
+        <p style="margin: 0; max-width: 400px;">Người tham gia khảo sát giọng lồng tiếng không cần đăng nhập, họ chỉ cần mở link khảo sát được chia sẻ.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-left: -8px; font-size: 14px; color: #5A6170;">
+        <span style="padding-left: 8px;">Bạn không phải quản trị viên?</span>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; box-sizing: border-box; border-radius: 8px; color: #2348C9; font-size: 15px; font-weight: 600; text-decoration: none;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Về trang người dùng</a>
+      </div>
+      <details style="align-self: stretch; padding-top: 4px; border-top: 1px solid #DDE1E7; font-size: 13px; color: #5A6170;">
+        <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+        <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+          <sc-for list="{{ techLines }}" as="tl" hint-placeholder-count="4"><span>{{ tl.text }}</span></sc-for>
+        </div>
+      </details>
+    </div>
+
+    <section aria-labelledby="admin-title" style="flex: 0 1 440px; background: #FFFFFF; border: 1px solid #DDE1E7; border-top: 4px solid #14171C; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(20px, 3vw, 28px); min-width: 0; box-sizing: border-box;">
+
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: #14171C; color: #E8EAED; display: inline-flex; align-items: center; justify-content: center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path><path d="m9 12 2 2 4-4"></path></svg></span>
+        <h1 id="admin-title" style="margin: 0; min-width: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Đăng nhập khu quản trị</h1>
+      </div>
+      <p style="margin: 12px 0 0; font-size: 15px; color: #5A6170;">Bạn cần email quản trị, mật khẩu và mã xác thực 6 số trên điện thoại.</p>
+
+      <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 20px;">
+
+        <!-- Paused after 3 attempts in a row -->
+        <sc-if value="{{ isLocked }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <div style="font-weight: 600; color: #8A4B00;">Bạn đợi một chút rồi thử lại nhé</div>
+              <div style="font-size: 14px; margin-top: 2px;">Thông tin đăng nhập chưa đúng 3 lần liên tiếp nên hệ thống tạm dừng 1 phút để giữ an toàn cho khu quản trị.</div>
+              <div aria-hidden="true" style="display: flex; align-items: center; gap: 10px; margin-top: 10px;">
+                <span style="flex: 1 1 auto; display: block; height: 6px; border-radius: 999px; background: #F1D29F; overflow: hidden;"><span style="display: block; height: 6px; width: {{ lockPct }}%; border-radius: 999px; background: #8A4B00; transition: width 1s linear;"></span></span>
+                <span style="flex: none; font-size: 13px; font-weight: 600; color: #8A4B00; font-variant-numeric: tabular-nums;">{{ lockText }}</span>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isUnlocked }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <div style="font-weight: 600; color: #146C3A;">Bạn có thể đăng nhập lại</div>
+              <div style="font-size: 14px; margin-top: 2px;">Bạn kiểm tra lại mật khẩu và nhập mã mới đang hiện trong ứng dụng trên điện thoại. Nếu chưa nhớ ra mật khẩu, bạn bấm “Quên mật khẩu?” để xem cách lấy lại.</div>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- Email -->
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+          <label for="admin-email" style="font-size: 14px; font-weight: 500; color: #14171C;">Email quản trị</label>
+          <input id="admin-email" type="email" autocomplete="username" value="{{ email }}" onChange="{{ setEmail }}" disabled="{{ checking }}" aria-invalid="{{ emailF.invalid }}" aria-describedby="{{ emailF.describedBy }}" placeholder="ten@example.com" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ emailF.border }}; border-radius: 8px; background: {{ fieldBg }}; box-shadow: {{ emailF.ring }}; color: #14171C; font-size: 15px;">
+          <sc-if value="{{ emailF.hasErr }}" hint-placeholder-val="{{ false }}">
+            <span id="admin-email-err" role="alert" style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 13px; color: #B42318;">
+              <span>{{ emailF.err }}</span>
+              <sc-if value="{{ notAdmin }}" hint-placeholder-val="{{ false }}"><a href="Login.dc.html" style="font-weight: 600;">Về trang người dùng</a></sc-if>
+            </span>
+          </sc-if>
+        </div>
+
+        <!-- Mật khẩu -->
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;">
+            <label for="admin-pass" style="font-size: 14px; font-weight: 500; color: #14171C;">Mật khẩu</label>
+            <button type="button" aria-expanded="{{ pwHelpOpen }}" aria-controls="admin-pass-help" onClick="{{ togglePwHelp }}" style="display: inline-flex; align-items: center; min-height: 36px; margin: -6px -8px -6px 0; padding: 0 8px; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2348C9; font-size: 14px; font-weight: 600; cursor: pointer;">Quên mật khẩu?</button>
+          </div>
+          <div style="position: relative; min-width: 0;">
+            <input id="admin-pass" type="{{ pwType }}" autocomplete="current-password" value="{{ pw }}" onChange="{{ setPw }}" onKeyUp="{{ onKey }}" disabled="{{ checking }}" aria-invalid="{{ pwF.invalid }}" aria-describedby="{{ pwF.describedBy }}" style="width: 100%; height: 44px; padding: 0 52px 0 12px; box-sizing: border-box; border: 1px solid {{ pwF.border }}; border-radius: 8px; background: {{ fieldBg }}; box-shadow: {{ pwF.ring }}; color: #14171C; font-size: 15px;">
+            <button type="button" aria-label="Hiện mật khẩu" aria-pressed="{{ showPw }}" aria-controls="admin-pass" onClick="{{ togglePw }}" style="position: absolute; top: 2px; right: 2px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; box-sizing: border-box; border: 0; border-radius: 6px; background: transparent; color: #5A6170; cursor: pointer;">
+              <sc-if value="{{ eyeShow }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if>
+              <sc-if value="{{ eyeHide }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"></path><path d="M10.6 5.1A9.6 9.6 0 0 1 12 5c6 0 9.5 7 9.5 7a16.8 16.8 0 0 1-2.9 3.9"></path><path d="M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 7 9.5 7a9.4 9.4 0 0 0 5.4-1.6"></path><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"></path></svg></sc-if>
+            </button>
+          </div>
+          <sc-if value="{{ pwF.hasErr }}" hint-placeholder-val="{{ false }}">
+            <span id="admin-pass-err" role="alert" style="display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #B42318;">
+              <span>{{ pwF.err }}</span>
+              <sc-if value="{{ pwF.hasTip }}" hint-placeholder-val="{{ false }}"><span style="color: #5A6170;">Mẹo: bạn để ý phím viết hoa (Caps Lock) và bộ gõ tiếng Việt khi nhập mật khẩu.</span></sc-if>
+            </span>
+          </sc-if>
+          <sc-if value="{{ capsOn }}" hint-placeholder-val="{{ false }}">
+            <span id="admin-pass-caps" style="display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: #8A4B00; font-weight: 500;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>Phím viết hoa (Caps Lock) đang bật.</span>
+          </sc-if>
+          <sc-if value="{{ pwHelpOpen }}" hint-placeholder-val="{{ false }}">
+            <div id="admin-pass-help" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; font-size: 14px; color: #14171C;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+              <span>Để giữ an toàn, mật khẩu quản trị không được đặt lại qua email. Bạn nhờ trưởng nhóm đặt lại mật khẩu cho tài khoản của bạn, rồi đăng nhập như bình thường.</span>
+            </div>
+          </sc-if>
+        </div>
+
+        <!-- Mã xác thực 6 số -->
+        <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;">
+            <label for="admin-code" style="font-size: 14px; font-weight: 500; color: #14171C;">Mã xác thực 6 số</label>
+            <span aria-hidden="true" style="font-size: 13px; color: #5A6170; font-variant-numeric: tabular-nums;">{{ codeCount }}</span>
+          </div>
+          <input id="admin-code" type="text" inputmode="numeric" autocomplete="one-time-code" value="{{ code }}" onChange="{{ setCode }}" disabled="{{ checking }}" aria-invalid="{{ codeF.invalid }}" aria-describedby="{{ codeF.describedBy }}" placeholder="Nhập 6 số" style="width: 100%; height: 48px; padding: 0 12px; box-sizing: border-box; border: 1px solid {{ codeF.border }}; border-radius: 8px; background: {{ fieldBg }}; box-shadow: {{ codeF.ring }}; color: #14171C; font-size: {{ codeSize }}px; font-weight: {{ codeWeight }}; letter-spacing: {{ codeSpacing }}; font-variant-numeric: tabular-nums;">
+          <sc-if value="{{ codeF.hasErr }}" hint-placeholder-val="{{ false }}">
+            <span id="admin-code-err" role="alert" style="font-size: 13px; color: #B42318;">{{ codeF.err }}</span>
+          </sc-if>
+          <span id="admin-code-hint" style="font-size: 13px; color: #5A6170;">Mở ứng dụng xác thực trên điện thoại để xem mã. Mã đổi sau mỗi 30 giây.</span>
+          <div>
+            <button type="button" aria-expanded="{{ codeHelpOpen }}" aria-controls="admin-code-help" onClick="{{ toggleCodeHelp }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin-left: -8px; padding: 0 8px; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2348C9; font-size: 14px; font-weight: 600; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate({{ codeHelpRot }}deg); transition: transform .15s;"><path d="m9 6 6 6-6 6"></path></svg>Không lấy được mã?</button>
+          </div>
+          <sc-if value="{{ codeHelpOpen }}" hint-placeholder-val="{{ false }}">
+            <div id="admin-code-help" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; font-size: 14px; color: #14171C;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>
+              <span>Mã hiện trong ứng dụng xác thực mà bạn cài khi được cấp quyền quản trị. Nếu bạn đổi điện thoại hoặc không mở được ứng dụng, bạn nhờ trưởng nhóm thiết lập lại mã xác thực cho tài khoản của bạn.</span>
+            </div>
+          </sc-if>
+        </div>
+
+        <!-- One primary action: the real link once everything is filled in -->
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
+          <sc-if value="{{ canEnter }}" hint-placeholder-val="{{ true }}">
+            <a href="AdminDashboard.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;">Vào khu quản trị</a>
+          </sc-if>
+          <sc-if value="{{ needsSubmit }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ submit }}" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Vào khu quản trị</button>
+          </sc-if>
+          <sc-if value="{{ checking }}" hint-placeholder-val="{{ false }}">
+            <button type="button" disabled="" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #1A3699; border-radius: 8px; background: #1A3699; color: #FFFFFF; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: progress;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Đang kiểm tra…</button>
+          </sc-if>
+          <sc-if value="{{ isLocked }}" hint-placeholder-val="{{ false }}">
+            <button type="button" disabled="" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 18px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 8px; background: #EEF0F3; color: #7A808C; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; cursor: not-allowed;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Vào khu quản trị</button>
+          </sc-if>
+          <p aria-live="polite" style="margin: 0; font-size: 13px; color: {{ noteColor }}; font-weight: {{ noteWeight }}; text-align: center;">{{ note }}</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1320px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 24px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+  </footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;normal&quot;,&quot;error&quot;,&quot;rate_limited&quot;],&quot;default&quot;:&quot;normal&quot;,&quot;section&quot;:&quot;Trạng thái&quot;}}">
+// Sample admin account (SPEC2 section 6, admin.admin_user). The browser has
+// remembered the email and password, and the code from the phone app is typed in,
+// so in the normal state the first click on "Vào khu quản trị" opens the dashboard.
+const ADMIN_EMAIL = 'admin@example.com';
+const DEMO_PW = 'QuanTri@2026';
+// An old password the simulated server rejects. Any other non-empty password is accepted.
+const OLD_PW = 'QuanTri@2025';
+// The code shown in the phone app at demo time. Expired, trivial and repeated-digit
+// codes are rejected; any other 6-digit code is accepted.
+const DEMO_CODE = '204816';
+const BAD_CODES = ['731592', '123456'];
+// User accounts (not admins) from the sample data: they meet "chưa có quyền quản trị".
+const USER_EMAILS = ['minhanh@example.com', 'bao.tran@example.com', 'thuha.le@example.com', 'giahuy@example.com', 'hoanglong@example.com', 'ngocmai.do@example.com'];
+const LOCK_SEC = 60;
+const MAX_TRIES = 3;
+const CODE_LEN = 6;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Technical lines, shown only inside "Chi tiết kỹ thuật".
+const TECH_BASE = [
+  'POST /api/v1/auth/login · GET /api/v1/auth/me · POST /api/v1/auth/logout',
+  'Đăng nhập đúng: 204, cookie session HttpOnly, SameSite=Lax, Max-Age=604800 (7 ngày)',
+  'Mã xác thực: TOTP 6 số, chu kỳ 30 giây',
+  'Script gọi API bằng header X-API-Key, không qua trang này'
+];
+const TECH_EXTRA = {
+  pw: '401 UNAUTHORIZED · sai mật khẩu, máy chủ chờ 1 giây rồi mới trả lỗi',
+  code: '401 UNAUTHORIZED · mã TOTP sai hoặc đã quá chu kỳ 30 giây',
+  role: '403 FORBIDDEN · tài khoản không có vai trò admin',
+  lock: '429 · tạm dừng đăng nhập 60 giây sau 3 lần sai liên tiếp'
+};
+
+function validEmail(v) { return EMAIL_RE.test(String(v || '').trim()); }
+function isUser(v) { return USER_EMAILS.indexOf(String(v || '').trim().toLowerCase()) >= 0; }
+function badCode(c) { return BAD_CODES.indexOf(c) >= 0 || /^(\d)\1{5}$/.test(c); }
+
+// Style and aria bits of one field. err = message ('' when fine); hintId stays linked.
+function field(err, errId, hintId) {
+  const bad = !!err;
+  const ids = [hintId, bad ? errId : ''].filter(Boolean).join(' ');
+  return {
+    err: err, hasErr: bad, noErr: !bad, invalid: bad,
+    border: bad ? '#B42318' : '#B9C0CA', ring: bad ? 'inset 0 0 0 1px #B42318' : 'none',
+    describedBy: ids
+  };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.tick = null;
+    this.checkTimer = null;
+    this.state = Object.assign({ show: false, caps: false }, this.seed(this.props.state ?? 'normal'));
+  }
+
+  // Keyed reset: the "state" tweak seeds the fields, the error and the pause.
+  seed(t) {
+    const s = {
+      tweak: t, email: ADMIN_EMAIL, pw: DEMO_PW, code: DEMO_CODE,
+      emailErr: '', pwErr: '', codeErr: '', fails: 0, checking: false,
+      lockLeft: 0, wasLocked: false, pwHelp: false, codeHelp: false
+    };
+    if (t === 'error') { s.pw = OLD_PW; s.pwErr = 'wrong'; s.fails = 1; }
+    if (t === 'rate_limited') { s.pw = OLD_PW; s.code = ''; s.lockLeft = LOCK_SEC; s.wasLocked = true; }
+    return s;
+  }
+  cur() {
+    const t = this.props.state ?? 'normal';
+    return this.state.tweak === t ? this.state : Object.assign({}, this.state, this.seed(t));
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  componentDidMount() {
+    // Counts down the 1-minute pause. Without a pause it only commits a pending
+    // tweak re-seed, so switching the tweak away and back starts a fresh minute.
+    this.tick = setInterval(() => {
+      const s = this.cur();
+      if (s.lockLeft > 0) this.upd({ lockLeft: s.lockLeft - 1 });
+      else if (s !== this.state) this.setState(s);
+    }, 1000);
+  }
+  componentWillUnmount() {
+    if (this.tick) { clearInterval(this.tick); this.tick = null; }
+    this.stopCheck();
+  }
+  stopCheck() {
+    if (this.checkTimer) { clearTimeout(this.checkTimer); this.checkTimer = null; }
+  }
+
+  // Reached only when a field is empty or incomplete, or when the simulated server
+  // will refuse (user account, old password, expired code). A correct form renders
+  // the real link to the dashboard instead of this button.
+  submit() {
+    const s = this.cur();
+    if (s.lockLeft > 0 || s.checking) return;
+    const em = s.email.trim();
+    const emailErr = em === '' ? 'empty' : !validEmail(em) ? 'format' : '';
+    const pwErr = s.pw === '' ? 'empty' : '';
+    const codeErr = s.code === '' ? 'empty' : s.code.length < CODE_LEN ? 'short' : '';
+    if (emailErr || pwErr || codeErr) { this.upd({ emailErr: emailErr, pwErr: pwErr, codeErr: codeErr }); return; }
+    const verdict = isUser(em) ? 'role' : s.pw === OLD_PW ? 'pw' : badCode(s.code) ? 'code' : '';
+    if (!verdict) return;
+    this.stopCheck();
+    const tweak = s.tweak;
+    this.upd({ checking: true, emailErr: '', pwErr: '', codeErr: '', wasLocked: false });
+    // The server waits 1 second before answering, to slow down guessing.
+    this.checkTimer = setTimeout(() => {
+      this.checkTimer = null;
+      const now = this.cur();
+      if (now.tweak !== tweak || !now.checking) return;
+      if (verdict === 'role') { this.upd({ checking: false, emailErr: 'not_admin' }); return; }
+      const fails = now.fails + 1;
+      // After the 1-minute pause the old code has expired anyway, so the field is cleared.
+      if (fails >= MAX_TRIES) this.upd({ checking: false, fails: 0, lockLeft: LOCK_SEC, wasLocked: true, code: '' });
+      else if (verdict === 'pw') this.upd({ checking: false, fails: fails, pwErr: 'wrong' });
+      else this.upd({ checking: false, fails: fails, codeErr: 'wrong' });
+    }, 1000);
+  }
+
+  renderVals() {
+    const s = this.cur();
+    const locked = s.lockLeft > 0;
+    const em = s.email.trim();
+
+    const emailMsg = s.emailErr === 'empty' ? 'Bạn nhập email quản trị để đăng nhập nhé.'
+      : s.emailErr === 'format' ? 'Email này chưa đúng dạng, ví dụ: ten@example.com.'
+      : s.emailErr === 'not_admin' ? 'Email này là tài khoản người dùng, chưa có quyền vào khu quản trị.' : '';
+    const pwMsg = s.pwErr === 'wrong' ? 'Mật khẩu chưa đúng. Bạn kiểm tra lại rồi thử lần nữa.'
+      : s.pwErr === 'empty' ? 'Bạn nhập mật khẩu để đăng nhập nhé.' : '';
+    const left = CODE_LEN - s.code.length;
+    const codeMsg = s.codeErr === 'empty' ? 'Bạn nhập mã xác thực 6 số trong ứng dụng trên điện thoại nhé.'
+      : s.codeErr === 'short' ? 'Mã còn thiếu ' + left + ' số, bạn nhập đủ 6 số nhé.'
+      : s.codeErr === 'wrong' ? 'Mã xác thực chưa đúng hoặc đã hết hạn. Bạn nhập mã mới đang hiện trong ứng dụng nhé.' : '';
+
+    const emailF = field(emailMsg, 'admin-email-err', '');
+    const pwF = field(pwMsg, 'admin-pass-err', '');
+    pwF.hasTip = s.pwErr === 'wrong';
+    if (s.caps) pwF.describedBy = (pwF.describedBy ? pwF.describedBy + ' ' : '') + 'admin-pass-caps';
+    const codeF = field(codeMsg, 'admin-code-err', 'admin-code-hint');
+
+    const canEnter = !locked && !s.checking && validEmail(em) && !isUser(em) && s.pw !== '' && s.pw !== OLD_PW
+      && s.code.length === CODE_LEN && !badCode(s.code);
+    const needsSubmit = !locked && !s.checking && !canEnter;
+
+    let note = 'Trình duyệt này sẽ giữ bạn đăng nhập trong 7 ngày.';
+    let warn = false;
+    if (locked) note = 'Trong lúc chờ, bạn có thể xem mục “Quên mật khẩu?” hoặc “Không lấy được mã?” ở trên.';
+    else if (s.checking) note = 'Đang kiểm tra thông tin đăng nhập.';
+    else if (s.fails > 0) { note = 'Còn ' + (MAX_TRIES - s.fails) + ' lần thử. Sau 3 lần chưa đúng liên tiếp, đăng nhập tạm dừng 1 phút.'; warn = true; }
+
+    const extra = s.pwErr === 'wrong' ? TECH_EXTRA.pw
+      : s.codeErr === 'wrong' ? TECH_EXTRA.code
+      : s.emailErr === 'not_admin' ? TECH_EXTRA.role
+      : (locked || s.wasLocked) ? TECH_EXTRA.lock : '';
+    const techLines = (extra ? [extra] : []).concat(TECH_BASE).map(x => ({ text: x }));
+
+    const filled = s.code.length > 0;
+
+    return {
+      isLocked: locked,
+      isUnlocked: s.wasLocked && !locked && !s.checking,
+      lockPct: Math.round(s.lockLeft / LOCK_SEC * 100),
+      lockText: 'Còn ' + s.lockLeft + ' giây',
+
+      // Email
+      email: s.email, setEmail: e => this.upd({ email: e.target.value, emailErr: '' }),
+      emailF: emailF, notAdmin: s.emailErr === 'not_admin',
+
+      // Mật khẩu, hiện / ẩn, Caps Lock
+      pw: s.pw, setPw: e => this.upd({ pw: e.target.value, pwErr: '' }),
+      pwF: pwF,
+      pwType: s.show ? 'text' : 'password',
+      showPw: s.show, eyeShow: !s.show, eyeHide: s.show,
+      togglePw: () => this.upd({ show: !this.cur().show }),
+      onKey: e => {
+        const on = !!(e && typeof e.getModifierState === 'function' && e.getModifierState('CapsLock'));
+        if (on !== this.cur().caps) this.upd({ caps: on });
+      },
+      capsOn: s.caps,
+      pwHelpOpen: s.pwHelp, togglePwHelp: () => this.upd({ pwHelp: !this.cur().pwHelp }),
+
+      // Mã xác thực: keeps digits only, at most 6 (a pasted "204 816" works too)
+      code: s.code,
+      setCode: e => this.upd({ code: String(e.target.value || '').replace(/\D/g, '').slice(0, CODE_LEN), codeErr: '' }),
+      codeF: codeF,
+      codeCount: s.code.length + '/6 số',
+      codeSize: filled ? 22 : 15, codeWeight: filled ? 600 : 400, codeSpacing: filled ? '0.35em' : 'normal',
+      codeHelpOpen: s.codeHelp, codeHelpRot: s.codeHelp ? 90 : 0,
+      toggleCodeHelp: () => this.upd({ codeHelp: !this.cur().codeHelp }),
+
+      fieldBg: s.checking ? '#F5F6F8' : '#FFFFFF',
+      checking: s.checking,
+      canEnter: canEnter, needsSubmit: needsSubmit,
+      submit: () => this.submit(),
+      note: note, noteColor: warn ? '#8A4B00' : '#5A6170', noteWeight: warn ? 600 : 400,
+
+      techLines: techLines
+    };
+  }
+}
+</script>
+
+
+</body></html>

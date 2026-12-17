@@ -1,0 +1,39 @@
+# Venv "bench": chấm điểm của python -m dubcore.bench score (mục 09 của kế hoạch).
+# CER/WER bằng PhoWhisper (transformers), SECS bằng microsoft/wavlm-base-plus-sv (transformers) và
+# speechbrain/spkrec-ecapa-voxceleb, UTMOS bằng torch.hub tarepan/SpeechMOS:v1.2.0 (utmos22_strong),
+# COMET Unbabel/wmt22-comet-da, BLEU/chrF++ sacrebleu, DER pyannote.metrics, SI-SDR torchmetrics,
+# LUFS pyloudnorm, EnglishTextNormalizer của openai-whisper, đổi phồn thể sang giản thể bằng OpenCC.
+# unbabel-comet 2.2.7 (bản mới nhất) đòi numpy<2, torchmetrics<0.11, protobuf<5, transformers<5,
+# huggingface-hub<1.0 nên cả venv theo các giới hạn này (xem docs/adr/0404).
+# File này là đầu vào; khoá đầy đủ ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock bench
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+
+unbabel-comet==2.2.7
+torchmetrics==0.10.3
+transformers==4.57.6
+huggingface-hub==0.36.2
+protobuf==4.25.8
+speechbrain==1.1.1
+jiwer==4.0.0
+sacrebleu==2.6.0
+pyannote.metrics==3.2.1
+pyannote.core==5.0.0
+pyloudnorm==0.2.0
+openai-whisper==20250625
+opencc==1.1.9
+scipy==1.15.3
+# Đọc bộ dữ liệu dạng parquet (FLEURS...) khi dựng bộ test và media test. pyarrow >= 23 đòi NumPy 2 lúc
+# chạy (metadata không ghi) nên dừng ở 22.0.0 cho hợp numpy 1.26 của comet.
+pyarrow==22.0.0
+
+# setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
+# triton kéo setuptools mới nhất nếu không ghim.
+setuptools==80.9.0
+
+numpy==1.26.4
+pyyaml==6.0.3
+soundfile==0.14.0
+jsonschema==4.26.0

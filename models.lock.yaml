@@ -1,0 +1,946 @@
+# models.lock.yaml: danh sách model của ViDub; đích dưới $DUB_DATA_DIR/models (Docker: /data/models).
+# Sinh và kiểm bằng scripts/fetch_models.py (tải, --link, --check); script ghi ngược revision, files, sha256.
+# Tên thư mục đích theo đúng configs/pipeline.yaml của code khung (docs/adr/0406).
+#
+# Trường của một mục:
+#   name        khoá duy nhất           priority  now | later | optional (mặc định chỉ xử lý now)
+#   source      {type: hf, repo, revision} | {type: url} (url ghi ở từng file) |
+#               {type: github_archive, repo, ref, commit} | {type: local} (chỉ liên kết, không tải được)
+#   target      thư mục/file đích tương đối với models_dir
+#   layout      local_dir (file của repo nằm thẳng trong target) | hf_cache (target là thư mục cache HF,
+#               repo nằm ở models--org--name) | files (từng file, có src/url riêng) | tree (cây thư mục) |
+#               symlinks (target là thư mục thật chỉ chứa các symlink tương đối khai báo ở links)
+#   include     mẫu glob chọn file của repo     exclude  mẫu glob bỏ qua
+#   links       symlink tạo bên trong target sau khi tải (vd. hf_cache -> ../indextts_aux)
+#   link        nơi tìm bản có sẵn cho --link: {hf_cache: <thư mục hub>} hoặc {path: <thư mục/file>}
+#   files       [{path, size, sha256, src|url}] do script ghi; sha256 sai thì báo lỗi, không dùng
+version: 1
+models:
+- name: demucs
+  description: Trọng số htdemucs (1 model) và htdemucs_ft (bag 4 model) dạng .th kèm file bag .yaml, nạp bằng demucs --repo (LocalRepo) không cần mạng
+  priority: now
+  profiles: [gpu12, gpu24, cpu_debug]
+  used_by: [separate.demucs]
+  env: demucs
+  source: {type: url}
+  target: demucs
+  layout: files
+  license: MIT
+  gated: false
+  notes: Tên file .th chứa 8 ký tự đầu sha256, LocalRepo của demucs tự kiểm khi nạp. Hai file .yaml giống hệt demucs/remote/*.yaml trong gói demucs 4.1.0.
+  size_bytes: 420707165
+  files:
+  - {path: 04573f0d-f3cf25b2.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/04573f0d-f3cf25b2.th', size: 84141271, sha256: f3cf25b222c4eed7cd49dd8b2c9597d50c18bd154090f7b919cfa5f93cf22c49}
+  - {path: 92cfc3b6-ef3bcb9c.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/92cfc3b6-ef3bcb9c.th', size: 84141271, sha256: ef3bcb9c8b40d14ae5d51b6db2587339cc12c6b77c0be151ce6d69002e087bf2}
+  - {path: 955717e8-8726e21a.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th', size: 84141911, sha256: 8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4}
+  - {path: d12395a8-e57c48e6.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/d12395a8-e57c48e6.th', size: 84141271, sha256: e57c48e6b0e38af4f7118d7bd08c49f0a0c0edf7d09143bdd902ea0d237303e6}
+  - {path: f7e0c4bc-ba3fe64a.th, url: 'https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/f7e0c4bc-ba3fe64a.th', size: 84141271, sha256: ba3fe64ae8ef66ac9a4857222ce48efbdc5eb3ad375cb79dd13debee5aaa4066}
+  - {path: htdemucs.yaml, url: 'https://huggingface.co/adefossez/HTDemucs/resolve/cbc8a9b1a87023b7fd74e7b3412e6321c0eab003/htdemucs.yaml', size: 21, sha256: 239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c}
+  - {path: htdemucs_ft.yaml, url: 'https://huggingface.co/adefossez/HTDemucs-ft/resolve/d74ac89c3a1e874fc78f152555cf4d8533f06cd4/htdemucs_ft.yaml', size: 149, sha256: 69470b8c1bbd674437b51bc9fb491327a10ab0396b702c93389b9cf750016346}
+- name: roformer-bs-viperx
+  description: BS-RoFormer tách giọng (viperx, ep 317, SDR 12,9755) cho separate.roformer model bs_roformer_viperx_1297 (mặc định, docs/adr/0708)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [separate.roformer]
+  env: demucs
+  source: {type: url}
+  target: roformer
+  layout: files
+  license: không ghi giấy phép (bản phát hành công khai của UVR, TRvlvr/model_repo); người dùng chấp nhận dùng làm mặc định 15/10/2026, cần làm rõ trước khi phát hành thương mại
+  gated: false
+  notes: YAML lấy ở configs/viperx của ZFTurbo/Music-Source-Separation-Training commit 84b1eac.
+  size_bytes: 639333094
+  files:
+  - {path: bs_roformer_viperx_1297.ckpt, url: 'https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/model_bs_roformer_ep_317_sdr_12.9755.ckpt', size: 639331213, sha256: 5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa}
+  - {path: bs_roformer_viperx_1297.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/viperx/model_bs_roformer_ep_317_sdr_12.9755.yaml', size: 1881, sha256: 42e5635ceab7287b83d9591c9880966f0b61cff26a0a40a29d236bacb32e5f2c}
+- name: roformer-mel-kim
+  description: Mel-Band RoFormer tách giọng (KimberleyJensen) cho separate.roformer (lựa chọn phụ), kèm YAML cấu hình của MSST (docs/adr/0708)
+  priority: optional
+  profiles: [gpu12, gpu24]
+  used_by: [separate.roformer]
+  env: demucs
+  source: {type: url}
+  target: roformer
+  layout: files
+  license: MIT (trọng số, theo thẻ của repo HF KimberleyJSN/melbandroformer); YAML của MSST MIT
+  gated: false
+  notes: File .ckpt là state_dict thuần (torch.load weights_only). YAML lấy ở configs/KimberleyJensen của ZFTurbo/Music-Source-Separation-Training commit 84b1eac, đổi tên theo tên model của adapter.
+  size_bytes: 913108621
+  files:
+  - {path: mel_band_roformer_kim.ckpt, url: 'https://huggingface.co/KimberleyJSN/melbandroformer/resolve/ac9b0614ab3cd7f77219e18ba494dfd93956c348/MelBandRoformer.ckpt', size: 913106900, sha256: 87201f4d31afb5bc79993230fc49446918425574db48c01c405e44f365c7559e}
+  - {path: mel_band_roformer_kim.yaml, url: 'https://raw.githubusercontent.com/ZFTurbo/Music-Source-Separation-Training/84b1eac0887756b4f1a9d7a1ff49105939749ed2/configs/KimberleyJensen/config_vocals_mel_band_roformer_kj.yaml', size: 1721, sha256: f63f38eb1e6e40a7db0dade714a5ae257555dd8748f4e774eae8679275a81926}
+- name: faster-whisper-large-v3
+  description: Whisper large-v3 bản CTranslate2 cho khâu asr (profile gpu12, gpu24)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [asr.faster_whisper]
+  env: speech
+  source: {type: hf, repo: Systran/faster-whisper-large-v3, revision: edaa852ec7e145841d8ffdb056a99866b5f0a478}
+  target: faster-whisper-large-v3
+  layout: local_dir
+  include: [config.json, model.bin, preprocessor_config.json, tokenizer.json, vocabulary.json]
+  license: MIT
+  gated: false
+  size_bytes: 3090835702
+  files:
+  - {path: config.json, size: 2394, sha256: a9306624f5ec14270a014b647e5c316b6e03a662c369758d1b90697a7b0655b9}
+  - {path: model.bin, size: 3087284237, sha256: 69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1}
+  - {path: preprocessor_config.json, size: 340, sha256: 7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711}
+  - {path: tokenizer.json, size: 2480617, sha256: 6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca}
+  - {path: vocabulary.json, size: 1068114, sha256: c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1}
+- name: faster-whisper-small
+  description: Whisper small bản CTranslate2 cho profile cpu_debug (int8, CPU) và test model
+  priority: now
+  profiles: [cpu_debug, test]
+  used_by: [asr.faster_whisper]
+  env: speech
+  source: {type: hf, repo: Systran/faster-whisper-small, revision: 536b0662742c02347bc0e980a01041f333bce120}
+  target: faster-whisper-small
+  layout: local_dir
+  include: [config.json, model.bin, tokenizer.json, vocabulary.txt]
+  license: MIT
+  gated: false
+  size_bytes: 486212372
+  files:
+  - {path: config.json, size: 2370, sha256: b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828}
+  - {path: model.bin, size: 483546902, sha256: 3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671}
+  - {path: tokenizer.json, size: 2203239, sha256: fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab}
+  - {path: vocabulary.txt, size: 459861, sha256: 34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913}
+- name: whisperx-align-en
+  description: 'Model căn mốc mặc định của WhisperX cho tiếng Anh: torchaudio WAV2VEC2_ASR_BASE_960H'
+  priority: now
+  profiles: [gpu12, gpu24, cpu_debug]
+  used_by: [asr.whisperx_align]
+  env: speech
+  source: {type: url}
+  target: whisperx_align
+  layout: files
+  license: MIT (wav2vec 2.0 của fairseq; dữ liệu LibriSpeech CC-BY-4.0)
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/cache/torch/hub/checkpoints}
+  - {path: ~/.cache/torch/hub/checkpoints}
+  notes: 'whisperx.load_align_model(''en'', model_dir=<whisperx_align>) gọi bundle.get_model(dl_kwargs={''model_dir'': ...}) của torchaudio nên file nằm thẳng trong whisperx_align.'
+  size_bytes: 377664473
+  files:
+  - {path: wav2vec2_fairseq_base_ls960_asr_ls960.pth, url: 'https://download.pytorch.org/torchaudio/models/wav2vec2_fairseq_base_ls960_asr_ls960.pth', size: 377664473, sha256: 488fd4f16de84438ffc945334278c1b9fb9b7159a806c1080b16111a958c945d}
+- name: whisperx-align-zh
+  description: Model căn mốc mặc định của WhisperX cho tiếng Trung (cache HF trong whisperx_align, nạp với model_cache_only=True)
+  priority: now
+  profiles: [gpu12, gpu24, cpu_debug]
+  used_by: [asr.whisperx_align]
+  env: speech
+  source: {type: hf, repo: jonatasgrosman/wav2vec2-large-xlsr-53-chinese-zh-cn, revision: 99ccb2737be22b8bb50dcfcc39ad4d567fb90cfd}
+  target: whisperx_align
+  layout: hf_cache
+  include: [config.json, preprocessor_config.json, pytorch_model.bin, special_tokens_map.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 1276342318
+  files:
+  - {path: config.json, size: 1567, sha256: 9af98614e322a5300c75605227d93c98af0c8f78754aba1dfc279166688afddd}
+  - {path: preprocessor_config.json, size: 158, sha256: c403ce09975b90dff0dd8302c42d422e9de1f166cd7772df23490069893cb0cf}
+  - {path: pytorch_model.bin, size: 1276296151, sha256: de031fd4b29e0c0667e5346450fadfe1326c89936b888b59c4ede608db763ee4}
+  - {path: special_tokens_map.json, size: 85, sha256: bb7068de1150661a10b55f9e4b12a0e77af8bf91f5e45e1b58afaf1d0e17f675}
+  - {path: vocab.json, size: 44357, sha256: 33fea3444869c2cd2433f59da079b04ce91515f946d21fe1b0ff3825398bcec7}
+- name: speaker-diarization-community-1
+  description: pyannote speaker-diarization-community-1 (Pipeline.from_pretrained(<thư mục cục bộ>))
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.pyannote]
+  env: speech
+  source: {type: hf, repo: pyannote/speaker-diarization-community-1, revision: 3533c8cf8e369892e6b79ff1bf80f7b0286a54ee}
+  target: speaker-diarization-community-1
+  layout: local_dir
+  include: [config.yaml, embedding/pytorch_model.bin, plda/plda.npz, plda/xvec_transform.npz, segmentation/pytorch_model.bin]
+  license: CC-BY-4.0
+  gated: true
+  notes: 'Model gated: tải lần đầu cần chấp nhận điều kiện trên Hugging Face và có HF token.'
+  size_bytes: 32821421
+  files:
+  - {path: config.yaml, size: 444, sha256: 5ce2bfa9a938dc132cec1172592d65173cbb8f444ea1e4133f10f9391de155be}
+  - {path: embedding/pytorch_model.bin, size: 26646242, sha256: 6f10ff60898a1d185fa22e1d11e0bfa8a92efec811f11bca48cb8cafebefd929}
+  - {path: plda/plda.npz, size: 133852, sha256: 9b77bcd840692710dd3496f62ecfeed8d8e5f002fd991b785079b244eab7d255}
+  - {path: plda/xvec_transform.npz, size: 134376, sha256: 325f1ce8e48f7e55e9c8aa47e05d2766b7c48c4b25b8de8dd751e7a4cc5fbe8f}
+  - {path: segmentation/pytorch_model.bin, size: 5906507, sha256: 7ad24338d844fb95985486eb1a464e32d229f6d7a03c9abe60f978bacf3f816e}
+- name: nemotron-3-diarization
+  description: NVIDIA Nemotron-3-Diarization (Sortformer 8 kênh, file .nemo) cho diarize.nemotron3, nạp bằng SortformerEncLabelModel.restore_from (docs/adr/1002)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.nemotron3]
+  env: nemo
+  source: {type: hf, repo: nvidia/Nemotron-3-Diarization, revision: f667ed73aee57d40cc39428eb768b4fd87a0a29e}
+  target: nemotron-3-diarization
+  layout: local_dir
+  include: [Nemotron-3-Diarization.nemo]
+  license: OpenMDW-1.1 (dùng thương mại được)
+  gated: true
+  link:
+  - {hf_cache: /data_hdd/Project/ViDub/.cache/hf/hub}
+  notes: Tải lần đầu cần HF token; lúc chạy khâu offline. Tối đa 8 người nói mỗi file (kênh theo thứ tự xuất hiện).
+  size_bytes: 198676480
+  files:
+  - {path: Nemotron-3-Diarization.nemo, size: 198676480, sha256: 867c53f552998f772e5b5e5c082962ae85ee7ca5669c2bc17d7f615133d4e96d}
+- name: titanet-large
+  description: NVIDIA TitaNet-L (embedding người nói 192 chiều, file .nemo) để diarize.nemotron3 nối nhãn giữa các cửa sổ (docs/adr/1003)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.nemotron3]
+  env: nemo
+  source: {type: hf, repo: nvidia/speakerverification_en_titanet_large, revision: 0dc382f40121a5fbd34db10a2bb04d826c2be6a8}
+  target: titanet-large
+  layout: local_dir
+  include: [speakerverification_en_titanet_large.nemo]
+  license: CC-BY-4.0
+  gated: false
+  notes: EER VoxCeleb1-O 0,66 % theo model card; nạp bằng EncDecSpeakerLabelModel.restore_from.
+  size_bytes: 101621760
+  files:
+  - {path: speakerverification_en_titanet_large.nemo, size: 101621760, sha256: e838520693f269e7984f55bc8eb3c2d60ccf246bf4b896d4be9bcabe3e4b0fe3}
+- name: moss-transcribe-diarize
+  description: OpenMOSS-Team/MOSS-Transcribe-Diarize 0,9B (chép lời + người nói + mốc thời gian trong một lượt) cho diarize.moss, nạp từ thư mục cục bộ với trust_remote_code (docs/adr/1005)
+  priority: now
+  profiles: [gpu12, gpu24]
+  used_by: [diarize.moss]
+  env: moss
+  source: {type: hf, repo: OpenMOSS-Team/MOSS-Transcribe-Diarize, revision: 704aa4a9c304e8520be88901e0d1960158ef5b15}
+  target: moss-transcribe-diarize
+  layout: local_dir
+  include: [added_tokens.json, chat_template.jinja, config.json, configuration_moss_transcribe_diarize.py, generation_config.json, merges.txt, model-00000-of-00001.safetensors, model.safetensors.index.json, modeling_moss_transcribe_diarize.py, preprocessor_config.json, processing_moss_transcribe_diarize.py, processor_config.json, special_tokens_map.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  link:
+  - {hf_cache: /data_hdd/Project/ViDub/.cache/hf/hub}
+  notes: Bench Ninjago (nhãn tay 17/10/2026) đúng người nói theo câu 76,5% trên vocals; khoảng 4,2 GB VRAM cho 21 phút audio.
+  size_bytes: 1833089258
+  files:
+  - {path: added_tokens.json, size: 707, sha256: c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680}
+  - {path: chat_template.jinja, size: 4762, sha256: 8641466a16b184ebaf7c4903391e607cfd532ab937e81a64120628ab79d827f4}
+  - {path: config.json, size: 2335, sha256: 2b2b7a6e61334152bdd7ecf8a4da3073b4940a097e193d1d2b22093e77535234}
+  - {path: configuration_moss_transcribe_diarize.py, size: 2663, sha256: b4d12b0f4609af69b61c2fe3aa5fbaf476af22278369e4540745bc47d1d37892}
+  - {path: generation_config.json, size: 107, sha256: e53a4b3ce4f944230cf1ca8fed0c42f4ff0d8c1443eaf98b5315d987334dd9e4}
+  - {path: merges.txt, size: 1671853, sha256: 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5}
+  - {path: model-00000-of-00001.safetensors, size: 1817113576, sha256: 9a0ceb4ab7330357db3ff583dba8d83625d5b733b00e1d55d6970e11b07026c4}
+  - {path: model.safetensors.index.json, size: 65401, sha256: 0345ac5d8f360abe4e9adadb5fecd38e7730052b75f64bb58182818b1544cc36}
+  - {path: modeling_moss_transcribe_diarize.py, size: 15101, sha256: a01da90fe1f7cb88942b8c56f443e7b4ecd307ed4b4c356ac08d7503dd7422c1}
+  - {path: preprocessor_config.json, size: 315, sha256: ba2e601484abc80f4cded977f9a4fd4a53175b7d35c2f2511f0cfc3a32ad2499}
+  - {path: processing_moss_transcribe_diarize.py, size: 10975, sha256: 6f228d22d9379e2f6a6830b18ce7336b22da8267547e96e65545d871d7f48766}
+  - {path: processor_config.json, size: 292, sha256: a978c2dd54a65b576c3dae4b654fe9bcbac1184c6db2df0afb2c90fcdc872ae7}
+  - {path: special_tokens_map.json, size: 613, sha256: 76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd}
+  - {path: tokenizer.json, size: 11423222, sha256: bcf03774334462d6e34b5005cb11120a62275f146ee2953e68731ecdbce84fbb}
+  - {path: tokenizer_config.json, size: 503, sha256: 61d04c96104177240688396655ae3f7cf38ce2ea036db867a1d2b6883e27c3d5}
+  - {path: vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
+- name: pyannote-speaker-diarization-3.1
+  description: Dự phòng legacy speaker-diarization-3.1, nạp theo repo id từ HF_HOME=/data/models/hf
+  priority: optional
+  profiles: []
+  used_by: [diarize.pyannote (dự phòng 3.1)]
+  env: speech
+  source: {type: hf, repo: pyannote/speaker-diarization-3.1, revision: 84fd25912480287da0247647c3d2b4853cb3ee5d}
+  target: hf/hub
+  layout: hf_cache
+  include: [config.yaml]
+  license: MIT
+  gated: true
+  link:
+  - {hf_cache: /data_hdd/Vidub/cache/hf/hub}
+  size_bytes: 469
+  files:
+  - {path: config.yaml, size: 469, sha256: 04ad9cd59a93c3a7c754200ecc9e1c4ba87bf1657ef8a4debf7555e711daeeda}
+- name: pyannote-segmentation-3.0
+  description: Dự phòng legacy speaker-diarization-3.1, nạp theo repo id từ HF_HOME=/data/models/hf
+  priority: optional
+  profiles: []
+  used_by: [diarize.pyannote (dự phòng 3.1)]
+  env: speech
+  source: {type: hf, repo: pyannote/segmentation-3.0, revision: e66f3d3b9eb0873085418a7b813d3b369bf160bb}
+  target: hf/hub
+  layout: hf_cache
+  include: [config.yaml, pytorch_model.bin]
+  license: MIT
+  gated: true
+  link:
+  - {hf_cache: /data_hdd/Vidub/cache/hf/hub}
+  size_bytes: 5905839
+  files:
+  - {path: config.yaml, size: 399, sha256: fa65a47a751602f04cc570135007d76859b69e8f9f1bfdf5878a5145980d4263}
+  - {path: pytorch_model.bin, size: 5905440, sha256: da85c29829d4002daedd676e012936488234d9255e65e86dfab9bec6b1729298}
+- name: pyannote-wespeaker-voxceleb-resnet34-LM
+  description: Dự phòng legacy speaker-diarization-3.1, nạp theo repo id từ HF_HOME=/data/models/hf
+  priority: optional
+  profiles: []
+  used_by: [diarize.pyannote (dự phòng 3.1)]
+  env: speech
+  source: {type: hf, repo: pyannote/wespeaker-voxceleb-resnet34-LM, revision: 837717ddb9ff5507820346191109dc79c958d614}
+  target: hf/hub
+  layout: hf_cache
+  include: [pytorch_model.bin]
+  license: CC-BY-4.0
+  gated: false
+  link:
+  - {hf_cache: /data_hdd/Vidub/cache/hf/hub}
+  size_bytes: 26645418
+  files:
+  - {path: pytorch_model.bin, size: 26645418, sha256: 366edf44f4c80889a3eb7a9d7bdf02c4aede3127f7dd15e274dcdb826b143c56}
+- name: Qwen2.5-7B-Instruct
+  description: Bộ dịch chính (NF4 lúc nạp); khoảng 15 GB nên không tải mặc định
+  priority: later
+  profiles: [gpu12, gpu24]
+  used_by: [translate.qwen25_hf]
+  env: llm
+  source: {type: hf, repo: Qwen/Qwen2.5-7B-Instruct, revision: a09a35458c702b33eeacc393d103063234e8bc28}
+  target: Qwen2.5-7B-Instruct
+  layout: local_dir
+  include: [LICENSE, config.json, generation_config.json, merges.txt, model-*.safetensors, model.safetensors.index.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  notes: 'Tải bằng: python scripts/fetch_models.py --only Qwen2.5-7B-Instruct'
+  size_bytes: 15242799511
+  files:
+  - {path: LICENSE, size: 11343}
+  - {path: config.json, size: 663}
+  - {path: generation_config.json, size: 243}
+  - {path: merges.txt, size: 1671839}
+  - {path: model-00001-of-00004.safetensors, size: 3945441440, sha256: a1333e6293854747c481288ea83b348226af178dd565c49b6f9495ba1966aba7}
+  - {path: model-00002-of-00004.safetensors, size: 3864726352, sha256: f5d25a2772cb825164a2a2c0fb6d51a87e282abf21e4dd75bc5cfb3cd0ea6185}
+  - {path: model-00003-of-00004.safetensors, size: 3864726424, sha256: 8efdec4c1bc12317ae1a38dc42b595ce777738a64deea3fcb8a0a91381bcdfd5}
+  - {path: model-00004-of-00004.safetensors, size: 3556377672, sha256: 1a72d403cdf0c1ec3cb7f289f17b394a01e64394c2e9b3c0f94dbce3faf879bd}
+  - {path: model.safetensors.index.json, size: 27752}
+  - {path: tokenizer.json, size: 7031645}
+  - {path: tokenizer_config.json, size: 7305}
+  - {path: vocab.json, size: 2776833}
+- name: qwen2.5-7b-instruct-gguf
+  description: Qwen2.5-7B-Instruct GGUF Q4_K_M (2 phần, khoảng 4,7 GB), dự phòng OOM của khâu dịch
+  priority: later
+  profiles: [gpu12, gpu24]
+  used_by: [translate.qwen25_gguf]
+  env: gguf
+  source: {type: hf, repo: Qwen/Qwen2.5-7B-Instruct-GGUF, revision: bb5d59e06d9551d752d08b292a50eb208b07ab1f}
+  target: qwen2.5-7b-instruct-gguf
+  layout: local_dir
+  include: [LICENSE, qwen2.5-7b-instruct-q4_k_m-*.gguf]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 4683084975
+  files:
+  - {path: LICENSE, size: 11343}
+  - {path: qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf, size: 3993201344, sha256: dfce12e3862a5283ccfb88221b48480e58745165de856439950d0f22590580db}
+  - {path: qwen2.5-7b-instruct-q4_k_m-00002-of-00002.gguf, size: 689872288, sha256: 539cf93f78e887edea1c04e2d7d8cdaca9d01dae9c9025bcb8accbe29df3d72a}
+- name: qwen2.5-0.5b-instruct-gguf
+  description: 'Qwen2.5 0.5B Instruct GGUF Q4_K_M: chạy thử qwen25_gguf (llama.cpp) trên CPU/GPU nhỏ và test model'
+  priority: now
+  profiles: [dev, test]
+  used_by: [translate.qwen25_gguf (model nhỏ cho dev/test)]
+  env: gguf
+  source: {type: hf, repo: Qwen/Qwen2.5-0.5B-Instruct-GGUF, revision: 9217f5db79a29953eb74d5343926648285ec7e67}
+  target: qwen2.5-0.5b-instruct-gguf
+  layout: local_dir
+  include: [LICENSE, qwen2.5-0.5b-instruct-q4_k_m.gguf]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 491411375
+  files:
+  - {path: LICENSE, size: 11343, sha256: 832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e}
+  - {path: qwen2.5-0.5b-instruct-q4_k_m.gguf, size: 491400032, sha256: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db}
+- name: nllb-200-distilled-600M
+  description: 'NLLB-200 600M: mốc so sánh dịch và bộ dịch của profile cpu_debug'
+  priority: now
+  profiles: [gpu12, gpu24, cpu_debug, bench, test]
+  used_by: [translate.nllb200]
+  env: llm
+  source: {type: hf, repo: facebook/nllb-200-distilled-600M, revision: f8d333a098d19b4fd9a8b18f94170487ad3f821d}
+  target: nllb-200-distilled-600M
+  layout: local_dir
+  include: [config.json, generation_config.json, pytorch_model.bin, sentencepiece.bpe.model, special_tokens_map.json, tokenizer.json, tokenizer_config.json]
+  license: CC-BY-NC-4.0
+  gated: false
+  size_bytes: 2482646304
+  files:
+  - {path: config.json, size: 846, sha256: f9b4081d3d108e9d06532ea8d92b932c04ed3a15ff2f87e6982f8e14db51fbc5}
+  - {path: generation_config.json, size: 189, sha256: 0bb604cdb8392649176935a447ce994128f170a6908c135a17d0e3dfb8113cb2}
+  - {path: pytorch_model.bin, size: 2460457927, sha256: c266c2cfd19758b6d09c1fc31ecdf1e485509035f6b51dfe84f1ada83eefcc42}
+  - {path: sentencepiece.bpe.model, size: 4852054, sha256: 14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a}
+  - {path: special_tokens_map.json, size: 3548, sha256: 992bd4ed610d644d6823081937bcc91bb8878dd556cea4ae5327f2480361330e}
+  - {path: tokenizer.json, size: 17331176, sha256: e316b82de11d0f951f370943b3c438311629547285129b0b81dadabd01bca665}
+  - {path: tokenizer_config.json, size: 564, sha256: d1aa8c3697d3e35674f97b5b7e9c99d22b010f528e80140257d97316be90d044}
+- name: Qwen2.5-0.5B-Instruct
+  description: 'Qwen2.5 0.5B Instruct: chạy thử qwen25_hf trên CPU/GPU nhỏ và test model'
+  priority: now
+  profiles: [dev, test]
+  used_by: [translate.qwen25_hf (model nhỏ cho dev/test)]
+  env: llm
+  source: {type: hf, repo: Qwen/Qwen2.5-0.5B-Instruct, revision: 7ae557604adf67be50417f59c2c2f167def9a775}
+  target: Qwen2.5-0.5B-Instruct
+  layout: local_dir
+  include: [LICENSE, config.json, generation_config.json, merges.txt, model.safetensors, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 999597690
+  files:
+  - {path: LICENSE, size: 11343, sha256: 832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e}
+  - {path: config.json, size: 659, sha256: 18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45}
+  - {path: generation_config.json, size: 242, sha256: e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6}
+  - {path: merges.txt, size: 1671839, sha256: 599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3}
+  - {path: model.safetensors, size: 988097824, sha256: fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe}
+  - {path: tokenizer.json, size: 7031645, sha256: c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539}
+  - {path: tokenizer_config.json, size: 7305, sha256: 5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583}
+  - {path: vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
+- name: Qwen2.5-1.5B-Instruct
+  description: 'Qwen2.5 1.5B Instruct: chạy thử qwen25_hf trên CPU/GPU nhỏ và test model'
+  priority: now
+  profiles: [dev, test]
+  used_by: [translate.qwen25_hf (model nhỏ cho dev/test)]
+  env: llm
+  source: {type: hf, repo: Qwen/Qwen2.5-1.5B-Instruct, revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306}
+  target: Qwen2.5-1.5B-Instruct
+  layout: local_dir
+  include: [LICENSE, config.json, generation_config.json, merges.txt, model.safetensors, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 3098967011
+  files:
+  - {path: LICENSE, size: 11343, sha256: 832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e}
+  - {path: config.json, size: 660, sha256: 98d2ff8cc47488d08a2b0b3acf4eb99ef210779b42bd48605f6b8e36acdbf670}
+  - {path: generation_config.json, size: 242, sha256: e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6}
+  - {path: merges.txt, size: 1671839, sha256: 599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3}
+  - {path: model.safetensors, size: 3087467144, sha256: dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee}
+  - {path: tokenizer.json, size: 7031645, sha256: c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539}
+  - {path: tokenizer_config.json, size: 7305, sha256: 5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583}
+  - {path: vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
+- name: Qwen2.5-3B-Instruct
+  description: Qwen2.5 3B Instruct, không dùng trong pipeline
+  priority: optional
+  profiles: []
+  used_by: [translate.qwen25_hf (thử nghiệm)]
+  env: llm
+  source: {type: hf, repo: Qwen/Qwen2.5-3B-Instruct, revision: aa8e72537993ba99e69dfaafa59ed015b17504d1}
+  target: Qwen2.5-3B-Instruct
+  layout: local_dir
+  include: [LICENSE, config.json, generation_config.json, merges.txt, model-*.safetensors, model.safetensors.index.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Qwen Research License (không phải Apache-2.0)
+  gated: false
+  notes: Cache ~/.cache/huggingface/hub trên máy dev chỉ có tokenizer/config, chưa có trọng số.
+  size_bytes: 6183458486
+  files:
+  - {path: LICENSE, size: 7388}
+  - {path: config.json, size: 661}
+  - {path: generation_config.json, size: 242}
+  - {path: merges.txt, size: 1671839}
+  - {path: model-00001-of-00002.safetensors, size: 3968658944, sha256: 67347b23fb4165b652eb6611f5e1f2a06dfcddba8e909df1b2b0b1857bee06c2}
+  - {path: model-00002-of-00002.safetensors, size: 2203268048, sha256: a40d941d0e7e0b966ad8b62bb6d6b7c88cce1299197b599d9d0a4ce59aabfc1d}
+  - {path: model.safetensors.index.json, size: 35581}
+  - {path: tokenizer.json, size: 7031645}
+  - {path: tokenizer_config.json, size: 7305}
+  - {path: vocab.json, size: 2776833}
+- name: Qwen2.5-7B-Instruct-AWQ
+  description: Qwen2.5 7B Instruct AWQ 4 bit, không dùng trong pipeline
+  priority: optional
+  profiles: []
+  used_by: [translate.qwen25_hf (thử nghiệm AWQ)]
+  env: llm
+  source: {type: hf, repo: Qwen/Qwen2.5-7B-Instruct-AWQ, revision: b25037543e9394b818fdfca67ab2a00ecc7dd641}
+  target: Qwen2.5-7B-Instruct-AWQ
+  layout: local_dir
+  include: [LICENSE, config.json, generation_config.json, merges.txt, model-*.safetensors, model.safetensors.index.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: Apache-2.0
+  gated: false
+  notes: Cần gói autoawq (chưa có trong venv llm). Cache trên máy dev chỉ có tokenizer/config.
+  size_bytes: 5582392471
+  files:
+  - {path: LICENSE, size: 11343}
+  - {path: config.json, size: 841}
+  - {path: generation_config.json, size: 243}
+  - {path: merges.txt, size: 1671839}
+  - {path: model-00001-of-00002.safetensors, size: 3996422976, sha256: 4ad6e70f93823a9228931615e04b5e9293854c236fb4bd5f85e27f3b600605ad}
+  - {path: model-00002-of-00002.safetensors, size: 1574406784, sha256: 920a8cc9d3c81668f18014a69bb041ab8bab22a31640a713f90f5e7580e2f126}
+  - {path: model.safetensors.index.json, size: 62662}
+  - {path: tokenizer.json, size: 7031645}
+  - {path: tokenizer_config.json, size: 7305}
+  - {path: vocab.json, size: 2776833}
+- name: indextts-aux-w2v-bert-2.0
+  description: w2v-BERT 2.0 cho IndexTTS (model_dir/hf_cache/w2v-bert-2.0)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts2_vi, tts.indextts25_base, tts.indextts25_vi]
+  env: indextts
+  source: {type: hf, repo: facebook/w2v-bert-2.0, revision: da985ba0987f70aaeb84a80f2851cfac8c697a7b}
+  target: indextts_aux
+  layout: files
+  license: MIT
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/indextts/hf_cache}
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/IndexTTS-2.5/hf_cache}
+  size_bytes: 2322065885
+  files:
+  - {path: w2v-bert-2.0/config.json, src: config.json, size: 1874, sha256: f5572bd5998b68182e9c328a43127ed21fed687f6910497136b91a4e3b0e3675}
+  - {path: w2v-bert-2.0/model.safetensors, src: model.safetensors, size: 2322063736, sha256: eb890c9660ed6e3414b6812e27257b8ce5454365d5490d3ad581ea60b93be043}
+  - {path: w2v-bert-2.0/preprocessor_config.json, src: preprocessor_config.json, size: 275, sha256: 8e6281aad64f97e40534135a59dcc5d33571efae376f2a25adf5551951897ab4}
+- name: indextts-aux-maskgct-semantic-codec
+  description: Semantic codec của MaskGCT cho IndexTTS (model_dir/hf_cache/semantic_codec_model.safetensors)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts2_vi, tts.indextts25_base, tts.indextts25_vi]
+  env: indextts
+  source: {type: hf, repo: amphion/MaskGCT, revision: 265c6cef07625665d0c28d2faafb1415562379dc}
+  target: indextts_aux
+  layout: files
+  license: CC-BY-NC-4.0
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/indextts/hf_cache}
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/IndexTTS-2.5/hf_cache}
+  size_bytes: 177183712
+  files:
+  - {path: semantic_codec_model.safetensors, src: semantic_codec/model.safetensors, size: 177183712, sha256: ec947271175d8cad75ec37e83aa487e27c97a0f72a303393772da5ffa84bddf2}
+- name: indextts-aux-campplus
+  description: CAM++ speaker embedding cho IndexTTS (model_dir/hf_cache/campplus_cn_common.bin)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts2_vi, tts.indextts25_base, tts.indextts25_vi]
+  env: indextts
+  source: {type: hf, repo: funasr/campplus, revision: e4b6ede7ce16997aff4ae69fbca1f0175e2afede}
+  target: indextts_aux
+  layout: files
+  license: Apache-2.0
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/indextts/hf_cache}
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/IndexTTS-2.5/hf_cache}
+  size_bytes: 28036335
+  files:
+  - {path: campplus_cn_common.bin, size: 28036335, sha256: 3388cf5fd3493c9ac9c69851d8e7a8badcfb4f3dc631020c4961371646d5ada8}
+- name: indextts-aux-bigvgan
+  description: Vocoder BigVGAN v2 22 kHz cho IndexTTS (model_dir/hf_cache/bigvgan)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts2_vi, tts.indextts25_base, tts.indextts25_vi]
+  env: indextts
+  source: {type: hf, repo: nvidia/bigvgan_v2_22khz_80band_256x, revision: 633ff708ed5b74903e86ff1298cf4a98e921c513}
+  target: indextts_aux
+  layout: files
+  license: MIT
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/indextts/hf_cache}
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/IndexTTS-2.5/hf_cache}
+  size_bytes: 449229576
+  files:
+  - {path: bigvgan/bigvgan_generator.pt, src: bigvgan_generator.pt, size: 449228171, sha256: e95ba25972d3de0628d99cd156e9315a9c018899bf739988959ebe3544080ced}
+  - {path: bigvgan/config.json, src: config.json, size: 1405, sha256: 88a1f47acf747db0b21e97a389d838566147f7a5464583ff5c8d819d870f03ee}
+- name: index-tts-2-vietnamese
+  description: IndexTTS2 tiếng Việt cộng đồng (TTS mặc định GĐ1)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts2_vi]
+  env: indextts
+  source: {type: hf, repo: dinhthuan/index-tts-2-vietnamese, revision: 4bbf2dea317dc2b6f1abfb526da373efc980745b}
+  target: index-tts-2-vietnamese
+  layout: local_dir
+  include: [bpe.model, config.yaml, feat1.pt, feat2.pt, gpt.pth, pinyin.vocab, qwen0.6bemo4-merge/*, s2mel.pth, vi_bpe.vocab, wav2vec2bert_stats.pt]
+  links:
+  - {path: hf_cache, to: ../indextts_aux}
+  license: Apache-2.0 theo model card; phái sinh IndexTTS-2 nên nhóm coi như bilibili Model Use License
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/dinhthuan}
+  notes: Repo HF có file rỗng tên hf_cache; khi tải, script không lấy file này mà tạo symlink hf_cache -> ../indextts_aux (IndexTTS d9e41aa tìm model phụ ở model_dir/hf_cache).
+  size_bytes: 4153678789
+  files:
+  - {path: bpe.model, size: 431664, sha256: 7705c738f938318e3370fadfd3c7404219d052e05ab00a20203e4335ce3ddc9b}
+  - {path: config.yaml, size: 2882, sha256: ea9c2815ecc3874577c7ac158b97248c027250e5b05972fbbb1216b6d6539081}
+  - {path: feat1.pt, size: 57170, sha256: f219cb447d80216ba615666da2ff8d63ac544eee26657f3a7b278692bf7a67c4}
+  - {path: feat2.pt, size: 374866, sha256: 9c4292e96dee535aea9a6206e9a0c856dd578dde9212acdb16dd3ada4d12bf80}
+  - {path: gpt.pth, size: 1742414058, sha256: f4e1848b3441aa41d85878608b82e73ea52683b0b5b4a3d4f65c6cc2dbf1529b}
+  - {path: pinyin.vocab, size: 9067, sha256: a604c7882e007d8f3f00d3d972a040734b684f5239c3d7cf3ea1f5113df67f32}
+  - {path: qwen0.6bemo4-merge/Modelfile, size: 360, sha256: 986c18655a26bbbdeb486a9478c8653925c7db7111d6cf20c9991b348853cb95}
+  - {path: qwen0.6bemo4-merge/added_tokens.json, size: 707, sha256: c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680}
+  - {path: qwen0.6bemo4-merge/chat_template.jinja, size: 550, sha256: a13337ea164ac47b2c1e644b6338d5e7e91cdcb58218511899c083112472730c}
+  - {path: qwen0.6bemo4-merge/config.json, size: 727, sha256: 2e04bc223dfb548dde52faebe2a819964523ff749cbe26467c49380aa371594f}
+  - {path: qwen0.6bemo4-merge/generation_config.json, size: 117, sha256: 6453260cdb41552215d87400ab399a760f25509ec2860ceb07817b195651626d}
+  - {path: qwen0.6bemo4-merge/merges.txt, size: 1671853, sha256: 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5}
+  - {path: qwen0.6bemo4-merge/model.safetensors, size: 1192135096, sha256: 11293257a8df593c154a8ecd5fc039f3076de35411e35f06d41b471e136f6641}
+  - {path: qwen0.6bemo4-merge/special_tokens_map.json, size: 616, sha256: 6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9}
+  - {path: qwen0.6bemo4-merge/tokenizer.json, size: 11422654, sha256: aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4}
+  - {path: qwen0.6bemo4-merge/tokenizer_config.json, size: 5433, sha256: 147bae7844ddfb8767c1f9cc0f505d4a26839bd6fbb0656d6d6bc17c82e9108a}
+  - {path: qwen0.6bemo4-merge/vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
+  - {path: s2mel.pth, size: 1202198223, sha256: aae1bb12017cbb47e7a5ce537fc82f40b6b1deb71acdb9b8f25686f32714b636}
+  - {path: vi_bpe.vocab, size: 166570, sha256: fb6dbb413d811eb9b27b73165428287b54e98ab0a4ecdffa32a6bd77b5172919}
+  - {path: wav2vec2bert_stats.pt, size: 9343, sha256: c9c176c2b8850ab2e3ba828bbfa969deaf4566ce55db5f2687b8430b87526ad2}
+- name: IndexTTS-2.5
+  description: IndexTTS 2.5 gốc (mốc trước fine-tune, adapter indextts25_base)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts25_base]
+  env: indextts
+  source: {type: hf, repo: IndexTeam/IndexTTS-2.5, revision: c39ce5ba981572cb187443877ff559dfb246ce63}
+  target: IndexTTS-2.5
+  layout: local_dir
+  include: [LICENSE, codec.pth, config.yaml, feat1.pt, feat2.pt, gpt.pth, multilingual_zh_ja_yue_char_del.tiktoken, qwen0.6bemo4-merge/*, s2mel.pth, wav2vec2bert_stats.pt]
+  links:
+  - {path: hf_cache, to: ../indextts_aux}
+  license: bilibili Model Use License
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/IndexTTS-2.5}
+  size_bytes: 5491176502
+  files:
+  - {path: LICENSE, size: 10553, sha256: cc7da9ea0f8a97ef15ab3bf0389e636ce79ffca1aef5489520796ac87d87a87b}
+  - {path: codec.pth, size: 607290935, sha256: d15cbed16a40f478438c961fb043f68dfa6353bf56c966761315db3433e9722c}
+  - {path: config.yaml, size: 2860, sha256: 18adf417be3e8f5e2e48e30f7420c719170a6870619436250f360d626877870e}
+  - {path: feat1.pt, size: 57170, sha256: f219cb447d80216ba615666da2ff8d63ac544eee26657f3a7b278692bf7a67c4}
+  - {path: feat2.pt, size: 374866, sha256: 9c4292e96dee535aea9a6206e9a0c856dd578dde9212acdb16dd3ada4d12bf80}
+  - {path: gpt.pth, size: 3259599833, sha256: 43a8f4c30eccdf201958d3b9713511482c19d56dc20b0b1c4ee1e6b080b19d85}
+  - {path: multilingual_zh_ja_yue_char_del.tiktoken, size: 907395, sha256: 747979631e813193436aabcff7c1c235d37de8097b71c563ec8b63b7a515c718}
+  - {path: qwen0.6bemo4-merge/Modelfile, size: 360, sha256: 986c18655a26bbbdeb486a9478c8653925c7db7111d6cf20c9991b348853cb95}
+  - {path: qwen0.6bemo4-merge/added_tokens.json, size: 707, sha256: c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680}
+  - {path: qwen0.6bemo4-merge/chat_template.jinja, size: 550, sha256: a13337ea164ac47b2c1e644b6338d5e7e91cdcb58218511899c083112472730c}
+  - {path: qwen0.6bemo4-merge/config.json, size: 727, sha256: 2e04bc223dfb548dde52faebe2a819964523ff749cbe26467c49380aa371594f}
+  - {path: qwen0.6bemo4-merge/generation_config.json, size: 117, sha256: 6453260cdb41552215d87400ab399a760f25509ec2860ceb07817b195651626d}
+  - {path: qwen0.6bemo4-merge/merges.txt, size: 1671853, sha256: 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5}
+  - {path: qwen0.6bemo4-merge/model.safetensors, size: 1192135096, sha256: 11293257a8df593c154a8ecd5fc039f3076de35411e35f06d41b471e136f6641}
+  - {path: qwen0.6bemo4-merge/special_tokens_map.json, size: 616, sha256: 6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9}
+  - {path: qwen0.6bemo4-merge/tokenizer.json, size: 11422654, sha256: aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4}
+  - {path: qwen0.6bemo4-merge/tokenizer_config.json, size: 5433, sha256: 147bae7844ddfb8767c1f9cc0f505d4a26839bd6fbb0656d6d6bc17c82e9108a}
+  - {path: qwen0.6bemo4-merge/vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
+  - {path: s2mel.pth, size: 414908601, sha256: 9b1b0003fc189c94cc349758d7ebc25f903b7eb2de4602879959cc64ce816456}
+  - {path: wav2vec2bert_stats.pt, size: 9343, sha256: c9c176c2b8850ab2e3ba828bbfa969deaf4566ce55db5f2687b8430b87526ad2}
+- name: indextts25_vi-ckpt_main
+  description: Checkpoint chính IndexTTS 2.5 tiếng Việt do nhóm fine-tune (run3, bước 40000; docs/adr/0407)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts25_vi]
+  env: indextts
+  source: {type: local, origin: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/r3_040000, base: IndexTeam/IndexTTS-2.5, checkpoint: runs/run3/step_040000.pt, step: 40000}
+  target: indextts25_vi/ckpt_main
+  layout: local_dir
+  include: [codec.pth, config.yaml, feat1.pt, feat2.pt, finetune_info.json, gpt.pth, multilingual_zh_ja_yue_char_del.tiktoken, qwen0.6bemo4-merge/*, s2mel.pth, wav2vec2bert_stats.pt]
+  links:
+  - {path: hf_cache, to: ../../indextts_aux}
+  license: Phái sinh IndexTTS-2.5 theo bilibili Model Use License; dữ liệu viVoice, PhoAudiobook phi thương mại
+  gated: false
+  link:
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/r3_040000}
+  - {path: /data_hdd/Vidub/do-an-long-tieng-indextts/checkpoints/IndexTTS-2.5-vi}
+  notes: 'Không có trên Hugging Face: chỉ liên kết (--link) hoặc chép tay. gpt.pth đã gộp LoRA; các file khác giống IndexTTS-2.5 gốc.'
+  size_bytes: 5491075156
+  files:
+  - {path: codec.pth, size: 607290935, sha256: d15cbed16a40f478438c961fb043f68dfa6353bf56c966761315db3433e9722c}
+  - {path: config.yaml, size: 2860, sha256: 18adf417be3e8f5e2e48e30f7420c719170a6870619436250f360d626877870e}
+  - {path: feat1.pt, size: 57170, sha256: f219cb447d80216ba615666da2ff8d63ac544eee26657f3a7b278692bf7a67c4}
+  - {path: feat2.pt, size: 374866, sha256: 9c4292e96dee535aea9a6206e9a0c856dd578dde9212acdb16dd3ada4d12bf80}
+  - {path: finetune_info.json, size: 313, sha256: 2a56c78ee10bf9422c244e846881b82f3e68043e44c36f97bc9ba2e4e72b3b0a}
+  - {path: gpt.pth, size: 3259508727, sha256: b3b4b8047159cdd0b5ec6dddb3d4a54d4f03df27516a08efa05528bc35e3c22b}
+  - {path: multilingual_zh_ja_yue_char_del.tiktoken, size: 907395, sha256: 747979631e813193436aabcff7c1c235d37de8097b71c563ec8b63b7a515c718}
+  - {path: qwen0.6bemo4-merge/Modelfile, size: 360, sha256: 986c18655a26bbbdeb486a9478c8653925c7db7111d6cf20c9991b348853cb95}
+  - {path: qwen0.6bemo4-merge/added_tokens.json, size: 707, sha256: c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680}
+  - {path: qwen0.6bemo4-merge/chat_template.jinja, size: 550, sha256: a13337ea164ac47b2c1e644b6338d5e7e91cdcb58218511899c083112472730c}
+  - {path: qwen0.6bemo4-merge/config.json, size: 727, sha256: 2e04bc223dfb548dde52faebe2a819964523ff749cbe26467c49380aa371594f}
+  - {path: qwen0.6bemo4-merge/generation_config.json, size: 117, sha256: 6453260cdb41552215d87400ab399a760f25509ec2860ceb07817b195651626d}
+  - {path: qwen0.6bemo4-merge/merges.txt, size: 1671853, sha256: 8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5}
+  - {path: qwen0.6bemo4-merge/model.safetensors, size: 1192135096, sha256: 11293257a8df593c154a8ecd5fc039f3076de35411e35f06d41b471e136f6641}
+  - {path: qwen0.6bemo4-merge/special_tokens_map.json, size: 616, sha256: 6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9}
+  - {path: qwen0.6bemo4-merge/tokenizer.json, size: 11422654, sha256: aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4}
+  - {path: qwen0.6bemo4-merge/tokenizer_config.json, size: 5433, sha256: 147bae7844ddfb8767c1f9cc0f505d4a26839bd6fbb0656d6d6bc17c82e9108a}
+  - {path: qwen0.6bemo4-merge/vocab.json, size: 2776833, sha256: ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910}
+  - {path: s2mel.pth, size: 414908601, sha256: 9b1b0003fc189c94cc349758d7ebc25f903b7eb2de4602879959cc64ce816456}
+  - {path: wav2vec2bert_stats.pt, size: 9343, sha256: c9c176c2b8850ab2e3ba828bbfa969deaf4566ce55db5f2687b8430b87526ad2}
+- name: indextts25_vi-config
+  description: config.yaml của indextts25_vi (cfg_path trong configs/pipeline.yaml) trỏ vào ckpt_main
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.indextts25_vi]
+  env: indextts
+  source: {type: local}
+  target: indextts25_vi
+  layout: symlinks
+  links:
+  - {path: config.yaml, to: ckpt_main/config.yaml}
+  license: bilibili Model Use License
+  gated: false
+  size_bytes: 2860
+  files:
+  - {path: config.yaml, size: 2860, sha256: 18adf417be3e8f5e2e48e30f7420c719170a6870619436250f360d626877870e}
+- name: F5-TTS-Vietnamese-ViVoice
+  description: Checkpoint F5-TTS tiếng Việt của hynt (config.json là danh sách ký tự, dùng làm vocab_file)
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.f5tts_vi]
+  env: f5tts
+  source: {type: hf, repo: hynt/F5-TTS-Vietnamese-ViVoice, revision: 50228ccc563853f0ac628f49ed99a11f653d9ebe}
+  target: F5-TTS-Vietnamese-ViVoice
+  layout: local_dir
+  include: [config.json, model_last.pt]
+  license: CC-BY-NC-SA-4.0
+  gated: false
+  size_bytes: 5394373461
+  files:
+  - {path: config.json, size: 11337, sha256: 031ab4b5cab593dfba597551159b7d6594f2cb6acf2fabf5897d56c3e695d2ea}
+  - {path: model_last.pt, size: 5394362124, sha256: 5ae8293dd09868d5758cd1edc6b74f53bd0200652d907bd43724a69c7b82ea1f}
+- name: vocos-mel-24khz
+  description: Vocoder Vocos 24 kHz cho F5-TTS (load_vocoder(is_local=True))
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.f5tts_vi]
+  env: f5tts
+  source: {type: hf, repo: charactr/vocos-mel-24khz, revision: 0feb3fdd929bcd6649e0e7c5a688cf7dd012ef21}
+  target: vocos-mel-24khz
+  layout: local_dir
+  include: [config.yaml, pytorch_model.bin]
+  license: MIT
+  gated: false
+  size_bytes: 54366452
+  files:
+  - {path: config.yaml, size: 461, sha256: da9033922f969a47f0c160010226919e59f27761fd5066f3828d46de6650b0fc}
+  - {path: pytorch_model.bin, size: 54365991, sha256: 97ec976ad1fd67a33ab2682d29c0ac7df85234fae875aefcc5fb215681a91b2a}
+- name: F5-TTS
+  description: F5-TTS v1 Base gốc của SWivid, không dùng trong pipeline
+  priority: optional
+  profiles: []
+  used_by: [tts.f5tts_vi (thử nghiệm model gốc)]
+  env: f5tts
+  source: {type: hf, repo: SWivid/F5-TTS, revision: 84e5a410d9cead4de2f847e7c9369a6440bdfaca}
+  target: F5-TTS
+  layout: local_dir
+  include: [F5TTS_v1_Base/model_1250000.safetensors]
+  license: CC-BY-NC-4.0
+  gated: false
+  size_bytes: 1348435761
+  files:
+  - {path: F5TTS_v1_Base/model_1250000.safetensors, size: 1348435761, sha256: 670900fd14e6c458b95da6e9ed317cdb20dbaf7a1c02ac06a05475a9d32b6a38}
+- name: viXTTS
+  description: 'viXTTS: XTTS-v2.0.3 fine-tune tiếng Việt (checkpoint_dir)'
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.vixtts]
+  env: xtts
+  source: {type: hf, repo: capleaf/viXTTS, revision: c06f4378883110615941aab481532a9802440b05}
+  target: viXTTS
+  layout: local_dir
+  include: [LICENSE.txt, config.json, model.pth, vocab.json]
+  license: Coqui Public Model License (phi thương mại)
+  gated: false
+  size_bytes: 1875754865
+  files:
+  - {path: LICENSE.txt, size: 4014, sha256: 190f6d7c19b8984f91b97712b94ce92d2b2e640fc677dacab966e955ece9d043}
+  - {path: config.json, size: 4667, sha256: 8e70755652d56a23bb2415c989d4e7c4b4382e4d11364946057cc46e1870ee9b}
+  - {path: model.pth, size: 1875343894, sha256: 534670e4b752002b7d7224e6ea1f467bd608c8dd3c36efaa45e1f4696e8bd1d2}
+  - {path: vocab.json, size: 402290, sha256: 0ca94441fbebada1659ae8186a1a60c31e287f5c57c724499294dded2de938ae}
+- name: viXTTS-speakers
+  description: speakers_xtts.pth lấy từ coqui/XTTS-v2, Xtts.load_checkpoint đọc trong checkpoint_dir
+  priority: now
+  profiles: [gpu12, gpu24, bench]
+  used_by: [tts.vixtts]
+  env: xtts
+  source: {type: hf, repo: coqui/XTTS-v2, revision: 6c2b0d75eae4b7047358e3b6bd9325f857d43f77}
+  target: viXTTS
+  layout: files
+  license: Coqui Public Model License (phi thương mại)
+  gated: false
+  size_bytes: 7754818
+  files:
+  - {path: speakers_xtts.pth, size: 7754818, sha256: f0f6137c19a4eab0cbbe4c99b5babacf68b1746e50da90807708c10e645b943b}
+- name: mms-tts-vie
+  description: MMS-TTS tiếng Việt (VITS, một giọng), TTS của profile cpu_debug
+  priority: now
+  profiles: [gpu12, gpu24, cpu_debug, bench, test]
+  used_by: [tts.mms_tts_vie]
+  env: llm
+  source: {type: hf, repo: facebook/mms-tts-vie, revision: b58928d033932a49aa8e3d6cf11625b25fe928d2}
+  target: mms-tts-vie
+  layout: local_dir
+  include: [config.json, model.safetensors, special_tokens_map.json, tokenizer_config.json, vocab.json]
+  license: CC-BY-NC-4.0
+  gated: false
+  size_bytes: 145274419
+  files:
+  - {path: config.json, size: 1641, sha256: 70dcc60b59337b43d58c865735846a2bc5a604d2698d7dfca713904da997ca8d}
+  - {path: model.safetensors, size: 145271288, sha256: 55ded90c3e57dc2814fa2cdfe3f9e7a5c28e1223b06c0a260a4495b080762ffd}
+  - {path: special_tokens_map.json, size: 49, sha256: 90b6165eb6c3fe8041fb7a46fb1b7c50220b2d2cbe232d2c1dca2b3f6900f721}
+  - {path: tokenizer_config.json, size: 289, sha256: d2272a1d3a7b5330d28dd9daa6fdd549c8bedc723764a072c5c67cc66de08f52}
+  - {path: vocab.json, size: 1152, sha256: 15972d5661d06687659208574acea6b7415f70456c3b291246971c003e755bb7}
+- name: PhoWhisper-small
+  description: 'PhoWhisper small: chấm CER/WER tiếng Việt trong test nhanh; giám khảo nghe lại giọng Việt ở khâu tts (ADR 1014)'
+  priority: now
+  profiles: [test, gpu12, cpu_debug]
+  used_by: ['bench (ASR chấm tiếng Việt, bản nhỏ cho test)', 'tts.verify (gpu12, cpu_debug)']
+  env: bench
+  source: {type: hf, repo: vinai/PhoWhisper-small, revision: a86b604c346caf7148c37512eafe783a16420adb}
+  target: PhoWhisper-small
+  layout: local_dir
+  include: [added_tokens.json, config.json, generation_config.json, merges.txt, normalizer.json, preprocessor_config.json, pytorch_model.bin, special_tokens_map.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: BSD-3-Clause
+  gated: false
+  size_bytes: 970699276
+  files:
+  - {path: added_tokens.json, size: 2082, sha256: ce949fe720c14311cb6c446e69cfe340dc669d7b006077a6feed6ae571dd7e88}
+  - {path: config.json, size: 1329, sha256: c9d7e721876727d437cfb145229936926b439d1ab483db572e5f9b5fb6b6d0bf}
+  - {path: generation_config.json, size: 3832, sha256: ba8dbcc6416b036d6f596ab70619bb713f0e996a0bbd142cc8e8eea80b93ebd7}
+  - {path: merges.txt, size: 493864, sha256: 78f27f801feb4283ae969d4cadacb28fc051b655647402b1a252c7079ea11c46}
+  - {path: normalizer.json, size: 52666, sha256: bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd}
+  - {path: preprocessor_config.json, size: 339, sha256: a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d}
+  - {path: pytorch_model.bin, size: 967102729, sha256: 9ec6f07c5bd321fc8f477cf778c43c3fd94b0e33a9f20283fc61cc6d22cbfded}
+  - {path: special_tokens_map.json, size: 2077, sha256: b0aac6950381c4ae2f60b3f0fab04bcfe399a6a320cb3e4c7aee2d52924d733e}
+  - {path: tokenizer.json, size: 2204003, sha256: c218b12acbc2168cad951ae8a8c8d345df09dfa63b787214d4ac27762170fd7b}
+  - {path: tokenizer_config.json, size: 805, sha256: 14f84bdf4b9ecdbd4738ddc81c17a1baedfc02bb93c6e049c951e15a1b40b70d}
+  - {path: vocab.json, size: 835550, sha256: 8f680bba319e01a653d2e8a5dbc17a9157179e0576e6ce74ce0c06356c6e24f9}
+- name: PhoWhisper-large
+  description: 'PhoWhisper large: model chấm CER/WER chính của benchmark TTS (bench.suites.tts.asr_judge)'
+  priority: later
+  profiles: [bench, gpu24]
+  used_by: [bench.tts.asr_judge, 'tts.verify (gpu24, ADR 1014)']
+  env: bench
+  source: {type: hf, repo: vinai/PhoWhisper-large, revision: b9136a44b5f2ca664bd0b8f74baecf1715f6eeeb}
+  target: PhoWhisper-large
+  layout: local_dir
+  include: [added_tokens.json, config.json, generation_config.json, merges.txt, normalizer.json, preprocessor_config.json, pytorch_model.bin, special_tokens_map.json, tokenizer.json, tokenizer_config.json, vocab.json]
+  license: BSD-3-Clause
+  gated: false
+  size_bytes: 6177252586
+  files:
+  - {path: added_tokens.json, size: 2082}
+  - {path: config.json, size: 1334}
+  - {path: generation_config.json, size: 4258}
+  - {path: merges.txt, size: 493864}
+  - {path: normalizer.json, size: 52666}
+  - {path: preprocessor_config.json, size: 339}
+  - {path: pytorch_model.bin, size: 6173655608, sha256: 9e0077352544f497673395b313a9ef6d7cd2967598197c4d691d8042333060b2}
+  - {path: special_tokens_map.json, size: 2077}
+  - {path: tokenizer.json, size: 2204003}
+  - {path: tokenizer_config.json, size: 805}
+  - {path: vocab.json, size: 835550}
+- name: wavlm-base-plus-sv
+  description: WavLMForXVector cho SECS (cột secs_wavlm)
+  priority: now
+  profiles: [bench, test]
+  used_by: [bench (secs_wavlm)]
+  env: bench
+  source: {type: hf, repo: microsoft/wavlm-base-plus-sv, revision: feb593a6c23c1cc3d9510425c29b0a14d2b07b1e}
+  target: wavlm-base-plus-sv
+  layout: local_dir
+  include: [config.json, preprocessor_config.json, pytorch_model.bin]
+  license: model card không ghi giấy phép (mã WavLM của microsoft/unilm theo MIT)
+  gated: false
+  size_bytes: 404605907
+  files:
+  - {path: config.json, size: 58639, sha256: c6ac8c0ce55b18d4612677931036fe5ce78093e87361c552a173f00a0bb07514}
+  - {path: preprocessor_config.json, size: 215, sha256: 99272fe8ccfab114b68b478681ea47ee3a1ce62bb788cb92dd6e4f69fb1f1da2}
+  - {path: pytorch_model.bin, size: 404547053, sha256: e906bce2fa42fb497a1d1a9ecf81548adb7e03b12a5644e32d2f42f0d6500fad}
+- name: voice-gender-classifier
+  description: ECAPA-TDNN phân loại giọng nam/nữ cho khâu diarize (speakers[].gender, giới tính từng đơn vị lời);
+    thay cao độ ở chỗ nhân vật hét, quát (dubcore.audio.gender)
+  priority: now
+  profiles: [gpu12, gpu24, cpu_debug]
+  used_by: [diarize (evidence.gender_model)]
+  env: moss
+  source: {type: hf, repo: JaesungHuh/voice-gender-classifier, revision: db1222153bd60337e900be22add7af180452adc0}
+  target: voice-gender-classifier
+  layout: local_dir
+  include: [config.json, model.safetensors]
+  license: MIT
+  gated: false
+  size_bytes: 61907527
+  files:
+  - {path: config.json, size: 15, sha256: e7b95bff037d352af7822e2c2210a3304f38bb2c017c925388440478f334179a}
+  - {path: model.safetensors, size: 61907512, sha256: 2d8e0be1fdf159d60d5087416e6f6277c5e30ce9e33a61c767a9a409e6c503c5}
+- name: spkrec-ecapa-voxceleb
+  description: ECAPA-TDNN của SpeechBrain cho SECS đối chứng (cột secs_ecapa)
+  priority: now
+  profiles: [bench, test]
+  used_by: [bench (secs_ecapa)]
+  env: bench
+  source: {type: hf, repo: speechbrain/spkrec-ecapa-voxceleb, revision: 0f99f2d0ebe89ac095bcc5903c4dd8f72b367286}
+  target: spkrec-ecapa-voxceleb
+  layout: local_dir
+  include: [classifier.ckpt, embedding_model.ckpt, hyperparams.yaml, label_encoder.txt, mean_var_norm_emb.ckpt]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 88983473
+  files:
+  - {path: classifier.ckpt, size: 5534328, sha256: fd9e3634fe68bd0a427c95e354c0c677374f62b3f434e45b78599950d860d535}
+  - {path: embedding_model.ckpt, size: 83316686, sha256: 0575cb64845e6b9a10db9bcb74d5ac32b326b8dc90352671d345e2ee3d0126a2}
+  - {path: hyperparams.yaml, size: 1919, sha256: 6f78854fa04ba59e761437b76a2575d3aba5e5016de3e9b69f0c9a5077fb1a41}
+  - {path: label_encoder.txt, size: 128619, sha256: e13c3a167bb4112685670ee896d20e2b565af16b3a4ceeaa8689fa4d22adb8b9}
+  - {path: mean_var_norm_emb.ckpt, size: 1921, sha256: cd70225b05b37be64fc5a95e24395d804231d43f74b2e1e5a513db7b69b34c33}
+- name: utmos22-strong
+  description: Trọng số UTMOS22 strong cho torch.hub.load('tarepan/SpeechMOS:v1.2.0', 'utmos22_strong')
+  priority: now
+  profiles: [bench, test]
+  used_by: [bench (utmos)]
+  env: bench
+  source: {type: url}
+  target: torch/hub/checkpoints
+  layout: files
+  license: MIT
+  gated: false
+  notes: TORCH_HOME=/data/models/torch nên torch.hub tìm thấy file ở hub/checkpoints, không tải lại.
+  size_bytes: 411179119
+  files:
+  - {path: utmos22_strong_step7459_v1.pt, url: 'https://github.com/tarepan/SpeechMOS/releases/download/v1.0.0/utmos22_strong_step7459_v1.pt', size: 411179119, sha256: 38aa51ab79e2a4e09a1449758a4b37e9cbb2e8235a49662a732d33a9ba1e9bff}
+- name: speechmos-hub
+  description: Mã torch.hub của tarepan/SpeechMOS tag v1.2.0 (hubconf.py, speechmos/)
+  priority: now
+  profiles: [bench, test]
+  used_by: [bench (utmos)]
+  env: bench
+  source: {type: github_archive, repo: tarepan/SpeechMOS, ref: v1.2.0, commit: ed25eacbfa42b99156c36ebec67a733b5dbb9b79}
+  target: torch/hub/tarepan_SpeechMOS_v1.2.0
+  layout: tree
+  license: MIT
+  gated: false
+  notes: torch.hub đặt repo 'tarepan/SpeechMOS:v1.2.0' ở $TORCH_HOME/hub/tarepan_SpeechMOS_v1.2.0; có sẵn thì không gọi mạng (trust_repo=True).
+  size_bytes: 25329
+  files:
+  - {path: .devcontainer/Dockerfile, size: 717, sha256: 6507178e5a8a6ff37de7951f9393ea46b70cdeee3467220f56b0e4689c4b95b1}
+  - {path: .devcontainer/devcontainer.json, size: 1751, sha256: eec1b3d0bcb7bf135f7fd1b42e2fd3f3c47196f053750ffb0522de437eda3089}
+  - {path: .github/pull_request_template.md, size: 288, sha256: 1b19feefb452657589db47a450f2cd6d1d78e96964faef795b9ecab7ceb8112d}
+  - {path: .github/workflows/test.yml, size: 1197, sha256: f386973d04ea53c13fed30dd1fd4b9d5f8f413eedd824af3a35a32fea05f8d44}
+  - {path: .gitignore, size: 3088, sha256: 4ec3acf263547c6e688effe8aca0a4938db5a88794b6f08b19c638d4ad5fddda}
+  - {path: LICENSE, size: 1064, sha256: e1d12ebf2e1c689a168a3990982a638894ec1e2edaafdee9b36b24b9226c78c7}
+  - {path: README.md, size: 2037, sha256: 8eab0c672745c720787e98cfec06e719e5a13278be203c2f02b6405757a36b64}
+  - {path: hubconf.py, size: 1266, sha256: 6720a77483b46844b8652ce47271339536edc45055feed76749278bd96cc5c14}
+  - {path: hubconf_test.py, size: 592, sha256: 8b37e61a54e4a41741f93fce56f2ea198166b2cab791b55448b6e4d2b7ea3331}
+  - {path: pyproject.toml, size: 677, sha256: 41b72c8b6e939eb8c4c97ce3279c0c41ae33be9d06ec71ae27ddc5b48db1fbe7}
+  - {path: speechmos/__init__.py, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  - {path: speechmos/utmos22/README.md, size: 281, sha256: 9772d04db46e409335a09afeb30526eb1c9c8cbc1984d5dac187541c6b236ce6}
+  - {path: speechmos/utmos22/__init__.py, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  - {path: speechmos/utmos22/fairseq_alt.py, size: 8898, sha256: a554d47bebef0eb764a048d58dbb7e1e1fca316d627c571add54faa42fe5f45b}
+  - {path: speechmos/utmos22/strong/__init__.py, size: 0, sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855}
+  - {path: speechmos/utmos22/strong/model.py, size: 2371, sha256: bffb8eba14e74e4f228684280cbd295ecffbfcd0414a5a460ca55c94f2f0a0e4}
+  - {path: speechmos/utmos22/strong/model_test.py, size: 1102, sha256: 0bfe63b9ff9875a90c9ec2475837f9b44890566a68c685b9c7230f4411518041}
+- name: wmt22-comet-da
+  description: 'COMET wmt22-comet-da: load_from_checkpoint(<wmt22-comet-da>/checkpoints/model.ckpt)'
+  priority: later
+  profiles: [bench]
+  used_by: [bench (comet)]
+  env: bench
+  source: {type: hf, repo: Unbabel/wmt22-comet-da, revision: 2760a223ac957f30acfb18c8aa649b01cf1d75f2}
+  target: wmt22-comet-da
+  layout: local_dir
+  include: [LICENSE, checkpoints/model.ckpt, hparams.yaml]
+  license: Apache-2.0
+  gated: false
+  size_bytes: 2323659333
+  files:
+  - {path: LICENSE, size: 9693}
+  - {path: checkpoints/model.ckpt, size: 2323649073, sha256: e213091cde220f97b89f8bdfa750c458cfea741ad62affb455b59900210ff2af}
+  - {path: hparams.yaml, size: 567}
+- name: xlm-roberta-large-tokenizer
+  description: Tokenizer và config xlm-roberta-large mà COMET nạp theo tên 'xlm-roberta-large' từ HF_HOME
+  priority: later
+  profiles: [bench]
+  used_by: [bench (comet)]
+  env: bench
+  source: {type: hf, repo: xlm-roberta-large, revision: c23d21b0620b635a76227c604d44e43a9f0ee389}
+  target: hf/hub
+  layout: hf_cache
+  include: [config.json, sentencepiece.bpe.model, tokenizer.json, tokenizer_config.json]
+  license: MIT
+  gated: false
+  notes: Dùng repo id cũ 'xlm-roberta-large' để thư mục cache là models--xlm-roberta-large, đúng tên COMET gọi khi HF_HUB_OFFLINE=1.
+  size_bytes: 14166410
+  files:
+  - {path: config.json, size: 616}
+  - {path: sentencepiece.bpe.model, size: 5069051}
+  - {path: tokenizer.json, size: 9096718}
+  - {path: tokenizer_config.json, size: 25}

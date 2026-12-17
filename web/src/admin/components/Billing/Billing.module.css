@@ -1,0 +1,896 @@
+/* Trang Credit và giao dịch theo prototype AdminBillingGold.dc.html (phần dùng chung ở Dashboard/AdminKit.module.css). */
+
+/* Đỏ sáng dùng trên các khối cố ý luôn tối (--a2 của prototype). */
+.revenueSide,
+.examples {
+  --vd-accent-on-dark: color-mix(in oklab, var(--vd-color-primary) 68%, #ff9c8a);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(18px, 2.4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: var(--vd-color-surface);
+  border: 1px solid var(--vd-color-border);
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.05);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardHead[data-align='center'] {
+  align-items: center;
+}
+
+.h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 800;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--vd-color-muted);
+}
+
+.muted {
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.panel {
+  padding-top: 22px;
+}
+
+/* ---------- ô số liệu ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+/* ---------- doanh thu theo gói ---------- */
+.revenue {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 28px;
+}
+
+@media (max-width: 1000px) {
+  .revenue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.revenueMain {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.revenueTotal {
+  font-size: clamp(32px, 3vw, 42px);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.revenueList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.revenueHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.bar {
+  height: 14px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: var(--vd-color-neutral-soft);
+  overflow: hidden;
+}
+
+/* Thanh doanh thu chạy dần từ trái sang. */
+.barFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--vd-gradient-brand);
+  transform-origin: 0 50%;
+  animation: fillGrow calc(var(--vd-motion-k) * 900ms) var(--vd-motion-ease) both;
+}
+
+@keyframes fillGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/*
+ * Khối "Credit tháng N" cố ý luôn tối như thẻ số dư đen (viền mảnh để vẫn thấy ở giao diện tối); chữ dùng hằng số
+ * sáng cố định: #f1f1f3 chữ chính, #a1a1aa chữ phụ; nền than #18181b như prototype.
+ */
+.revenueSide {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 18px;
+  background: #18181b;
+  box-shadow: inset 0 0 0 1px var(--vd-color-border);
+  color: #f1f1f3;
+}
+
+.revenueSide .h3 {
+  font-size: 18px;
+}
+
+.creditStats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.creditStat {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  min-width: 0;
+}
+
+.creditStatLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.creditStatValue {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--vd-accent-on-dark);
+}
+
+.darkLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.darkLink,
+.darkLink:hover {
+  color: var(--vd-accent-on-dark);
+}
+
+.darkLink:hover {
+  text-decoration: underline;
+}
+
+/* ---------- bộ lọc giao dịch ---------- */
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--vd-color-border-strong);
+  border-radius: 999px;
+  background: var(--vd-color-surface);
+  color: var(--vd-color-text-chart);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background calc(var(--vd-motion-k) * 200ms),
+    border-color calc(var(--vd-motion-k) * 200ms),
+    color calc(var(--vd-motion-k) * 200ms);
+}
+
+.segment:hover {
+  border-color: var(--vd-color-subtle);
+}
+
+/* Đang chọn: viên than đậm (giao diện tối thành viên sáng), số đếm nền đỏ. */
+.segment[aria-pressed='true'] {
+  background: var(--vd-color-text);
+  border-color: var(--vd-color-text);
+  color: var(--vd-color-surface);
+}
+
+.segmentCount {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-neutral);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment[aria-pressed='true'] .segmentCount {
+  background: var(--vd-color-primary);
+  color: #fff;
+}
+
+.filterRow {
+  display: grid;
+  grid-template-columns: minmax(260px, 1.6fr) minmax(200px, 1fr) minmax(200px, 1fr) auto;
+  gap: 16px;
+  align-items: end;
+}
+
+@media (max-width: 1100px) {
+  .filterRow {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .filterRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.filterSearch,
+.filterField {
+  min-width: 0;
+}
+
+.clearButton {
+  min-height: 56px;
+}
+
+/* ---------- bảng ---------- */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--vd-color-divider);
+  border-radius: 16px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.table th {
+  padding: 12px 14px;
+  background: var(--vd-color-bg);
+  color: var(--vd-color-muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 14px;
+  border-top: 1px solid var(--vd-color-divider);
+  vertical-align: middle;
+  white-space: nowrap;
+  transition: background calc(var(--vd-motion-k) * 160ms);
+}
+
+.table tbody tr:hover td {
+  background: var(--vd-color-surface-alt);
+}
+
+.table tr[data-selected] td {
+  background: var(--vd-tone-danger-bg);
+}
+
+.table tr[data-off] td {
+  color: var(--vd-color-subtle);
+}
+
+.num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.amount {
+  font-weight: 800;
+}
+
+.mono {
+  font-family: var(--vd-font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Tên người dùng và cách thanh toán được xuống dòng: bảng giao dịch vừa khung ở desktop, không phải cuộn ngang
+   tới cột Chi tiết. */
+.user {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 12px;
+}
+
+.method {
+  font-size: 14px;
+  color: var(--vd-color-text-chart);
+  white-space: normal;
+}
+
+.when {
+  font-size: 14px;
+}
+
+.emptyRow {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--vd-color-muted);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+/* ---------- chi tiết giao dịch ---------- */
+.detailHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.detailTitle {
+  font-size: 22px;
+}
+
+.detailCode {
+  font-family: var(--vd-font-mono);
+}
+
+.story {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.fields > div {
+  padding: 14px 16px;
+  border: 1px solid var(--vd-color-divider);
+  border-radius: 14px;
+  background: var(--vd-color-bg);
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--vd-color-muted);
+}
+
+.fieldValue {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.backButton {
+  align-self: flex-start;
+  margin-left: -8px;
+}
+
+.iconButton {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 12px;
+  background: var(--vd-color-surface);
+  color: var(--vd-color-text-chart);
+  cursor: pointer;
+  transition:
+    background calc(var(--vd-motion-k) * 160ms),
+    border-color calc(var(--vd-motion-k) * 160ms);
+}
+
+.iconButton:hover {
+  background: var(--vd-color-divider);
+  border-color: var(--vd-color-border-strong);
+}
+
+/* ---------- bảng giá ---------- */
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 18px 4px;
+  border-bottom: 1px solid var(--vd-color-divider);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.rowLabel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.rowName {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.rowNote {
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+/* Giá trị đang áp dụng trong viên đỏ nhạt. */
+.rowValue {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary-dark);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: right;
+}
+
+.editingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--vd-tone-warning-border);
+  border-radius: 999px;
+  background: var(--vd-tone-warning-bg);
+  color: var(--vd-tone-warning-color);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.editingDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--vd-tone-warning-dot);
+  color: var(--vd-tone-warning-dot);
+}
+
+.editGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(260px, 0.9fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1200px) {
+  .editGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .editGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.editCol {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* Khối "Người dùng sẽ trả bao nhiêu" cố ý luôn tối; chữ sáng cố định như .revenueSide. */
+.examples {
+  min-width: 0;
+  padding: 22px;
+  border-radius: 18px;
+  background: #18181b;
+  box-shadow: inset 0 0 0 1px var(--vd-color-border);
+  color: #f1f1f3;
+}
+
+.examples .h3 {
+  margin-bottom: 6px;
+}
+
+.example {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
+  font-size: 15px;
+}
+
+.example:last-child {
+  border-bottom: 0;
+}
+
+.exampleValue {
+  font-weight: 900;
+  text-align: right;
+  color: var(--vd-accent-on-dark);
+}
+
+.box,
+.changes,
+.switches {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--vd-color-divider);
+  border-radius: 16px;
+  background: var(--vd-color-bg);
+}
+
+.switches {
+  gap: 16px;
+}
+
+.changeList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+}
+
+.formFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.errorText {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vd-color-danger);
+}
+
+/* Công tắc 56×32 có nền đỏ khi bật (Mantine Switch), núm trắng nảy lò xo. */
+.switchTrack {
+  position: relative;
+  width: 56px;
+  min-width: 56px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vd-color-placeholder);
+  cursor: pointer;
+  transition: background calc(var(--vd-motion-k) * 240ms);
+}
+
+.switchInput:checked + .switchTrack {
+  background: var(--vd-gradient-brand);
+}
+
+.switchThumb {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: inset-inline-start calc(var(--vd-motion-k) * 320ms) var(--vd-motion-spring);
+}
+
+.switchInput:checked + .switchTrack .switchThumb {
+  inset-inline-start: 28px;
+  background: #fff;
+}
+
+.switchInput:focus-visible + .switchTrack {
+  outline: 3px solid color-mix(in oklab, var(--vd-color-primary) 60%, var(--vd-color-border));
+  outline-offset: 2px;
+}
+
+.switchLabel {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.switchDescription {
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.recommend {
+  margin-left: 8px;
+}
+
+/* ---------- gói credit ---------- */
+.packName {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.packOff {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vd-color-warning);
+}
+
+.switchText {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.packEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .packEditor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.packForm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.packFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .packFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--vd-color-border-strong);
+  border-radius: 14px;
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-text-chart);
+  font-size: 15px;
+}
+
+.compare > span {
+  flex: 1 1 260px;
+}
+
+.compare[data-tone='success'] {
+  border-color: var(--vd-tone-success-border);
+  background: var(--vd-tone-success-bg);
+  color: var(--vd-tone-success-color);
+}
+
+.compare[data-tone='warning'] {
+  border-color: var(--vd-tone-warning-border);
+  background: var(--vd-tone-warning-bg);
+  color: var(--vd-tone-warning-color);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.previewLabel {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.previewCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  border: 2px solid color-mix(in oklab, var(--vd-color-primary) 50%, var(--vd-color-border));
+  border-radius: 22px;
+  background: var(--vd-color-surface);
+  box-shadow: 0 18px 40px rgba(16, 24, 40, 0.12);
+  transition:
+    opacity calc(var(--vd-motion-k) * 300ms),
+    filter calc(var(--vd-motion-k) * 300ms);
+}
+
+.previewCard[data-off] {
+  opacity: 0.55;
+  filter: grayscale(0.7);
+}
+
+.previewTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.previewName {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.previewName[data-placeholder] {
+  color: var(--vd-color-subtle);
+}
+
+.previewCredits {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.previewCredits span:first-child {
+  font-size: 42px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.previewCredits span:last-child {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--vd-color-muted);
+}
+
+.previewPrice {
+  font-size: 21px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.previewButton {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  border-radius: 12px;
+  background: var(--vd-gradient-brand);
+  color: #fff;
+  font-weight: 800;
+}
+
+.previewNote {
+  margin: 0;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.previewNote[data-tone='warning'] {
+  color: var(--vd-tone-warning-color);
+}
+
+.tabCount {
+  margin-left: 2px;
+}

@@ -1,0 +1,255 @@
+.notice {
+  --notice-ink: var(--vd-tone-info-color);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 14px;
+  padding: 16px 18px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--vd-tone-info-border);
+  background: var(--vd-tone-info-bg);
+  color: var(--vd-color-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.notice[data-motion='pop'] {
+  animation: notice-in calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring) both;
+}
+
+.notice[data-motion='shake'] {
+  animation: notice-shake calc(var(--vd-motion-k) * 440ms) var(--vd-motion-ease) both;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes notice-shake {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.notice[data-tone='success'] {
+  border-color: var(--vd-tone-success-border);
+  background: var(--vd-tone-success-bg);
+  --notice-ink: var(--vd-tone-success-color);
+}
+
+.notice[data-tone='warning'] {
+  border-color: var(--vd-tone-warning-border);
+  background: var(--vd-tone-warning-bg);
+  --notice-ink: var(--vd-tone-warning-color);
+}
+
+.notice[data-tone='danger'] {
+  border-color: var(--vd-tone-danger-border);
+  background: var(--vd-tone-danger-bg);
+  --notice-ink: var(--vd-tone-danger-color);
+}
+
+.notice[data-tone='neutral'] {
+  border-color: var(--vd-tone-neutral-border);
+  background: var(--vd-color-surface-alt);
+  --notice-ink: var(--vd-color-text);
+}
+
+.icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--vd-color-surface);
+  color: var(--notice-ink);
+}
+
+.notice[data-tone='neutral'] .icon {
+  color: var(--vd-color-muted);
+}
+
+.body {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  /* Căn dòng đầu với giữa vòng biểu tượng 36px. */
+  padding-top: 5px;
+}
+
+.title {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 800;
+  color: var(--notice-ink);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  font-size: 15px;
+  color: var(--vd-color-neutral);
+  overflow-wrap: anywhere;
+}
+
+.aside {
+  margin-left: auto;
+  align-self: center;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  align-self: center;
+}
+
+.close {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -4px -6px -4px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color calc(var(--vd-motion-k) * 160ms);
+}
+
+.close:hover {
+  background: color-mix(in oklab, var(--vd-color-surface) 70%, transparent);
+}
+
+/*
+ * Toast: nổi góc dưới phải, nền than ở cả hai giao diện (bề mặt cố ý luôn tối như prototype), nên dùng hằng số tối
+ * riêng thay cho biến màu theo giao diện.
+ */
+.notice[data-variant='toast'] {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 300;
+  width: min(540px, calc(100vw - 32px));
+  align-items: center;
+  border-color: #2e2e33;
+  background: #18181b;
+  color: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.2),
+    0 20px 44px -8px rgba(16, 24, 40, 0.45);
+  animation: toast-in calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.notice[data-variant='toast'] .body {
+  padding-top: 0;
+}
+
+.notice[data-variant='toast'] .title {
+  color: #ffffff;
+}
+
+.notice[data-variant='toast'] .text {
+  color: #d4d4d8;
+}
+
+.notice[data-variant='toast'] .aside {
+  color: #a1a1aa;
+}
+
+.notice[data-variant='toast'] .icon {
+  background: rgba(255, 255, 255, 0.08);
+  color: #53b1fd;
+}
+
+.notice[data-variant='toast'][data-tone='success'] .icon {
+  color: #47cd89;
+}
+
+.notice[data-variant='toast'][data-tone='warning'] .icon {
+  color: #fdb022;
+}
+
+.notice[data-variant='toast'][data-tone='danger'] .icon {
+  color: #f97066;
+}
+
+.notice[data-variant='toast'][data-tone='neutral'] .icon {
+  color: #d4d4d8;
+}
+
+.notice[data-variant='toast'] .close {
+  color: #a1a1aa;
+}
+
+.notice[data-variant='toast'] .close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* Nút phụ trong toast: nền trắng chữ than để nổi trên nền tối. */
+.notice[data-variant='toast'] :global(.mantine-Button-root[data-variant='default']) {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #18181b;
+}
+
+.notice[data-variant='toast'] :focus-visible {
+  outline-color: var(--vd-color-primary-on-dark);
+}
+
+@media (max-width: 560px) {
+  .notice[data-variant='toast'] {
+    right: 16px;
+    left: 16px;
+    bottom: 16px;
+    width: auto;
+  }
+}

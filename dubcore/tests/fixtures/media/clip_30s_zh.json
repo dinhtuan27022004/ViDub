@@ -1,0 +1,128 @@
+{
+  "clip": "clip_30s_zh.mp4",
+  "duration": 30.0,
+  "language": "zh",
+  "sample_rate": 44100,
+  "channels": 2,
+  "video": {
+    "size": "640x360",
+    "fps": 25,
+    "codec": "h264"
+  },
+  "audio_codec": "aac",
+  "license": "Lời nói CC-BY-4.0 (google/fleurs); nhạc nền và hình do script tạo (CC0)",
+  "source": {
+    "dataset": "google/fleurs",
+    "config": "cmn_hans_cn",
+    "split": "test",
+    "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "license": "CC-BY-4.0"
+  },
+  "music": {
+    "type": "synth",
+    "seed": 1235,
+    "relative_level_db": -15.0,
+    "speech_lufs": -20.0,
+    "music_lufs": -35.0,
+    "music_below_speech_db": 15.0,
+    "peak_scaled_db": -1.4,
+    "mix_lufs": -21.4
+  },
+  "speakers": {
+    "spk_0": {
+      "gender": "male",
+      "ecapa_mean_sim": 0.768,
+      "ecapa_min_sim": 0.546,
+      "fleurs_ids": [
+        1791,
+        1907,
+        1979
+      ]
+    },
+    "spk_1": {
+      "gender": "female",
+      "ecapa_mean_sim": 0.77,
+      "ecapa_min_sim": 0.54,
+      "fleurs_ids": [
+        1762,
+        1802,
+        1817
+      ]
+    }
+  },
+  "utterances": [
+    {
+      "start": 1.0,
+      "end": 4.915,
+      "speaker": "spk_0",
+      "text": "福克兰群岛的官方货币是福克兰英镑，与英镑等值。",
+      "text_norm": "福 克 兰 群 岛 的 官 方 货 币 是 福 克 兰 英 镑 与 英 镑 等 值",
+      "language": "zh",
+      "gender": "male",
+      "fleurs_id": 1979,
+      "fleurs_file": "5088084912998887179.wav",
+      "fleurs_split": "test"
+    },
+    {
+      "start": 5.689,
+      "end": 9.704,
+      "speaker": "spk_1",
+      "text": "然而在这方面，申根区有点像一个国家。",
+      "text_norm": "然 而 在 这 方 面 申 根 区 有 点 像 一 个 国 家",
+      "language": "zh",
+      "gender": "female",
+      "fleurs_id": 1817,
+      "fleurs_file": "12537777433733171491.wav",
+      "fleurs_split": "test"
+    },
+    {
+      "start": 10.478,
+      "end": 14.523,
+      "speaker": "spk_0",
+      "text": "切勿在建筑物上做标记或涂鸦，以免破坏遗址。",
+      "text_norm": "切 勿 在 建 筑 物 上 做 标 记 或 涂 鸦 以 免 破 坏 遗 址",
+      "language": "zh",
+      "gender": "male",
+      "fleurs_id": 1791,
+      "fleurs_file": "14910853651320017401.wav",
+      "fleurs_split": "test"
+    },
+    {
+      "start": 15.297,
+      "end": 19.432,
+      "speaker": "spk_1",
+      "text": "猪携带该疾病，然后通过蚊子传染给人类。",
+      "text_norm": "猪 携 带 该 疾 病 然 后 通 过 蚊 子 传 染 给 人 类",
+      "language": "zh",
+      "gender": "female",
+      "fleurs_id": 1762,
+      "fleurs_file": "4538998662723179004.wav",
+      "fleurs_split": "test"
+    },
+    {
+      "start": 20.206,
+      "end": 24.251,
+      "speaker": "spk_0",
+      "text": "敌对行动爆发后不久，英国开始对德国实施海上封锁。",
+      "text_norm": "敌 对 行 动 爆 发 后 不 久 英 国 开 始 对 德 国 实 施 海 上 封 锁",
+      "language": "zh",
+      "gender": "male",
+      "fleurs_id": 1907,
+      "fleurs_file": "14612379116640321265.wav",
+      "fleurs_split": "test"
+    },
+    {
+      "start": 25.025,
+      "end": 29.2,
+      "speaker": "spk_1",
+      "text": "互联网结合了大众传播和人际传播的要素。",
+      "text_norm": "互 联 网 结 合 了 大 众 传 播 和 人 际 传 播 的 要 素",
+      "language": "zh",
+      "gender": "female",
+      "fleurs_id": 1802,
+      "fleurs_file": "5479411876618006152.wav",
+      "fleurs_split": "test"
+    }
+  ],
+  "notes": "start/end là mốc lời nói thật (cắt theo ngưỡng 40 dB như speech_span), không gồm khoảng lặng. Nhãn spk_n chỉ để chấm: so với kết quả diarize phải ghép nhãn tối ưu."
+}

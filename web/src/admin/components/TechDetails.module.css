@@ -1,0 +1,59 @@
+.details {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--vd-color-border-strong);
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-weight: 700;
+  color: var(--vd-color-muted);
+  list-style: none;
+  cursor: pointer;
+}
+
+.summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Mũi tên nhỏ vẽ bằng viền, xoay xuống khi mở. */
+.summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform calc(var(--vd-motion-k) * 200ms) var(--vd-motion-ease);
+}
+
+.details[open] > .summary::before {
+  transform: rotate(45deg);
+}
+
+.summary:hover {
+  color: var(--vd-color-text);
+}
+
+/* Khối chữ mono luôn nền than (như cửa sổ dòng lệnh) ở cả hai giao diện: dùng hằng số tối riêng. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #18181b;
+  color: #e4e4e7;
+  font-family: var(--vd-font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+  animation: vd-fade-up calc(var(--vd-motion-k) * 260ms) var(--vd-motion-ease) both;
+}

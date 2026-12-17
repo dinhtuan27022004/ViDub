@@ -1,0 +1,81 @@
+.dropdown {
+  padding: 8px;
+}
+
+.icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--vd-color-text);
+  cursor: pointer;
+  transition: background-color calc(var(--vd-motion-k) * 160ms);
+}
+
+.icon:hover:not(:disabled) {
+  background: var(--vd-color-neutral-soft);
+}
+
+.icon:focus-visible {
+  outline: 2px solid var(--vd-color-primary, currentColor);
+  outline-offset: 2px;
+}
+
+.icon:disabled {
+  cursor: not-allowed;
+  color: var(--vd-color-disabled);
+}
+
+.divider {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 4px;
+  background: var(--vd-color-divider);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, calc(100vw - 48px));
+  padding: 6px 8px;
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.confirmText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--vd-color-muted);
+}
+
+.cost {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

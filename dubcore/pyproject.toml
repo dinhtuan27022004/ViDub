@@ -1,0 +1,53 @@
+[build-system]
+# hatchling: bản cài -e dùng file .pth trỏ vào thư mục dự án, nên import dubcore đúng gói thật kể cả khi
+# thư mục làm việc là gốc repo (nơi thư mục dubcore/ của dự án sẽ thành namespace package).
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dubcore"
+version = "0.1.0"
+description = "Lõi pipeline lồng tiếng Việt ViDub: giao diện adapter, registry, khâu và CLI dubcore.run"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Nhóm đồ án ViDub" }]
+# Lõi nhẹ (kế hoạch, mục Cô lập môi trường): cài -e vào MỌI venv, không kéo torch.
+dependencies = [
+    "numpy>=1.24",
+    "soundfile>=0.12",
+    "pyyaml>=6.0",
+    "jsonschema>=4.18",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-timeout>=2.3", "ruff>=0.5"]
+
+[project.scripts]
+dubcore-run = "dubcore.core.run:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["dubcore"]
+
+[tool.hatch.build.targets.sdist]
+include = ["dubcore", "tests", "README.md", "pyproject.toml"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["dubcore"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+timeout = 300
+markers = [
+    "model: cần venv adapter hoặc model thật dưới DUB_DATA_DIR/models; tự bỏ qua khi thiếu",
+    "slow: chạy lâu (ffmpeg, nhiều tiến trình con)",
+]

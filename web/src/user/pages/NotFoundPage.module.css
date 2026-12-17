@@ -1,0 +1,359 @@
+/*
+ * Trang 404 theo prototype NotFoundGold.dc.html. Trang điện ảnh luôn nền tối, bất kể giao diện sáng/tối: dùng bảng
+ * màu tối cố định dưới đây. Chuyển động nhân --vd-motion-k.
+ */
+@property --nf-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.page {
+  --a: #d7263d;
+  --a2: color-mix(in oklab, var(--a) 68%, #ff9c8a);
+  --a3: color-mix(in oklab, var(--a) 74%, #4a0418);
+  --ga: linear-gradient(135deg, var(--a2) 0%, var(--a) 45%, var(--a3) 100%);
+  --k: var(--vd-motion-k, 1);
+  --ease: var(--vd-motion-ease, cubic-bezier(0.2, 0.8, 0.2, 1));
+  --spring: var(--vd-motion-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+
+  position: relative;
+  overflow: hidden;
+  flex: 1 0 auto;
+  min-height: 100vh;
+  display: flex;
+  background: #0b0b0f;
+  color: #f2eceb;
+  color-scheme: dark;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.page :focus-visible {
+  outline: 2px solid var(--a);
+  outline-offset: 2px;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Khung hình phim mờ trôi chậm. */
+.shot {
+  position: absolute;
+  inset: -4%;
+  background: url('/films/still-elephants-dream.jpg') center / cover no-repeat;
+  filter: blur(6px) saturate(0.7);
+  opacity: 0.32;
+  animation: drift calc(var(--k) * 30s) ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1.12) translate(-1.5%, -1%);
+  }
+}
+
+/* Vệt đèn máy chiếu quét qua lại. */
+.beam {
+  position: absolute;
+  left: 50%;
+  top: -30%;
+  width: 160vmax;
+  height: 160vmax;
+  margin-left: -80vmax;
+  background: conic-gradient(
+    from 168deg at 50% 0%,
+    transparent 0deg,
+    color-mix(in oklab, var(--a) 22%, transparent) 10deg,
+    transparent 24deg
+  );
+  opacity: 0.55;
+  transform-origin: 50% 0;
+  animation: sweep calc(var(--k) * 9s) ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+/* Hai dải khung phim trống trượt ngược chiều. */
+.strip {
+  position: absolute;
+  left: 0;
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  height: 120px;
+  padding: 0 16px;
+  opacity: 0.22;
+  animation: roll calc(var(--k) * 60s) linear infinite;
+}
+
+.strip[data-side='top'] {
+  top: 9%;
+}
+
+.strip[data-side='bottom'] {
+  bottom: 9%;
+  animation-direction: reverse;
+}
+
+@keyframes roll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.frame {
+  flex: none;
+  width: 180px;
+  height: 120px;
+  box-sizing: border-box;
+  border: 2px dashed rgba(246, 241, 231, 0.5);
+  border-radius: 10px;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(11, 11, 15, 0.9) 100%);
+  animation: flicker calc(var(--k) * 3.2s) steps(2) infinite;
+  pointer-events: none;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.88;
+  }
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Hộp thông báo: viền nét đứt, một vệt đỏ chạy vòng quanh viền. */
+.box {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: clamp(36px, 5vw, 56px) clamp(20px, 4vw, 48px);
+  border: 2px dashed rgba(246, 241, 231, 0.24);
+  border-radius: 24px;
+  background: rgba(17, 17, 23, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  text-align: center;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+  animation: fade-up calc(var(--k) * 480ms) var(--ease) both;
+}
+
+.box::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 24px;
+  padding: 2px;
+  background: conic-gradient(from var(--nf-angle), transparent 0 70%, var(--a) 85%, transparent 100%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.8;
+  pointer-events: none;
+  animation: orbit calc(var(--k) * 6s) linear infinite;
+}
+
+@keyframes orbit {
+  to {
+    --nf-angle: 360deg;
+  }
+}
+
+.icon {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #cfc9be;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  animation: pop calc(var(--k) * 420ms) var(--spring) both;
+}
+
+.icon svg {
+  animation: seek calc(var(--k) * 3.6s) ease-in-out infinite;
+}
+
+.icon::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--a) 45%, transparent);
+  animation: ping calc(var(--k) * 2.4s) var(--ease) infinite;
+}
+
+@keyframes seek {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(4px, -3px) rotate(8deg);
+  }
+  50% {
+    transform: translate(0, -5px) rotate(0);
+  }
+  75% {
+    transform: translate(-4px, -2px) rotate(-8deg);
+  }
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.title {
+  margin: 6px 0 0;
+  font-size: clamp(25px, 2.5vw, 33px);
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  animation: fade-up calc(var(--k) * 480ms) var(--ease) calc(var(--k) * 90ms) both;
+}
+
+.text {
+  margin: 0;
+  max-width: 520px;
+  font-size: 16px;
+  color: #a7a29a;
+  animation: fade-up calc(var(--k) * 480ms) var(--ease) calc(var(--k) * 170ms) both;
+}
+
+.actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  animation: fade-up calc(var(--k) * 480ms) var(--ease) calc(var(--k) * 250ms) both;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 28px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  text-decoration: none;
+  background: var(--ga);
+  background-size: 180% 180%;
+  box-shadow:
+    0 10px 26px color-mix(in oklab, var(--a) 35%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition:
+    transform calc(var(--k) * 160ms) var(--ease),
+    box-shadow calc(var(--k) * 240ms),
+    background-position calc(var(--k) * 400ms) var(--ease);
+}
+
+.button:hover {
+  color: #fff;
+  background-position: 100% 100%;
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 36px color-mix(in oklab, var(--a) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.button:active {
+  transform: scale(0.98);
+}
+
+.chev {
+  transition: transform calc(var(--k) * 240ms) var(--ease);
+}
+
+.button:hover .chev {
+  transform: translateX(-4px);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip,
+  .beam,
+  .shot,
+  .box::before {
+    animation: none;
+  }
+}

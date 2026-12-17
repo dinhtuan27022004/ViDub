@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Hệ thống</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+[role="tab"]:focus-visible{outline-offset:-3px}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+  <aside aria-label="Thanh điều hướng quản trị" style="flex: 1 1 256px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #DDE1E7; color: #14171C;">
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px;">
+      <a href="AdminDashboard.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt · Quản trị</span>
+      </a>
+      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; background: #FDF0DC; color: #8A4B00; font-size: 12px; line-height: 18px; font-weight: 700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path></svg>Khu quản trị</span>
+    </div>
+    <nav aria-label="Trang quản trị" style="display: flex; flex-wrap: wrap; gap: 4px;">
+      <a href="AdminDashboard.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Tổng quan</a>
+      <a href="AdminUsers.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"></path></svg>Người dùng</a>
+      <a href="AdminBilling.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>Credit và giao dịch</a>
+      <a href="Eval.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="5" height="7" rx="2"></rect><rect x="16" y="14" width="5" height="7" rx="2"></rect></svg>Khảo sát chất lượng</a>
+      <a href="System.dc.html" aria-current="page" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Hệ thống</a>
+    </nav>
+    <div aria-hidden="true" style="flex: 1 1 auto;"></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 8px 0; border-top: 1px solid #EEF0F3;">
+      <span style="display: inline-flex; align-items: center; gap: 10px; min-width: 0;">
+        <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">QV</span>
+        <span style="display: flex; flex-direction: column; min-width: 0; line-height: 1.3;">
+          <span style="font-size: 14px; font-weight: 600; color: #14171C;">Quản trị viên</span>
+          <span style="font-size: 12px; color: #5A6170; overflow-wrap: anywhere;">admin@example.com</span>
+        </span>
+      </span>
+      <a href="AdminLogin.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;">Đăng xuất</a>
+    </div>
+  </aside>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <main style="flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 32px) 32px; box-sizing: border-box;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 16px;">
+        <div style="flex: 1 1 200px; min-width: 0;">
+          <h1 style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Hệ thống</h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;">
+          <span style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 0;">
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex: none; transform: rotate(-90deg);">
+              <circle cx="11" cy="11" r="9" fill="none" stroke="#DDE1E7" stroke-width="2.5"></circle>
+              <circle cx="11" cy="11" r="9" fill="none" stroke="{{ ringColor }}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="{{ ringDash }} 56.5"></circle>
+            </svg>
+            <span style="display: flex; flex-direction: column; min-width: 0; line-height: 1.35;">
+              <span style="font-size: 14px; font-weight: 600; color: #14171C;">{{ refreshLabel }}</span>
+              <span style="font-size: 13px; color: {{ updatedColor }};">{{ updatedLabel }}</span>
+            </span>
+          </span>
+          <button type="button" onClick="{{ togglePause }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; box-sizing: border-box; border: 1px solid {{ pauseBorder }}; border-radius: 8px; background: {{ pauseBg }}; color: {{ pauseColor }}; font-size: 14px; font-weight: 500; cursor: pointer;">
+            <sc-if value="{{ notPaused }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+            <sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+            {{ pauseLabel }}
+          </button>
+          <button type="button" onClick="{{ refreshNow }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 14px; font-weight: 500; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Cập nhật ngay</button>
+        </div>
+      </div>
+
+      <!-- One tab bar: overall status, main machine and workers, queue, voice engines, storage and cleanup -->
+      <div role="tablist" aria-label="Các phần của trang Hệ thống" style="display: flex; flex-wrap: wrap; gap: 0 4px; margin-bottom: 16px; min-width: 0; box-shadow: inset 0 -1px 0 #DDE1E7;">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+          <button type="button" role="tab" id="tab-{{ t.key }}" aria-selected="{{ t.selected }}" aria-controls="panel-{{ t.key }}" tabindex="{{ t.tabindex }}" onClick="{{ t.pick }}" onKeyDown="{{ t.keys }}" style="flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; box-sizing: border-box; border: 0; border-bottom: 2px solid {{ t.line }}; background: transparent; color: {{ t.color }}; font-size: 15px; font-weight: {{ t.weight }}; white-space: nowrap; cursor: pointer;">{{ t.label }}<sc-if value="{{ t.hasDot }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 999px; background: {{ t.dot }};"></span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">{{ t.dotText }}</span></sc-if></button>
+        </sc-for>
+      </div>
+
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden="{{ tabHidden.overview }}" style="min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <section aria-labelledby="overall-title" style="flex: 2 1 520px; background: #FFFFFF; border: 1px solid {{ overall.border }}; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <div style="display: flex; align-items: flex-start; gap: 14px;">
+              <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 999px; background: {{ overall.ring }}; color: {{ overall.color }}; display: inline-flex; align-items: center; justify-content: center;">
+                <sc-if value="{{ isOk }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg></sc-if>
+                <sc-if value="{{ notOk }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></sc-if>
+              </span>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <h2 id="overall-title" style="margin: 0; font-size: 19px; line-height: 1.35; font-weight: 700;">{{ overall.title }}</h2>
+                <p style="margin: 4px 0 0; font-size: 15px;">{{ overall.desc }}</p>
+                <sc-if value="{{ notOk }}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid {{ overall.border }}; background: {{ overall.ring }};">
+                    <span style="flex: 1 1 320px; min-width: 0; font-size: 14px;"><span style="display: block; font-weight: 600; color: {{ overall.color }};">Việc cần làm</span>{{ overall.todo }}</span>
+                    <button type="button" onClick="{{ recheck }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;">Kiểm tra lại ngay</button>
+                    <sc-if value="{{ hasChecked }}" hint-placeholder-val="{{ false }}">
+                      <span role="status" style="flex: 1 1 100%; min-width: 0; font-size: 14px; color: #14171C;">{{ checkedNote }}</span>
+                    </sc-if>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+
+            <h3 style="margin: 20px 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600;">Ảnh hưởng tới người dùng</h3>
+            <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 12px;">
+              <sc-for list="{{ impact }}" as="m" hint-placeholder-count="3">
+                <li style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; box-sizing: border-box; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                  <span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 999px; background: {{ m.dot }}; box-shadow: 0 0 0 3px {{ m.ring }};"></span>
+                  <span style="min-width: 0; font-size: 14px;"><span style="display: block; color: #5A6170;">{{ m.label }}</span><span style="display: block; font-weight: 600; color: {{ m.color }};">{{ m.word }}</span></span>
+                </li>
+              </sc-for>
+            </ul>
+
+            <h3 style="margin: 20px 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600;">Từng phần của hệ thống</h3>
+            <ul aria-label="Từng phần của hệ thống" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;">
+              <sc-for list="{{ checks }}" as="c" hint-placeholder-count="5">
+                <li style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; box-sizing: border-box; border: 1px solid {{ c.border }}; border-radius: 10px; background: {{ c.bg }}; min-width: 0;">
+                  <span style="font-size: 14px; font-weight: 600;">{{ c.name }}</span>
+                  <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: {{ c.color }};"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 999px; background: {{ c.dot }}; box-shadow: 0 0 0 3px {{ c.ring }};"></span>{{ c.word }}</span>
+                  <span style="font-size: 13px; color: {{ c.noteColor }};">{{ c.note }}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ overallTech }}" as="ot" hint-placeholder-count="4"><span>{{ ot.text }}</span></sc-for>
+              </div>
+            </details>
+          </section>
+          <section id="su-co" aria-labelledby="incident-title" style="flex: 1 1 280px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <h2 id="incident-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Sự cố gần đây</h2>
+            <ul aria-label="Danh sách sự cố" style="list-style: none; margin: 0; padding: 0;">
+              <sc-for list="{{ incidents }}" as="i" hint-placeholder-count="2">
+                <li style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid #EEF0F3;">
+                  <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #FDE8E7; color: #B42318; display: inline-flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg></span>
+                  <div style="flex: 1 1 auto; min-width: 0;">
+                    <div style="font-weight: 600;">{{ i.what }}</div>
+                    <div style="font-size: 14px;">{{ i.problem }}</div>
+                    <div style="margin-top: 2px; font-size: 13px; color: #5A6170;">{{ i.why }}</div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 13px; color: #5A6170;">
+                      <span>{{ i.when }}</span>
+                      <span style="display: inline-flex; align-items: center; padding: 0 6px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: #1A3699; background: #E8EDFC;">{{ i.refund }}</span>
+                    </div>
+                  </div>
+                </li>
+              </sc-for>
+            </ul>
+            <details style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <span>“Cảnh đêm 2”: TTS_FAILED · f5tts_vi · REF_TEXT_REQUIRED</span>
+                <span>“Hội thoại nhóm”: LANGUAGE_NOT_SUPPORTED (ko)</span>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+      <div id="panel-machine" role="tabpanel" aria-labelledby="tab-machine" tabindex="0" hidden="{{ tabHidden.machine }}" style="min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <section aria-labelledby="machine-title" style="flex: 3 1 520px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px;">
+              <div style="flex: 1 1 320px; min-width: 0;">
+                <h2 id="machine-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Máy xử lý chính</h2>
+              </div>
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ machine.pillColor }}; background: {{ machine.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ machine.pillLabel }}</span>
+            </div>
+            <sc-if value="{{ machine.stale }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid {{ machine.staleBorder }}; background: {{ machine.staleBg }}; font-size: 14px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ machine.staleColor }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                <span style="min-width: 0;">{{ machine.staleNote }}</span>
+              </div>
+            </sc-if>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px;">
+              <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                <div style="font-size: 13px; color: #5A6170;">Mức bận</div>
+                <div style="margin-top: 2px; font-size: 24px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: {{ machine.valColor }};">{{ machine.load }}</div>
+                <div role="img" aria-label="{{ machine.loadAria }}" style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 2px; height: 28px; margin-top: 8px;">
+                  <sc-for list="{{ machine.bars }}" as="b" hint-placeholder-count="12"><span style="display: block; height: {{ b.h }}px; border-radius: 2px 2px 0 0; background: {{ b.color }};"></span></sc-for>
+                </div>
+                <div style="margin-top: 4px; font-size: 12px; color: #5A6170;">{{ machine.loadNote }}</div>
+              </div>
+              <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                <div style="font-size: 13px; color: #5A6170;">Bộ nhớ đang dùng</div>
+                <div style="margin-top: 2px; font-size: 24px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: {{ machine.valColor }};">13,2 <span style="font-size: 15px; font-weight: 600;">/ [24] GB</span></div>
+                <div aria-hidden="true" style="height: 8px; margin-top: 18px; border-radius: 999px; background: #DDE1E7; overflow: hidden;"><div style="height: 8px; width: 55%; border-radius: 999px; background: {{ machine.memFill }};"></div></div>
+                <div style="margin-top: 6px; font-size: 12px; color: #5A6170;">Đã dùng 55% bộ nhớ</div>
+              </div>
+              <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                <div style="font-size: 13px; color: #5A6170;">Nhiệt độ</div>
+                <div style="margin-top: 2px; font-size: 24px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: {{ machine.valColor }};">[66 °C]</div>
+                <div style="margin-top: 4px; font-size: 12px; color: #5A6170;">Số minh hoạ, sẽ thay bằng số đo của máy thật</div>
+              </div>
+              <div style="padding: 12px 14px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                <div style="font-size: 13px; color: #5A6170;">Lần báo cáo cuối</div>
+                <div style="margin-top: 2px; font-size: 24px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; color: {{ machine.beatColor }};">{{ machine.beatValue }}</div>
+                <div style="margin-top: 4px; font-size: 12px; color: #5A6170;">{{ machine.beatNote }}</div>
+              </div>
+            </div>
+
+            <h3 style="margin: 20px 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600;">{{ machine.doingTitle }}</h3>
+            <div role="img" aria-label="{{ machine.memAria }}" style="display: flex; gap: 2px; height: 12px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+              <sc-for list="{{ machine.segs }}" as="g" hint-placeholder-count="3"><span style="display: block; flex: none; width: {{ g.pct }}%; height: 12px; background: {{ g.color }};"></span></sc-for>
+            </div>
+            <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; color: #5A6170; font-variant-numeric: tabular-nums;"><span>0 GB</span><span>[24] GB</span></div>
+            <ul style="list-style: none; margin: 8px 0 0; padding: 0;">
+              <sc-for list="{{ machine.procs }}" as="p" hint-placeholder-count="3">
+                <li style="display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid #EEF0F3;">
+                  <span aria-hidden="true" style="flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 3px; background: {{ p.color }};"></span>
+                  <span style="flex: 1 1 auto; min-width: 0;"><span style="display: block; font-size: 15px; font-weight: 500;">{{ p.what }}</span><span style="display: block; font-size: 13px; color: #5A6170;">{{ p.note }}</span></span>
+                  <span style="flex: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;">{{ p.mem }}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <details style="margin-top: 12px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ machine.tech }}" as="mt" hint-placeholder-count="5"><span>{{ mt.text }}</span></sc-for>
+              </div>
+            </details>
+          </section>
+          <section aria-labelledby="workers-title" style="flex: 1 1 300px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <h2 id="workers-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Máy chạy việc</h2>
+            <ul style="list-style: none; margin: 0; padding: 0;">
+              <sc-for list="{{ workers }}" as="w" hint-placeholder-count="3">
+                <li style="display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid #EEF0F3;">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;">
+                    <span style="font-size: 15px; font-weight: 600;">{{ w.name }} <span style="font-size: 14px; font-weight: 500; color: #5A6170;">· {{ w.count }}</span></span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ w.pillColor }}; background: {{ w.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ w.pillLabel }}</span>
+                  </div>
+                  <span style="font-size: 14px; color: #5A6170;">{{ w.does }}</span>
+                  <span style="font-size: 14px; font-weight: 500;">{{ w.detail }}</span>
+                  <span style="font-size: 13px; color: #5A6170;">{{ w.waiting }} · {{ w.beat }}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <details style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ workerTech }}" as="wt" hint-placeholder-count="4"><span>{{ wt.text }}</span></sc-for>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+      <div id="panel-queue" role="tabpanel" aria-labelledby="tab-queue" tabindex="0" hidden="{{ tabHidden.queue }}" style="min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <section aria-labelledby="queue-title" style="flex: 1 1 600px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;">
+              <h2 id="queue-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Hàng chờ xử lý</h2>
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ queue.pillColor }}; background: {{ queue.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ queue.pillLabel }}</span>
+            </div>
+            <p style="margin: 8px 0 0; font-size: 16px; line-height: 1.45; font-weight: 600;">2 video đang xử lý, 1 video đang xếp hàng.</p>
+            <p style="margin: 2px 0 0; font-size: 14px; color: #5A6170;">{{ queue.sub }}</p>
+            <div style="margin-top: 16px;">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; margin-bottom: 6px;">
+                <span style="font-weight: 600;">Đang dùng 3 trên 5 chỗ</span>
+                <span style="color: #5A6170;">Còn trống 2 chỗ</span>
+              </div>
+              <div role="img" aria-label="{{ queue.slotsAria }}" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;">
+                <span style="display: block; height: 10px; border-radius: 999px; background: {{ queue.runFill }};"></span>
+                <span style="display: block; height: 10px; border-radius: 999px; background: {{ queue.runFill }};"></span>
+                <span style="display: block; height: 10px; border-radius: 999px; background: #7A808C;"></span>
+                <span style="display: block; height: 10px; border-radius: 999px; background: #EEF0F3;"></span>
+                <span style="display: block; height: 10px; border-radius: 999px; background: #EEF0F3;"></span>
+              </div>
+              <div aria-hidden="true" style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: #5A6170;">
+                <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{ queue.runFill }};"></span>{{ queue.runLegend }}</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; border-radius: 3px; background: #7A808C;"></span>Đang xếp hàng</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px;"><span style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 3px; background: #EEF0F3; border: 1px solid #B9C0CA;"></span>Còn trống</span>
+              </div>
+            </div>
+            <ol aria-label="Video trong hàng chờ" style="list-style: none; margin: 16px 0 0; padding: 0;">
+              <sc-for list="{{ queue.items }}" as="q" hint-placeholder-count="3">
+                <li style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; padding: 14px 0; border-top: 1px solid #EEF0F3;">
+                  <span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #EEF0F3; color: #4A5160; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">{{ q.pos }}</span>
+                  <div style="flex: 1 1 260px; min-width: 0;">
+                    <div style="font-size: 15px; font-weight: 600;">{{ q.title }}</div>
+                    <div style="font-size: 13px; color: #5A6170;">{{ q.meta }}</div>
+                    <div style="margin-top: 4px; font-size: 14px;">{{ q.step }}</div>
+                    <sc-if value="{{ q.hasBar }}" hint-placeholder-val="{{ true }}">
+                      <div role="progressbar" aria-label="{{ q.barAria }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ q.pct }}" style="max-width: 360px; height: 6px; margin-top: 8px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+                        <div style="height: 6px; width: {{ q.pct }}%; border-radius: 999px; background: {{ q.fill }};"></div>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ q.pillColor }}; background: {{ q.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ q.pillLabel }}</span>
+                </li>
+              </sc-for>
+            </ol>
+            <details style="margin-top: 12px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ queue.tech }}" as="qt" hint-placeholder-count="5"><span>{{ qt.text }}</span></sc-for>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+      <div id="panel-engines" role="tabpanel" aria-labelledby="tab-engines" tabindex="0" hidden="{{ tabHidden.engines }}" style="min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <section aria-labelledby="engines-title" style="flex: 1 1 600px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px;">
+              <div style="flex: 1 1 320px; min-width: 0;">
+                <h2 id="engines-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Bộ giọng và công cụ xử lý</h2>
+              </div>
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: #146C3A; background: #E3F4EA;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>12 trên 14 bộ đã cài</span>
+            </div>
+            <sc-if value="{{ engineNote.show }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid {{ engineNote.border }}; background: {{ engineNote.bg }}; font-size: 14px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ engineNote.color }}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+                <span style="min-width: 0;">{{ engineNote.text }}</span>
+              </div>
+            </sc-if>
+            <div role="group" aria-label="Lọc theo nhóm" style="display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 16px; padding: 4px; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: #EEF0F3;">
+              <sc-for list="{{ engineTabs }}" as="o" hint-placeholder-count="4">
+                <button type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font-size: 14px; font-weight: {{ o.weight }}; box-shadow: {{ o.shadow }}; cursor: pointer;">{{ o.label }}<span style="font-size: 12px; font-weight: 500; color: #5A6170; font-variant-numeric: tabular-nums;">{{ o.count }}</span></button>
+              </sc-for>
+            </div>
+            <ul aria-label="{{ engineListLabel }}" style="list-style: none; margin: 12px 0 0; padding: 0;">
+              <sc-for list="{{ engineRows }}" as="e" hint-placeholder-count="6">
+                <li style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid #EEF0F3;">
+                  <div style="flex: 1 1 320px; min-width: 0;">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;">
+                      <span style="font-size: 15px; font-weight: 600; color: {{ e.nameColor }};">{{ e.name }}</span>
+                      <sc-if value="{{ e.isDefault }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #4A5160; background: #EDEFF2;">Mặc định</span></sc-if>
+                      <sc-if value="{{ e.isRunning }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #1A3699; background: #E8EDFC;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>Đang chạy</span></sc-if>
+                    </div>
+                    <div style="margin-top: 2px; font-size: 14px; color: #5A6170;"><span style="font-weight: 500; color: #14171C;">{{ e.whereLabel }}:</span> {{ e.where }}</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px;">
+                      <sc-for list="{{ e.caps }}" as="k" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; color: {{ k.color }}; background: {{ k.bg }};">{{ k.label }}</span></sc-for>
+                    </div>
+                  </div>
+                  <span style="display: inline-flex; align-items: center; gap: 8px; min-height: 28px; font-size: 14px; font-weight: 600; white-space: nowrap; color: {{ e.color }};"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 999px; background: {{ e.dot }}; box-shadow: 0 0 0 3px {{ e.ring }};"></span>{{ e.status }}</span>
+                </li>
+              </sc-for>
+            </ul>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 44px; padding-top: 8px; border-top: 1px solid #EEF0F3;">
+              <span style="font-size: 13px; color: #5A6170;">{{ engineFoot }}</span>
+              <sc-if value="{{ enginePager.show }}" hint-placeholder-val="{{ true }}">
+                <nav aria-label="Trang danh sách bộ giọng và công cụ" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                  <button type="button" disabled="{{ enginePager.prevOff }}" onClick="{{ enginePager.prev }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; font-size: 14px; font-weight: 500; color: {{ enginePager.prevColor }}; cursor: {{ enginePager.prevCursor }};"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Trang trước</button>
+                  <span aria-live="polite" style="min-width: 72px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;">Trang {{ enginePager.page }}/{{ enginePager.pages }}</span>
+                  <button type="button" disabled="{{ enginePager.nextOff }}" onClick="{{ enginePager.next }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; font-size: 14px; font-weight: 500; color: {{ enginePager.nextColor }}; cursor: {{ enginePager.nextCursor }};">Trang sau<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+                </nav>
+              </sc-if>
+            </div>
+            <details style="margin-top: 8px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ engineTech }}" as="et" hint-placeholder-count="6"><span>{{ et.text }}</span></sc-for>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+      <div id="panel-storage" role="tabpanel" aria-labelledby="tab-storage" tabindex="0" hidden="{{ tabHidden.storage }}" style="min-width: 0;">
+        <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <div style="flex: 1 1 300px; min-width: 0; display: {{ clean.sideDisplay }}; flex-direction: column; gap: 20px;">
+            <section aria-labelledby="storage-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;">
+                <h2 id="storage-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Ổ lưu trữ</h2>
+                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: #146C3A; background: #E3F4EA;"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>Còn nhiều chỗ</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 8px;"><span style="font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">{{ disk.used }}</span><span style="font-size: 15px; color: #5A6170;">/ 500 GB đã dùng</span></div>
+              <div style="position: relative; margin-top: 10px;">
+                <div role="progressbar" aria-label="Dung lượng đã dùng" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ disk.pct }}" style="height: 12px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+                  <div style="height: 12px; width: {{ disk.pct }}%; border-radius: 999px; background: #2348C9; transition: width .3s;"></div>
+                </div>
+                <span aria-hidden="true" style="position: absolute; left: 90%; top: -3px; width: 2px; height: 18px; background: #B4540A;"></span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-top: 6px; font-size: 13px; color: #5A6170; font-variant-numeric: tabular-nums;">
+                <span>Đã dùng {{ disk.pctLabel }}</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 2px; height: 12px; background: #B4540A;"></span>Ngưỡng cảnh báo 450 GB</span>
+              </div>
+              <dl style="display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); margin: 12px 0 0; font-size: 14px;">
+                <dt style="padding: 8px 0; border-top: 1px solid #EEF0F3; color: #5A6170;">Còn trống</dt>
+                <dd style="margin: 0; padding: 8px 0; border-top: 1px solid #EEF0F3; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums;">{{ disk.free }}</dd>
+                <dt style="padding: 8px 0; border-top: 1px solid #EEF0F3; color: #5A6170;">Cảnh báo khi</dt>
+                <dd style="margin: 0; padding: 8px 0; border-top: 1px solid #EEF0F3; text-align: right;">còn dưới 50 GB trống</dd>
+              </dl>
+              <sc-if value="{{ disk.hasFreed }}" hint-placeholder-val="{{ false }}">
+                <p style="display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; font-size: 14px; color: #146C3A; font-weight: 500;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>{{ disk.freedLabel }}</span></p>
+              </sc-if>
+              <a href="#don-video" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-top: 4px; color: #2348C9; font-size: 15px; font-weight: 600; text-decoration: none;">Dọn video cũ để lấy thêm chỗ<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></a>
+              <details style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+                <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+                <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                  <span>{{ disk.tech }}</span>
+                  <span>checks.disk: ok · low khi free_gb &lt; 50</span>
+                </div>
+              </details>
+            </section>
+            <section aria-labelledby="version-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+              <h2 id="version-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Phiên bản phần mềm</h2>
+              <button type="button" aria-label="{{ copyAria }}" onClick="{{ copyVersions }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 12px; padding: 0 16px; box-sizing: border-box; border: 1px solid {{ copyBorder }}; border-radius: 8px; background: {{ copyBg }}; color: {{ copyColor }}; font-size: 15px; font-weight: 500; line-height: 1.2; cursor: pointer;">
+                <sc-if value="{{ notCopied }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg></sc-if>
+                <sc-if value="{{ copied }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                {{ copyLabel }}
+              </button>
+              <details style="margin-top: 12px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+                <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+                <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                  <span>API 1.0.0 · dubcore 0.9.3 · git a41c9e7</span>
+                  <span>configs/pipeline.yaml</span>
+                  <span>docker compose: nginx · api · postgres · redis · worker-cpu · worker-gpu</span>
+                </div>
+              </details>
+            </section>
+          </div>
+          <section id="don-video" aria-labelledby="clean-title" style="flex: 3 1 560px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <h2 id="clean-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Dọn video cũ</h2>
+
+            <sc-if value="{{ clean.toastOpen }}" hint-placeholder-val="{{ false }}">
+              <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 16px; padding: 12px 12px 12px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+                <div style="flex: 1 1 auto; min-width: 0;">
+                  <div style="font-weight: 600; color: #146C3A;">{{ clean.toastTitle }}</div>
+                  <div style="font-size: 14px; margin-top: 2px;">{{ clean.toastBody }}</div>
+                </div>
+                <button type="button" aria-label="Đóng thông báo" onClick="{{ clean.closeToast }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #14171C; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+              </div>
+            </sc-if>
+
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 16px;">
+              <div style="flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                <label for="clean-days" style="font-size: 14px; font-weight: 500; color: #14171C;">Dọn video cũ hơn</label>
+                <select id="clean-days" value="{{ clean.days }}" onChange="{{ clean.setDays }}" disabled="{{ clean.busy }}" style="width: 100%; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; cursor: pointer;">
+                  <option value="14">14 ngày</option>
+                  <option value="30">30 ngày (khuyên dùng)</option>
+                  <option value="60">60 ngày</option>
+                </select>
+              </div>
+              <button type="button" onClick="{{ clean.runDry }}" disabled="{{ clean.busy }}" style="flex: 1 1 180px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid {{ clean.dryBorder }}; border-radius: 8px; background: {{ clean.dryBg }}; color: {{ clean.dryColor }}; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: {{ clean.dryCursor }};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>{{ clean.dryLabel }}</button>
+            </div>
+
+            <sc-if value="{{ clean.showPreview }}" hint-placeholder-val="{{ false }}">
+              <div role="region" aria-labelledby="dry-title" aria-live="polite" style="margin-top: 12px; padding: 16px; border: 1px solid #DDE1E7; border-radius: 10px; background: #F5F6F8;">
+                <h3 id="dry-title" style="margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600;">{{ clean.dryTitle }}</h3>
+                <sc-if value="{{ clean.hasJobs }}" hint-placeholder-val="{{ true }}">
+                  <p style="margin: 4px 0 0; font-size: 14px; color: #5A6170;">{{ clean.previewHint }}</p>
+                </sc-if>
+                <sc-if value="{{ clean.noJobs }}" hint-placeholder-val="{{ false }}">
+                  <p style="margin: 4px 0 0; font-size: 14px;">{{ clean.emptyText }}</p>
+                </sc-if>
+                <!-- Two columns: what will be deleted | warnings, the deep-clean option and what is always kept -->
+                <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; margin-top: 10px;">
+                  <div style="flex: 1 1 300px; min-width: 0; display: {{ clean.listDisplay }};">
+                    <ul aria-label="Những phần sẽ xoá" style="list-style: none; margin: 0; padding: 0;">
+                      <sc-for list="{{ clean.rows }}" as="r" hint-placeholder-count="4">
+                        <li style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #DDE1E7; font-size: 14px;">
+                          <span style="min-width: 0;">{{ r.label }}<sc-if value="{{ r.isDeep }}" hint-placeholder-val="{{ false }}"> <span style="display: inline-flex; align-items: center; padding: 0 6px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #8A4B00; background: #FDF0DC;">Dọn sâu</span></sc-if></span>
+                          <span style="flex: none; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;">{{ r.size }}</span>
+                        </li>
+                      </sc-for>
+                      <li style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0 0; border-top: 1px solid #B9C0CA; font-size: 15px; font-weight: 700;">
+                        <span>Tổng sẽ giải phóng</span>
+                        <span style="font-variant-numeric: tabular-nums; white-space: nowrap;">{{ clean.total }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                  <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+                    <sc-if value="{{ clean.hasRuns }}" hint-placeholder-val="{{ true }}">
+                      <div style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #F1D29F; background: #FDF0DC; font-size: 14px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A4B00" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><path d="M10.3 4.2 2.6 17.5a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"></path><path d="M12 10v4"></path><path d="M12 17h.01"></path></svg>
+                        <span style="min-width: 0;">Các bản cũ bị xoá nên người dùng không còn nghe và so sánh giọng đọc giữa các bản của những video này. Bản mới nhất vẫn giữ nguyên.</span>
+                      </div>
+                    </sc-if>
+                  <sc-if value="{{ clean.showDeep }}" hint-placeholder-val="{{ true }}">
+                    <label for="deep-clean" style="display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; font-size: 15px; color: #14171C; cursor: pointer;">
+                      <input id="deep-clean" type="checkbox" checked="{{ clean.deep }}" onChange="{{ clean.toggleDeep }}" disabled="{{ clean.cleaning }}" aria-describedby="deep-desc" style="flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: #B42318; cursor: pointer;">
+                      <span style="min-width: 0;"><span style="display: block; font-weight: 600;">Dọn sâu: xoá luôn các file âm thanh tách riêng và các bản lồng cũ</span><span id="deep-desc" style="display: block; margin-top: 2px; font-size: 13px; color: #5A6170;">{{ clean.deepDesc }}</span></span>
+                    </label>
+                  </sc-if>
+                  <sc-if value="{{ clean.deepWarn }}" hint-placeholder-val="{{ false }}">
+                    <div role="alert" style="display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #F5C2BE; background: #FDE8E7; font-size: 14px;">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px;"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+                      <span style="min-width: 0;"><span style="display: block; font-weight: 600; color: #B42318;">{{ clean.archiveTitle }}</span>Người dùng vẫn xem và tải được video đã xong, nhưng không sửa phụ đề, đổi giọng hay tạo lại video được nữa. Không thể hoàn tác.</span>
+                    </div>
+                  </sc-if>
+                  </div>
+                </div>
+                <sc-if value="{{ clean.hasJobs }}" hint-placeholder-val="{{ true }}">
+                  <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #DDE1E7; font-size: 14px;">
+                    <span id="keep-title" style="display: block; font-weight: 600;">Luôn giữ lại</span>
+                    <ul aria-labelledby="keep-title" style="list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 4px 0 0; padding: 0; color: #14171C;">
+                      <sc-for list="{{ clean.keep }}" as="keepItem" hint-placeholder-count="4"><li style="display: inline-flex; align-items: flex-start; gap: 6px; min-width: 0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px;"><path d="M20 6 9 17l-5-5"></path></svg><span style="min-width: 0;">{{ keepItem.text }}</span></li></sc-for>
+                    </ul>
+                  </div>
+                </sc-if>
+                <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+                  <button type="button" onClick="{{ clean.cancel }}" disabled="{{ clean.cleaning }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: {{ clean.cancelColor }}; font-size: 15px; font-weight: 500; cursor: {{ clean.cancelCursor }};">{{ clean.cancelLabel }}</button>
+                  <sc-if value="{{ clean.hasJobs }}" hint-placeholder-val="{{ true }}">
+                    <button type="button" onClick="{{ clean.confirm }}" disabled="{{ clean.cleaning }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid {{ clean.confirmBorder }}; border-radius: 8px; background: {{ clean.confirmBg }}; color: {{ clean.confirmColor }}; font-size: 15px; font-weight: 600; cursor: {{ clean.confirmCursor }};"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 13h10l1-13"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>{{ clean.confirmLabel }}</button>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-if>
+
+            <details style="margin-top: 16px; font-size: 14px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Hệ thống dọn những gì?</summary>
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; color: #14171C;">
+                <div>
+                  <span style="display: block; font-weight: 600;">Dọn thường xoá</span>
+                  <ul style="margin: 4px 0 0; padding-left: 20px;">
+                    <sc-for list="{{ clean.normalCats }}" as="normalCat" hint-placeholder-count="4"><li style="padding: 2px 0;">{{ normalCat.text }}</li></sc-for>
+                  </ul>
+                  <span style="display: block; margin-top: 4px; color: #5A6170;">Người dùng vẫn sửa phụ đề và tạo lại video được.</span>
+                </div>
+                <div>
+                  <span style="display: block; font-weight: 600;">Dọn sâu xoá thêm</span>
+                  <ul style="margin: 4px 0 0; padding-left: 20px;">
+                    <sc-for list="{{ clean.deepCats }}" as="deepCat" hint-placeholder-count="3"><li style="padding: 2px 0;">{{ deepCat.text }}</li></sc-for>
+                  </ul>
+                  <span style="display: block; margin-top: 4px; color: #5A6170;">Video chuyển sang lưu trữ, chỉ còn xem và tải được.</span>
+                </div>
+              </div>
+            </details>
+            <details style="margin-top: 4px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ clean.tech }}" as="ct" hint-placeholder-count="5"><span>{{ ct.text }}</span></sc-for>
+              </div>
+            </details>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 32px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;health&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ok&quot;,&quot;degraded&quot;,&quot;down&quot;],&quot;default&quot;:&quot;ok&quot;,&quot;section&quot;:&quot;Trạng thái&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;overview&quot;,&quot;machine&quot;,&quot;queue&quot;,&quot;engines&quot;,&quot;storage&quot;],&quot;default&quot;:&quot;overview&quot;,&quot;section&quot;:&quot;Trạng thái&quot;}}">
+// The page's tabs. The "tab" tweak picks the one open at start.
+const TABS = [
+  { key: 'overview', label: 'Tổng quan' },
+  { key: 'machine', label: 'Máy xử lý' },
+  { key: 'queue', label: 'Hàng chờ' },
+  { key: 'engines', label: 'Bộ giọng và công cụ' },
+  { key: 'storage', label: 'Lưu trữ' }
+];
+const TAB_KEYS = TABS.map(t => t.key);
+// Rows per page in "Bộ giọng và công cụ".
+const ENGINE_PAGE = 5;
+
+// System tone dots (always shown with words). `bg` is the pill fill.
+const TONE = {
+  ok: { dot: '#1F9D55', ring: '#E3F4EA', color: '#146C3A', bg: '#E3F4EA', border: '#B6DEC5' },
+  busy: { dot: '#2348C9', ring: '#E8EDFC', color: '#1A3699', bg: '#E8EDFC', border: '#C9D4F6' },
+  warn: { dot: '#B4540A', ring: '#FDF0DC', color: '#8A4B00', bg: '#FDF0DC', border: '#F1D29F' },
+  off: { dot: '#7A808C', ring: '#EDEFF2', color: '#4A5160', bg: '#EDEFF2', border: '#DDE1E7' },
+  down: { dot: '#B42318', ring: '#FDE8E7', color: '#B42318', bg: '#FDE8E7', border: '#F5C2BE' }
+};
+const STATUS = {
+  queued: { label: 'Đang xếp hàng', color: '#4A5160', bg: '#EDEFF2' },
+  running: { label: 'Đang xử lý', color: '#2348C9', bg: '#E8EDFC' }
+};
+// Admin-only label while the main machine is offline (the user still sees "Đang xử lý").
+const PAUSED = { label: 'Tạm dừng', color: '#B42318', bg: '#FDE8E7' };
+
+// Snapshot clock: 14:32:10 on 08/10/2026, +5 seconds per refresh.
+const BASE_SEC = 52330;
+const DOWN_SINCE = 52265; // 14:31:05, last report before the machine dropped out
+const SLOW_AGES = [24, 21, 26, 19];
+const UTIL_START = [72, 80, 85, 88, 84, 90, 86, 89, 92, 85, 88, 87];
+const UTIL_SEQ = [87, 91, 84, 89, 93, 86, 88, 90, 85, 92];
+
+// The `health` tweak: ok | degraded | down. Overall titles come from the shared sample data.
+const HEALTH = {
+  ok: {
+    tone: 'ok', border: '#DDE1E7',
+    title: 'Mọi thứ hoạt động bình thường',
+    desc: 'Video mới bắt đầu sau khoảng 2 phút. Người dùng đang thấy “Hệ thống sẵn sàng” ở thanh trên cùng.',
+    todo: '',
+    impact: [['Lồng tiếng video mới', 'Bình thường', 'ok'], ['Nghe thử giọng', 'Bình thường', 'ok'], ['Xem và tải video đã xong', 'Bình thường', 'ok']]
+  },
+  degraded: {
+    tone: 'warn', border: '#F1D29F',
+    title: 'Máy xử lý đang chậm, video mới sẽ chờ lâu hơn',
+    desc: 'Máy xử lý chính báo cáo trễ hơn bình thường. Video vẫn chạy nhưng chậm hơn, nghe thử giọng có thể phải chờ.',
+    todo: 'Chưa cần làm gì ngay, video vẫn đang chạy. Nếu sau khoảng 5 phút máy vẫn chậm, bạn nhờ nhóm kỹ thuật khởi động lại máy xử lý chính (cách làm ghi trong Chi tiết kỹ thuật ở cuối thẻ này).',
+    impact: [['Lồng tiếng video mới', 'Chờ lâu hơn', 'warn'], ['Nghe thử giọng', 'Có thể phải chờ', 'warn'], ['Xem và tải video đã xong', 'Bình thường', 'ok']]
+  },
+  down: {
+    tone: 'down', border: '#F5C2BE',
+    title: 'Máy xử lý mất kết nối, video mới đang chờ',
+    desc: 'Từ 14:31:05 hệ thống không nhận được báo cáo của máy xử lý chính. Video đang lồng giọng tạm dừng, video mới vẫn được nhận nhưng phải chờ.',
+    todo: 'Bạn nhờ nhóm kỹ thuật khởi động lại máy xử lý chính (cách làm ghi trong Chi tiết kỹ thuật ở cuối thẻ này), rồi bấm “Kiểm tra lại ngay”. Khi máy kết nối lại, video đang chờ tự chạy tiếp, người dùng không cần làm gì. Video nào không xong được sẽ tự hoàn credit.',
+    impact: [['Lồng tiếng video mới', 'Phải chờ', 'down'], ['Nghe thử giọng', 'Tạm ngừng', 'down'], ['Xem và tải video đã xong', 'Bình thường', 'ok']]
+  }
+};
+
+// What uses the memory of the main machine (GB of [24]).
+const PROCS = [
+  { what: 'Lồng giọng cho “Clip tiếng Anh 03”', note: 'Video của Minh Anh, bước Lồng giọng tiếng Việt', gb: 7.8, mem: '7,8 GB', color: '#2348C9' },
+  { what: 'Giọng nghe thử luôn sẵn sàng', note: 'Giữ sẵn để người dùng nghe thử giọng hoặc đọc lại một câu ngay', gb: 5.1, mem: '5,1 GB', color: '#0F766E' },
+  { what: 'Phần còn lại cho hệ thống', note: 'Phần mềm điều khiển của máy', gb: 0.3, mem: '0,3 GB', color: '#7A808C' }
+];
+
+// Videos in the processing queue right now (other users' videos are read-only here).
+const QUEUE = [
+  { title: 'Clip tiếng Anh 03', meta: 'Minh Anh · Tiếng Anh · 1:35', status: 'running', pct: 71,
+    step: { ok: 'Lồng giọng tiếng Việt · 71%', degraded: 'Lồng giọng tiếng Việt · 71%, chậm hơn bình thường', down: 'Tạm dừng ở bước Lồng giọng tiếng Việt · 71%' } },
+  { title: 'Phóng sự Thành Đô', meta: 'Bùi Khánh Linh · Tiếng Trung · 4:15', status: 'running', pct: 15,
+    step: { ok: 'Xong bước Phân tích âm thanh, chờ lượt máy xử lý chính để chép và dịch', degraded: 'Xong bước Phân tích âm thanh, chờ lượt máy xử lý chính lâu hơn bình thường', down: 'Chờ máy xử lý chính kết nối lại để chép và dịch' } },
+  { title: 'Cảnh đêm 3', meta: 'Vũ Thanh Tâm · Tiếng Trung · 3:02', status: 'queued', pct: 0,
+    step: { ok: 'Bắt đầu sau khoảng 2 phút', degraded: 'Có thể phải chờ lâu hơn 2 phút', down: 'Chờ máy xử lý chính kết nối lại' } }
+];
+
+// Voice engines and the other processing tools. `tech` is for "Chi tiết kỹ thuật" only.
+const N = 0; // neutral chip
+const W = 1; // worth knowing (amber chip)
+const ENGINES = [
+  { group: 'voice', name: 'Giữ giọng nhân vật', status: 'Sẵn sàng', tone: 'ok', isDefault: true, runs: true,
+    whereLabel: 'Người dùng thấy', where: 'Lựa chọn mặc định khi lồng tiếng, có nhãn Khuyên dùng',
+    caps: [['Giữ chất giọng nhân vật', N], ['Khớp khẩu hình được', N], ['Tốc độ đọc chỉnh được: 0,5 đến 2 lần', N]],
+    tech: 'indextts2_vi · index-tts d9e41aa · 7.8 GB' },
+  { group: 'voice', name: 'Giữ giọng nhân vật · bản nhanh', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Người dùng thấy', where: 'Có trong lựa chọn giọng lồng tiếng',
+    caps: [['Giữ chất giọng nhân vật', N], ['Cần lời của đoạn giọng mẫu', W], ['Khớp khẩu hình được', N]],
+    tech: 'f5tts_vi · f5-tts 1.1.22 · 4.3 GB' },
+  { group: 'voice', name: 'Giọng đọc chuẩn', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Người dùng thấy', where: 'Có trong lựa chọn giọng lồng tiếng',
+    caps: [['Một giọng chung, không giữ chất giọng', W], ['Chưa khớp khẩu hình', W], ['Tốc độ đọc chỉnh được: 0,8 đến 1,25 lần', N]],
+    tech: 'mms_tts_vie · 5e8f0a6b · 0.7 GB' },
+  { group: 'voice', name: 'Giọng mới của nhóm', status: 'Chưa có', tone: 'off',
+    whereLabel: 'Người dùng thấy', where: 'Nhãn Sắp có, chưa chọn được',
+    caps: [['Đang thử trong khảo sát chất lượng, người dùng chưa chọn được', N]],
+    tech: 'indextts25_vi · bản thử đã dùng cho Bộ chính v1, chưa cài lên máy xử lý; bản chính thức dự kiến tuần 10' },
+  { group: 'voice', name: 'Bản gốc chưa học tiếng Việt', status: 'Chỉ để thử nghiệm', tone: 'warn',
+    whereLabel: 'Người dùng thấy', where: 'Chỉ trong Tuỳ chọn nâng cao của trang So sánh giọng đọc',
+    caps: [['Giữ chất giọng nhân vật', N], ['Chỉ đọc tốt tiếng Trung và tiếng Anh', W], ['Khớp khẩu hình được', N]],
+    tech: 'indextts25_base · IndexTTS-2.5 d9e41aa · 6.2 GB' },
+  { group: 'voice', name: 'Bản thử nghiệm giữ chất giọng', status: 'Chưa cài', tone: 'off',
+    whereLabel: 'Người dùng thấy', where: 'Chỉ trong Tuỳ chọn nâng cao của trang So sánh giọng đọc, đang bị khoá',
+    caps: [['Giữ chất giọng nhân vật', N], ['Chưa khớp khẩu hình', W], ['Tốc độ đọc chỉnh được: 0,8 đến 1,25 lần', N]],
+    tech: 'vixtts · venv chưa cài · bản A/B chạy trên máy riêng của nhóm' },
+  { group: 'translate', name: 'Dịch theo ngữ cảnh cả đoạn', status: 'Sẵn sàng', tone: 'ok', isDefault: true,
+    whereLabel: 'Người dùng thấy', where: 'Cách dịch mặc định cho mọi video',
+    caps: [['Dịch theo ngữ cảnh', N], ['Giữ câu vừa thời gian nói', N], ['Từ tiếng Anh và tiếng Trung', N]],
+    tech: 'qwen25_hf · Qwen2.5-7B NF4 a09a3545 · 5.6 GB' },
+  { group: 'translate', name: 'Dịch theo ngữ cảnh, bản nhẹ', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Người dùng thấy', where: 'Không thấy, nhóm chỉ bật bản này khi máy thiếu bộ nhớ',
+    caps: [['Dịch theo ngữ cảnh', N], ['Giữ câu vừa thời gian nói', N], ['Từ tiếng Anh và tiếng Trung', N]],
+    tech: 'qwen25_gguf · Q4_K_M 6f2e9b1c · 5.2 GB' },
+  { group: 'translate', name: 'Dịch nhanh từng câu', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Người dùng thấy', where: 'Không thấy trên web, chỉ chọn được qua API hoặc dòng lệnh',
+    caps: [['Dịch từng câu riêng', W], ['Không giữ câu vừa thời gian nói', W], ['Từ tiếng Anh và tiếng Trung', N]],
+    tech: 'nllb200 · distilled-600M 9b1e7c44 · 2.0 GB' },
+  { group: 'other', name: 'Tách âm thanh khỏi video', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Dùng ở bước', where: 'Phân tích âm thanh',
+    caps: [['Chạy trên máy việc nhẹ', N]],
+    tech: 'ffmpeg_extract · ffmpeg 6.1' },
+  { group: 'other', name: 'Tách lời thoại khỏi nhạc nền', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Dùng ở bước', where: 'Phân tích âm thanh',
+    caps: [['Chạy trên máy xử lý chính', N], ['Tách riêng lời thoại và nhạc nền', N]],
+    tech: 'demucs · htdemucs_ft 04573f0d · 3.1 GB' },
+  { group: 'other', name: 'Chép lời thoại', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Dùng ở bước', where: 'Chép và dịch lời thoại',
+    caps: [['Tự nhận biết ngôn ngữ', N], ['Căn thời gian từng từ', N]],
+    tech: 'faster_whisper large-v3 edaa852e + whisperx_align 2c1f8a90 · 4.6 GB + 1.4 GB' },
+  { group: 'other', name: 'Nhận ra từng nhân vật', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Dùng ở bước', where: 'Chép và dịch lời thoại',
+    caps: [['Nhận được số nhân vật người dùng nhập', N]],
+    tech: 'pyannote community-1 · 3d9c1e2a · 1.2 GB' },
+  { group: 'other', name: 'Ghép thành video', status: 'Sẵn sàng', tone: 'ok',
+    whereLabel: 'Dùng ở bước', where: 'Ghép thành video',
+    caps: [['Chạy trên máy việc nhẹ', N], ['Hạ nhạc nền khi có lời', N], ['Đọc nhanh tối đa 1,3 lần', N]],
+    tech: 'ffmpeg_mix · ffmpeg 6.1' }
+];
+const ENGINE_TABS = [
+  { key: 'voice', label: 'Giọng lồng tiếng' },
+  { key: 'translate', label: 'Dịch' },
+  { key: 'other', label: 'Các bước khác' },
+  { key: 'all', label: 'Tất cả' }
+];
+
+// Cleanup. Sizes in GB per part; "older than 30 days" is the shared sample (12 video, 18,4 GB).
+// The sets are nested: 60 days is inside 30, 30 is inside 14.
+const CLEAN_CATS = [
+  { key: 'source', label: 'Âm thanh gốc chất lượng cao tách từ video', deep: false, tech: 'audio/source_44k.wav' },
+  { key: 'tmp', label: 'File nháp khi đọc thử và đọc lại từng câu', deep: false, tech: 'tts/tmp/' },
+  { key: 'mix', label: 'File tạm khi ghép thành video', deep: false, tech: 'mix/' },
+  { key: 'runs', label: 'Video và âm thanh của các bản cũ, giữ lại bản mới nhất', deep: false, tech: 'output/r{n}/ cũ' },
+  { key: 'stems', label: 'File âm thanh tách riêng: lời thoại gốc và nhạc nền', deep: true, tech: 'stems/' },
+  { key: 'tts', label: 'Các bản lồng giọng của từng câu', deep: true, tech: 'tts/' },
+  { key: 'refs', label: 'Đoạn giọng mẫu của từng nhân vật', deep: true, tech: 'refs/' }
+];
+const CLEAN_SETS = {
+  '14': { jobs: 31, gb: { source: 1.8, tmp: 9.3, mix: 6.2, runs: 30.1, stems: 3.6, tts: 5.9, refs: 0.036 } },
+  '30': { jobs: 12, gb: { source: 0.7, tmp: 3.6, mix: 2.4, runs: 11.7, stems: 1.4, tts: 2.3, refs: 0.014 } },
+  '60': { jobs: 4, gb: { source: 0.2, tmp: 1.2, mix: 0.8, runs: 3.9, stems: 0.5, tts: 0.8, refs: 0.005 } }
+};
+const DAY_OPTIONS = [14, 30, 60];
+const VERSIONS_TEXT = 'API 1.0.0 · dubcore 0.9.3 · git a41c9e7';
+const DISK = { used: 142, total: 500 };
+
+// Videos of other users that failed in the last 24 hours (same as Tổng quan).
+const INCIDENTS = [
+  { what: '“Cảnh đêm 2” của Vũ Thanh Tâm', problem: 'Chưa lồng được giọng cho một nhân vật', why: 'Đoạn giọng mẫu của nhân vật chưa rõ lời nên giọng bản nhanh không dùng được. Người dùng có thể lồng lại bằng “Giữ giọng nhân vật”.', when: 'Hôm nay, 10:12', refund: 'Đã hoàn 4 credit' },
+  { what: '“Hội thoại nhóm” của Hoàng Minh Đức', problem: 'Video nói ngôn ngữ chưa hỗ trợ', why: 'Video nói tiếng Hàn, hiện hệ thống mới nhận tiếng Anh và tiếng Trung.', when: 'Hôm qua, 18:40', refund: 'Đã hoàn 3 credit' }
+];
+
+// What is still on disk for "older than `days`" after earlier cleanups (c = smallest days already cleaned, null = never).
+function leftOf(days, c, pick) {
+  const set = CLEAN_SETS[String(days)] || CLEAN_SETS['30'];
+  if (c === null) return pick(set);
+  if (Number(days) >= c) return 0;
+  return Math.max(0, pick(set) - pick(CLEAN_SETS[String(c)]));
+}
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function hms(sec) { return pad2(Math.floor(sec / 3600) % 24) + ':' + pad2(Math.floor(sec / 60) % 60) + ':' + pad2(sec % 60); }
+function dec1(x) { const r = Math.round(x * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ','); }
+function gbLabel(x) {
+  if (x <= 0.0005) return '0 GB';
+  if (x < 0.1) return Math.round(x * 1000) + ' MB';
+  return dec1(x) + ' GB';
+}
+function lines(list) { return list.map(t => ({ text: t })); }
+function pill(tone, label) { const t = TONE[tone]; return { label: label, color: t.color, bg: t.bg }; }
+// Page-of-N helper for the "Trang 1/3" pager.
+function pageOf(list, size, page, go) {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const p = Math.min(Math.max(1, page || 1), pages);
+  return {
+    rows: list.slice((p - 1) * size, p * size),
+    pager: {
+      show: pages > 1, page: p, pages: pages,
+      prevOff: p <= 1, nextOff: p >= pages,
+      prevColor: p <= 1 ? '#9AA1AD' : '#14171C', prevCursor: p <= 1 ? 'not-allowed' : 'pointer',
+      nextColor: p >= pages ? '#9AA1AD' : '#14171C', nextCursor: p >= pages ? 'not-allowed' : 'pointer',
+      prev: () => go(Math.max(1, p - 1)),
+      next: () => go(Math.min(pages, p + 1))
+    }
+  };
+}
+function segment(on) {
+  return { bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none' };
+}
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.timerId = null;
+    this.cleanTimer = null;
+    this.copyTimer = null;
+    this.focusTab = null;
+    this.state = Object.assign({
+      paused: false, filter: 'voice', enginePage: 1,
+      days: '30', phase: 'idle', deep: false,
+      cleanedDays: null, archivedDays: null, freed: 0, cleanCount: 0, last: null, freedAt: '', toastOpen: false,
+      copied: false
+    }, this.seed(this.tweak()));
+  }
+
+  // Keyed reset: the `health` and `tab` tweaks restart the refresh clock and the load history and pick the open tab.
+  health() {
+    const h = this.props.health ?? 'ok';
+    return HEALTH[h] ? h : 'ok';
+  }
+  tweak() {
+    const tb = this.props.tab ?? 'overview';
+    return this.health() + '|' + (TAB_KEYS.indexOf(tb) >= 0 ? tb : 'overview');
+  }
+  seed(k) { return { tweak: k, tab: k.split('|')[1], tick: 0, left: 5, util: UTIL_START.slice(), checked: false }; }
+  cur() {
+    const k = this.tweak();
+    return this.state.tweak === k ? this.state : Object.assign({}, this.state, this.seed(k));
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  componentDidMount() {
+    this.timerId = setInterval(() => this.second(), 1000);
+  }
+
+  // Open a tab. focus = true when it came from the keyboard, so focus follows the tab.
+  goTab(k, focus) {
+    if (TAB_KEYS.indexOf(k) < 0) return;
+    if (focus) this.focusTab = k;
+    this.upd({ tab: k });
+  }
+  // Arrow keys, Home and End move between tabs (the selected tab is the only one in the Tab order).
+  tabKey(e, k) {
+    const i = TAB_KEYS.indexOf(k);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TAB_KEYS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.goTab(TAB_KEYS[(to + TAB_KEYS.length) % TAB_KEYS.length], true);
+  }
+  componentDidUpdate() {
+    if (!this.focusTab) return;
+    const el = typeof document !== 'undefined' ? document.getElementById('tab-' + this.focusTab) : null;
+    this.focusTab = null;
+    if (el) el.focus();
+  }
+  componentWillUnmount() {
+    if (this.timerId) clearInterval(this.timerId);
+    this.timerId = null;
+    this.clearCleanTimer();
+    if (this.copyTimer) clearTimeout(this.copyTimer);
+    this.copyTimer = null;
+  }
+
+  second() {
+    const s = this.cur();
+    if (s.paused) return;
+    const left = s.left - 1;
+    if (left <= 0) this.refresh();
+    else this.upd({ left: left });
+  }
+
+  // One status poll. The load history only moves while the machine reports normally.
+  refresh(extra) {
+    const s = this.cur();
+    const tick = s.tick + 1;
+    const change = Object.assign({ tick: tick, left: 5 }, extra || {});
+    if (this.health() === 'ok') change.util = s.util.slice(1).concat([UTIL_SEQ[tick % UTIL_SEQ.length]]);
+    this.upd(change);
+  }
+
+  clearCleanTimer() {
+    if (this.cleanTimer) {
+      clearTimeout(this.cleanTimer);
+      this.cleanTimer = null;
+    }
+  }
+
+  // Preview of a cleanup. A normal clean empties the first four parts; a deep clean also empties
+  // the separated audio, the per-sentence voices and the voice samples, so a video cleaned normally can still be archived later.
+  dry(s, days, deep) {
+    const rows = CLEAN_CATS.filter(x => deep || !x.deep).map(x => ({
+      cat: x,
+      gb: leftOf(days, x.deep ? s.archivedDays : s.cleanedDays, set => set.gb[x.key])
+    })).filter(r => r.gb > 0.0005);
+    const jobs = leftOf(days, deep ? s.archivedDays : s.cleanedDays, set => set.jobs);
+    const shown = jobs > 0 ? rows : [];
+    return {
+      jobs: jobs,
+      total: shown.reduce((a, r) => a + r.gb, 0),
+      deepExtra: shown.filter(r => r.cat.deep).reduce((a, r) => a + r.gb, 0),
+      rows: shown,
+      hasRuns: shown.some(r => r.cat.key === 'runs'),
+      canArchive: leftOf(days, s.archivedDays, set => set.jobs) > 0
+    };
+  }
+
+  // Why an empty preview is empty, and which choice would still find something.
+  emptyText(s, days, deep, canArchive) {
+    if (!deep && canArchive) return 'Video cũ hơn ' + days + ' ngày đã được dọn rồi. Nếu vẫn cần thêm chỗ, bạn có thể chọn Dọn sâu ngay bên dưới.';
+    const base = 'Không còn video nào cũ hơn ' + days + ' ngày cần dọn' + (deep ? ' sâu' : '') + '.';
+    const c = deep ? s.archivedDays : s.cleanedDays;
+    const shorter = DAY_OPTIONS.filter(o => o < Number(days) && leftOf(o, c, set => set.jobs) > 0);
+    if (shorter.length) return base + ' Bạn thử chọn ' + shorter[shorter.length - 1] + ' ngày, vẫn còn video để dọn.';
+    return base + ' Các video còn lại đều mới hơn 14 ngày hoặc thuộc nhóm luôn giữ.';
+  }
+
+  runDry() {
+    const s = this.cur();
+    if (s.phase === 'scanning' || s.phase === 'running') return;
+    this.clearCleanTimer();
+    this.upd({ phase: 'scanning', deep: false, toastOpen: false });
+    this.cleanTimer = setTimeout(() => {
+      this.cleanTimer = null;
+      this.upd({ phase: 'preview' });
+    }, 700);
+  }
+
+  confirmClean() {
+    const s = this.cur();
+    if (s.phase !== 'preview') return;
+    const days = s.days;
+    const deep = s.deep;
+    const r = this.dry(s, days, deep);
+    if (r.jobs <= 0) return;
+    this.clearCleanTimer();
+    this.upd({ phase: 'running' });
+    this.cleanTimer = setTimeout(() => {
+      this.cleanTimer = null;
+      const c = this.cur();
+      const d = Number(days);
+      this.upd({
+        phase: 'idle',
+        deep: false,
+        cleanedDays: c.cleanedDays === null ? d : Math.min(c.cleanedDays, d),
+        archivedDays: deep ? (c.archivedDays === null ? d : Math.min(c.archivedDays, d)) : c.archivedDays,
+        freed: c.freed + r.total,
+        cleanCount: c.cleanCount + 1,
+        last: { jobs: r.jobs, total: r.total, deep: deep, days: days },
+        freedAt: hms(BASE_SEC + c.tick * 5 + (5 - c.left)),
+        toastOpen: true
+      });
+    }, 1100);
+  }
+
+  copyVersions() {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(VERSIONS_TEXT).catch(() => {});
+      }
+    } catch (e) { /* the button still shows "Đã chép" */ }
+    if (this.copyTimer) clearTimeout(this.copyTimer);
+    this.upd({ copied: true });
+    this.copyTimer = setTimeout(() => {
+      this.copyTimer = null;
+      this.upd({ copied: false });
+    }, 2000);
+  }
+
+  renderVals() {
+    const s = this.cur();
+    const h = this.health();
+    const H = HEALTH[h];
+    const ok = h === 'ok';
+    const slow = h === 'degraded';
+    const down = h === 'down';
+    const T = TONE[H.tone];
+    const now = BASE_SEC + s.tick * 5;
+    const even = s.tick % 2 === 0;
+    const gpuAge = ok ? (even ? 3 : 8) : slow ? SLOW_AGES[s.tick % SLOW_AGES.length] : now - DOWN_SINCE;
+    const cpuAge = even ? 1 : 6;
+    const gpuLast = down ? hms(DOWN_SINCE) : hms(now - gpuAge);
+
+    // Storage after any cleanup.
+    const used = Math.round((DISK.used - s.freed) * 10) / 10;
+    const free = Math.round((DISK.total - used) * 10) / 10;
+    const diskPct = Math.round(used / DISK.total * 100);
+
+    // Overall status and the parts of the system.
+    const overall = { title: H.title, desc: H.desc, todo: H.todo, border: H.border, ring: T.ring, color: T.color };
+    const impact = H.impact.map(m => {
+      const t = TONE[m[2]];
+      return { label: m[0], word: m[1], dot: t.dot, ring: t.ring, color: t.color };
+    });
+    const part = (name, tone, word, note) => {
+      const t = TONE[tone];
+      const tinted = tone === 'warn' || tone === 'down';
+      return {
+        name: name, word: word, note: note, dot: t.dot, ring: t.ring, color: t.color,
+        bg: tinted ? t.bg : '#FFFFFF', border: tinted ? t.border : '#DDE1E7', noteColor: tinted ? '#14171C' : '#5A6170'
+      };
+    };
+    const checks = [
+      part('Dữ liệu tài khoản và video', 'ok', 'Hoạt động', 'Đọc và lưu bình thường'),
+      part('Hàng chờ', 'ok', 'Hoạt động', 'Nhận và chia việc bình thường'),
+      ok ? part('Máy xử lý chính', 'ok', 'Hoạt động', 'Báo cáo ' + gpuAge + ' giây trước')
+        : slow ? part('Máy xử lý chính', 'warn', 'Phản hồi chậm', 'Báo cáo ' + gpuAge + ' giây trước, bình thường là 10 giây')
+        : part('Máy xử lý chính', 'down', 'Mất kết nối', 'Không nhận được báo cáo từ 14:31:05'),
+      part('Máy chạy việc nhẹ', 'ok', 'Hoạt động', 'Báo cáo ' + cpuAge + ' giây trước'),
+      part('Ổ lưu trữ', 'ok', 'Hoạt động', 'Còn ' + dec1(free) + ' GB trống')
+    ];
+    const overallTech = lines(ok
+      ? ['GET /api/v1/health · 200 · status: ok', 'checks: database ok · redis ok · gpu_worker ok · cpu_worker ok · disk ok', 'gpu last_heartbeat ' + gpuLast + ' (heartbeat mỗi 10 s)', 'trang người dùng hỏi mỗi 15 s, hiện cảnh báo khi status khác ok']
+      : slow
+        ? ['GET /api/v1/health · 200 · status: ok (gpu_worker chưa quá ngưỡng offline 30 s)', 'GET /api/v1/system/status · gpu.last_heartbeat ' + gpuLast + ' (' + gpuAge + ' s trước, chuẩn 10 s)', 'trang này báo chậm khi heartbeat trễ quá 10 s, mất kết nối khi quá 30 s', 'khởi động lại: docker compose restart worker-gpu']
+        : ['GET /api/v1/health · 200 · status: degraded', 'checks.gpu_worker: offline · last_heartbeat 14:31:05 (quá ngưỡng 30 s)', 'checks: database ok · redis ok · cpu_worker ok · disk ok', 'khởi động lại: docker compose restart worker-gpu']);
+
+    // Main machine.
+    const mPill = ok ? pill('busy', 'Đang bận') : slow ? pill('warn', 'Phản hồi chậm') : pill('down', 'Mất kết nối');
+    const utilNow = ok ? s.util[s.util.length - 1] : 87;
+    const utilList = ok ? s.util : UTIL_START;
+    const memTotal = 24;
+    const machine = {
+      pillLabel: mPill.label, pillColor: mPill.color, pillBg: mPill.bg,
+      stale: !ok,
+      staleNote: slow
+        ? 'Máy báo cáo chậm. Số liệu dưới đây lấy từ lần báo cáo cuối lúc ' + gpuLast + '.'
+        : 'Máy chưa kết nối lại. Số liệu dưới đây lấy từ lần báo cáo cuối lúc 14:31:05.',
+      staleBorder: slow ? TONE.warn.border : TONE.down.border,
+      staleBg: slow ? TONE.warn.bg : TONE.down.bg,
+      staleColor: slow ? TONE.warn.color : TONE.down.color,
+      valColor: ok ? '#14171C' : '#5A6170',
+      load: utilNow + '%',
+      loadNote: ok ? '12 lần đo gần nhất, 5 giây một lần' : slow ? 'Theo lần báo cáo cuối lúc ' + gpuLast : 'Chưa có số mới từ 14:31:05',
+      loadAria: 'Mức bận 12 lần đo gần nhất: ' + utilList.join('%, ') + '%',
+      bars: utilList.map(v => ({ h: Math.max(3, Math.round(v * 0.28)), color: ok ? '#2348C9' : '#7A808C' })),
+      memFill: ok ? '#2348C9' : '#7A808C',
+      beatValue: down ? 'Mất kết nối' : gpuAge + ' giây trước',
+      beatNote: ok ? 'Máy báo cáo mỗi 10 giây' : slow ? 'Chậm hơn bình thường (10 giây)' : 'Lần cuối lúc 14:31:05',
+      beatColor: ok ? '#14171C' : slow ? '#8A4B00' : '#B42318',
+      doingTitle: ok ? 'Máy đang làm gì' : 'Lần báo cáo cuối, máy đang làm',
+      segs: PROCS.map(p => ({ pct: Math.round(p.gb / memTotal * 10000) / 100, color: p.color })),
+      memAria: 'Bộ nhớ đã dùng 13,2 trên [24] GB: lồng giọng 7,8 GB, giọng nghe thử 5,1 GB, hệ thống 0,3 GB',
+      procs: PROCS.map(p => ({ what: p.what, note: p.note, mem: p.mem, color: p.color })),
+      tech: lines([
+        'gpu [GPU của nhóm] · online ' + (down ? 'false' : 'true') + ' · last_heartbeat ' + gpuLast,
+        'utilization_percent ' + utilNow + ' · memory 13.2 / [24] GB · temp [66 °C]',
+        'tts · indextts2_vi · job_2c8v5n1d · 7.8 GB',
+        'gpu_interactive · indextts2_vi · 5.1 GB',
+        'CUDA context và driver · 0.3 GB'
+      ])
+    };
+
+    // Queue.
+    const qPill = ok ? pill('ok', 'Bình thường') : slow ? pill('warn', 'Chậm hơn bình thường') : pill('down', 'Tạm dừng');
+    const queue = {
+      pillLabel: qPill.label, pillColor: qPill.color, pillBg: qPill.bg,
+      sub: ok ? 'Video mới sẽ chờ khoảng 2 phút trước khi bắt đầu.'
+        : slow ? 'Video mới sẽ chờ lâu hơn bình thường vì máy xử lý đang chậm.'
+        : 'Video mới vẫn được nhận nhưng phải chờ máy xử lý chính kết nối lại. Nếu video không xong được, credit tự hoàn cho người dùng.',
+      runFill: '#2348C9',
+      runLegend: down ? 'Đang xử lý, tạm dừng' : 'Đang xử lý',
+      slotsAria: down
+        ? '2 chỗ có video đang xử lý nhưng tạm dừng, 1 chỗ đang xếp hàng, 2 chỗ còn trống'
+        : '2 chỗ đang xử lý, 1 chỗ đang xếp hàng, 2 chỗ còn trống',
+      items: QUEUE.map((q, i) => {
+        const st = down && q.status === 'running' ? PAUSED : STATUS[q.status];
+        return {
+          pos: String(i + 1), title: q.title, meta: q.meta, step: q.step[h],
+          hasBar: q.pct > 0, pct: q.pct, fill: down ? '#7A808C' : '#2348C9',
+          barAria: 'Tiến độ của “' + q.title + '”',
+          pillLabel: st.label, pillColor: st.color, pillBg: st.bg
+        };
+      }),
+      tech: lines([
+        'queue.items: job_2c8v5n1d clip_en_03 · running · tts · position 1',
+        'job_4h7n2c9x · running · asr (chờ hàng gpu) · position 2',
+        'job_7v1m5k3s · queued · position 3',
+        'tasks_queued: cpu 0 · gpu 1 · gpu_interactive 0',
+        'max_active_jobs 5 (queued + running, không tính awaiting_review)'
+      ])
+    };
+
+    // Workers.
+    const heavy = ok ? ['busy', 'Đang bận', 'Đang lồng giọng “Clip tiếng Anh 03”']
+      : slow ? ['warn', 'Phản hồi chậm', 'Vẫn đang lồng giọng “Clip tiếng Anh 03”, chậm hơn bình thường']
+      : ['down', 'Mất kết nối', '“Clip tiếng Anh 03” tạm dừng ở bước lồng giọng'];
+    const listen = ok ? ['ok', 'Rảnh', 'Sẵn sàng cho người dùng nghe thử']
+      : slow ? ['warn', 'Phản hồi chậm', 'Nghe thử có thể phải chờ vài giây']
+      : ['down', 'Mất kết nối', 'Người dùng tạm chưa nghe thử được'];
+    const gpuBeat = down ? 'Lần cuối lúc 14:31:05' : 'Báo cáo ' + gpuAge + ' giây trước';
+    const worker = (name, count, does, st, waiting, beat) => {
+      const p = pill(st[0], st[1]);
+      return { name: name, count: count, does: does, detail: st[2], waiting: 'Đang chờ: ' + waiting + ' việc', beat: beat, pillLabel: p.label, pillColor: p.color, pillBg: p.bg };
+    };
+    const workers = [
+      worker('Việc nhẹ', '2 máy', 'Tách âm thanh khỏi video và ghép thành video.', ['ok', 'Sẵn sàng', 'Không có việc đang làm'], 0, 'Báo cáo ' + cpuAge + ' giây trước'),
+      worker('Việc nặng', '1 máy', 'Tách lời thoại, chép, dịch và lồng giọng. Chạy trên máy xử lý chính.', heavy, 1, gpuBeat),
+      worker('Nghe thử', '1 máy', 'Nghe thử giọng, đọc lại hoặc dịch lại một câu. Chạy chung máy xử lý chính.', listen, 0, gpuBeat)
+    ];
+    const workerTech = lines([
+      'cpu × 2 · gpu × 1 · gpu_interactive × 1',
+      'queues: cpu 0 · gpu 1 · gpu_interactive 0',
+      'heartbeat mỗi 10 s · offline khi quá 30 s',
+      'gpu: ' + (down ? 'offline từ 14:31:05' : slow ? 'online, heartbeat trễ ' + gpuAge + ' s' : 'online, busy') + ' · current tts · indextts2_vi · job_2c8v5n1d'
+    ]);
+
+    // Voice engines and tools.
+    const countOf = k => (k === 'all' ? ENGINES.length : ENGINES.filter(e => e.group === k).length);
+    const filter = ENGINE_TABS.some(t => t.key === s.filter) ? s.filter : 'voice';
+    const engineTabs = ENGINE_TABS.map(t => Object.assign({
+      label: t.label, count: String(countOf(t.key)), pressed: filter === t.key,
+      pick: () => this.upd({ filter: t.key, enginePage: 1 })
+    }, segment(filter === t.key)));
+    const shown = ENGINES.filter(e => filter === 'all' || e.group === filter);
+    const enginePaged = pageOf(shown, ENGINE_PAGE, s.enginePage, pg => this.upd({ enginePage: pg }));
+    const engineRows = enginePaged.rows.map(e => {
+      const t = TONE[e.tone];
+      return {
+        name: e.name, nameColor: e.tone === 'off' ? '#5A6170' : '#14171C',
+        isDefault: !!e.isDefault, isRunning: !down && !!e.runs,
+        whereLabel: e.whereLabel, where: e.where,
+        caps: e.caps.map(c => ({ label: c[0], color: c[1] === W ? '#8A4B00' : '#4A5160', bg: c[1] === W ? '#FDF0DC' : '#EDEFF2' })),
+        status: e.status, dot: t.dot, ring: t.ring, color: t.color
+      };
+    });
+    const tabLabel = (ENGINE_TABS.find(t => t.key === filter) || ENGINE_TABS[0]).label;
+    const engineNote = ok
+      ? { show: false, text: '', border: '#DDE1E7', bg: '#FFFFFF', color: '#5A6170' }
+      : slow
+        ? { show: true, text: 'Các bộ chạy trên máy xử lý chính đang chậm hơn bình thường.', border: TONE.warn.border, bg: TONE.warn.bg, color: TONE.warn.color }
+        : { show: true, text: 'Các bộ chạy trên máy xử lý chính tạm thời chưa dùng được cho tới khi máy kết nối lại.', border: TONE.down.border, bg: TONE.down.bg, color: TONE.down.color };
+
+    // Cleanup.
+    const busy = s.phase === 'scanning' || s.phase === 'running';
+    const cleaning = s.phase === 'running';
+    const r = this.dry(s, s.days, s.deep);
+    const deepExtra = this.dry(s, s.days, true).deepExtra;
+    const L = s.last;
+    const clean = {
+      days: s.days,
+      setDays: e => {
+        const c = this.cur();
+        if (c.phase === 'scanning' || c.phase === 'running') return;
+        this.upd({ days: e.target.value, phase: c.phase === 'preview' ? 'preview' : 'idle', deep: false });
+      },
+      busy: busy,
+      cleaning: cleaning,
+      runDry: () => this.runDry(),
+      dryLabel: s.phase === 'scanning' ? 'Đang kiểm tra…' : 'Xem trước sẽ dọn gì',
+      dryBg: busy ? '#EEF0F3' : '#FFFFFF',
+      dryBorder: busy ? '#DDE1E7' : '#B9C0CA',
+      dryColor: busy ? '#7A808C' : '#14171C',
+      dryCursor: busy ? 'not-allowed' : 'pointer',
+      showPreview: s.phase === 'preview' || s.phase === 'running',
+      // While the preview is open the cleanup card takes the whole tab; the storage and version cards come back after.
+      sideDisplay: s.phase === 'preview' || s.phase === 'running' ? 'none' : 'flex',
+      dryTitle: r.jobs > 0 ? r.jobs + ' video cũ hơn ' + s.days + ' ngày, tổng ' + gbLabel(r.total) : 'Không có gì cần dọn',
+      previewHint: 'Những phần dưới đây sẽ bị xoá. Bạn kiểm tra lại rồi bấm “' + (s.deep ? 'Dọn sâu ' : 'Dọn ') + r.jobs + ' video” để xoá thật.',
+      hasJobs: r.jobs > 0,
+      listDisplay: r.jobs > 0 ? 'block' : 'none',
+      noJobs: r.jobs <= 0,
+      emptyText: this.emptyText(s, s.days, s.deep, r.canArchive),
+      rows: r.rows.map(x => ({ label: x.cat.label, size: gbLabel(x.gb), isDeep: x.cat.deep })),
+      total: gbLabel(r.total),
+      hasRuns: r.hasRuns,
+      showDeep: r.canArchive || s.deep,
+      deep: s.deep,
+      toggleDeep: () => {
+        const c = this.cur();
+        if (c.phase !== 'preview') return;
+        this.upd({ deep: !c.deep });
+      },
+      deepDesc: s.deep
+        ? 'Đã tính thêm ' + gbLabel(deepExtra) + ' vào tổng ở trên.'
+        : 'Lấy thêm khoảng ' + gbLabel(deepExtra) + ', nhưng các video này sẽ chuyển sang lưu trữ và không sửa được nữa.',
+      deepWarn: s.deep && r.jobs > 0,
+      archiveTitle: r.jobs + ' video sẽ chuyển sang lưu trữ',
+      keep: lines([
+        s.deep ? 'Video lồng tiếng và phụ đề của bản mới nhất' : 'Bản mới nhất của mỗi video, để người dùng vẫn sửa phụ đề và tạo lại video',
+        'Video đang xử lý, đang xếp hàng hoặc đang chờ duyệt phụ đề',
+        'Các video ví dụ có sẵn',
+        'Giọng đọc người dùng đã thêm và kết quả khảo sát chất lượng'
+      ]),
+      cancel: () => {
+        const c = this.cur();
+        if (c.phase === 'running') return;
+        this.clearCleanTimer();
+        this.upd({ phase: 'idle', deep: false });
+      },
+      cancelLabel: r.jobs > 0 ? 'Huỷ' : 'Đóng',
+      cancelColor: cleaning ? '#7A808C' : '#14171C',
+      cancelCursor: cleaning ? 'not-allowed' : 'pointer',
+      confirm: () => this.confirmClean(),
+      confirmLabel: cleaning ? 'Đang dọn…' : (s.deep ? 'Dọn sâu ' : 'Dọn ') + r.jobs + ' video',
+      confirmBg: cleaning ? '#EEF0F3' : '#B42318',
+      confirmBorder: cleaning ? '#DDE1E7' : '#B42318',
+      confirmColor: cleaning ? '#7A808C' : '#FFFFFF',
+      confirmCursor: cleaning ? 'not-allowed' : 'pointer',
+      toastOpen: s.toastOpen && !!L,
+      toastTitle: L ? (L.deep ? 'Đã dọn sâu và lưu trữ ' : 'Đã dọn ') + L.jobs + ' video, giải phóng ' + gbLabel(L.total) : '',
+      toastBody: L
+        ? 'Ổ lưu trữ còn trống ' + dec1(free) + ' GB. ' + (L.deep ? 'Các video này giờ chỉ còn xem và tải được.' : 'Bản mới nhất của mỗi video vẫn còn, người dùng vẫn sửa và tạo lại được.')
+        : '',
+      closeToast: () => this.upd({ toastOpen: false }),
+      normalCats: lines(CLEAN_CATS.filter(c => !c.deep).map(c => c.label)),
+      deepCats: lines(CLEAN_CATS.filter(c => c.deep).map(c => c.label)),
+      tech: lines([
+        'POST /api/v1/system/cleanup · older_than_days ' + s.days + ' · dry_run true · archive ' + (s.deep ? 'true' : 'false'),
+        'archive false: xoá ' + CLEAN_CATS.filter(c => !c.deep).map(c => c.tech).join(', '),
+        'archive true: xoá thêm ' + CLEAN_CATS.filter(c => c.deep).map(c => c.tech).join(', ') + ', đặt archived=true; sửa hoặc chạy lại trả 409 JOB_ARCHIVED',
+        'chỉ xét completed, failed, cancelled; bỏ qua job mẫu, /data/voices, /data/eval',
+        L ? 'lần cuối: jobs ' + L.jobs + ' · archived_jobs ' + (L.deep ? L.jobs : 0) + ' · older_than_days ' + L.days : 'chưa dọn lần nào trong phiên này'
+      ])
+    };
+
+    const disk = {
+      used: dec1(used) + ' GB',
+      pct: diskPct,
+      pctLabel: diskPct + '%',
+      free: dec1(free) + ' GB',
+      hasFreed: s.freed > 0,
+      freedLabel: s.cleanCount > 1
+        ? 'Đã giải phóng tổng ' + gbLabel(s.freed) + ' qua ' + s.cleanCount + ' lần dọn, lần cuối lúc ' + s.freedAt
+        : 'Vừa giải phóng ' + gbLabel(s.freed) + ' lúc ' + s.freedAt,
+      tech: '/data · used ' + String(used) + ' GB / 500 GB · free_gb ' + String(free)
+    };
+
+    // Tab bar. Machine and queue tabs carry a status dot while the main machine is slow or offline.
+    const tab = TAB_KEYS.indexOf(s.tab) >= 0 ? s.tab : 'overview';
+    const tabs = TABS.map(t => {
+      const on = t.key === tab;
+      const flagged = !ok && (t.key === 'machine' || t.key === 'queue');
+      return {
+        key: t.key, label: t.label,
+        selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+        line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+        hasDot: flagged, dot: T.dot, dotText: slow ? ', đang chậm' : ', có sự cố',
+        pick: () => this.goTab(t.key), keys: e => this.tabKey(e, t.key)
+      };
+    });
+    const tabHidden = {};
+    TAB_KEYS.forEach(k => { tabHidden[k] = k !== tab; });
+
+    return {
+      tabs: tabs,
+      tabHidden: tabHidden,
+      ringColor: s.paused ? '#7A808C' : '#2348C9',
+      ringDash: (s.left / 5 * 56.5).toFixed(1),
+      refreshLabel: s.paused ? 'Đã tạm dừng tự cập nhật' : 'Tự cập nhật sau ' + s.left + ' giây',
+      updatedLabel: down ? 'Kiểm tra lúc ' + hms(now) + ', chưa kết nối được máy xử lý chính' : 'Cập nhật lúc ' + hms(now),
+      updatedColor: down ? '#B42318' : '#5A6170',
+      paused: s.paused,
+      notPaused: !s.paused,
+      pauseLabel: s.paused ? 'Tiếp tục tự cập nhật' : 'Dừng tự cập nhật',
+      pauseBorder: s.paused ? '#2348C9' : '#B9C0CA',
+      pauseBg: s.paused ? '#E8EDFC' : '#FFFFFF',
+      pauseColor: s.paused ? '#1A3699' : '#14171C',
+      togglePause: () => this.upd({ paused: !this.cur().paused }),
+      refreshNow: () => this.refresh(),
+      recheck: () => {
+        const c = this.cur();
+        this.refresh({ checked: true, checkedAt: hms(BASE_SEC + (c.tick + 1) * 5) });
+      },
+      hasChecked: !ok && !!s.checked,
+      checkedNote: !s.checked ? ''
+        : 'Đã kiểm tra lại lúc ' + s.checkedAt + (slow ? ': máy vẫn phản hồi chậm. ' : ': máy vẫn chưa kết nối lại. ')
+          + (s.paused ? 'Tự cập nhật đang tạm dừng, bạn bấm “Tiếp tục tự cập nhật” ở đầu trang để trang tự theo dõi.' : 'Trang tiếp tục tự kiểm tra 5 giây một lần.'),
+
+      isOk: ok,
+      notOk: !ok,
+      overall: overall,
+      impact: impact,
+      checks: checks,
+      overallTech: overallTech,
+
+      machine: machine,
+      queue: queue,
+      workers: workers,
+      workerTech: workerTech,
+
+      engineTabs: engineTabs,
+      engineRows: engineRows,
+      engineListLabel: tabLabel,
+      engineFoot: 'Đang hiện ' + shown.length + ' trên ' + ENGINES.length + ' bộ. 12 bộ đã cài, 2 bộ chưa có hoặc chưa cài.',
+      enginePager: enginePaged.pager,
+      engineTech: lines(shown.map(e => e.name + ': ' + e.tech)),
+      engineNote: engineNote,
+
+      disk: disk,
+      clean: clean,
+      incidents: INCIDENTS,
+
+      copied: s.copied,
+      notCopied: !s.copied,
+      copyLabel: s.copied ? 'Đã chép' : 'Sao chép thông tin phiên bản',
+      copyAria: s.copied ? 'Đã chép thông tin phiên bản' : 'Sao chép thông tin phiên bản',
+      copyBorder: s.copied ? '#B6DEC5' : '#B9C0CA',
+      copyBg: s.copied ? '#E3F4EA' : '#FFFFFF',
+      copyColor: s.copied ? '#146C3A' : '#14171C',
+      copyVersions: () => this.copyVersions()
+    };
+  }
+}
+</script>
+
+
+</body></html>

@@ -1,0 +1,22 @@
+# Bỏ qua riêng cho docker/api.Dockerfile (BuildKit đọc file này thay cho .dockerignore ở gốc repo).
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info
+**/*.part
+.git
+.venvs
+.cache
+.local
+data
+backups
+web
+docs
+notebooks
+training
+third_party
+dubcore/tests
+server/tests
+.env

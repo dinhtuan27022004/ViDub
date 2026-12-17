@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Khảo sát chất lượng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F5F6F8}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+button,input,select,textarea{font:inherit}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F6F8; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+  <aside aria-label="Thanh điều hướng quản trị" style="flex: 1 1 256px; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px; box-sizing: border-box; background: #FFFFFF; border-right: 1px solid #DDE1E7; color: #14171C;">
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 8px;">
+      <a href="AdminDashboard.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>Lồng Tiếng Việt · Quản trị</span>
+      </a>
+      <span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; background: #FDF0DC; color: #8A4B00; font-size: 12px; line-height: 18px; font-weight: 700;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"></path></svg>Khu quản trị</span>
+    </div>
+    <nav aria-label="Trang quản trị" style="display: flex; flex-wrap: wrap; gap: 4px;">
+      <a href="AdminDashboard.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Tổng quan</a>
+      <a href="AdminUsers.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7"></path><path d="M18 14.3c2.1.7 3.5 2.6 3.5 5.7"></path></svg>Người dùng</a>
+      <a href="AdminBilling.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>Credit và giao dịch</a>
+      <a href="Eval.dc.html" aria-current="page" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 600; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="5" height="7" rx="2"></rect><rect x="16" y="14" width="5" height="7" rx="2"></rect></svg>Khảo sát chất lượng</a>
+      <a href="System.dc.html" style="flex: 1 1 168px; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; box-sizing: border-box; border-radius: 8px; background: transparent; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><path d="M7 7.5h.01"></path><path d="M7 16.5h.01"></path></svg>Hệ thống</a>
+    </nav>
+    <div aria-hidden="true" style="flex: 1 1 auto;"></div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 8px 0; border-top: 1px solid #EEF0F3;">
+      <span style="display: inline-flex; align-items: center; gap: 10px; min-width: 0;">
+        <span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 999px; background: #E8EDFC; color: #1A3699; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">QV</span>
+        <span style="display: flex; flex-direction: column; min-width: 0; line-height: 1.3;">
+          <span style="font-size: 14px; font-weight: 600; color: #14171C;">Quản trị viên</span>
+          <span style="font-size: 12px; color: #5A6170; overflow-wrap: anywhere;">admin@example.com</span>
+        </span>
+      </span>
+      <a href="AdminLogin.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: #5A6170; font-size: 14px; font-weight: 500; text-decoration: none;">Đăng xuất</a>
+    </div>
+  </aside>
+  <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column;">
+    <main style="flex: 1 0 auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 32px) 32px; box-sizing: border-box;">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 16px;">
+        <div style="flex: 1 1 420px; min-width: 0;">
+          <h1 style="margin: 0; font-size: clamp(22px, 2.2vw, 24px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Khảo sát chất lượng</h1>
+        </div>
+        <sc-if value="{{ isResults }}" hint-placeholder-val="{{ true }}">
+          <span style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 999px; background: #FFFFFF; font-size: 14px; font-weight: 500; white-space: nowrap;"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 999px; background: #1F9D55; box-shadow: 0 0 0 3px #E3F4EA;"></span>{{ countLine }}</span>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ isSignedOut }}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="err-title" style="padding: clamp(16px, 2vw, 20px); border: 1px solid #F5C2BE; border-radius: 12px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(20,23,28,.06);">
+          <div style="display: flex; align-items: flex-start; gap: 14px;">
+            <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 999px; background: #FDE8E7; color: #B42318; display: inline-flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+            <div style="flex: 1 1 auto; min-width: 0;">
+              <h2 id="err-title" style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 600; color: #14171C;">Phiên đăng nhập đã hết hạn</h2>
+              <p style="margin: 4px 0 0; font-size: 15px; color: #14171C;">Khu quản trị tự đăng xuất sau một thời gian không dùng để giữ an toàn cho dữ liệu. Bạn đăng nhập lại để xem khảo sát và kết quả.</p>
+              <p style="margin: 6px 0 0; font-size: 14px; color: #5A6170;">Người nghe vẫn làm khảo sát bình thường qua link, vì trang khảo sát không cần đăng nhập.</p>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">
+                <a href="AdminLogin.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none;">Đăng nhập lại</a>
+              </div>
+              <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+                <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+                <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                  <span>401 UNAUTHORIZED</span>
+                  <span>GET /api/v1/eval/mos/sets · GET /api/v1/eval/mos/results (cần đăng nhập)</span>
+                  <span>Trang chấm công khai /eval/{set_id} không cần đăng nhập</span>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="empty-title" style="display: flex; flex-direction: column; align-items: center; gap: 12px; padding: clamp(32px, 5vw, 48px) clamp(16px, 4vw, 32px); border: 1px dashed #B9C0CA; border-radius: 12px; background: #FFFFFF; text-align: center;">
+          <span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 999px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"></path><rect x="3" y="14" width="5" height="7" rx="2"></rect><rect x="16" y="14" width="5" height="7" rx="2"></rect></svg></span>
+          <h2 id="empty-title" style="margin: 0; font-size: 20px; line-height: 1.3; font-weight: 700;">Chưa có khảo sát nào</h2>
+          <p style="margin: 0; max-width: 560px; font-size: 15px; color: #5A6170;">Nhóm phát triển chuẩn bị khảo sát từ các đoạn lồng tiếng mẫu của từng giọng. Khi có khảo sát mới, nó sẽ hiện ở đây để bạn gửi link cho người nghe.</p>
+          <ol style="list-style: none; margin: 8px 0 0; padding: 0; width: 100%; max-width: 760px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; text-align: left;">
+            <li style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: #F5F6F8;"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">1</span><span style="font-size: 14px;"><span style="display: block; font-weight: 600;">Nhóm tạo khảo sát</span>Chọn các câu thoại và những giọng cần so sánh.</span></li>
+            <li style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: #F5F6F8;"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">2</span><span style="font-size: 14px;"><span style="display: block; font-weight: 600;">Bạn gửi link</span>Mời người nghe đeo tai nghe và chấm từng đoạn.</span></li>
+            <li style="display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 10px; background: #F5F6F8;"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #E8EDFC; color: #2348C9; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">3</span><span style="font-size: 14px;"><span style="display: block; font-weight: 600;">Xem kết quả</span>Điểm trung bình của từng giọng hiện ngay tại đây.</span></li>
+          </ol>
+          <button type="button" onClick="{{ recheck }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"></path><path d="M21 3v5h-5"></path></svg>Kiểm tra lại</button>
+          <p role="status" style="margin: 0; min-height: 21px; font-size: 14px; color: #5A6170;">{{ recheckMsg }}</p>
+          <details style="width: 100%; max-width: 760px; margin-top: 4px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170; text-align: left;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+              <span>GET /api/v1/eval/mos/sets → []</span>
+              <span>python -m dubcore.bench run --suite mos --presets default,indextts25_vi,f5tts_vi,mms_tts_vie --modes 1,2,3</span>
+              <span>python -m app.eval.build_mos_set</span>
+              <span>Audio chuẩn hoá −16 LUFS, chép sang /data/eval/mos/{set_id}/ · web không có API tạo bộ</span>
+            </div>
+          </details>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{ isResults }}" hint-placeholder-val="{{ true }}">
+        <!-- One tab bar for the selected survey: overview, share link, results, how to read them, voices and listener data -->
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; box-shadow: inset 0 -1px 0 #DDE1E7;">
+          <div role="tablist" aria-label="Các phần của khảo sát" style="display: flex; flex-wrap: wrap; gap: 0 4px; min-width: 0;">
+            <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+              <button type="button" role="tab" id="tab-{{ t.key }}" aria-selected="{{ t.selected }}" aria-controls="panel-{{ t.key }}" tabindex="{{ t.tabindex }}" onClick="{{ t.pick }}" onKeyDown="{{ t.keys }}" style="flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; box-sizing: border-box; border: 0; border-bottom: 2px solid {{ t.line }}; background: transparent; color: {{ t.color }}; font-size: 15px; font-weight: {{ t.weight }}; white-space: nowrap; cursor: pointer;">{{ t.label }}</button>
+            </sc-for>
+          </div>
+          <span style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: #5A6170; white-space: nowrap;">Đang xem <span style="font-weight: 600; color: #14171C;">{{ sv.name }}</span><span style="display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 600; color: {{ sv.pillColor }}; background: {{ sv.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ sv.statusLabel }}</span></span>
+        </div>
+        <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0" hidden="{{ tabHidden.overview }}" style="min-width: 0;">
+        <section aria-labelledby="surveys-title" style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+          <div style="min-width: 0;">
+            <h2 id="surveys-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Các khảo sát</h2>
+          </div>
+          <div role="group" aria-labelledby="surveys-title" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+            <sc-for list="{{ surveys }}" as="v" hint-placeholder-count="2">
+              <button type="button" aria-pressed="{{ v.selected }}" onClick="{{ v.pick }}" style="position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-height: 0; padding: 14px 16px; box-sizing: border-box; border: 1px solid {{ v.border }}; border-radius: 12px; background: {{ v.bg }}; box-shadow: {{ v.ring }}; color: #14171C; text-align: left; cursor: pointer;">
+                <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-right: 30px;">
+                  <span style="font-size: 16px; font-weight: 600;">{{ v.name }}</span>
+                  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ v.pillColor }}; background: {{ v.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ v.statusLabel }}</span>
+                </span>
+                <span style="font-size: 14px; color: #5A6170;">{{ v.meta }}</span>
+                <span style="font-size: 15px; font-weight: 600;">{{ v.people }}</span>
+                <span style="font-size: 13px; color: #5A6170;">{{ v.note }}</span>
+                <sc-if value="{{ v.selected }}" hint-placeholder-val="{{ true }}">
+                  <span aria-hidden="true" style="position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 999px; background: #2348C9; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg></span>
+                </sc-if>
+              </button>
+            </sc-for>
+            <div style="display: flex; flex-direction: column; gap: 4px; min-height: 0; padding: 14px 16px; box-sizing: border-box; border: 1px dashed #B9C0CA; border-radius: 12px; background: #FFFFFF; min-width: 0;">
+              <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; border-radius: 999px; background: #EEF0F3; color: #4A5160; display: inline-flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg></span>Muốn có khảo sát mới?</span>
+              <span style="font-size: 14px; color: #5A6170;">Bạn báo nhóm phát triển những giọng cần so sánh. Nhóm chuẩn bị khảo sát từ các đoạn lồng tiếng mẫu, khảo sát mới sẽ tự hiện ở đây.</span>
+              <details style="margin-top: auto; font-size: 13px; color: #5A6170;">
+                <summary style="padding: 6px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+                <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 4px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                  <span>python -m app.eval.build_mos_set</span>
+                  <span>Audio chép sang /data/eval/mos/{set_id}/ · không có API tạo bộ</span>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+          <section id="khao-sat" aria-labelledby="survey-title" style="margin-top: 20px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px;">
+            <div style="flex: 1 1 380px; min-width: 0;">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;">
+                <h2 id="survey-title" style="margin: 0; font-size: 20px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em;">{{ sv.name }}</h2>
+                <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ sv.pillColor }}; background: {{ sv.pillBg }};"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: currentColor;"></span>{{ sv.statusLabel }}</span>
+              </div>
+              <p style="margin: 4px 0 0; font-size: 14px; color: #5A6170; max-width: 640px;">{{ sv.desc }}</p>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0;">
+              <sc-if value="{{ isOpenSurvey }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                  <button type="button" aria-controls="panel-share" onClick="{{ goShare }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>Chia sẻ link khảo sát</button>
+                  <a href="MosRate.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; text-decoration: none;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"></path><path d="M20 4 11 13"></path><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>Mở trang khảo sát</a>
+                </div>
+              </sc-if>
+              <sc-if value="{{ isClosedSurvey }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                  <button type="button" disabled="{{ true }}" aria-describedby="closed-reason" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 8px; background: #EEF0F3; color: #7A808C; font-size: 15px; font-weight: 600; line-height: 1.2; text-align: center; cursor: not-allowed;">Chia sẻ link khảo sát</button>
+                  <button type="button" disabled="{{ true }}" aria-describedby="closed-reason" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 8px; background: #EEF0F3; color: #7A808C; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: not-allowed;">Mở trang khảo sát</button>
+                </div>
+                <span id="closed-reason" style="font-size: 13px; color: #5A6170;">Khảo sát đã đóng nên không nhận người nghe mới.</span>
+              </sc-if>
+            </div>
+          </div>
+
+          <sc-if value="{{ isOpenSurvey }}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top: 20px;">
+              <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px;">
+                <span id="people-label" style="font-size: 18px; line-height: 1.4; font-weight: 700;">{{ prog.people }}</span>
+                <span style="font-size: 14px; color: #5A6170;">{{ prog.goal }}</span>
+              </div>
+              <div role="progressbar" aria-labelledby="people-label" aria-valuemin="0" aria-valuemax="{{ prog.max }}" aria-valuenow="{{ prog.now }}" aria-valuetext="{{ prog.aria }}" style="position: relative; height: 12px; border-radius: 999px; background: #EEF0F3;">
+                <div style="height: 12px; width: {{ prog.pct }}%; border-radius: 999px; background: #2348C9;"></div>
+                <span aria-hidden="true" style="position: absolute; top: -4px; bottom: -4px; left: {{ prog.minPct }}%; width: 2px; border-radius: 1px; background: #14171C;"></span>
+              </div>
+              <div aria-hidden="true" style="position: relative; height: 18px; margin-top: 4px;">
+                <span style="position: absolute; left: {{ prog.minPct }}%; transform: translateX(-50%); font-size: 12px; line-height: 18px; color: #5A6170; white-space: nowrap;">{{ prog.minLabel }}</span>
+              </div>
+              <p style="margin: 6px 0 0; font-size: 14px;">{{ prog.note }}</p>
+            </div>
+          </sc-if>
+          <sc-if value="{{ isClosedSurvey }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; padding: 12px 16px; border-radius: 10px; border: 1px solid #DDE1E7; background: #F5F6F8; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5160" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600;">{{ closed.title }}</div>
+                <div style="font-size: 14px; margin-top: 2px;">{{ closed.text }}</div>
+              </div>
+            </div>
+          </sc-if>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px;">
+            <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="3">
+              <div style="padding: 14px 16px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+                <div style="font-size: 14px; color: #5A6170;">{{ t.label }}</div>
+                <div style="margin-top: 2px; font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums;">{{ t.value }}</div>
+                <div style="margin-top: 2px; font-size: 13px; color: #5A6170;">{{ t.note }}</div>
+              </div>
+            </sc-for>
+          </div>
+          </section>
+        </div>
+        <div id="panel-share" role="tabpanel" aria-labelledby="tab-share" tabindex="0" hidden="{{ tabHidden.share }}" style="min-width: 0;">
+          <section aria-label="Chia sẻ link khảo sát" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <sc-if value="{{ isOpenSurvey }}" hint-placeholder-val="{{ true }}">
+            <h2 id="share-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Gửi link này cho người nghe</h2>
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; margin-top: 16px;">
+            <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                <label for="survey-link" style="font-size: 14px; font-weight: 500; color: #14171C;">Link khảo sát</label>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                  <input id="survey-link" type="text" readOnly="{{ true }}" value="{{ share.link }}" onChange="{{ noop }}" onFocus="{{ selectAll }}" aria-describedby="survey-link-help" style="flex: 1 1 220px; min-width: 0; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px;">
+                  <button type="button" onClick="{{ copyLink }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid {{ share.linkBorder }}; border-radius: 8px; background: {{ share.linkBg }}; color: {{ share.linkColor }}; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; white-space: nowrap;">
+                    <sc-if value="{{ share.linkIdle }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg></sc-if>
+                    <sc-if value="{{ share.linkDone }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                    {{ share.linkLabel }}
+                  </button>
+                </div>
+                <span id="survey-link-help" style="font-size: 13px; color: #5A6170;">Phần trong ngoặc vuông là địa chỉ trang web của nhóm, sẽ điền khi trang chạy chính thức.</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                <label for="survey-invite" style="font-size: 14px; font-weight: 500; color: #14171C;">Lời mời mẫu</label>
+                <textarea id="survey-invite" readOnly="{{ true }}" value="{{ share.invite }}" onChange="{{ noop }}" rows="4" style="width: 100%; min-height: 104px; padding: 10px 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; line-height: 1.5; resize: vertical;"></textarea>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;">
+                  <button type="button" onClick="{{ copyInvite }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid {{ share.inviteBorder }}; border-radius: 8px; background: {{ share.inviteBg }}; color: {{ share.inviteColor }}; font-size: 15px; font-weight: 500; line-height: 1.2; cursor: pointer; white-space: nowrap;">
+                    <sc-if value="{{ share.inviteIdle }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg></sc-if>
+                    <sc-if value="{{ share.inviteDone }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+                    {{ share.inviteLabel }}
+                  </button>
+                </div>
+              </div>
+              <p role="status" style="margin: 0; min-height: 21px; font-size: 14px; font-weight: 500; color: #146C3A;">{{ share.msg }}</p>
+            </div>
+            <div style="flex: 0 1 200px; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; box-sizing: border-box; border: 1px solid #DDE1E7; border-radius: 10px; background: #FFFFFF; text-align: center;">
+              <div role="img" aria-label="{{ share.qrAria }}" style="padding: 8px; border: 1px solid #DDE1E7; border-radius: 8px; background: #FFFFFF;">
+                <div style="display: grid; grid-template-columns: repeat(21, 6px); grid-auto-rows: 6px;">
+                  <sc-for list="{{ qrCells }}" as="qc" hint-placeholder-count="441"><span style="display: block; width: 6px; height: 6px; background: {{ qc.bg }};"></span></sc-for>
+                </div>
+              </div>
+              <span style="font-size: 13px; font-weight: 600;">Mã QR minh hoạ</span>
+              <span style="font-size: 13px; color: #5A6170;">Chiếu mã này khi giới thiệu, người nghe quét bằng điện thoại để mở khảo sát.</span>
+            </div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ isClosedSurvey }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid #DDE1E7; background: #F5F6F8; color: #14171C;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A5160" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+              <div style="flex: 1 1 auto; min-width: 0;">
+                <div style="font-weight: 600;">{{ sv.name }} đã đóng</div>
+                <div style="font-size: 14px; margin-top: 2px;">Khảo sát đã đóng nên không nhận người nghe mới, không có link để chia sẻ.</div>
+              </div>
+            </div>
+          </sc-if>
+
+          <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #EEF0F3;">
+            <h3 id="how-title" style="margin: 0 0 10px; font-size: 15px; line-height: 1.4; font-weight: 600;">Cách khảo sát hoạt động</h3>
+            <ul aria-labelledby="how-title" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 24px; font-size: 14px;">
+              <li style="display: flex; align-items: flex-start; gap: 10px; min-width: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Người nghe mở link là làm được ngay, không cần tài khoản. Biệt danh không bắt buộc.</span></li>
+              <li style="display: flex; align-items: flex-start; gap: 10px; min-width: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Mỗi đoạn nghe có tối đa 3 câu hỏi: giọng có tự nhiên không, có giống giọng gốc không, có khớp khẩu hình không. Câu thứ ba chỉ hỏi khi đoạn nghe có kèm video. Chấm từ 1 (Rất kém) đến 5 (Rất tốt).</span></li>
+              <li style="display: flex; align-items: flex-start; gap: 10px; min-width: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Câu trả lời được lưu ngay sau mỗi đoạn. Bỏ dở rồi mở lại link trên cùng máy vẫn làm tiếp được.</span></li>
+              <li style="display: flex; align-items: flex-start; gap: 10px; min-width: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Thứ tự đoạn nghe được xáo riêng cho từng người. Tên giọng không hiện ở đâu trên trang khảo sát.</span></li>
+              <li style="display: flex; align-items: flex-start; gap: 10px; min-width: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Mọi đoạn nghe có âm lượng như nhau, nên to hay nhỏ không làm lệch điểm.</span></li>
+              <li style="display: flex; align-items: flex-start; gap: 10px; min-width: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg><span>Đoạn nghe được lưu riêng, nên xoá video gốc không làm mất khảo sát.</span></li>
+            </ul>
+          </div>
+
+          <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+              <sc-for list="{{ sv.tech }}" as="svt" hint-placeholder-count="4"><span>{{ svt.t }}</span></sc-for>
+              <span>session_id lưu trong localStorage · GET phiên trả rated_item_ids</span>
+              <span>POST /api/v1/eval/mos/sessions · POST /api/v1/eval/mos/sessions/{session_id}/ratings</span>
+              <span>GET /api/v1/eval/mos/items/{item_id}/audio?session= · không lộ tên hệ thống trong trang, header hay tên file</span>
+              <span>naturalness, similarity, sync: 1 đến 5</span>
+            </div>
+          </details>
+          </section>
+        </div>
+        <div id="panel-results" role="tabpanel" aria-labelledby="tab-results" tabindex="0" hidden="{{ tabHidden.results }}" style="min-width: 0;">
+        <section id="ket-qua" aria-labelledby="res-title" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px;">
+            <div style="flex: 1 1 300px; min-width: 0;">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;">
+                <h2 id="res-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">Kết quả</h2>
+                <span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #4A5160; background: #EDEFF2;">Số liệu minh hoạ</span>
+              </div>
+              <p style="margin: 0; font-size: 14px; color: #5A6170;">{{ res.sub }}</p>
+            </div>
+            <button type="button" onClick="{{ exportCsv }}" disabled="{{ exp.working }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: {{ exp.bg }}; color: {{ exp.color }}; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: center; cursor: {{ exp.cursor }}; white-space: nowrap;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>{{ exp.label }}</button>
+          </div>
+
+          <div role="status">
+            <sc-if value="{{ exp.working }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding: 10px 16px; border-radius: 10px; border: 1px solid #C9D4F6; background: #E8EDFC; color: #14171C;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A3699" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                <div style="flex: 1 1 auto; min-width: 0;">
+                  <div style="font-weight: 600; color: #1A3699;">Đang chuẩn bị file kết quả</div>
+                  <div style="font-size: 14px; margin-top: 2px;">{{ exp.what }}</div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ exp.done }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; padding: 10px 16px; border-radius: 10px; border: 1px solid #B6DEC5; background: #E3F4EA; color: #14171C;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#146C3A" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px;"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12 2.5 2.5 4.5-5"></path></svg>
+                <div style="flex: 1 1 auto; min-width: 0;">
+                  <div style="font-weight: 600; color: #146C3A;">Đã tạo file kết quả</div>
+                  <div style="font-size: 14px; margin-top: 2px;">{{ exp.doneText }}</div>
+                </div>
+                <button type="button" aria-label="Đóng thông báo tải file" onClick="{{ dismissExport }}" style="display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #14171C; cursor: pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+              </div>
+            </sc-if>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin-top: 12px;">
+            <div role="group" aria-label="Chọn câu hỏi để xem điểm" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; max-width: 100%; box-sizing: border-box; border-radius: 10px; background: #EEF0F3;">
+              <sc-for list="{{ critTabs }}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{ o.pressed }}" onClick="{{ o.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 8px; background: {{ o.bg }}; color: {{ o.color }}; font-size: 14px; font-weight: {{ o.weight }}; box-shadow: {{ o.shadow }}; cursor: pointer;">{{ o.label }}</button>
+              </sc-for>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex: 0 1 300px; min-width: 0;">
+              <label for="sort-res" style="flex: none; font-size: 14px; font-weight: 500; color: #5A6170; white-space: nowrap;">Sắp xếp</label>
+              <select id="sort-res" value="{{ sort }}" onChange="{{ setSort }}" style="flex: 1 1 auto; min-width: 0; height: 44px; padding: 0 12px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 15px; cursor: pointer;">
+                <option value="order">Theo thứ tự trong khảo sát</option>
+                <option value="score">Điểm cao đến thấp</option>
+              </select>
+            </div>
+          </div>
+          <p style="margin: 12px 0 0; font-size: 14px; color: #5A6170;">Người nghe trả lời: <span style="color: #14171C; font-weight: 500;">“{{ res.question }}”</span></p>
+
+          <ul aria-label="{{ res.listAria }}" style="list-style: none; margin: 8px 0 0; padding: 0;">
+            <sc-for list="{{ bars }}" as="b" hint-placeholder-count="6">
+              <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 0; border-top: 1px solid #EEF0F3;">
+                <span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                  <span style="font-size: 15px; font-weight: 600;">{{ b.name }}</span>
+                  <span style="display: flex; flex-wrap: wrap; gap: 4px 6px;">
+                    <sc-for list="{{ b.badges }}" as="bb" hint-placeholder-count="2"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: {{ bb.color }}; background: {{ bb.bg }};">{{ bb.label }}</span></sc-for>
+                    <sc-if value="{{ b.isBest }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: #146C3A; background: #E3F4EA;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Cao nhất</span></sc-if>
+                  </span>
+                </span>
+                <span style="flex: 2 1 280px; min-width: 0; display: flex; align-items: center; gap: 12px;">
+                  <sc-if value="{{ b.hasVal }}" hint-placeholder-val="{{ true }}">
+                    <span role="img" aria-label="{{ b.aria }}" style="flex: 1 1 auto; min-width: 80px; position: relative; display: block; height: 12px; border-radius: 999px; background: #EEF0F3; overflow: hidden;">
+                      <span style="display: block; height: 12px; width: {{ b.pct }}%; border-radius: 999px; background: {{ b.fill }};"></span>
+                      <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 20%; width: 2px; background: #FFFFFF;"></span>
+                      <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 40%; width: 2px; background: #FFFFFF;"></span>
+                      <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 60%; width: 2px; background: #FFFFFF;"></span>
+                      <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 80%; width: 2px; background: #FFFFFF;"></span>
+                    </span>
+                    <span aria-hidden="true" style="flex: none; width: 40px; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums;">{{ b.value }}</span>
+                    <span aria-hidden="true" style="flex: none; display: inline-flex; justify-content: center; min-width: 84px; padding: 2px 10px; box-sizing: border-box; border-radius: 999px; font-size: 13px; line-height: 20px; font-weight: 600; white-space: nowrap; color: {{ b.labelColor }}; background: {{ b.labelBg }};">{{ b.label }}</span>
+                  </sc-if>
+                  <sc-if value="{{ b.isNull }}" hint-placeholder-val="{{ false }}">
+                    <span style="display: flex; flex-direction: column; min-width: 0;">
+                      <span style="font-size: 14px; font-weight: 600; color: #4A5160;">{{ b.nullLabel }}</span>
+                      <span style="font-size: 13px; color: #5A6170;">{{ b.nullWhy }}</span>
+                    </span>
+                  </sc-if>
+                </span>
+              </li>
+            </sc-for>
+          </ul>
+          <p style="margin: 0; padding-top: 10px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">Thanh đầy là 5 điểm, mỗi khúc là 1 điểm: 1 Rất kém · 2 Kém · 3 Tạm được · 4 Tốt · 5 Rất tốt.{{ res.legendRef }}</p>
+          <details style="margin-top: 8px; font-size: 14px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Xem cả 3 câu hỏi dạng bảng</summary>
+            <div style="overflow-x: auto; margin-top: 4px; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+              <div role="table" aria-label="{{ res.tableAria }}" style="min-width: 720px; font-size: 14px; color: #14171C;">
+                <div role="rowgroup">
+                  <div role="row" style="display: grid; grid-template-columns: minmax(220px, 2fr) 120px 130px 130px 100px; gap: 12px; align-items: center; padding: 10px 16px; background: #F5F6F8; border-bottom: 1px solid #DDE1E7; font-size: 13px; font-weight: 600; color: #5A6170;">
+                    <span role="columnheader">Giọng</span>
+                    <span role="columnheader" style="text-align: right;">Độ tự nhiên</span>
+                    <span role="columnheader" style="text-align: right;">Giống giọng gốc</span>
+                    <span role="columnheader" style="text-align: right;">Khớp thời gian</span>
+                    <span role="columnheader" style="text-align: right;">Lượt chấm</span>
+                  </div>
+                </div>
+                <div role="rowgroup">
+                  <sc-for list="{{ tableRows }}" as="r" hint-placeholder-count="6">
+                    <div role="row" style="display: grid; grid-template-columns: minmax(220px, 2fr) 120px 130px 130px 100px; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #EEF0F3;">
+                      <span role="rowheader" style="font-weight: 600; min-width: 0;">{{ r.name }}</span>
+                      <sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="3">
+                        <span role="cell" style="text-align: right; font-variant-numeric: tabular-nums; font-weight: {{ c.weight }}; color: {{ c.color }};">{{ c.text }}</span>
+                      </sc-for>
+                      <span role="cell" style="text-align: right; font-variant-numeric: tabular-nums;">{{ r.votes }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+            <p style="margin: 8px 0 4px; font-size: 13px;">Số in đậm là điểm cao nhất của mỗi câu hỏi, không tính giọng người thật.</p>
+          </details>
+          <details style="margin-top: 8px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+            <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+              <sc-for list="{{ techResults }}" as="tr" hint-placeholder-count="6"><span>{{ tr.t }}</span></sc-for>
+              <span>CI95 = 1.96 × sd / √n (n = số phiếu của hệ thống); hai khoảng chồng nhau thì chưa kết luận hơn kém</span>
+              <span>{{ techEndpoint }}</span>
+              <span>CSV {{ techCsvName }} (ghép với python -m dubcore.bench report theo khoá &lt;adapter&gt;_m&lt;mức&gt;):</span>
+              <sc-for list="{{ csvLines }}" as="l" hint-placeholder-count="7"><span style="padding-left: 12px;">{{ l.t }}</span></sc-for>
+            </div>
+          </details>
+        </section>
+        </div>
+        <div id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" tabindex="0" hidden="{{ tabHidden.reading }}" style="min-width: 0;">
+          <section aria-label="Đọc kết quả" style="background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
+            <div style="padding: 16px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+              <h2 style="margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600;">Đọc nhanh</h2>
+              <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px;">
+                <sc-for list="{{ quick }}" as="qk" hint-placeholder-count="3">
+                  <li><span style="font-weight: 600;">{{ qk.crit }}:</span> {{ qk.text }}</li>
+                </sc-for>
+                <sc-if value="{{ hasRef }}" hint-placeholder-val="{{ true }}">
+                  <li>{{ refLine }}</li>
+                </sc-if>
+              </ul>
+            </div>
+            <div style="padding: 16px; border-radius: 10px; background: #F5F6F8; min-width: 0;">
+              <h2 style="margin: 0 0 8px; font-size: 15px; line-height: 1.4; font-weight: 600;">Cách đọc kết quả</h2>
+              <ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px;">
+                <li>Điểm là trung bình của mọi người nghe. Mỗi người chấm một lần cho mỗi đoạn.</li>
+                <li>Khi hai giọng chênh nhau ít, kết quả ghi “chưa đủ chắc” thay vì xếp hơn kém. Mời thêm người nghe sẽ giúp kết quả rõ hơn.</li>
+                <sc-if value="{{ hasRef }}" hint-placeholder-val="{{ true }}">
+                  <li>Giọng người thật không tính độ giống giọng gốc, vì người đọc khác người trong phim.</li>
+                </sc-if>
+                <li>Khớp thời gian chỉ chấm cho các giọng biết chỉnh độ dài câu cho vừa lúc nhân vật nói. Người nghe xem đoạn đó kèm video rồi mới chấm.</li>
+                <li>Chữ cạnh điểm là mức gần nhất trên thang chấm, ví dụ 3,48 ghi “Tạm được” còn 3,52 ghi “Tốt”. Khi so hai giọng, bạn xem phần Đọc nhanh thay vì chỉ nhìn chữ.</li>
+              </ul>
+            </div>
+          </div>
+          </section>
+        </div>
+        <div id="panel-voices" role="tabpanel" aria-labelledby="tab-voices" tabindex="0" hidden="{{ tabHidden.voices }}" style="min-width: 0;">
+          <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start;">
+          <section aria-labelledby="voices-title" style="flex: 2 1 520px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <h2 id="voices-title" style="margin: 0; font-size: 17px; line-height: 28px; font-weight: 600;">{{ voicesTitle }}</h2>
+            <p style="margin: 0 0 8px; font-size: 14px; color: #5A6170;">{{ voicesSub }}</p>
+            <ol style="list-style: none; margin: 0; padding: 0;">
+              <sc-for list="{{ voices }}" as="y" hint-placeholder-count="6">
+                <li style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid #EEF0F3;">
+                  <span aria-hidden="true" style="flex: none; width: 26px; height: 26px; border-radius: 999px; background: #EEF0F3; color: #4A5160; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;">{{ y.n }}</span>
+                  <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                    <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;">
+                      <span style="font-size: 15px; font-weight: 600;">{{ y.name }}</span>
+                      <sc-for list="{{ y.badges }}" as="yb" hint-placeholder-count="2"><span style="display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; color: {{ yb.color }}; background: {{ yb.bg }};">{{ yb.label }}</span></sc-for>
+                    </span>
+                    <span style="font-size: 13px; color: #5A6170;">{{ y.desc }}</span>
+                  </span>
+                </li>
+              </sc-for>
+            </ol>
+            <sc-if value="{{ isMainSet }}" hint-placeholder-val="{{ true }}">
+            </sc-if>
+            <details style="margin-top: 12px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <sc-for list="{{ voiceTech }}" as="vt" hint-placeholder-count="6"><span>{{ vt.t }}</span></sc-for>
+                <span>Khoá &lt;adapter&gt;_m&lt;mức&gt;, dùng chung với benchmark và trang So sánh giọng đọc</span>
+                <sc-if value="{{ isMainSet }}" hint-placeholder-val="{{ true }}"><span>indextts25_vi_m1, vixtts_m1: chỉ so A/B, không vào bộ chính</span></sc-if>
+              </div>
+            </details>
+          </section>
+          <section aria-labelledby="privacy-title" style="flex: 1 1 300px; background: #FFFFFF; border: 1px solid #DDE1E7; border-radius: 12px; box-shadow: 0 1px 2px rgba(20,23,28,.06); padding: clamp(16px, 2vw, 24px); min-width: 0;">
+            <h2 id="privacy-title" style="margin: 0 0 8px; font-size: 17px; line-height: 28px; font-weight: 600;">Dữ liệu người tham gia</h2>
+            <p style="margin: 0; font-size: 14px;">Chỉ lưu biệt danh người nghe tự nhập. Không lưu tên thật hay email.</p>
+            <p style="margin: 8px 0 0; font-size: 14px; color: #5A6170;">Cuối khảo sát, mỗi người nghe nhận một mã lượt trả lời, ví dụ 5Q8W-2E3R. Khi có người muốn rút lại câu trả lời, họ gửi mã này cho bạn. Bạn chuyển mã cho nhóm phát triển, toàn bộ điểm của lượt đó sẽ được bỏ khỏi kết quả.</p>
+            <details style="margin-top: 16px; padding-top: 4px; border-top: 1px solid #EEF0F3; font-size: 13px; color: #5A6170;">
+              <summary style="padding: 8px 0; font-weight: 500; cursor: pointer;">Chi tiết kỹ thuật</summary>
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; color: #5A6170; overflow-wrap: anywhere;">
+                <span>Mã 5Q8W-2E3R = session_id mos_5q8w2e3r</span>
+                <span>python -m app.eval.delete_session &lt;session_id&gt;</span>
+                <span>mos_ratings xoá theo CASCADE · không có API xoá phiên</span>
+              </div>
+            </details>
+          </section>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+    <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: 14px clamp(16px, 4vw, 32px); box-sizing: border-box; font-size: 13px; color: #5A6170;">Prototype · dữ liệu minh hoạ</div>
+    </footer>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;state&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;results&quot;,&quot;sharing&quot;,&quot;empty&quot;,&quot;signed_out&quot;],&quot;default&quot;:&quot;results&quot;,&quot;section&quot;:&quot;Trạng thái&quot;},&quot;tab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;overview&quot;,&quot;share&quot;,&quot;results&quot;,&quot;reading&quot;,&quot;voices&quot;],&quot;default&quot;:&quot;overview&quot;,&quot;section&quot;:&quot;Trạng thái&quot;}}">
+// Demo states of the page. "sharing" opens the "Chia sẻ link" tab of Bộ chính v1.
+const VIEWS = ['results', 'sharing', 'empty', 'signed_out'];
+// The page's tabs (shown when there are surveys). The "tab" tweak picks the one open at start.
+const TABS = [
+  { key: 'overview', label: 'Tổng quan' },
+  { key: 'share', label: 'Chia sẻ link' },
+  { key: 'results', label: 'Kết quả' },
+  { key: 'reading', label: 'Đọc kết quả' },
+  { key: 'voices', label: 'Giọng và người nghe' }
+];
+const TAB_KEYS = TABS.map(t => t.key);
+const NOW_TIME = '14:32';
+
+// How many listeners a survey needs before its results go into the report.
+const RATER_MIN = 20;
+const RATER_GOAL = 24;
+// Time per clip, as on the public survey page (30 clips take about 15 minutes).
+const MIN_PER_CLIP = 0.5;
+// The public address is not known yet, so it stays a bracketed placeholder.
+const LINK_HOST = '[địa chỉ trang]';
+
+// The public survey's 1 to 5 scale (MosRate) and the colour pair of each word.
+const SCALE = ['Rất kém', 'Kém', 'Tạm được', 'Tốt', 'Rất tốt'];
+const SCALE_TONE = {
+  'Rất tốt': { color: '#146C3A', bg: '#E3F4EA' },
+  'Tốt': { color: '#1A3699', bg: '#E8EDFC' },
+  'Tạm được': { color: '#8A4B00', bg: '#FDF0DC' },
+  'Kém': { color: '#B42318', bg: '#FDE8E7' },
+  'Rất kém': { color: '#B42318', bg: '#FDE8E7' }
+};
+
+const SURVEY_STATUS = {
+  open: { label: 'Đang mở', color: '#146C3A', bg: '#E3F4EA' },
+  closed: { label: 'Đã đóng', color: '#4A5160', bg: '#EDEFF2' }
+};
+
+// The 3 questions of every clip. `tech` is the rating field, for "Chi tiết kỹ thuật" only.
+const CRITERIA = [
+  { key: 'natural', label: 'Độ tự nhiên', question: 'Giọng nghe có tự nhiên không?', tech: 'MOS' },
+  { key: 'similar', label: 'Giống giọng gốc', question: 'Giọng có giống giọng gốc của nhân vật không?', tech: 'SMOS' },
+  { key: 'timing', label: 'Khớp thời gian', question: 'Lời nói có khớp với khẩu hình và thời gian không?', tech: 'sync' }
+];
+const NULL_INFO = {
+  similar: { label: 'Không tính', why: 'Người đọc khác người trong phim nên không so giọng.' },
+  timing: { label: 'Không đo', why: 'Đoạn nghe của giọng này không kèm video.' }
+};
+
+const BADGE = {
+  ref: { label: 'Bản tham chiếu', color: '#4A5160', bg: '#EDEFF2' },
+  live: { label: 'Đang dùng', color: '#1A3699', bg: '#E8EDFC' },
+  trial: { label: 'Đang thử nghiệm', color: '#8A4B00', bg: '#FDF0DC' },
+  low: { label: 'Mốc thấp', color: '#4A5160', bg: '#EDEFF2' }
+};
+
+// Voices compared in the surveys, by their friendly names. The key is the system key,
+// shown only in "Chi tiết kỹ thuật".
+const VOICES = {
+  human_ref: { name: 'Giọng người thật (bản tham chiếu)', desc: 'Người Việt đọc bản dịch, đã đồng ý cho dùng giọng. Là mốc cao nhất để so sánh.', badges: ['ref'], ref: true },
+  indextts2_vi_m2: { name: 'Giữ giọng nhân vật', desc: 'Giọng người dùng đang dùng mặc định, ưu tiên khớp khẩu hình.', badges: ['live'], ref: false },
+  indextts25_vi_m2: { name: 'Giọng mới của nhóm', desc: 'Giọng nhóm luyện thêm cho tiếng Việt. Người dùng đang thấy là “Sắp có”.', badges: ['trial'], ref: false },
+  indextts25_vi_m3: { name: 'Giọng mới của nhóm · khớp chính xác', desc: 'Cùng giọng mới, chỉnh độ dài từng câu khớp đúng lúc nhân vật nói.', badges: ['trial'], ref: false },
+  f5tts_vi_m2: { name: 'Giữ giọng nhân vật · bản nhanh', desc: 'Nhanh hơn, cần đoạn thoại mẫu rõ lời.', badges: ['live'], ref: false },
+  mms_tts_vie_m1: { name: 'Giọng đọc chuẩn', desc: 'Một giọng chung cho mọi nhân vật, không giữ chất giọng. Là mốc thấp để so sánh.', badges: ['live', 'low'], ref: false }
+};
+
+// SPEC2 section 6 "survey". n = [Độ tự nhiên, Giống giọng gốc, Khớp thời gian]; ci = 95% interval
+// half-widths (technical only). Bộ thử nghiệm results come from the v1 screen (3 people × 10 clips).
+const SURVEYS = [
+  { key: 'bo_chinh_v1', name: 'Bộ chính v1', status: 'open', clips: 30, versions: 6, participants: 14, ratings: 420, created: '02/10/2026',
+    link: '/eval/set_4m8q2x7c', setId: 'set_4m8q2x7c', main: true,
+    results: [
+      { sys: 'human_ref', n: [4.52, null, null], ci: [0.14, null, null], votes: 70 },
+      { sys: 'indextts2_vi_m2', n: [3.61, 3.48, 3.72], ci: [0.19, 0.21, 0.24], votes: 70 },
+      { sys: 'indextts25_vi_m2', n: [3.84, 3.66, 3.79], ci: [0.18, 0.20, 0.23], votes: 70 },
+      { sys: 'indextts25_vi_m3', n: [3.79, 3.63, 3.95], ci: [0.19, 0.21, 0.22], votes: 70 },
+      { sys: 'f5tts_vi_m2', n: [3.52, 3.41, 3.88], ci: [0.20, 0.22, 0.23], votes: 70 },
+      { sys: 'mms_tts_vie_m1', n: [2.86, 1.62, null], ci: [0.21, 0.17, null], votes: 70 }
+    ] },
+  { key: 'bo_thu_nghiem', name: 'Bộ thử nghiệm', status: 'closed', clips: 10, versions: 3, participants: 3, ratings: 30, created: '28/09/2026',
+    link: '/eval/set_9d2k5p1w', setId: 'set_9d2k5p1w', main: false,
+    results: [
+      { sys: 'indextts2_vi_m2', n: [3.40, 3.30, 3.60], ci: [0.55, 0.58, 0.52], votes: 10 },
+      { sys: 'f5tts_vi_m2', n: [3.30, 3.20, 3.70], ci: [0.61, 0.63, 0.57], votes: 10 },
+      { sys: 'mms_tts_vie_m1', n: [2.70, 1.60, null], ci: [0.56, 0.47, null], votes: 10 }
+    ] }
+];
+
+function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function dec(x, digits) { return x.toFixed(digits).replace('.', ','); }
+function f2(v) { return v === null ? '' : v.toFixed(2); }
+function scaleWord(v) { return SCALE[Math.min(5, Math.max(1, Math.round(v))) - 1]; }
+function segment(on) {
+  return { bg: on ? '#FFFFFF' : 'transparent', color: on ? '#2348C9' : '#5A6170', weight: on ? 600 : 500, shadow: on ? '0 1px 2px rgba(20,23,28,.12)' : 'none' };
+}
+function badgeList(keys) { return keys.map(k => ({ label: BADGE[k].label, color: BADGE[k].color, bg: BADGE[k].bg })); }
+
+// "Mã QR minh hoạ": a 21 × 21 grid with the three corner squares and a fixed pseudo-random fill.
+function buildQr(seed) {
+  const N = 21;
+  const corners = [[0, 0], [0, N - 7], [N - 7, 0]];
+  const finder = (r, c) => {
+    for (let k = 0; k < corners.length; k++) {
+      const r0 = corners[k][0];
+      const c0 = corners[k][1];
+      if (r >= r0 - 1 && r <= r0 + 7 && c >= c0 - 1 && c <= c0 + 7) {
+        const rr = r - r0;
+        const cc = c - c0;
+        if (rr < 0 || rr > 6 || cc < 0 || cc > 6) return 0;
+        return Math.max(Math.abs(rr - 3), Math.abs(cc - 3)) === 2 ? 0 : 1;
+      }
+    }
+    return -1;
+  };
+  let x = seed;
+  const cells = [];
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      let on = finder(r, c);
+      if (on < 0) {
+        if (r === 6 || c === 6) on = (r + c) % 2 === 0 ? 1 : 0;
+        else { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; on = ((x >>> 0) % 100) < 48 ? 1 : 0; }
+      }
+      cells.push({ bg: on ? '#14171C' : '#FFFFFF' });
+    }
+  }
+  return cells;
+}
+const QR_CELLS = buildQr(4827);
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.copyTimer = null;
+    this.exportTimer = null;
+    this.focusTab = null;
+    this.state = Object.assign({ crit: 'natural', sort: 'order' }, this.seed(this.tweak()));
+  }
+
+  // Keyed reset: the "state" and "tab" tweaks seed the selected survey, the open tab and the notices.
+  view() {
+    const t = this.props.state ?? 'results';
+    return VIEWS.indexOf(t) >= 0 ? t : 'results';
+  }
+  tweak() {
+    const tb = this.props.tab ?? 'overview';
+    return this.view() + '|' + (TAB_KEYS.indexOf(tb) >= 0 ? tb : 'overview');
+  }
+  seed(k) {
+    const parts = k.split('|');
+    return { tweak: k, survey: 'bo_chinh_v1', tab: parts[0] === 'sharing' ? 'share' : parts[1], copied: '', exportState: 'idle', rechecked: false };
+  }
+  cur() {
+    const t = this.tweak();
+    return this.state.tweak === t ? this.state : Object.assign({}, this.state, this.seed(t));
+  }
+  upd(change) { this.setState(Object.assign({}, this.cur(), change)); }
+
+  componentWillUnmount() { this.stopCopy(); this.stopExport(); }
+  stopCopy() { if (this.copyTimer) { clearTimeout(this.copyTimer); this.copyTimer = null; } }
+  stopExport() { if (this.exportTimer) { clearTimeout(this.exportTimer); this.exportTimer = null; } }
+
+  current() {
+    const s = this.cur();
+    return SURVEYS.find(x => x.key === s.survey) || SURVEYS[0];
+  }
+
+  pickSurvey(key) {
+    if (this.cur().survey === key) return;
+    this.stopCopy();
+    this.stopExport();
+    this.upd({ survey: key, copied: '', exportState: 'idle' });
+  }
+
+  // Open a tab. focus = true when it came from the keyboard, so focus follows the tab.
+  goTab(k, focus) {
+    if (TAB_KEYS.indexOf(k) < 0) return;
+    if (focus) this.focusTab = k;
+    this.upd({ tab: k });
+  }
+  // Arrow keys, Home and End move between tabs (the selected tab is the only one in the Tab order).
+  tabKey(e, k) {
+    const i = TAB_KEYS.indexOf(k);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TAB_KEYS.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    this.goTab(TAB_KEYS[(to + TAB_KEYS.length) % TAB_KEYS.length], true);
+  }
+  componentDidUpdate() {
+    if (!this.focusTab) return;
+    const el = typeof document !== 'undefined' ? document.getElementById('tab-' + this.focusTab) : null;
+    this.focusTab = null;
+    if (el) el.focus();
+  }
+
+  // Copies to the clipboard when the canvas allows it; the button shows "Đã chép" either way.
+  copy(what, text) {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    } catch (e) {
+      // Clipboard can be blocked inside the canvas.
+    }
+    this.stopCopy();
+    this.upd({ copied: what });
+    this.copyTimer = setTimeout(() => {
+      this.copyTimer = null;
+      this.upd({ copied: '' });
+    }, 2000);
+  }
+
+  // Simulated CSV download (about one second).
+  exportCsv() {
+    if (this.cur().exportState === 'working') return;
+    this.stopExport();
+    this.upd({ exportState: 'working' });
+    this.exportTimer = setTimeout(() => {
+      this.exportTimer = null;
+      if (this.cur().exportState === 'working') this.upd({ exportState: 'done' });
+    }, 900);
+  }
+
+  renderVals() {
+    const s = this.cur();
+    const view = s.tweak.split('|')[0];
+    const sv = this.current();
+    const st = SURVEY_STATUS[sv.status] || SURVEY_STATUS.open;
+    const isOpen = sv.status === 'open';
+    const res = sv.results;
+    const perVoice = Math.round(sv.ratings / sv.versions);
+    const perVoiceClips = sv.clips % sv.versions === 0 ? sv.clips / sv.versions : 0;
+    const need = Math.max(0, RATER_MIN - sv.participants);
+    const link = LINK_HOST + sv.link;
+    const hasRef = res.some(r => VOICES[r.sys].ref);
+    const ttsCount = res.filter(r => !VOICES[r.sys].ref).length;
+
+    // Survey cards.
+    const surveys = SURVEYS.map(x => {
+      const on = x.key === sv.key;
+      const xs = SURVEY_STATUS[x.status] || SURVEY_STATUS.open;
+      const xneed = Math.max(0, RATER_MIN - x.participants);
+      const note = x.status === 'open'
+        ? (xneed > 0 ? 'Cần thêm ' + xneed + ' người để đủ mức tối thiểu ' + RATER_MIN + ' người.' : 'Đã đủ số người tối thiểu.')
+        : 'Dùng để thử trang khảo sát, không đưa vào báo cáo.';
+      return {
+        name: x.name, statusLabel: xs.label, pillColor: xs.color, pillBg: xs.bg,
+        meta: x.clips + ' câu thoại · ' + x.versions + ' giọng · Tạo ngày ' + x.created,
+        people: x.participants + ' người đã tham gia', note: note,
+        selected: on, border: on ? '#2348C9' : '#DDE1E7', bg: on ? '#E8EDFC' : '#FFFFFF',
+        ring: on ? 'inset 0 0 0 1px #2348C9' : '0 1px 2px rgba(20,23,28,.06)',
+        pick: () => this.pickSurvey(x.key)
+      };
+    });
+    const openCount = SURVEYS.filter(x => x.status === 'open').length;
+
+    // Selected survey header.
+    const desc = sv.clips + ' câu thoại, mỗi câu có ' + sv.versions + ' giọng đọc. Mỗi người nghe ' + sv.clips
+      + ' đoạn theo thứ tự xáo trộn riêng, mỗi câu một lần' + (perVoiceClips ? ' và mỗi giọng ' + perVoiceClips + ' đoạn' : '')
+      + '. Tạo ngày ' + sv.created + '.';
+    const svVals = {
+      name: sv.name, statusLabel: st.label, pillColor: st.color, pillBg: st.bg, desc: desc,
+      tech: [
+        { t: sv.setId + ' · ' + sv.link },
+        { t: sv.clips + ' câu × ' + sv.versions + ' hệ thống = ' + (sv.clips * sv.versions) + ' bài · hình vuông Latin, mỗi phiên ' + sv.clips + ' bài' },
+        { t: 'GET /api/v1/eval/mos/sets' },
+        { t: 'Audio: /data/eval/mos/' + sv.setId + '/ · chuẩn hoá −16 LUFS' }
+      ]
+    };
+
+    // Share panel.
+    const linkDone = s.copied === 'link';
+    const inviteDone = s.copied === 'invite';
+    const invite = 'Chào bạn, nhóm mình đang khảo sát chất lượng giọng lồng tiếng Việt. Bạn đeo tai nghe, nghe '
+      + sv.clips + ' đoạn ngắn và chấm mỗi đoạn từ 1 đến 5 nhé, mất khoảng ' + Math.max(1, Math.round(sv.clips * MIN_PER_CLIP)) + ' phút. Không cần tạo tài khoản, nếu bỏ dở thì mở lại link là làm tiếp được. Link khảo sát: ' + link;
+    const share = {
+      link: link, invite: invite,
+      linkIdle: !linkDone, linkDone: linkDone, linkLabel: linkDone ? 'Đã chép' : 'Sao chép link',
+      linkBorder: '#2348C9', linkBg: linkDone ? '#E8EDFC' : '#2348C9', linkColor: linkDone ? '#1A3699' : '#FFFFFF',
+      inviteIdle: !inviteDone, inviteDone: inviteDone, inviteLabel: inviteDone ? 'Đã chép lời mời' : 'Chép lời mời',
+      inviteBorder: inviteDone ? '#2348C9' : '#B9C0CA', inviteBg: inviteDone ? '#E8EDFC' : '#FFFFFF', inviteColor: inviteDone ? '#1A3699' : '#14171C',
+      msg: linkDone ? 'Đã chép link. Bạn dán vào tin nhắn để gửi cho người nghe.' : inviteDone ? 'Đã chép lời mời kèm link. Bạn dán vào nhóm chat hoặc email.' : '',
+      qrAria: 'Mã QR minh hoạ mở khảo sát ' + sv.name
+    };
+
+    // Participants against the goal.
+    const prog = {
+      people: sv.participants + ' người đã tham gia',
+      goal: 'Mục tiêu ' + RATER_GOAL + ' người',
+      now: sv.participants, max: RATER_GOAL,
+      pct: Math.round(Math.min(sv.participants, RATER_GOAL) / RATER_GOAL * 10000) / 100,
+      minPct: Math.round(RATER_MIN / RATER_GOAL * 10000) / 100,
+      minLabel: 'Tối thiểu ' + RATER_MIN,
+      aria: sv.participants + ' người đã tham gia, tối thiểu ' + RATER_MIN + ' người, mục tiêu ' + RATER_GOAL + ' người',
+      note: need > 0
+        ? 'Cần thêm ' + need + ' người nữa để đạt mức tối thiểu. Trước đó, kết quả chỉ nên xem để tham khảo.'
+        : 'Đã đủ số người tối thiểu, kết quả có thể đưa vào báo cáo.'
+    };
+    const closed = {
+      title: 'Khảo sát đã đóng với ' + sv.participants + ' người tham gia',
+      text: 'Ít người nên kết quả chỉ để tham khảo. Khảo sát này dùng để thử trang khảo sát trước khi làm bộ chính.'
+    };
+
+    const tiles = [
+      { label: 'Lượt chấm', value: num(sv.ratings), note: sv.participants + ' người × ' + sv.clips + ' đoạn nghe' },
+      { label: 'Lượt chấm cho mỗi giọng', value: num(perVoice), note: perVoiceClips ? sv.participants + ' người × ' + perVoiceClips + ' đoạn của giọng đó' : 'Chia đều cho ' + sv.versions + ' giọng' },
+      { label: 'Đoạn nghe trong khảo sát', value: num(sv.clips * sv.versions), note: sv.clips + ' câu thoại × ' + sv.versions + ' giọng' }
+    ];
+
+    // Results for the chosen question.
+    const ci = Math.max(0, CRITERIA.findIndex(c => c.key === s.crit));
+    const crit = CRITERIA[ci];
+    const critTabs = CRITERIA.map(c => Object.assign({
+      label: c.label, pressed: c.key === crit.key,
+      pick: () => this.upd({ crit: c.key })
+    }, segment(c.key === crit.key)));
+
+    // Best per question among the dubbing voices (the human reference is not a contender).
+    const bestOf = i => {
+      let top = null;
+      res.forEach(r => {
+        if (VOICES[r.sys].ref || r.n[i] === null) return;
+        if (top === null || r.n[i] > top.n[i]) top = r;
+      });
+      return top ? top.sys : '';
+    };
+    const best = CRITERIA.map((c, i) => bestOf(i));
+
+    const ordered = res.map((r, i) => Object.assign({ idx: i }, r));
+    if (s.sort === 'score') {
+      ordered.sort((a, b) => {
+        const va = a.n[ci];
+        const vb = b.n[ci];
+        if (va === null && vb === null) return a.idx - b.idx;
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        return (vb - va) || (a.idx - b.idx);
+      });
+    }
+    const bars = ordered.map(r => {
+      const vo = VOICES[r.sys];
+      const v = r.n[ci];
+      const isNull = v === null;
+      const word = isNull ? '' : scaleWord(v);
+      const tone = SCALE_TONE[word] || SCALE_TONE['Tạm được'];
+      const nul = NULL_INFO[crit.key] || NULL_INFO.timing;
+      return {
+        name: vo.name, badges: badgeList(vo.badges),
+        isBest: !isNull && best[ci] === r.sys,
+        hasVal: !isNull, isNull: isNull,
+        pct: isNull ? 0 : Math.round(v / 5 * 1000) / 10,
+        fill: vo.ref ? '#7A808C' : '#2348C9',
+        value: isNull ? '' : dec(v, 2), label: word, labelColor: tone.color, labelBg: tone.bg,
+        aria: vo.name + ': ' + (isNull ? '' : dec(v, 2)) + ' trên 5 điểm, ' + word,
+        nullLabel: nul.label, nullWhy: nul.why
+      };
+    });
+
+    // Plain-words summary; "chưa đủ chắc" when the two 95% intervals overlap.
+    const quick = [];
+    CRITERIA.forEach((c, i) => {
+      const cand = res.filter(r => !VOICES[r.sys].ref && r.n[i] !== null).slice().sort((a, b) => b.n[i] - a.n[i]);
+      if (cand.length < 2) return;
+      const a = cand[0];
+      const b = cand[1];
+      const overlap = a.n[i] - a.ci[i] <= b.n[i] + b.ci[i];
+      quick.push({
+        crit: c.label,
+        text: '“' + VOICES[a.sys].name + '” cao nhất (' + dec(a.n[i], 2) + '), tiếp theo là “' + VOICES[b.sys].name + '” (' + dec(b.n[i], 2) + '). '
+          + (overlap ? 'Hai giọng chênh nhau ít, chưa đủ chắc để nói giọng nào hơn.' : 'Cách biệt đủ rõ để nói giọng đầu hơn.')
+      });
+    });
+    const ref = res.find(r => VOICES[r.sys].ref) || null;
+
+    const tableRows = res.map(r => ({
+      name: VOICES[r.sys].name,
+      votes: num(r.votes),
+      cells: CRITERIA.map((c, i) => {
+        const v = r.n[i];
+        const top = v !== null && best[i] === r.sys;
+        return {
+          text: v === null ? (NULL_INFO[c.key] || NULL_INFO.timing).label : dec(v, 2) + ' · ' + scaleWord(v),
+          weight: top ? 700 : 400, color: v === null ? '#5A6170' : top ? '#146C3A' : '#14171C'
+        };
+      })
+    }));
+
+    const techResults = res.map(r => {
+      const parts = [r.sys];
+      CRITERIA.forEach((c, i) => {
+        if (r.n[i] !== null) parts.push(c.tech + ' ' + r.n[i].toFixed(2) + ' ± ' + r.ci[i].toFixed(2));
+      });
+      parts.push(r.votes + ' phiếu');
+      return { t: parts.join(' · ') };
+    });
+    const csvLines = [{ t: 'system,n,naturalness_mean,naturalness_ci95,similarity_mean,similarity_ci95,sync_mean,sync_ci95' }]
+      .concat(res.map(r => ({ t: [r.sys, r.votes, f2(r.n[0]), f2(r.ci[0]), f2(r.n[1]), f2(r.ci[1]), f2(r.n[2]), f2(r.ci[2])].join(',') })));
+
+    const working = s.exportState === 'working';
+    const exp = {
+      working: working, done: s.exportState === 'done',
+      label: working ? 'Đang chuẩn bị…' : 'Tải kết quả (CSV)',
+      bg: working ? '#EEF0F3' : '#FFFFFF', color: working ? '#7A808C' : '#14171C', cursor: working ? 'progress' : 'pointer',
+      what: 'File CSV gồm điểm của ' + res.length + ' giọng theo 3 câu hỏi.',
+      doneText: 'File CSV của ' + sv.name + ' có điểm trung bình và số lượt chấm của ' + res.length + ' giọng theo 3 câu hỏi, mở được bằng phần mềm bảng tính để vẽ biểu đồ cho báo cáo.'
+    };
+
+    const voices = res.map((r, i) => {
+      const vo = VOICES[r.sys];
+      return { n: i + 1, name: vo.name, desc: vo.desc, badges: badgeList(vo.badges) };
+    });
+    const voiceTech = res.map((r, i) => ({ t: (i + 1) + '. ' + r.sys }));
+
+    // Tab bar and the panel each tab controls.
+    const tab = TAB_KEYS.indexOf(s.tab) >= 0 ? s.tab : 'overview';
+    const tabs = TABS.map(t => {
+      const on = t.key === tab;
+      return {
+        key: t.key, label: t.label,
+        selected: on ? 'true' : 'false', tabindex: on ? '0' : '-1',
+        line: on ? '#2348C9' : 'transparent', color: on ? '#14171C' : '#5A6170', weight: on ? 600 : 500,
+        pick: () => this.goTab(t.key), keys: e => this.tabKey(e, t.key)
+      };
+    });
+    const tabHidden = {};
+    TAB_KEYS.forEach(k => { tabHidden[k] = k !== tab; });
+
+    return {
+      isResults: view === 'results' || view === 'sharing',
+      tabs: tabs,
+      tabHidden: tabHidden,
+      isEmpty: view === 'empty',
+      isSignedOut: view === 'signed_out',
+      countLine: SURVEYS.length + ' khảo sát · ' + openCount + ' đang mở',
+
+      recheck: () => this.upd({ rechecked: true }),
+      recheckMsg: s.rechecked ? 'Đã kiểm tra lại lúc ' + NOW_TIME + ', vẫn chưa có khảo sát nào.' : '',
+
+      surveys: surveys,
+      sv: svVals,
+      isOpenSurvey: isOpen,
+      isClosedSurvey: !isOpen,
+      isMainSet: !!sv.main,
+
+      goShare: () => this.goTab('share'),
+      share: share,
+      qrCells: QR_CELLS,
+      copyLink: () => this.copy('link', link),
+      copyInvite: () => this.copy('invite', invite),
+      noop: () => {},
+      selectAll: e => {
+        try {
+          e.target.select();
+        } catch (err) {
+          // Selecting the text is only a convenience.
+        }
+      },
+
+      prog: prog,
+      closed: closed,
+      tiles: tiles,
+
+      res: {
+        sub: 'Điểm trung bình của ' + sv.participants + ' người nghe cho ' + sv.name + ', thang 1 (Rất kém) đến 5 (Rất tốt).'
+          + (isOpen && need > 0 ? ' Chưa đủ ' + RATER_MIN + ' người tối thiểu nên điểm còn có thể thay đổi.' : ''),
+        question: crit.question,
+        listAria: crit.label + ': điểm của ' + res.length + ' giọng',
+        tableAria: 'Điểm của ' + res.length + ' giọng theo 3 câu hỏi, ' + sv.name,
+        legendRef: hasRef ? ' Thanh xám là giọng người thật, dùng làm mốc so sánh.' : ''
+      },
+      critTabs: critTabs,
+      sort: s.sort,
+      setSort: e => this.upd({ sort: e.target.value }),
+      bars: bars,
+      quick: quick,
+      hasRef: hasRef,
+      refLine: ref ? 'Giọng người thật được ' + dec(ref.n[0], 2) + ' điểm về độ tự nhiên. Đây là mốc để so với ' + ttsCount + ' giọng lồng tiếng tự động.' : '',
+      tableRows: tableRows,
+      techResults: techResults,
+      techEndpoint: 'GET /api/v1/eval/mos/results?set_id=' + sv.setId + '&format=json|csv',
+      techCsvName: 'mos_' + sv.setId + '.csv',
+      csvLines: csvLines,
+      exp: exp,
+      exportCsv: () => this.exportCsv(),
+      dismissExport: () => { this.stopExport(); this.upd({ exportState: 'idle' }); },
+
+      voicesTitle: 'Các giọng trong khảo sát',
+      voicesSub: hasRef
+        ? res.length + ' giọng, gồm một bản đọc của người thật để làm mốc. Người nghe không biết đoạn nào là giọng nào.'
+        : res.length + ' giọng lồng tiếng tự động. Người nghe không biết đoạn nào là giọng nào.',
+      voices: voices,
+      voiceTech: voiceTech
+    };
+  }
+}
+</script>
+
+
+</body></html>

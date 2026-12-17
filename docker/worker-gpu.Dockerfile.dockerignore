@@ -1,0 +1,25 @@
+# Bỏ qua riêng cho docker/worker-gpu.Dockerfile (BuildKit đọc file này thay cho .dockerignore ở gốc repo).
+# Khác .dockerignore gốc: GIỮ third_party/ (IndexTTS, fork viXTTS, mã RoFormer của MSST cài vendored vào venv indextts, xtts, demucs).
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info
+**/*.part
+.git
+.venvs
+.cache
+.local
+data
+backups
+web
+docs
+notebooks
+training
+dubcore/tests
+server/tests
+third_party/**/.git
+third_party/**/tests
+third_party/**/temp_build
+.env

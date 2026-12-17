@@ -1,0 +1,211 @@
+# CI của ViDub (Thiết kế hệ thống: Triển khai, dòng "CI (GitHub Actions)"; Yêu cầu phi chức năng: Kiểm thử).
+# Mỗi PR: ruff, eslint, tsc; pytest với profile dev (7 khâu mock trên clip 30 giây); contract test (OpenAPI sinh
+# lại web/src/api/schema.d.ts không được khác bản commit, fixture job.json theo schemas/job.schema.json, adapter
+# mock qua cùng bộ test giao diện, registry trả đúng khả năng); test credit rồi python -m app.billing.reconcile
+# --check; test duyệt mọi route có dependency quyền; dựng image api và bản build web.
+# Không tải model thật, không dựng venv TTS (chỉ venv core, dựng bằng chính scripts/build_envs.sh).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+  FORCE_COLOR: "1"
+  DUB_PROFILE: dev
+  HF_HUB_OFFLINE: "1"
+  UV_VERSION: "0.11.9"
+  NODE_VERSION: "22"
+
+jobs:
+  # ------------------------------------------------------------------------------------------------ lint
+  lint:
+    name: Lint (ruff, shellcheck, compose)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: ruff
+        run: |
+          uvx ruff@0.17.0 check dubcore server
+          uvx ruff@0.17.0 check --config server/pyproject.toml scripts/seed_samples.py scripts/diagrams.py
+          uvx ruff@0.17.0 format --check --config server/pyproject.toml scripts/seed_samples.py scripts/diagrams.py
+      - name: shellcheck
+        run: uvx --from shellcheck-py shellcheck -x -P SCRIPTDIR scripts/*.sh docker/*.sh docker/postgres/*.sh
+      - name: docker compose config (mọi tổ hợp file)
+        env:
+          SECRET_KEY: ci-chi-de-kiem-cu-phap
+        run: |
+          for extra in "" "-f docker-compose.gpu.yml" "-f docker-compose.dev.yml" "-f docker-compose.local.yml" \
+                       "-f docker-compose.gpu.yml -f docker-compose.local.yml" \
+                       "-f docker-compose.dev.yml -f docker-compose.local.yml"; do
+            # shellcheck disable=SC2086
+            docker compose -f docker-compose.yml $extra --profile tools --profile web config -q
+            echo "OK docker-compose.yml $extra"
+          done
+      - name: notebook đọc được
+        run: python3 -c "import json, ast; nb = json.load(open('notebooks/colab_batch_runner.ipynb')); [ast.parse(''.join(c['source'])) for c in nb['cells'] if c['cell_type'] == 'code']"
+
+  # ------------------------------------------------------------------------------------------------ dubcore
+  dubcore:
+    name: dubcore (profile dev, contract test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: envs/core/requirements.txt
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 >/dev/null
+      - name: venv core (scripts/build_envs.sh core)
+        run: source scripts/dev-env.sh && scripts/build_envs.sh core
+      - name: pytest (7 khâu mock trên clip 30 giây, contract test adapter và job.schema.json)
+        run: |
+          source scripts/dev-env.sh
+          cd dubcore
+          pytest -q -m "not model" --durations=15
+
+  # ------------------------------------------------------------------------------------------------ server
+  server:
+    name: server (pytest, đối soát credit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: dub_owner
+          POSTGRES_PASSWORD: dub_owner
+          POSTGRES_DB: dub
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U dub_owner -d dub" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DUB_PG_PORT: "5432"
+      DUB_REDIS_PORT: "6379"
+      PGPASSWORD: dub_owner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: envs/core/requirements.txt
+      - name: ffmpeg, psql
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg libsndfile1 postgresql-client >/dev/null
+      - name: role dub_app, CSDL dub_test (như docker/postgres/01-roles.sh và máy dev)
+        run: |
+          psql -h 127.0.0.1 -U dub_owner -d dub -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE dub_app LOGIN PASSWORD 'dub_app'" \
+            -c "GRANT CONNECT ON DATABASE dub TO dub_app" \
+            -c "CREATE DATABASE dub_test OWNER dub_owner"
+          psql -h 127.0.0.1 -U dub_owner -d dub_test -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE dub_test TO dub_app"
+      - name: venv core
+        run: source scripts/dev-env.sh && scripts/build_envs.sh core
+      - name: pytest (mọi route có dependency quyền, credit, hợp đồng endpoint)
+        run: |
+          source scripts/dev-env.sh
+          cd server
+          pytest -q --durations=20
+      - name: python -m app.billing.reconcile --check (CSDL test sau chuỗi test credit)
+        run: |
+          source scripts/dev-env.sh
+          cd server
+          DATABASE_URL=postgresql+psycopg://dub_app:dub_app@127.0.0.1:5432/dub_test \
+          MIGRATION_DATABASE_URL=postgresql+psycopg://dub_owner:dub_owner@127.0.0.1:5432/dub_test \
+            python -m app.billing.reconcile --check
+      - name: alembic upgrade head trên CSDL dub trống
+        run: source scripts/dev-env.sh && cd server && alembic upgrade head
+
+  # ------------------------------------------------------------------------------------------------ web
+  web:
+    name: web (tsc, eslint, build, schema.d.ts khớp OpenAPI)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: envs/core/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: venv core (xuất OpenAPI)
+        run: source scripts/dev-env.sh && scripts/build_envs.sh core
+      - name: npm ci
+        working-directory: web
+        run: npm ci --no-audit --no-fund
+      - name: contract test OpenAPI -> schema.d.ts
+        run: |
+          source scripts/dev-env.sh
+          (cd web && npm run gen:api -- --strict)
+          if ! git diff --exit-code -- web/src/api/schema.d.ts; then
+            echo "::error file=web/src/api/schema.d.ts::schema.d.ts khác OpenAPI hiện tại: chạy make gen-api rồi commit"
+            exit 1
+          fi
+      - name: typecheck, lint, test, build
+        working-directory: web
+        run: |
+          mkdir -p ../.cache
+          npm run typecheck
+          npm run lint
+          npm run test
+          npm run build
+
+  # ------------------------------------------------------------------------------------------------ image
+  images:
+    name: Image api và web (không đẩy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: image api (docker/api.Dockerfile)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/api.Dockerfile
+          tags: vidub-api:ci
+          push: false
+          load: true
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: image api nạp được app và dubcore, không có torch
+        run: >-
+          docker run --rm --entrypoint python vidub-api:ci -c
+          "import app.main, app.worker.celery_app, dubcore, importlib.util as u; assert u.find_spec('torch') is None"
+      - name: image web (docker/web.Dockerfile, bản build Vite + nginx)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/web.Dockerfile
+          tags: vidub-web:ci
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

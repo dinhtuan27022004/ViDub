@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<title>Trang giới thiệu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF}
+a{color:#2348C9}a:hover{color:#1A3699}
+:focus-visible{outline:2px solid #2348C9;outline-offset:2px}
+.on-dark :focus-visible{outline-color:#8EA6F5}
+button,input,select,textarea{font:inherit}
+html{scroll-behavior:smooth}
+</style>
+</helmet>
+<!-- Public landing page. Brand name and colours are placeholders until the team picks a brand:
+     the name comes from BRAND in the script, the accent is #2348C9 like the rest of the prototype. -->
+<div style="min-height: 1900px; display: flex; flex-direction: column; background: #FFFFFF; color: #14171C; font-family: 'Be Vietnam Pro', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <!-- Top bar: wordmark, page anchors, sign in, try free -->
+  <header style="border-bottom: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 8px clamp(16px, 4vw, 24px); box-sizing: border-box; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px;">
+      <a href="Home.dc.html" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #14171C; text-decoration: none; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap;">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M5 3h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H10l-4 3.5V15H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#2348C9"></path>
+          <path d="M12 10h11a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-1v3.5L18 23h-6a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z" fill="#FFFFFF" stroke="#14171C" stroke-width="1.75" stroke-linejoin="round"></path>
+          <path d="M13.5 15.5v2M16 13.5v6M18.5 14.5v4M21 15.5v2" stroke="#14171C" stroke-width="1.75" stroke-linecap="round"></path>
+        </svg>
+        <span>{{ brand.name }}</span>
+      </a>
+      <nav aria-label="Trang giới thiệu" style="flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px;">
+        <a href="#view-hero" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: #3B4250; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Giới thiệu</a>
+        <a href="#view-features" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: #3B4250; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Chức năng</a>
+        <a href="#view-demo" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: #3B4250; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;">Video demo</a>
+      </nav>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;"><a href="Login.dc.html" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0px 12px; border-radius: 8px; color: rgb(20, 23, 28); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap">Đăng nhập</a>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0px 14px; box-sizing: border-box; border: 1px solid rgb(35, 72, 201); border-radius: 8px; background: rgb(35, 72, 201); color: rgb(255, 255, 255); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap">Dùng thử&nbsp;</a>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex: 1 0 auto; display: flex; flex-direction: column;">
+
+    <!-- Section "Giới thiệu": the hero -->
+    <section id="view-hero" aria-labelledby="hero-title" style="background: #F5F6F8; border-bottom: 1px solid #DDE1E7;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: clamp(40px, 7vw, 80px) clamp(16px, 4vw, 24px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px;">
+        <div style="flex: 1 1 500px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 20px;">
+          <h1 id="hero-title" style="margin: 0; font-size: clamp(32px, 4.4vw, 52px); line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance;">Lồng tiếng Việt cho phim tiếng Anh và tiếng Trung</h1>
+          <p style="margin: 0; max-width: 34em; font-size: clamp(16px, 1.6vw, 18px); line-height: 1.6; color: #3B4250;">Tải video lên, hệ thống dịch lời thoại và đọc lại bằng giọng Việt, giữ chất giọng của từng nhân vật.</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <a href="Login.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 160px; height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #2348C9; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap;"><span>Dùng thử</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+            <button type="button" onClick="{{ openDemo }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 160px; height: 48px; padding: 0 16px; box-sizing: border-box; border: 1px solid #B9C0CA; border-radius: 8px; background: #FFFFFF; color: #14171C; font-size: 16px; font-weight: 600; white-space: nowrap; cursor: pointer;"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg><span>Demo</span></button>
+          </div>
+          <p style="margin: 0; font-size: 14px; color: #5A6170;">Đăng kí ngay để nhận được 10 credit miễn phí!</p>
+        </div>
+
+        <!-- Hero visual: one frame with the Vietnamese subtitle, opens the "Video demo" view -->
+        <button type="button" onClick="{{ openDemo }}" aria-label="Xem video demo" class="on-dark" style="flex: 1 1 460px; min-width: 0; display: block; position: relative; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #111317; color: #E8EAED; text-align: left; font: inherit; cursor: pointer; box-shadow: 0 12px 32px rgba(20,23,28,.16);">
+          <svg viewBox="0 0 1280 720" role="img" aria-label="Khung hình minh hoạ: hai nhân vật trong phòng khách buổi tối" style="display: block; width: 100%; height: auto;">
+            <rect width="1280" height="720" fill="#1A1D23"></rect>
+            <rect x="770" y="90" width="360" height="250" rx="6" fill="#232833"></rect>
+            <path d="M770 215h360M950 90v250" stroke="#2C323E" stroke-width="6"></path>
+            <rect y="560" width="1280" height="160" fill="#15181D"></rect>
+            <circle cx="420" cy="300" r="62" fill="#2B303A"></circle>
+            <path d="M300 560c0-120 54-190 120-190s120 70 120 190z" fill="#2B303A"></path>
+            <circle cx="880" cy="332" r="54" fill="#262B34"></circle>
+            <path d="M780 560c0-104 45-168 100-168s100 64 100 168z" fill="#262B34"></path>
+          </svg>
+          <span style="position: absolute; top: 12px; left: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #9AA1AD; font-size: 12px;">Khung hình minh hoạ</span>
+          <span style="position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #E8EAED; font-size: 12px;"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: #8EA6F5;"></span>Lão Trương · giọng Việt</span>
+          <span style="position: absolute; left: 0; right: 0; bottom: 18%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 16px; text-align: center;">
+            <span lang="zh" style="font-size: clamp(11px, 1.2vw, 14px); color: #9AA1AD;">你怎么现在才来？</span>
+            <span style="padding: 2px 10px; border-radius: 4px; background: rgba(17,19,23,.8); color: #FFFFFF; font-size: clamp(16px, 2vw, 24px); font-weight: 700;">Sao giờ anh mới tới?</span>
+          </span>
+          <span aria-hidden="true" style="position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 999px; background: rgba(255,255,255,.92); color: #2348C9; display: inline-flex; align-items: center; justify-content: center;"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section "Chức năng": what the system does -->
+    <section id="view-features" aria-labelledby="feat-title" style="border-bottom: 1px solid #DDE1E7;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: clamp(32px, 4.5vw, 56px) clamp(16px, 4vw, 24px); box-sizing: border-box; display: flex; flex-direction: column; gap: 32px;">
+        <h2 id="feat-title" style="margin: 0; font-size: clamp(24px, 2.8vw, 32px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Chúng tôi có thể làm gì ?</h2>
+        <ul style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+          <sc-for list="{{ features }}" as="f" hint-placeholder-count="6">
+            <li style="display: flex; flex-direction: column; gap: 10px; padding: 20px; border: 1px solid #DDE1E7; border-radius: 12px; background: #FFFFFF;">
+              <span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 10px; background: #E8EDFC; color: #2348C9; display: inline-flex; align-items: center; justify-content: center;">
+                <sc-if value="{{ f.isSplit }}" hint-placeholder-val="{{ true }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M7 6v12M11 9v6"></path><path d="M15 12h6M18 9l3 3-3 3"></path></svg></sc-if>
+                <sc-if value="{{ f.isTranslate }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M8 3v2M6 5c0 4 2.5 7 5.5 8.5M10 5c-.5 3.5-3 6.5-6 8"></path><path d="M13 21l4-9 4 9M14.5 18h5"></path></svg></sc-if>
+                <sc-if value="{{ f.isVoice }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"></path><path d="M17 8c1 1 1 3 0 4M19.5 6c2 2 2 6 0 8"></path></svg></sc-if>
+                <sc-if value="{{ f.isTiming }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2.5M9 2h6"></path></svg></sc-if>
+                <sc-if value="{{ f.isEdit }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M7 14h4M13 14h4M7 10h10"></path></svg></sc-if>
+                <sc-if value="{{ f.isDownload }}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5"></path><path d="M4 19h16"></path></svg></sc-if>
+              </span>
+              <h3 style="margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600;">{{ f.title }}</h3>
+              <p style="margin: 0; font-size: 15px; color: #3B4250;">{{ f.text }}</p>
+            </li>
+          </sc-for>
+        </ul>
+
+      </div>
+    </section>
+
+    <!-- Section "Video demo": one player, pick a demo, switch Vietnamese / original -->
+    <section id="view-demo" aria-labelledby="demo-title" style="background: #F5F6F8; border-bottom: 1px solid #DDE1E7;">
+      <div style="max-width: 1200px; margin: 0 auto; padding: clamp(28px, 3.5vw, 40px) clamp(16px, 4vw, 24px); box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
+        <h2 id="demo-title" style="margin: 0; font-size: clamp(24px, 2.8vw, 32px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Video demo</h2>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px;">
+
+          <!-- Player -->
+          <section aria-label="{{ player.aria }}" class="on-dark" style="flex: 999 1 560px; min-width: 0; background: #111317; border-radius: 14px; overflow: hidden; color: #E8EAED;">
+            <div style="position: relative;">
+              <svg viewBox="0 0 1280 720" role="img" aria-label="{{ player.frameAria }}" style="display: block; width: 100%; height: auto;">
+                <rect width="1280" height="720" fill="{{ player.bg }}"></rect>
+                <rect x="770" y="90" width="360" height="250" rx="6" fill="{{ player.panel }}"></rect>
+                <rect y="560" width="1280" height="160" fill="#15181D"></rect>
+                <circle cx="420" cy="300" r="62" fill="#2B303A"></circle>
+                <path d="M300 560c0-120 54-190 120-190s120 70 120 190z" fill="#2B303A"></path>
+                <circle cx="880" cy="332" r="54" fill="#262B34"></circle>
+                <path d="M780 560c0-104 45-168 100-168s100 64 100 168z" fill="#262B34"></path>
+              </svg>
+              <span style="position: absolute; top: 12px; left: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #9AA1AD; font-size: 12px;">Khung hình minh hoạ</span>
+              <span style="position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; background: rgba(17,19,23,.75); color: #E8EAED; font-size: 12px;"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 999px; background: {{ player.whoColor }};"></span>{{ player.whoLabel }}</span>
+              <div aria-live="polite" style="position: absolute; left: 0; right: 0; bottom: 18%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 16px; text-align: center;">
+                <sc-if value="{{ player.showSmall }}" hint-placeholder-val="{{ true }}">
+                  <span lang="{{ player.smallLang }}" style="font-size: clamp(11px, 1.2vw, 14px); color: #9AA1AD;">{{ player.small }}</span>
+                </sc-if>
+                <span lang="{{ player.bigLang }}" style="padding: 2px 10px; border-radius: 4px; background: rgba(17,19,23,.8); color: #FFFFFF; font-size: clamp(16px, 2vw, 24px); font-weight: 700;">{{ player.big }}</span>
+              </div>
+            </div>
+            <div role="progressbar" aria-label="Đã xem" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ player.pct }}" style="height: 4px; background: #2C323E;">
+              <div style="height: 4px; width: {{ player.pct }}%; background: #8EA6F5;"></div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px;">
+              <button type="button" onClick="{{ togglePlay }}" aria-label="{{ player.playLabel }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: #FFFFFF; color: #111317; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <sc-if value="{{ player.paused }}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"></path></svg></sc-if>
+                <sc-if value="{{ player.playing }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"></rect><rect x="13.5" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+              </button>
+              <span style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #C3C8D0;">{{ player.time }} / {{ player.total }}</span>
+              <span role="group" aria-label="Nghe bản" style="margin-left: auto; display: inline-flex; padding: 3px; border-radius: 8px; background: #22262E;">
+                <button type="button" onClick="{{ showVi }}" aria-pressed="{{ player.viPressed }}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 6px; background: {{ player.viBg }}; color: {{ player.viColor }}; font-size: 14px; font-weight: 600; cursor: pointer;">Tiếng Việt</button>
+                <button type="button" onClick="{{ showOrig }}" aria-pressed="{{ player.origPressed }}" style="min-height: 38px; padding: 0 14px; border: 0; border-radius: 6px; background: {{ player.origBg }}; color: {{ player.origColor }}; font-size: 14px; font-weight: 600; cursor: pointer;">Tiếng gốc</button>
+              </span>
+            </div>
+          </section>
+
+          <!-- Demo list -->
+          <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+            <ul aria-label="Chọn video demo" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+              <sc-for list="{{ demos }}" as="d" hint-placeholder-count="3">
+                <li>
+                  <button type="button" onClick="{{ d.pick }}" aria-pressed="{{ d.pressed }}" style="width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; box-sizing: border-box; border: {{ d.border }}; border-radius: 12px; background: #FFFFFF; color: #14171C; text-align: left; cursor: pointer;">
+                    <span aria-hidden="true" style="flex: none; position: relative; width: 96px; height: 54px; border-radius: 6px; overflow: hidden; background: {{ d.bg }};">
+                      <svg viewBox="0 0 160 90" width="96" height="54" style="display: block;"><rect x="96" y="12" width="45" height="31" rx="2" fill="{{ d.panel }}"></rect><circle cx="52" cy="38" r="8" fill="#2B303A"></circle><path d="M37 70c0-15 7-24 15-24s15 9 15 24z" fill="#2B303A"></path><circle cx="110" cy="42" r="7" fill="#262B34"></circle><path d="M97 70c0-13 6-21 13-21s13 8 13 21z" fill="#262B34"></path></svg>
+                      <span style="position: absolute; right: 4px; bottom: 3px; padding: 0 4px; border-radius: 3px; background: rgba(17,19,23,.8); color: #E8EAED; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px;">{{ d.length }}</span>
+                    </span>
+                    <span style="min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                      <span style="font-size: 15px; font-weight: 600;">{{ d.title }}</span>
+                      <span style="font-size: 13px; color: #5A6170;">{{ d.lang }} → Tiếng Việt</span>
+                      <span style="font-size: 13px; color: #5A6170;">{{ d.kind }}</span>
+                    </span>
+                  </button>
+                </li>
+              </sc-for>
+            </ul>
+            <a href="Login.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 1px solid #2348C9; border-radius: 8px; background: #FFFFFF; color: #2348C9; font-size: 15px; font-weight: 600; text-decoration: none;">Thử với video của bạn</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Closing call to action -->
+    <section aria-labelledby="cta-title" style="background: #111317; color: #FFFFFF;" class="on-dark">
+      <div style="max-width: 1200px; margin: 0 auto; padding: clamp(24px, 3vw, 36px) clamp(16px, 4vw, 24px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 32px;">
+        <h2 id="cta-title" style="margin: 0; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.25; font-weight: 700; letter-spacing: -0.01em;">Lồng tiếng video đầu tiên của bạn</h2>
+        <a href="Login.dc.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; box-sizing: border-box; border: 1px solid #FFFFFF; border-radius: 8px; background: #FFFFFF; color: #111317; font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap;">Dùng thử miễn phí<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+      </div>
+    </section>
+  </main>
+
+  <footer style="border-top: 1px solid #DDE1E7; background: #FFFFFF;">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 20px clamp(16px, 4vw, 24px); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 13px; color: #5A6170;">
+      <span>{{ brand.name }} · Prototype, dữ liệu minh hoạ</span>
+      <a href="MosRate.dc.html" style="color: #5A6170;">Tham gia khảo sát giọng lồng tiếng</a>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:1900}}">
+// Placeholder brand until the team picks one (thread "Bộ nhận diện thương hiệu").
+const BRAND = { name: 'Lồng Tiếng Việt' };
+
+const FEATURES = [
+  { key: 'split', title: 'Tách lời thoại khỏi nhạc nền', text: 'Giữ nguyên nhạc và tiếng động của phim.' },
+  { key: 'translate', title: 'Dịch theo ngữ cảnh', text: 'Dịch cả đoạn hội thoại, câu dịch vừa với lúc nhân vật nói.' },
+  { key: 'voice', title: 'Giữ giọng từng nhân vật', text: 'Mỗi nhân vật có giọng Việt riêng, gần với giọng gốc.' },
+  { key: 'timing', title: 'Khớp thời lượng', text: 'Giọng Việt bắt đầu và kết thúc đúng lúc nhân vật nói.' },
+  { key: 'edit', title: 'Sửa phụ đề trước khi lồng', text: 'Xem lại từng câu, sửa chữ và nghe thử ngay.' },
+  { key: 'download', title: 'Tải về đủ bộ', text: 'Video lồng tiếng, phụ đề và file âm thanh.' }
+];
+
+// Demo clips: a 24-second excerpt of each sample film, four lines of six seconds.
+const DEMOS = [
+  { key: 'd1', title: 'Phim mẫu 01', lang: 'Tiếng Trung', langCode: 'zh', length: '5:12', kind: 'Phim truyện, 2 nhân vật', bg: '#1A1D23', panel: '#232833',
+    who: [{ name: 'Lão Trương', color: '#8EA6F5' }, { name: 'Nhân vật 2', color: '#F2A66B' }],
+    lines: [
+      { w: 0, orig: '都几点了，怎么还不来？', vi: 'Mấy giờ rồi mà vẫn chưa thấy đâu.' },
+      { w: 1, orig: '老张，你还在等我吗？', vi: 'Lão Trương, ông vẫn còn đợi tôi à?' },
+      { w: 0, orig: '你怎么现在才来？', vi: 'Sao giờ anh mới tới?' },
+      { w: 1, orig: '路上堵车了，对不起。', vi: 'Đường kẹt xe quá, xin lỗi nhé.' }
+    ] },
+  { key: 'd2', title: 'Phim mẫu 02', lang: 'Tiếng Anh', langCode: 'en', length: '3:40', kind: 'Phiêu lưu, 2 nhân vật', bg: '#1C1F1A', panel: '#2A2E25',
+    who: [{ name: 'Nhân vật 1', color: '#8EA6F5' }, { name: 'Nhân vật 2', color: '#5CC8BA' }],
+    lines: [
+      { w: 0, orig: 'Are you sure this is the right place?', vi: 'Anh chắc đây đúng chỗ chứ?' },
+      { w: 1, orig: 'The map says it’s right behind that door.', vi: 'Bản đồ ghi nó ở ngay sau cánh cửa kia.' },
+      { w: 0, orig: 'Then let’s go before it gets dark.', vi: 'Vậy đi thôi, kẻo trời tối.' },
+      { w: 1, orig: 'Wait. Did you hear that?', vi: 'Khoan. Anh có nghe thấy gì không?' }
+    ] },
+  { key: 'd3', title: 'Phim mẫu 03', lang: 'Tiếng Trung', langCode: 'zh', length: '1:58', kind: 'Văn phòng, 2 nhân vật', bg: '#1F1B1D', panel: '#2E272B',
+    who: [{ name: 'Trưởng phòng', color: '#F2A66B' }, { name: 'Tiểu Lý', color: '#8EA6F5' }],
+    lines: [
+      { w: 0, orig: '今天的会议改到下午三点。', vi: 'Cuộc họp hôm nay dời sang ba giờ chiều.' },
+      { w: 1, orig: '那我先把资料准备好。', vi: 'Vậy tôi chuẩn bị tài liệu trước.' },
+      { w: 0, orig: '记得通知小王。', vi: 'Nhớ báo cho Tiểu Vương nhé.' },
+      { w: 1, orig: '好的，我马上打电话。', vi: 'Được, tôi gọi ngay đây.' }
+    ] }
+];
+const CLIP = 24;      // seconds per demo excerpt
+const LINE = 6;       // seconds per line
+
+// All sections sit on one scrolling page; the top bar links jump to them.
+function mmss(sec) { const s = Math.floor(sec); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { demo: 'd1', mode: 'vi', playing: false, t: 0 };
+    this.timer = null;
+  }
+  // Hero buttons scroll down to the demo section.
+  goDemo() {
+    const el = document.getElementById('view-demo');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  componentWillUnmount() { this.stop(); }
+  stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+  togglePlay() {
+    if (this.state.playing) { this.stop(); this.setState({ playing: false }); return; }
+    const t = this.state.t >= CLIP ? 0 : this.state.t;
+    this.setState({ playing: true, t: t });
+    this.stop();
+    this.timer = setInterval(() => {
+      const nt = this.state.t + 0.25;
+      if (nt >= CLIP) { this.stop(); this.setState({ playing: false, t: CLIP }); return; }
+      this.setState({ t: nt });
+    }, 250);
+  }
+  pick(key) { this.stop(); this.setState({ demo: key, playing: false, t: 0 }); }
+
+  renderVals() {
+    const s = this.state;
+    const d = DEMOS.find(x => x.key === s.demo) || DEMOS[0];
+    const li = d.lines[Math.min(d.lines.length - 1, Math.floor(Math.min(s.t, CLIP - 0.01) / LINE))];
+    const who = d.who[li.w];
+    const vi = s.mode === 'vi';
+    const on = { bg: '#FFFFFF', color: '#111317' };
+    const off = { bg: 'transparent', color: '#C3C8D0' };
+    return {
+      brand: BRAND,
+      openDemo: () => this.goDemo(),
+      features: FEATURES.map(f => ({ title: f.title, text: f.text,
+        isSplit: f.key === 'split', isTranslate: f.key === 'translate', isVoice: f.key === 'voice',
+        isTiming: f.key === 'timing', isEdit: f.key === 'edit', isDownload: f.key === 'download' })),
+      player: {
+        aria: 'Trình phát video demo: ' + d.title,
+        frameAria: 'Khung hình minh hoạ của ' + d.title,
+        bg: d.bg, panel: d.panel,
+        whoColor: who.color, whoLabel: who.name + (vi ? ' · giọng Việt' : ' · giọng gốc'),
+        big: vi ? li.vi : li.orig, bigLang: vi ? 'vi' : d.langCode,
+        showSmall: vi, small: li.orig, smallLang: d.langCode,
+        pct: Math.round(s.t / CLIP * 100),
+        time: mmss(s.t), total: mmss(CLIP),
+        paused: !s.playing, playing: s.playing,
+        playLabel: s.playing ? 'Tạm dừng' : 'Phát đoạn demo',
+        viPressed: vi ? 'true' : 'false', origPressed: vi ? 'false' : 'true',
+        viBg: (vi ? on : off).bg, viColor: (vi ? on : off).color,
+        origBg: (vi ? off : on).bg, origColor: (vi ? off : on).color
+      },
+      togglePlay: () => this.togglePlay(),
+      showVi: () => this.setState({ mode: 'vi' }),
+      showOrig: () => this.setState({ mode: 'orig' }),
+      demos: DEMOS.map(x => ({
+        title: x.title, lang: x.lang, length: x.length, kind: x.kind, bg: x.bg, panel: x.panel,
+        pressed: x.key === d.key ? 'true' : 'false',
+        border: x.key === d.key ? '2px solid #2348C9' : '1px solid #DDE1E7',
+        pick: () => this.pick(x.key)
+      }))
+    };
+  }
+}
+</script>
+
+
+</body></html>

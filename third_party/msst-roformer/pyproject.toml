@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msst-roformer"
+version = "0.0.0+84b1eac"
+description = "BS-RoFormer và Mel-Band RoFormer từ ZFTurbo/Music-Source-Separation-Training (chỉ phần model)"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["msst_roformer"]

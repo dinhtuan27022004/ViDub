@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dub-server"
+dynamic = ["version"]
+description = "API FastAPI, orchestrator và worker của hệ thống lồng tiếng Việt ViDub"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn[standard]>=0.30",
+    "starlette>=0.40",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "email-validator>=2.1",
+    "python-multipart>=0.0.9",
+    "sqlalchemy>=2.0.30,<2.2",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1.18",
+    "redis>=5.0",
+    "celery>=5.4",
+    "argon2-cffi>=23.1",
+    "itsdangerous>=2.1",
+    "pyotp>=2.9",
+    "cryptography>=42",
+    "qrcode>=7.4",
+    "pyyaml>=6.0",
+    "jsonschema>=4.21",
+    "tzdata>=2024.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-timeout>=2.3",
+    "httpx>=0.27",
+    "httpx2>=2.13",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "app.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+timeout = 300
+filterwarnings = [
+    "error::sqlalchemy.exc.SAWarning",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["alembic/script.py.mako"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PT", "RET", "PIE", "TID"]
+ignore = [
+    # FastAPI dùng Depends(...) làm giá trị mặc định của tham số.
+    "B008",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/versions/*.py" = ["E501"]
+# Test: assert gộp và pytest.raises rộng là chủ ý cho dễ đọc.
+"tests/*.py" = ["PT011", "PT012", "PT018"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]

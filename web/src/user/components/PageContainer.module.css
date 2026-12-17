@@ -1,0 +1,67 @@
+.main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--vd-user-max-width);
+  margin: 0 auto;
+  padding: 40px var(--vd-gutter) 80px;
+  box-sizing: border-box;
+}
+
+/* Trang của một video: phần đầu (đường dẫn, thanh hành trình) đã có lề trên, nội dung sát hơn như prototype. */
+:global([data-job-header]) + .main {
+  padding-top: 28px;
+  padding-bottom: 96px;
+}
+
+.main[data-layout='stack'] {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 28px;
+}
+
+.main[data-layout='stack'] > .header {
+  margin-bottom: 0;
+}
+
+.titleWrap {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 39px);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  animation: vd-fade-up calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) both;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  animation: vd-fade-up calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 60ms) both;
+}
+
+@media (max-width: 640px) {
+  .main {
+    padding-top: 28px;
+    padding-bottom: 64px;
+  }
+
+  .main[data-layout='stack'] {
+    gap: 24px;
+  }
+}

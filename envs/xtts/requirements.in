@@ -1,0 +1,25 @@
+# Venv "xtts": adapter tts.vixtts (capleaf/viXTTS trên fork thinhlpg/TTS tag 0.1.1, commit ff217b3).
+# Mã fork nằm ở third_party/vixtts-TTS; phụ thuộc lấy từ chính requirements.txt của fork, gói TTS
+# được scripts/build_envs.sh cài riêng (không isolation, --no-deps) từ bản sao tạm.
+# Python 3.11: setup.py của fork cho phép >=3.9,<3.12 (xem docs/adr/0405).
+# File này là đầu vào; khoá đầy đủ ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock xtts
+-r ../../third_party/vixtts-TTS/requirements.txt
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+
+# XTTS của Coqui 0.22 dùng GPT2InferenceModel(GPT2PreTrainedModel).generate: transformers >= 4.50
+# bỏ GenerationMixin khỏi PreTrainedModel nên phải dùng < 4.50.
+transformers==4.49.0
+# Dựng phần mở rộng Cython monotonic_align của TTS khi cài không isolation.
+Cython==0.29.37
+setuptools==80.9.0
+wheel==0.45.1
+# Chuẩn hoá văn bản tiếng Việt (vixtts-demo dùng vinorm==2.0.7).
+vinorm==2.0.7
+
+numpy==1.26.4
+pyyaml==6.0.3
+soundfile==0.14.0
+jsonschema==4.26.0

@@ -1,0 +1,48 @@
+# Gói credit và giá mặc định (Hợp đồng API, Thanh toán; Thiết kế hệ thống, bảng credit_packs và pricing_settings).
+#
+# - packs: seed vào credit_packs lúc API khởi động khi bảng còn trống, hoặc bằng
+#   `python -m app.billing.seed` (chỉ thêm gói chưa có, không sửa gói đã có). Sau đó quản trị viên sửa gói ở
+#   trang Credit và giao dịch; gói không xoá, chỉ tắt is_active (ADR 0800).
+# - pricing: chỉ dùng khi CSDL chưa có dòng pricing_settings nào (migration GĐ3 đã thêm dòng mặc định), và để
+#   seed dòng đầu tiên nếu bảng trống. Tên khoá theo GET /admin/billing/settings (ADR 0212, 0800).
+
+pricing:
+  credits_per_minute: 1        # credit cho mỗi phút video, làm tròn lên theo phút (1–20)
+  signup_bonus: 10             # credit tặng khi đăng ký (0–500)
+  low_balance_threshold: 5     # số dư khả dụng dưới ngưỡng này thì chip báo sắp hết (0–100)
+  order_expiry_minutes: 15     # mã QR thanh toán thử hiệu lực (5–60 phút)
+  extra_version: half_price    # lồng lại bằng giọng khác: same_as_new | half_price | free
+  rerun_edited: free           # sửa phụ đề rồi tạo lại video: free | full_price
+  credit_expiry: none          # none | 12_months | 6_months
+  auto_refund_failed: true     # tự hoàn credit khi video gặp sự cố
+  auto_refund_cancelled: true  # tự hoàn credit khi người dùng huỷ trước lúc lồng xong
+
+packs:
+  - id: pack_2d4f6h8k
+    name: Gói Dùng thử
+    credits: 30
+    price_vnd: 99000
+    badge: null
+    is_active: true
+    sort_order: 1
+  - id: pack_3p5r7t9v
+    name: Gói Phổ biến
+    credits: 100
+    price_vnd: 279000
+    badge: Tiết kiệm 15%
+    is_active: true
+    sort_order: 2
+  - id: pack_4w6x8y0z
+    name: Gói Lớn
+    credits: 300
+    price_vnd: 749000
+    badge: null
+    is_active: true
+    sort_order: 3
+  - id: pack_6k8m2p4r
+    name: Gói Sinh viên
+    credits: 50
+    price_vnd: 129000
+    badge: null
+    is_active: false
+    sort_order: 4

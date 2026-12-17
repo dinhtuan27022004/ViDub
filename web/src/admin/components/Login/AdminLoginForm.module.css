@@ -1,0 +1,277 @@
+/*
+ * Form Đăng nhập quản trị theo prototype AdminLoginGold.dc.html. Kiểu ô nhập, nút chính và bảng màu tối cố định
+ * do AuthLayout (variant="admin") lo; biến --a, --ga, --ink, --k, --ease, --spring đặt ở AuthLayout.module.css.
+ */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Các ô hiện lần lượt khi mở trang. */
+.form > * {
+  animation: fade-up calc(var(--k) * 420ms) var(--ease) both;
+}
+
+.form > :nth-child(2) {
+  animation-delay: calc(var(--k) * 70ms);
+}
+
+.form > :nth-child(3) {
+  animation-delay: calc(var(--k) * 140ms);
+}
+
+.form > :nth-child(4) {
+  animation-delay: calc(var(--k) * 210ms);
+}
+
+.form > :nth-child(n + 5) {
+  animation-delay: calc(var(--k) * 280ms);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e4dddc;
+}
+
+.count {
+  font-size: 14px;
+  font-weight: 700;
+  color: #a7a29a;
+  transition: color calc(var(--k) * 200ms);
+}
+
+.count[data-full] {
+  color: #8fe3b5;
+}
+
+/* Liên kết dạng nút: Quên mật khẩu?, Không lấy được mã? */
+.helpLink,
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background calc(var(--k) * 160ms),
+    color calc(var(--k) * 160ms);
+}
+
+.helpLink {
+  margin: -8px -10px -8px 0;
+}
+
+.disclosure {
+  margin-left: -10px;
+}
+
+.helpLink:hover,
+.disclosure:hover {
+  color: #eed6d3;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.chevron {
+  transition: transform calc(var(--k) * 240ms) var(--spring);
+}
+
+.chevron[data-open] {
+  transform: rotate(90deg);
+}
+
+.eye {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: #bdb6a9;
+  transition:
+    background calc(var(--k) * 160ms),
+    color calc(var(--k) * 160ms);
+}
+
+.eye:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.eye[aria-pressed='true'] {
+  color: var(--a);
+}
+
+.errorStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.errorLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.errorLink:hover {
+  color: #eed6d3;
+}
+
+.tip {
+  color: #a7a29a;
+}
+
+.caps {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fc7d8c;
+  animation: fade-up calc(var(--k) * 240ms) var(--ease) both;
+}
+
+.caps svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.hint {
+  font-size: 14px;
+  color: #a7a29a;
+}
+
+/* Ô mã: chữ số mono, giãn rộng khi đã nhập; 6 vạch sáng dần theo số chữ số. */
+.codeInput {
+  font-family: var(--vd-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.codeInput::placeholder {
+  font-family: var(--vd-font-body);
+  letter-spacing: normal;
+}
+
+[data-filled] .codeInput,
+.codeInput:not(:placeholder-shown) {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.42em;
+}
+
+.slots {
+  display: flex;
+  gap: 8px;
+}
+
+.slot {
+  flex: 1 1 0;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.slot i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ga);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform calc(var(--k) * 240ms) var(--spring);
+}
+
+.slot[data-on] i {
+  transform: scaleX(1);
+}
+
+.codeError {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #ff9c95;
+}
+
+.help {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #d8d2c6;
+  font-size: 14px;
+  line-height: 1.5;
+  transform-origin: top;
+  animation: help-in calc(var(--k) * 320ms) var(--ease) both;
+}
+
+.help svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--a);
+}
+
+@keyframes help-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: #a7a29a;
+  text-align: center;
+}
+
+.note[data-warn] {
+  color: #fc7d8c;
+  font-weight: 700;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

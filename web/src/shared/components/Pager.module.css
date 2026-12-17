@@ -1,0 +1,50 @@
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+  margin-top: 20px;
+}
+
+.pager[data-layout='between'] {
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.summary {
+  font-size: 14px;
+  color: var(--vd-color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 14px;
+  max-width: 100%;
+}
+
+.label {
+  min-width: 96px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Điện thoại hẹp: hai nút chia đôi hàng dưới, số trang ở giữa hàng trên. */
+@media (max-width: 420px) {
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .label {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}

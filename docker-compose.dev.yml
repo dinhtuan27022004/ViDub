@@ -1,0 +1,47 @@
+# Máy dev không GPU (Thiết kế hệ thống: Triển khai): postgres, redis, api (uvicorn --reload), worker-cpu và
+# worker-gpu ở chế độ CPU với DUB_PROFILE=dev (adapter mock cho separate, asr, diarize, translate, tts; extract và
+# mix là ffmpeg thật). Web chạy ngoài Docker bằng `npm run dev`, Vite proxy /api tới cổng api công bố ở đây
+# (DUB_API_PORT, mặc định 18000 như web/vite.config.ts; kế hoạch ghi 8000, ADR 0960).
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+#   cd web && npm run dev
+# Mã nguồn mount vào container: sửa server/app hoặc dubcore thì api tự nạp lại; worker Celery cần
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml restart worker-cpu worker-gpu
+# nginx không chạy mặc định (thêm --profile web để có bản build tĩnh như máy thật).
+x-dev-src: &dev-src
+  - ${DUB_DATA_HOST:-./data}:/data
+  - ./server/app:/app/server/app:ro
+  - ./server/alembic:/app/server/alembic:ro
+  - ./dubcore/dubcore:/app/dubcore/dubcore:ro
+  - ./configs:/app/configs:ro
+  - ./schemas:/app/schemas:ro
+  - ./scripts:/app/scripts:ro
+
+services:
+  api:
+    environment:
+      DUB_PROFILE: dev
+      COOKIE_SECURE: "false"           # http://localhost, không có TLS
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload",
+              "--reload-dir", "/app/server/app", "--reload-dir", "/app/dubcore/dubcore", "--proxy-headers",
+              "--forwarded-allow-ips", "*"]
+    volumes: *dev-src
+    ports:
+      - "127.0.0.1:${DUB_API_PORT:-18000}:8000"   # cổng Vite proxy tới (web/vite.config.ts)
+
+  worker-cpu:
+    environment:
+      DUB_PROFILE: dev
+    volumes: *dev-src
+
+  worker-gpu:                          # chế độ CPU: chỉ adapter của venv core (mock, ffmpeg, single_speaker)
+    environment:
+      DUB_PROFILE: dev
+    volumes: *dev-src
+
+  nginx:
+    profiles: ["web"]
+
+  pipeline:
+    environment:
+      DUB_PROFILE: dev
+    volumes: *dev-src

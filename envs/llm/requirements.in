@@ -1,0 +1,30 @@
+# Venv "llm": adapter translate.qwen25_hf (Qwen2.5 NF4 qua bitsandbytes), translate.nllb200 và
+# tts.mms_tts_vie (VITS). File này là đầu vào; khoá đầy đủ ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock llm
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+
+# transformers 4.57.x: bản cuối của nhánh 4 (Qwen2.5, NLLB-200, VitsModel); giữ cùng nhánh với
+# speech, bench và indextts để adapter viết một kiểu API (xem docs/adr/0402).
+transformers==4.57.6
+accelerate==1.15.0
+# bitsandbytes >= 0.45 có bản dựng CUDA 12.8 cho sm_120.
+bitsandbytes==0.50.2
+# Tokenizer slow của NLLB (NllbTokenizer) cần sentencepiece; chuyển slow sang fast cần protobuf.
+# Không cần sacremoses: NLLB, Qwen2.5 và VITS không dùng Moses tokenizer.
+sentencepiece==0.2.2
+protobuf==5.29.5
+
+# setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
+# triton kéo setuptools mới nhất nếu không ghim.
+setuptools==80.9.0
+
+numpy==2.2.6
+pyyaml==6.0.3
+soundfile==0.14.0
+jsonschema==4.26.0
+
+# Adapter translate.llm_api (venv core) chạy được ở mọi venv có dubcore: address_suggest và shorten của job
+# dùng nllb200 lùi về adapter dịch mặc định của máy chủ (llm_api) trong chính venv này (ADR 0991).
+httpx==0.28.1

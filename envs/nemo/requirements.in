@@ -1,0 +1,17 @@
+# Venv "nemo": adapter diarize.nemotron3 (nvidia/Nemotron-3-Diarization, docs/adr/1002).
+# Python 3.12 (envs/nemo/python-version): NeMo nhánh main đòi Python >= 3.12.
+# nemo-toolkit 3.0.0 trên PyPI không nạp được Nemotron-3 (self_attention_model='rope' chưa hỗ trợ), nên ghim
+# commit nhánh main đã kiểm (218d0b44, 14/10/2026). Đổi commit thì chạy lại bench --suite diarize.
+# File này là đầu vào; khoá đầy đủ nằm ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock nemo
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+
+nemo_toolkit[asr] @ git+https://github.com/NVIDIA/NeMo@218d0b443441b7d8aa1c832f47df310f186cf0a4
+
+soundfile==0.14.0
+pyyaml==6.0.3
+
+# pytest KHÔNG nằm trong khoá: cài tay khi chạy bộ kiểm thử chung adapter trong venv này
+#   uv pip install --python .venvs/nemo/bin/python pytest

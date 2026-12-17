@@ -1,0 +1,445 @@
+/*
+ * Trang /login theo prototype LoginGold.dc.html. Khung trang (tường poster, thẻ kính, bảng màu tối cố định, kiểu ô
+ * nhập và nút Mantine) do AuthLayout lo; file này chỉ thêm phần riêng của form đăng nhập. Các biến --a, --a2,
+ * --ga, --ink, --k, --ease, --spring đặt ở AuthLayout.module.css.
+ */
+
+/* ---------- Hai tab Đăng nhập / Tạo tài khoản, nền đỏ trượt theo tab đang chọn ---------- */
+.tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tabIndicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc(50% - 5px);
+  border-radius: 10px;
+  background: var(--ga);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--a) 30%, transparent);
+  transition: transform calc(var(--k) * 360ms) var(--spring);
+}
+
+.tabs[data-active='signup'] .tabIndicator {
+  transform: translateX(100%);
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  min-height: 50px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #bdb6a9;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color calc(var(--k) * 240ms);
+}
+
+.tab:hover {
+  color: #fff;
+}
+
+.tab[aria-pressed='true'] {
+  color: #fff;
+}
+
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 0 0 -6px;
+  padding: 0 12px 0 6px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background calc(var(--k) * 160ms);
+}
+
+.back svg {
+  transition: transform calc(var(--k) * 200ms) var(--ease);
+}
+
+.back:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.back:hover svg {
+  transform: translateX(-3px);
+}
+
+/* ---------- Form ---------- */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fade-up calc(var(--k) * 420ms) var(--ease) both;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.signupForm {
+  gap: 16px;
+}
+
+/* Các ô hiện lần lượt khi mở form. */
+.form > * {
+  animation: fade-up calc(var(--k) * 420ms) var(--ease) both;
+}
+
+.form > :nth-child(2) {
+  animation-delay: calc(var(--k) * 60ms);
+}
+
+.form > :nth-child(3) {
+  animation-delay: calc(var(--k) * 120ms);
+}
+
+.form > :nth-child(4) {
+  animation-delay: calc(var(--k) * 180ms);
+}
+
+.form > :nth-child(5) {
+  animation-delay: calc(var(--k) * 240ms);
+}
+
+.form > :nth-child(n + 6) {
+  animation-delay: calc(var(--k) * 300ms);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e4dddc;
+}
+
+/* Liên kết dạng nút (Quên mật khẩu?, Đăng nhập bằng email này). */
+.forgotLink,
+.inlineLink,
+.lockForgot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background calc(var(--k) * 160ms),
+    color calc(var(--k) * 160ms);
+}
+
+.forgotLink:hover,
+.inlineLink:hover,
+.lockForgot:hover {
+  color: #eed6d3;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.forgotLink {
+  margin: -8px -10px -8px 0;
+}
+
+.inlineLink {
+  margin-left: -4px;
+}
+
+.lockForgot {
+  margin: 6px 0 0 -10px;
+}
+
+.eye {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: #bdb6a9;
+  transition:
+    background calc(var(--k) * 160ms),
+    color calc(var(--k) * 160ms);
+}
+
+.eye:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.eye[aria-pressed='true'] {
+  color: var(--a);
+}
+
+.errorStack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tip {
+  color: #a7a29a;
+}
+
+.caps {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fc7d8c;
+  animation: fade-up calc(var(--k) * 240ms) var(--ease) both;
+}
+
+.caps svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Thanh độ mạnh mật khẩu: 3 vạch, luôn có chữ. */
+.meter {
+  --meter-bar: rgba(255, 255, 255, 0.2);
+  --meter-ink: #a7a29a;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+
+.meter[data-level='1'] {
+  --meter-bar: #f08c2e;
+  --meter-ink: #ffc27a;
+}
+
+.meter[data-level='2'] {
+  --meter-bar: var(--a);
+  --meter-ink: #fc8d9a;
+}
+
+.meter[data-level='3'] {
+  --meter-bar: #2bc48a;
+  --meter-ink: #8fe3b5;
+}
+
+.meterLabel {
+  font-weight: 800;
+  color: var(--meter-ink);
+}
+
+.meterBars {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.meterBar {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.meterBar i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--meter-bar);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform calc(var(--k) * 320ms) var(--ease),
+    background calc(var(--k) * 240ms);
+}
+
+.meterBar[data-on] i {
+  transform: scaleX(1);
+}
+
+.meterHint {
+  color: #a7a29a;
+}
+
+/* "Ghi nhớ tôi…" và "Tôi đồng ý…": ô 22px, nhãn 16px. */
+.remember {
+  margin-top: -4px;
+}
+
+.agree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.agreeError {
+  margin-left: 34px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #ff9c95;
+}
+
+.takenRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  font-size: 14px;
+  color: #a7a29a;
+  animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
+}
+
+/* ---------- Nút chính ---------- */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  color: #a7a29a;
+  text-align: center;
+  animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
+}
+
+.note:empty {
+  display: none;
+}
+
+/* ---------- Chân thẻ: Chưa có tài khoản? ---------- */
+.separator {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.switchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  font-size: 15px;
+  color: #a7a29a;
+  text-align: center;
+}
+
+.switchLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  transition: background calc(var(--k) * 160ms);
+}
+
+.switchLink:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Chip "Tặng 10 credit" có vệt sáng lướt qua. */
+.bonusBadge {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--ga);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.bonusBadge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: sheen calc(var(--k) * 3.2s) var(--ease) calc(var(--k) * 1.2s) infinite;
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-120%);
+  }
+  35%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+/* ---------- Đã gửi link ---------- */
+.resent {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  color: #a7a29a;
+  animation: fade-up calc(var(--k) * 280ms) var(--ease) both;
+}
+
+.sentLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

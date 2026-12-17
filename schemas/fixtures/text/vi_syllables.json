@@ -1,0 +1,702 @@
+[
+ {
+  "text": "",
+  "normalized": "",
+  "syllables": 0
+ },
+ {
+  "text": "...",
+  "normalized": "...",
+  "syllables": 0
+ },
+ {
+  "text": "Sao giờ anh mới tới?",
+  "normalized": "Sao giờ anh mới tới?",
+  "syllables": 5
+ },
+ {
+  "text": "Đường kẹt xe quá, xin lỗi nhé.",
+  "normalized": "Đường kẹt xe quá, xin lỗi nhé.",
+  "syllables": 7
+ },
+ {
+  "text": "Cả đêm qua anh đi đâu vậy?",
+  "normalized": "Cả đêm qua anh đi đâu vậy?",
+  "syllables": 7
+ },
+ {
+  "text": "Ừ.",
+  "normalized": "Ừ.",
+  "syllables": 1
+ },
+ {
+  "text": "Ừm, để tôi nghĩ đã…",
+  "normalized": "Ừm, để tôi nghĩ đã…",
+  "syllables": 5
+ },
+ {
+  "text": "Người ta bảo: “Khuya rồi, về thôi!”",
+  "normalized": "Người ta bảo: “Khuya rồi, về thôi!”",
+  "syllables": 7
+ },
+ {
+  "text": "Quốc gia, giường, khuỷu tay, nghiêng ngả.",
+  "normalized": "Quốc gia, giường, khuỷu tay, nghiêng ngả.",
+  "syllables": 7
+ },
+ {
+  "text": "ANH ƠI, CHẠY ĐI!",
+  "normalized": "ANH ƠI, CHẠY ĐI!",
+  "syllables": 4
+ },
+ {
+  "text": "0",
+  "normalized": "không",
+  "syllables": 1
+ },
+ {
+  "text": "1",
+  "normalized": "một",
+  "syllables": 1
+ },
+ {
+  "text": "5",
+  "normalized": "năm",
+  "syllables": 1
+ },
+ {
+  "text": "10",
+  "normalized": "mười",
+  "syllables": 1
+ },
+ {
+  "text": "11",
+  "normalized": "mười một",
+  "syllables": 2
+ },
+ {
+  "text": "14",
+  "normalized": "mười bốn",
+  "syllables": 2
+ },
+ {
+  "text": "15",
+  "normalized": "mười lăm",
+  "syllables": 2
+ },
+ {
+  "text": "19",
+  "normalized": "mười chín",
+  "syllables": 2
+ },
+ {
+  "text": "20",
+  "normalized": "hai mươi",
+  "syllables": 2
+ },
+ {
+  "text": "21",
+  "normalized": "hai mươi mốt",
+  "syllables": 3
+ },
+ {
+  "text": "24",
+  "normalized": "hai mươi tư",
+  "syllables": 3
+ },
+ {
+  "text": "25",
+  "normalized": "hai mươi lăm",
+  "syllables": 3
+ },
+ {
+  "text": "55",
+  "normalized": "năm mươi lăm",
+  "syllables": 3
+ },
+ {
+  "text": "100",
+  "normalized": "một trăm",
+  "syllables": 2
+ },
+ {
+  "text": "101",
+  "normalized": "một trăm linh một",
+  "syllables": 4
+ },
+ {
+  "text": "105",
+  "normalized": "một trăm linh năm",
+  "syllables": 4
+ },
+ {
+  "text": "110",
+  "normalized": "một trăm mười",
+  "syllables": 3
+ },
+ {
+  "text": "115",
+  "normalized": "một trăm mười lăm",
+  "syllables": 4
+ },
+ {
+  "text": "999",
+  "normalized": "chín trăm chín mươi chín",
+  "syllables": 5
+ },
+ {
+  "text": "1000",
+  "normalized": "một nghìn",
+  "syllables": 2
+ },
+ {
+  "text": "1001",
+  "normalized": "một nghìn không trăm linh một",
+  "syllables": 6
+ },
+ {
+  "text": "1010",
+  "normalized": "một nghìn không trăm mười",
+  "syllables": 5
+ },
+ {
+  "text": "1100",
+  "normalized": "một nghìn một trăm",
+  "syllables": 4
+ },
+ {
+  "text": "2024",
+  "normalized": "hai nghìn không trăm hai mươi tư",
+  "syllables": 7
+ },
+ {
+  "text": "10000",
+  "normalized": "mười nghìn",
+  "syllables": 2
+ },
+ {
+  "text": "65536",
+  "normalized": "sáu mươi lăm nghìn năm trăm ba mươi sáu",
+  "syllables": 9
+ },
+ {
+  "text": "100000",
+  "normalized": "một trăm nghìn",
+  "syllables": 3
+ },
+ {
+  "text": "999999",
+  "normalized": "chín trăm chín mươi chín nghìn chín trăm chín mươi chín",
+  "syllables": 11
+ },
+ {
+  "text": "1000000",
+  "normalized": "một triệu",
+  "syllables": 2
+ },
+ {
+  "text": "1000005",
+  "normalized": "một triệu không trăm linh năm",
+  "syllables": 6
+ },
+ {
+  "text": "1005000",
+  "normalized": "một triệu không trăm linh năm nghìn",
+  "syllables": 7
+ },
+ {
+  "text": "12345678",
+  "normalized": "mười hai triệu ba trăm bốn mươi lăm nghìn sáu trăm bảy mươi tám",
+  "syllables": 14
+ },
+ {
+  "text": "1000000000",
+  "normalized": "một tỷ",
+  "syllables": 2
+ },
+ {
+  "text": "2500000000",
+  "normalized": "hai tỷ năm trăm triệu",
+  "syllables": 5
+ },
+ {
+  "text": "123456789012",
+  "normalized": "một trăm hai mươi ba tỷ bốn trăm năm mươi sáu triệu bảy trăm tám mươi chín nghìn không trăm mười hai",
+  "syllables": 22
+ },
+ {
+  "text": "1.000.000",
+  "normalized": "một triệu",
+  "syllables": 2
+ },
+ {
+  "text": "1,000,000",
+  "normalized": "một triệu",
+  "syllables": 2
+ },
+ {
+  "text": "1.500",
+  "normalized": "một nghìn năm trăm",
+  "syllables": 4
+ },
+ {
+  "text": "3,5",
+  "normalized": "ba phẩy năm",
+  "syllables": 3
+ },
+ {
+  "text": "2.5",
+  "normalized": "hai phẩy năm",
+  "syllables": 3
+ },
+ {
+  "text": "3,25",
+  "normalized": "ba phẩy hai mươi lăm",
+  "syllables": 5
+ },
+ {
+  "text": "3,05",
+  "normalized": "ba phẩy không năm",
+  "syllables": 4
+ },
+ {
+  "text": "1.000,5",
+  "normalized": "một nghìn phẩy năm",
+  "syllables": 4
+ },
+ {
+  "text": "0912",
+  "normalized": "không chín một hai",
+  "syllables": 4
+ },
+ {
+  "text": "007",
+  "normalized": "không không bảy",
+  "syllables": 3
+ },
+ {
+  "text": "Gọi 0912345678 nhé!",
+  "normalized": "Gọi không chín một hai ba bốn năm sáu bảy tám nhé!",
+  "syllables": 12
+ },
+ {
+  "text": "Có 19 người ở đó.",
+  "normalized": "Có mười chín người ở đó.",
+  "syllables": 6
+ },
+ {
+  "text": "Năm 2024 có 105 người.",
+  "normalized": "Năm hai nghìn không trăm hai mươi tư có một trăm linh năm người.",
+  "syllables": 14
+ },
+ {
+  "text": "Tôi có 21 con mèo, 24 con chó và 15 con gà.",
+  "normalized": "Tôi có hai mươi mốt con mèo, hai mươi tư con chó và mười lăm con gà.",
+  "syllables": 17
+ },
+ {
+  "text": "Hẹn 8h30 ngày 12/10/2026 ở TP.HCM, giá 50.000đ (giảm 15%).",
+  "normalized": "Hẹn tám giờ ba mươi ngày mười hai tháng mười năm hai nghìn không trăm hai mươi sáu ở thành phố Hồ Chí Minh, giá năm mươi nghìn đồng (giảm mười lăm phần trăm).",
+  "syllables": 34
+ },
+ {
+  "text": "Lúc 10:30 sáng",
+  "normalized": "Lúc mười giờ ba mươi phút sáng",
+  "syllables": 7
+ },
+ {
+  "text": "Lúc 0:05",
+  "normalized": "Lúc không giờ năm phút",
+  "syllables": 5
+ },
+ {
+  "text": "Đúng 7:00 nhé",
+  "normalized": "Đúng bảy giờ nhé",
+  "syllables": 4
+ },
+ {
+  "text": "Hẹn 23:59:30 nhé",
+  "normalized": "Hẹn hai mươi ba giờ năm mươi chín phút ba mươi giây nhé",
+  "syllables": 13
+ },
+ {
+  "text": "Hôm nay là thứ 4, mai thứ 1?",
+  "normalized": "Hôm nay là thứ tư, mai thứ nhất?",
+  "syllables": 8
+ },
+ {
+  "text": "Thế kỷ XXI rồi.",
+  "normalized": "Thế kỷ hai mươi mốt rồi.",
+  "syllables": 6
+ },
+ {
+  "text": "Chương II",
+  "normalized": "Chương hai",
+  "syllables": 2
+ },
+ {
+  "text": "Phần IV",
+  "normalized": "Phần bốn",
+  "syllables": 2
+ },
+ {
+  "text": "Thứ IIII",
+  "normalized": "Thứ IIII",
+  "syllables": 2
+ },
+ {
+  "text": "Nhiệt độ -5°C, khoảng 10-15 km.",
+  "normalized": "Nhiệt độ âm năm độ C, khoảng mười đến mười lăm ki lô mét.",
+  "syllables": 14
+ },
+ {
+  "text": "Giá $100 hoặc 20 USD.",
+  "normalized": "Giá một trăm đô la hoặc hai mươi đô la.",
+  "syllables": 10
+ },
+ {
+  "text": "Giá 9.99$",
+  "normalized": "Giá chín phẩy chín mươi chín đô la",
+  "syllables": 8
+ },
+ {
+  "text": "Bán 50k một cái",
+  "normalized": "Bán năm mươi nghìn một cái",
+  "syllables": 6
+ },
+ {
+  "text": "Lương 15tr một tháng",
+  "normalized": "Lương mười lăm triệu một tháng",
+  "syllables": 6
+ },
+ {
+  "text": "Tốc độ 60km/h.",
+  "normalized": "Tốc độ sáu mươi ki lô mét trên giờ.",
+  "syllables": 9
+ },
+ {
+  "text": "Nặng 3,5 kg",
+  "normalized": "Nặng ba phẩy năm ki lô gam",
+  "syllables": 7
+ },
+ {
+  "text": "Cao 1m75",
+  "normalized": "Cao một mét bảy mươi lăm",
+  "syllables": 6
+ },
+ {
+  "text": "Tôi 100% đồng ý",
+  "normalized": "Tôi một trăm phần trăm đồng ý",
+  "syllables": 7
+ },
+ {
+  "text": "giảm 10 - 20%",
+  "normalized": "giảm mười đến hai mươi phần trăm",
+  "syllables": 7
+ },
+ {
+  "text": "Năm 2020-2021",
+  "normalized": "Năm hai nghìn không trăm hai mươi đến hai nghìn không trăm hai mươi mốt",
+  "syllables": 15
+ },
+ {
+  "text": "U23 thắng 3-0",
+  "normalized": "U hai mươi ba thắng ba không",
+  "syllables": 7
+ },
+ {
+  "text": "1/2 số tiền",
+  "normalized": "một phần hai số tiền",
+  "syllables": 5
+ },
+ {
+  "text": "Hẹn ngày 2/9 nhé",
+  "normalized": "Hẹn ngày hai tháng chín nhé",
+  "syllables": 6
+ },
+ {
+  "text": "hôm 30/4",
+  "normalized": "hôm ba mươi tháng tư",
+  "syllables": 5
+ },
+ {
+  "text": "30/4",
+  "normalized": "ngày ba mươi tháng tư",
+  "syllables": 5
+ },
+ {
+  "text": "tháng 10/2026",
+  "normalized": "tháng mười năm hai nghìn không trăm hai mươi sáu",
+  "syllables": 10
+ },
+ {
+  "text": "từ 1/5 đến 3/5",
+  "normalized": "từ ngày một tháng năm đến ngày ba tháng năm",
+  "syllables": 10
+ },
+ {
+  "text": "Ko sao đâu, OK?",
+  "normalized": "Không sao đâu, ô kê?",
+  "syllables": 5
+ },
+ {
+  "text": "Đc rồi",
+  "normalized": "Được rồi",
+  "syllables": 2
+ },
+ {
+  "text": "táo, lê, v.v.",
+  "normalized": "táo, lê, vân vân",
+  "syllables": 4
+ },
+ {
+  "text": "GS. Nguyễn và TS. Lê",
+  "normalized": "giáo sư Nguyễn và tiến sĩ Lê",
+  "syllables": 7
+ },
+ {
+  "text": "PGS.TS. Trần đến rồi",
+  "normalized": "phó giáo sư tiến sĩ Trần đến rồi",
+  "syllables": 8
+ },
+ {
+  "text": "Tôi ở VN",
+  "normalized": "Tôi ở Việt Nam",
+  "syllables": 4
+ },
+ {
+  "text": "A & B",
+  "normalized": "A và B",
+  "syllables": 3
+ },
+ {
+  "text": "2 x 3 = 6",
+  "normalized": "hai nhân ba bằng sáu",
+  "syllables": 5
+ },
+ {
+  "text": "5người",
+  "normalized": "năm người",
+  "syllables": 2
+ },
+ {
+  "text": "Email: an@vidub.vn",
+  "normalized": "Email: an a còng vidub.vn",
+  "syllables": 8
+ },
+ {
+  "text": "Diện tích 120m2",
+  "normalized": "Diện tích một trăm hai mươi mét vuông",
+  "syllables": 8
+ },
+ {
+  "text": "Nước sôi ở 100°C",
+  "normalized": "Nước sôi ở một trăm độ C",
+  "syllables": 7
+ },
+ {
+  "text": "Chiều 3h nhé",
+  "normalized": "Chiều ba giờ nhé",
+  "syllables": 4
+ },
+ {
+  "text": "Steve",
+  "normalized": "Steve",
+  "syllables": 1
+ },
+ {
+  "text": "Mike",
+  "normalized": "Mike",
+  "syllables": 1
+ },
+ {
+  "text": "James",
+  "normalized": "James",
+  "syllables": 1
+ },
+ {
+  "text": "Charles",
+  "normalized": "Charles",
+  "syllables": 1
+ },
+ {
+  "text": "Moses",
+  "normalized": "Moses",
+  "syllables": 2
+ },
+ {
+  "text": "Apple",
+  "normalized": "Apple",
+  "syllables": 2
+ },
+ {
+  "text": "Sarah",
+  "normalized": "Sarah",
+  "syllables": 2
+ },
+ {
+  "text": "Eddie",
+  "normalized": "Eddie",
+  "syllables": 2
+ },
+ {
+  "text": "Harry",
+  "normalized": "Harry",
+  "syllables": 2
+ },
+ {
+  "text": "Michael",
+  "normalized": "Michael",
+  "syllables": 2
+ },
+ {
+  "text": "VisionQuest",
+  "normalized": "VisionQuest",
+  "syllables": 3
+ },
+ {
+  "text": "Microsoft",
+  "normalized": "Microsoft",
+  "syllables": 3
+ },
+ {
+  "text": "Jean-Pierre",
+  "normalized": "Jean-Pierre",
+  "syllables": 2
+ },
+ {
+  "text": "Hello world",
+  "normalized": "Hello world",
+  "syllables": 3
+ },
+ {
+  "text": "Every day",
+  "normalized": "Every day",
+  "syllables": 4
+ },
+ {
+  "text": "Queen",
+  "normalized": "Queen",
+  "syllables": 1
+ },
+ {
+  "text": "Zhang",
+  "normalized": "Zhang",
+  "syllables": 1
+ },
+ {
+  "text": "Xiaoming",
+  "normalized": "Xiaoming",
+  "syllables": 2
+ },
+ {
+  "text": "Liang",
+  "normalized": "Liang",
+  "syllables": 1
+ },
+ {
+  "text": "Huang",
+  "normalized": "Huang",
+  "syllables": 1
+ },
+ {
+  "text": "Lão Trương và Tiểu Vương",
+  "normalized": "Lão Trương và Tiểu Vương",
+  "syllables": 5
+ },
+ {
+  "text": "FBI",
+  "normalized": "FBI",
+  "syllables": 3
+ },
+ {
+  "text": "CIA",
+  "normalized": "CIA",
+  "syllables": 1
+ },
+ {
+  "text": "TV",
+  "normalized": "TV",
+  "syllables": 2
+ },
+ {
+  "text": "USA",
+  "normalized": "USA",
+  "syllables": 3
+ },
+ {
+  "text": "NASA",
+  "normalized": "NASA",
+  "syllables": 2
+ },
+ {
+  "text": "VIP",
+  "normalized": "VIP",
+  "syllables": 1
+ },
+ {
+  "text": "BBC",
+  "normalized": "BBC",
+  "syllables": 3
+ },
+ {
+  "text": "don't",
+  "normalized": "don't",
+  "syllables": 1
+ },
+ {
+  "text": "I'm fine",
+  "normalized": "I'm fine",
+  "syllables": 2
+ },
+ {
+  "text": "Rock’n’roll",
+  "normalized": "Rock’n’roll",
+  "syllables": 2
+ },
+ {
+  "text": "Hmm",
+  "normalized": "Hmm",
+  "syllables": 1
+ },
+ {
+  "text": "Shh!",
+  "normalized": "Shh!",
+  "syllables": 1
+ },
+ {
+  "text": "Tsk tsk",
+  "normalized": "Tsk tsk",
+  "syllables": 2
+ },
+ {
+  "text": "你好",
+  "normalized": "你好",
+  "syllables": 2
+ },
+ {
+  "text": "Anh ấy nói 好 rồi đi.",
+  "normalized": "Anh ấy nói 好 rồi đi.",
+  "syllables": 6
+ },
+ {
+  "text": "Xin chào​   bạn\t!",
+  "normalized": "Xin chào bạn!",
+  "syllables": 3
+ },
+ {
+  "text": "Sao giờ anh mới tới?",
+  "normalized": "Sao giờ anh mới tới?",
+  "syllables": 5
+ },
+ {
+  "text": "snake_case_name",
+  "normalized": "snake_case_name",
+  "syllables": 3
+ },
+ {
+  "text": "Chào mừng tới VisionQuest 2026, phiên bản 3.0!",
+  "normalized": "Chào mừng tới VisionQuest hai nghìn không trăm hai mươi sáu, phiên bản ba phẩy không!",
+  "syllables": 18
+ }
+]

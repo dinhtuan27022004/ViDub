@@ -1,0 +1,254 @@
+/* Hộp nhận focus khi mở (không có nút nào để focus lúc đang chạy): không vẽ viền focus quanh cả hộp. */
+.content:focus,
+.content:focus-visible {
+  outline: none;
+}
+
+.header {
+  min-height: 0;
+  padding: 32px 32px 0;
+}
+
+.modalBody {
+  padding: 18px 32px 32px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.description {
+  margin: 0;
+  font-size: 15px;
+  color: var(--vd-color-neutral);
+}
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.now {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.nowText {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pct {
+  flex: none;
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.track {
+  height: 10px;
+  border-radius: var(--vd-radius-pill);
+  background: var(--vd-color-neutral-soft);
+  overflow: hidden;
+}
+
+/* Thanh tiến độ: gradient đỏ phủ sọc chéo chạy liên tục; bề rộng đổi mượt theo phần trăm. */
+.fill {
+  height: 100%;
+  border-radius: var(--vd-radius-pill);
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.35) 25%,
+      transparent 25%,
+      transparent 50%,
+      rgba(255, 255, 255, 0.35) 50%,
+      rgba(255, 255, 255, 0.35) 75%,
+      transparent 75%
+    ),
+    var(--vd-gradient-brand);
+  background-size:
+    20px 20px,
+    100% 100%;
+  animation: stripe calc(var(--vd-motion-k) * 700ms) linear infinite;
+  transition: width calc(var(--vd-motion-k) * 240ms) linear;
+}
+
+.fill[data-done] {
+  animation: none;
+}
+
+@keyframes stripe {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+  to {
+    background-position:
+      20px 0,
+      0 0;
+  }
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  transition: background-color calc(var(--vd-motion-k) * 240ms);
+}
+
+.step[data-state='running'] {
+  background: color-mix(in oklab, var(--vd-color-primary) 9%, var(--vd-color-surface));
+}
+
+.marker {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.marker[data-state='done'] {
+  background: var(--vd-gradient-brand);
+  color: #ffffff;
+  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
+}
+
+.marker[data-state='running'] {
+  background: var(--vd-color-surface);
+  border: 2px solid var(--vd-color-primary);
+  color: var(--vd-color-primary-dark);
+}
+
+.marker[data-state='waiting'] {
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-subtle);
+}
+
+.tick path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw calc(var(--vd-motion-k) * 380ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 100ms) forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.spin {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  animation: spin calc(var(--vd-motion-k) * 700ms) linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+  color: var(--vd-color-text);
+}
+
+.step[data-state='running'] .label {
+  font-weight: 800;
+}
+
+.step[data-state='waiting'] .label {
+  color: var(--vd-color-subtle);
+}
+
+/* Nhãn trạng thái: Xong (xanh lá), Đang làm (xanh dương, chấm nhấp nháy), Chờ (xám). */
+.state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--vd-color-border-strong);
+  border-radius: var(--vd-radius-pill);
+  background: var(--vd-color-neutral-soft);
+  color: var(--vd-color-neutral);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.state[data-state='done'] {
+  background: var(--vd-tone-success-bg);
+  border-color: var(--vd-tone-success-border);
+  color: var(--vd-tone-success-color);
+}
+
+.state[data-state='running'] {
+  background: var(--vd-tone-info-bg);
+  border-color: var(--vd-tone-info-border);
+  color: var(--vd-tone-info-color);
+}
+
+.liveDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: vd-live calc(var(--vd-motion-k) * 1.6s) var(--vd-motion-ease) infinite;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .header {
+    padding: 24px 24px 0;
+  }
+
+  .modalBody {
+    padding: 16px 24px 24px;
+  }
+
+  .step {
+    gap: 10px;
+    padding: 10px 8px;
+  }
+}

@@ -1,0 +1,150 @@
+/*
+ * Cột trái và đầu thẻ của /admin/login theo prototype AdminLoginGold.dc.html. Khung trang (dải sọc cảnh báo, ảnh
+ * nền mờ, bảng màu tối cố định) do AuthLayout variant="admin" lo; biến --a, --ga, --ink, --k, --ease đặt ở đó.
+ */
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--a) 60%, transparent);
+  background: color-mix(in oklab, var(--a) 14%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 181, 115, 0.38);
+  background: rgba(34, 181, 115, 0.12);
+  color: #8fe3b5;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.health[data-status='degraded'] {
+  border-color: rgba(255, 170, 40, 0.38);
+  background: rgba(255, 170, 40, 0.1);
+  color: #ffc46b;
+}
+
+.health[data-status='down'] {
+  border-color: rgba(229, 72, 77, 0.42);
+  background: rgba(229, 72, 77, 0.12);
+  color: #ffb4b0;
+}
+
+.healthDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse calc(var(--k) * 1.6s) var(--ease) infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 currentColor;
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+.sideNote {
+  margin: 0;
+  max-width: 460px;
+  font-size: 15px;
+  color: #a7a29a;
+}
+
+.userLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  font-size: 15px;
+  color: #a7a29a;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: -10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background calc(var(--k) * 160ms);
+}
+
+.backLink svg {
+  transition: transform calc(var(--k) * 200ms) var(--ease);
+}
+
+.backLink:hover {
+  color: #eed6d3;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.backLink:hover svg {
+  transform: translateX(-3px);
+}
+
+/* ---------- Đầu thẻ ---------- */
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.titleIcon {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--ga);
+  color: #fff;
+  box-shadow: 0 10px 24px color-mix(in oklab, var(--a) 35%, transparent);
+}
+
+.lead {
+  margin: 0;
+  font-size: 15px;
+  color: #a7a29a;
+}

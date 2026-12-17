@@ -1,0 +1,43 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  /* Hàng chật (thanh trên cùng trên điện thoại): biểu tượng giữ cỡ, chữ cắt bằng dấu "…" thay vì tràn sang nút bên
+     cạnh. */
+  min-width: 0;
+  color: var(--vd-color-text);
+  text-decoration: none;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.logo[data-size='sm'] {
+  font-size: 17px;
+}
+
+.logo:hover {
+  color: var(--vd-color-text);
+}
+
+.logo[data-on-dark],
+.logo[data-on-dark]:hover {
+  color: #ffffff;
+}
+
+.logo > svg {
+  flex: none;
+  transition: transform calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring);
+}
+
+.logo:hover > svg {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.logo > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

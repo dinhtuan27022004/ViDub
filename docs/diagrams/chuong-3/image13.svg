@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="1180" viewBox="0 0 1344 1180">
+<defs>
+  <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#111111" stroke-width="1.8"/>
+  </marker>
+  <marker id="open-gray" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L11,6 L1,11" fill="none" stroke="#a9a89f" stroke-width="1.8"/>
+  </marker>
+  <marker id="filled" viewBox="0 0 14 12" refX="13" refY="6" markerWidth="14" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L13,6 L1,11 Z" fill="#111111"/>
+  </marker>
+  <marker id="hollow" viewBox="0 0 20 20" refX="19" refY="10" markerWidth="22" markerHeight="22" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+    <path d="M1,1 L19,10 L1,19 Z" fill="#fff" stroke="#111111" stroke-width="1.6"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1344" height="1180" fill="#ffffff"/>
+<text x="42" y="47" font-family="'Be Vietnam Pro', sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#111111">Sơ đồ chuyển màn hình của ứng dụng web</text>
+<rect x="28" y="78" width="1288" height="168" rx="16" fill="#efefed" stroke="#c9c9c4" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="56" y="112" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#555550">Khu công khai (luôn nền tối)</text>
+<rect x="70" y="134" width="284" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="212.0" y="170.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Trang giới thiệu</text>
+<text x="212.0" y="200.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/</text>
+<rect x="410" y="134" width="284" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="552.0" y="170.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Đăng nhập, tạo tài khoản</text>
+<text x="552.0" y="200.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/login</text>
+<rect x="990" y="134" width="298" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="1139.0" y="170.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Khảo sát nghe thử</text>
+<text x="1139.0" y="200.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/eval/:setId (link chia sẻ)</text>
+<path d="M354,176 L408,176" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<rect x="28" y="312" width="1288" height="486" rx="16" fill="#efefed" stroke="#c9c9c4" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="1288" y="346" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="600" text-anchor="end" fill="#555550">Khu người dùng: thanh trên có Logo, Dự án của tôi, Giọng đọc, Credit</text>
+<path d="M552,218 L552,278 L200,278 L200,366" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<text x="375" y="268" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">đăng nhập xong</text>
+<rect x="56" y="368" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="200.0" y="404.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Trang chủ</text>
+<text x="200.0" y="434.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/home</text>
+<rect x="371" y="368" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="515.0" y="404.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Dự án của tôi</text>
+<text x="515.0" y="434.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/jobs</text>
+<rect x="686" y="368" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="830.0" y="404.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Giọng đọc</text>
+<text x="830.0" y="434.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/voices</text>
+<rect x="1001" y="368" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="1145.0" y="404.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Credit</text>
+<text x="1145.0" y="434.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/credits</text>
+<rect x="56" y="524" width="248" height="98" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="180.0" y="567.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Tải lên và xử lý</text>
+<text x="180.0" y="597.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/jobs/new, /jobs/:id</text>
+<path d="M162,452 L162,522" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<text x="176" y="494" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#555550">video mới</text>
+<rect x="372" y="524" width="300" height="98" rx="12" fill="#dde5f0" stroke="#2f74d0" stroke-width="2.5"/>
+<text x="522.0" y="567.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Trang video</text>
+<text x="522.0" y="597.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/jobs/:id/result</text>
+<path d="M304,573 L370,573" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<text x="338" y="646" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#555550">tự mở khi</text>
+<text x="338" y="666" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="middle" fill="#555550">lồng xong</text>
+<path d="M515,452 L515,522" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<text x="529" y="494" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#555550">mở một video</text>
+<rect x="742" y="524" width="300" height="98" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="892.0" y="567.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Ngăn kéo Cài đặt</text>
+<text x="892.0" y="597.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">nút Cài đặt trên trang video</text>
+<path d="M672,573 L740,573" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<rect x="742" y="680" width="260" height="90" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="872.0" y="719.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Nhân vật và giọng</text>
+<text x="872.0" y="749.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/jobs/:id/speakers</text>
+<rect x="1030" y="680" width="260" height="90" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="1160.0" y="719.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Sửa phụ đề</text>
+<text x="1160.0" y="749.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/jobs/:id/editor</text>
+<path d="M872,622 L872,678" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<path d="M992,622 L992,650 L1160,650 L1160,678" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<path d="M742,740 L522,740 L522,624" fill="none" stroke="#a9a89f" stroke-width="2.0" stroke-dasharray="6 5" marker-end="url(#open-gray)"/>
+<text x="548" y="728" font-family="'Be Vietnam Pro', sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#555550">← Về video</text>
+<text x="1088" y="570" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#555550">Cách xưng hô: ngăn kéo</text>
+<text x="1088" y="592" font-family="'Be Vietnam Pro', sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#555550">trong Sửa phụ đề</text>
+<rect x="28" y="840" width="1288" height="312" rx="16" fill="#efefed" stroke="#c9c9c4" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="56" y="874" font-family="'Be Vietnam Pro', sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#555550">Khu quản trị /admin/* (tải riêng khi cần)</text>
+<rect x="56" y="896" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="200.0" y="932.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Đăng nhập quản trị</text>
+<text x="200.0" y="962.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/admin/login, mã 6 số</text>
+<rect x="399" y="896" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="543.0" y="932.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Tổng quan</text>
+<text x="543.0" y="962.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/admin</text>
+<path d="M344,938 L397,938" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<text x="715" y="944" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#555550">thanh bên quản trị dẫn tới mọi trang</text>
+<path d="M543,980 L543,1008" fill="none" stroke="#a9a89f" stroke-width="2.0"/>
+<path d="M200,1008 L1145,1008" fill="none" stroke="#a9a89f" stroke-width="2.0"/>
+<path d="M200,1008 L200,1036" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<rect x="56" y="1038" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="200.0" y="1074.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Người dùng</text>
+<text x="200.0" y="1104.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/admin/users</text>
+<path d="M515,1008 L515,1036" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<rect x="371" y="1038" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="515.0" y="1074.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Credit và giao dịch</text>
+<text x="515.0" y="1104.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/admin/billing</text>
+<path d="M830,1008 L830,1036" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<rect x="686" y="1038" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="830.0" y="1074.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Khảo sát chất lượng</text>
+<text x="830.0" y="1104.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/admin/eval</text>
+<path d="M1145,1008 L1145,1036" fill="none" stroke="#a9a89f" stroke-width="2.0" marker-end="url(#open-gray)"/>
+<rect x="1001" y="1038" width="288" height="84" rx="12" fill="#efefed" stroke="#c4c3bd" stroke-width="2"/>
+<text x="1145.0" y="1074.0" font-family="'Be Vietnam Pro', sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#111111">Hệ thống</text>
+<text x="1145.0" y="1104.0" font-family="'Be Vietnam Pro', sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#555550">/admin/system</text></svg>

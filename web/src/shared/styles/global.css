@@ -1,0 +1,169 @@
+/*
+ * Kiểu nền toàn app, ngoài @layer nên thắng style của Mantine (nạp bằng styles.layer.css).
+ * Biến --vd-* do MantineProvider đặt lên :root từ src/shared/theme/tokens.ts.
+ */
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  color-scheme: dark;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--vd-color-bg, #f5f6f8);
+  color: var(--vd-color-text, #14171c);
+  font-family: var(--vd-font-body, system-ui, sans-serif);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color calc(var(--vd-motion-k, 1) * 240ms),
+    color calc(var(--vd-motion-k, 1) * 240ms);
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Chỉ liên kết thường (:where giữ độ ưu tiên như "a" để class riêng vẫn thắng). File này nằm ngoài @layer nên thắng style Mantine; không loại trừ thì nút Mantine
+   dạng liên kết (Button component={Link}) bị tô chữ xanh trên nền xanh, nhìn như nút trống. */
+a:where(:not([class*='mantine-'])) {
+  color: var(--vd-color-primary);
+}
+
+a:where(:not([class*='mantine-'])):hover {
+  color: var(--vd-color-primary-dark);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vd-color-primary);
+  outline-offset: 2px;
+}
+
+.vd-on-dark :focus-visible {
+  outline-color: var(--vd-color-primary-on-dark);
+}
+
+/* Chỉ phần tử tự viết: nút/ô của Mantine lấy cỡ chữ theo size trong theme (quy tắc ngoài layer sẽ đè lên). */
+:where(button, input, select, textarea):where(:not([class*='mantine-'])) {
+  font: inherit;
+}
+
+/* Số cùng độ rộng: số dư, phần trăm, thời lượng. */
+.vd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thời lượng 5:12, mã, khối "Chi tiết kỹ thuật". */
+.vd-mono {
+  font-family: var(--vd-font-mono);
+}
+
+/* Ẩn khỏi mắt nhưng trình đọc màn hình vẫn đọc (h1 của trang video, hậu tố "(đã xong)"...). Ghim top/left: để ở
+   vị trí tự nhiên thì phần tử nằm trong khung cuộn ngang (bảng, thanh bước) vẫn lọt ra ngoài khung và làm cả trang
+   cuộn ngang trên điện thoại. */
+.vd-sr-only {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Điện thoại: nút có nhãn dài ("Mở Thông tin nhân vật của Phim mẫu 01", "Tạo lại video lồng tiếng · 3 credit") xuống
+   dòng trong nút thay vì tràn khỏi màn hình; nút một dòng vẫn giữ chiều cao cũ. */
+@media (max-width: 640px) {
+  .mantine-Button-root {
+    max-width: 100%;
+    height: auto;
+    min-height: var(--button-height);
+    padding-block: 6px;
+  }
+
+  .mantine-Button-label {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+/* Chuyển động dùng chung (thời lượng nhân --vd-motion-k). */
+@keyframes vd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vd-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vd-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes vd-live {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.vd-fade-up {
+  animation: vd-fade-up calc(var(--vd-motion-k) * 420ms) var(--vd-motion-ease) both;
+}
+
+.vd-pop {
+  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
+}
+
+.vd-skeleton {
+  border-radius: var(--vd-radius-sm);
+  background: linear-gradient(90deg, var(--vd-color-divider) 0%, var(--vd-color-surface-alt) 40%, var(--vd-color-divider) 80%);
+  background-size: 200% 100%;
+  animation: vd-shimmer calc(var(--vd-motion-k) * 1400ms) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

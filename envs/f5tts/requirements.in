@@ -1,0 +1,25 @@
+# Venv "f5tts": adapter tts.f5tts_vi (checkpoint hynt/F5-TTS-Vietnamese-ViVoice, vocoder vocos-mel-24khz).
+# f5-tts ghim đúng 1.1.22 (canon mục 18: bản đầu tiên chia fix_duration theo đoạn).
+# File này là đầu vào; khoá đầy đủ ở requirements.txt, sinh bằng:
+#   scripts/build_envs.sh --lock f5tts
+
+torch==2.8.0+cu128
+torchaudio==2.8.0+cu128
+# f5-tts 1.1.22 không ghim torchcodec; phải khớp torch 2.8 nên ghim 0.7.0.
+torchcodec==0.7.0
+
+f5-tts==1.1.22
+# f5-tts không ghim các gói dưới; để resolver tự chọn thì ra datasets 2.14.4 (hỏng với pyarrow mới:
+# thiếu pyarrow.PyExtensionType). Ghim datasets 4.8 và giữ transformers/huggingface-hub cùng nhánh các venv khác.
+datasets==4.8.5
+transformers==4.57.6
+huggingface-hub==0.36.2
+
+# setuptools < 81 còn pkg_resources (comet, torchmetrics 0.10, onnxruntime, jieba... vẫn import);
+# triton kéo setuptools mới nhất nếu không ghim.
+setuptools==80.9.0
+
+numpy==2.2.6
+pyyaml==6.0.3
+soundfile==0.14.0
+jsonschema==4.26.0
