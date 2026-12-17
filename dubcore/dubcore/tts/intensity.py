@@ -199,4 +199,29 @@ def job_intensity(job_dir: Path, segments: Sequence[Mapping[str, Any]],
     return intensity_z(feats, speakers)
 
 
-__all__ = ["FEATURES", "LineFeatures", "intensity_z", "job_intensity", "line_features", "measure_lines"]
+def quieter_than_ref(features: Mapping[int, LineFeatures], segments: Sequence[Mapping[str, Any]],
+                     speakers: Mapping[str, Any]) -> dict[int, float]:
+    """Số dB mỗi câu nhỏ hơn mẫu giọng thường của nhân vật (dương là nhỏ hơn, docs/adr/1039). Mức của mẫu
+    là trung bình độ to các câu chứa ref_spans, thiếu thì trung vị các câu của nhân vật."""
+    by: dict[str, list[Mapping[str, Any]]] = {}
+    for s in segments:
+        if int(s["id"]) in features and s.get("speaker"):
+            by.setdefault(str(s["speaker"]), []).append(s)
+    out: dict[int, float] = {}
+    for label, lines in by.items():
+        sp = speakers.get(label)
+        raw = (sp.get("ref_spans") if isinstance(sp, Mapping) else None) or []
+        spans = [(float(r["start"]), float(r["end"])) for r in raw if isinstance(r, Mapping)
+                 and isinstance(r.get("start"), (int, float)) and isinstance(r.get("end"), (int, float))]
+        used = [features[int(s["id"])].loud for s in lines
+                if any(min(b, float(s["end"])) - max(a, float(s["start"])) > 0.1 for a, b in spans)]
+        if not used:
+            used = [float(np.median([features[int(s["id"])].loud for s in lines]))]
+        level = float(np.mean(used))
+        for s in lines:
+            out[int(s["id"])] = round(level - features[int(s["id"])].loud, 2)
+    return out
+
+
+__all__ = ["FEATURES", "LineFeatures", "intensity_z", "job_intensity", "line_features", "measure_lines",
+           "quieter_than_ref"]

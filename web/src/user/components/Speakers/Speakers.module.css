@@ -1,4 +1,4 @@
-/* Trang Thông tin nhân vật theo artboard SpeakersGold.dc.html (bố cục, cỡ chữ, màu bằng token --vd-*). */
+/* Trang Nhân vật và giọng (UC07): danh sách nhân vật bên trái, chi tiết bên phải; cỡ chữ, màu bằng token --vd-*. */
 
 .banners {
   display: flex;
@@ -12,25 +12,32 @@
 }
 
 .layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.side {
+  position: sticky;
+  top: 20px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 10px;
+}
+
+.sideTitle {
+  margin: 0;
+  padding: 4px 10px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vd-color-muted);
 }
 
 .main {
-  flex: 999 1 640px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.aside {
-  flex: 1 1 340px;
-  min-width: 0;
-  position: sticky;
-  top: 20px;
+  overflow: hidden;
 }
 
 .card {
@@ -42,13 +49,7 @@
   animation: vd-fade-up calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 160ms) both;
 }
 
-.panelCard {
-  overflow: hidden;
-}
 
-.asideCard {
-  animation-delay: calc(var(--vd-motion-k) * 240ms);
-}
 
 .spin {
   flex: none;
@@ -77,94 +78,87 @@
   }
 }
 
-/* ------------------------------------------------------------------ tab nhân vật */
+/* ------------------------------------------------------------------ danh sách nhân vật */
 
-.tabsWrap {
-  padding: 18px 18px 22px;
-}
-
-.tabs {
+.list {
   display: flex;
-  gap: 6px;
-  padding: 6px;
-  overflow-x: auto;
-  border-radius: 16px;
-  background: color-mix(in oklab, var(--vd-color-border) 65%, var(--vd-color-bg));
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.tab {
-  position: relative;
-  flex: none;
-  display: inline-flex;
+.listItem {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 58px;
-  padding: 0 18px 0 9px;
-  border: 0;
-  border-radius: 12px;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
   background: transparent;
-  color: var(--vd-color-muted);
+  color: var(--vd-color-text);
   font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
   transition:
     background calc(var(--vd-motion-k) * 200ms),
-    color calc(var(--vd-motion-k) * 200ms),
-    box-shadow calc(var(--vd-motion-k) * 200ms);
+    border-color calc(var(--vd-motion-k) * 200ms);
 }
 
-.tab:hover {
-  background: color-mix(in oklab, var(--vd-color-surface) 65%, transparent);
-  color: var(--vd-color-text);
+.listItem:hover {
+  background: var(--vd-color-surface-alt);
 }
 
-.tab[aria-selected='true'] {
-  background: var(--vd-color-surface);
-  color: var(--vd-color-text);
-  box-shadow: 0 3px 10px rgb(16 24 40 / 12%);
+.listItem[aria-selected='true'] {
+  border-color: color-mix(in oklab, var(--vd-color-primary) 55%, var(--vd-color-surface));
+  background: var(--vd-color-primary-soft);
 }
 
-.tab:focus-visible {
+.listItem:focus-visible {
   outline-offset: -3px;
 }
 
-/* Vạch đỏ dưới tab đang chọn trượt ra từ giữa. */
-.uline {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 5px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--vd-gradient-brand);
-  transform: scaleX(0);
-  transition: transform calc(var(--vd-motion-k) * 360ms) var(--vd-motion-spring);
+.listText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.tab[aria-selected='true'] .uline {
-  transform: scaleX(1);
-}
-
-.tabName {
+.listName {
+  font-size: 15px;
+  font-weight: 800;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
-/* Chấm "chưa lưu" cạnh tên trong tab. */
-.unsavedDot {
+.listMeta {
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+/* Vạch nhỏ phần lời thoại của nhân vật (thay thanh tỉ lệ của thẻ Tóm tắt cũ). */
+.listShare {
+  display: block;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--vd-color-divider);
+  overflow: hidden;
+}
+
+.listShare > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.listBadge {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--vd-color-warning-dot);
-  box-shadow: 0 0 0 3px var(--vd-color-warning-soft);
-  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ------------------------------------------------------------------ thẻ của một nhân vật */
@@ -190,36 +184,83 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 20px;
-  padding: 4px 28px 24px;
+  gap: 12px 16px;
+  padding: 22px 28px 20px;
 }
+
+/* Tên sửa tại chỗ: trông như tiêu đề, rê chuột hoặc focus mới hiện khung ô nhập. */
+.nameInput {
+  max-width: 440px;
+  height: auto;
+  min-height: 44px;
+  padding: 4px 10px;
+  margin-left: -10px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.nameInput:hover:not(:disabled) {
+  border-color: var(--vd-color-border-strong);
+}
+
+.nameInput:focus {
+  border-color: var(--vd-color-primary);
+  background: var(--vd-color-surface);
+}
+
+.savingNote {
+  color: var(--vd-color-primary-dark);
+  font-weight: 600;
+}
+
+/* Gộp nhân vật, Lưu vào Giọng đọc: mở từ menu Thêm ngay dưới đầu thẻ. */
+.toolBox {
+  position: relative;
+  margin: 0 28px 20px;
+  padding: 20px 56px 20px 20px;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 16px;
+  background: var(--vd-color-bg);
+  animation: vd-pop calc(var(--vd-motion-k) * 320ms) var(--vd-motion-spring) both;
+}
+
+.toolClose {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--vd-color-muted);
+  cursor: pointer;
+}
+
+.toolClose:hover {
+  background: var(--vd-color-surface-alt);
+  color: var(--vd-color-text);
+}
+
+
 
 .panelTitleWrap {
   flex: 1 1 260px;
   min-width: 0;
 }
 
-.panelTitle {
-  margin: 0;
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  overflow-wrap: anywhere;
-}
-
 .meta {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-size: 15px;
   color: var(--vd-color-muted);
 }
 
-.dirty {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
-}
 
 .linkAction {
   display: inline-flex;
@@ -251,9 +292,6 @@
   border-top: 1px solid var(--vd-color-divider);
 }
 
-.tools {
-  gap: 32px;
-}
 
 .field {
   display: flex;
@@ -262,10 +300,6 @@
   min-width: 0;
 }
 
-.nameField {
-  position: relative;
-  max-width: 560px;
-}
 
 .label {
   font-size: 15px;
@@ -276,7 +310,7 @@
 /* Ba chế độ Giọng Việt dạng thẻ radio; mô tả nằm trong title và chữ ẩn. */
 .modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   align-items: stretch;
   gap: 12px;
 }
@@ -330,6 +364,16 @@
 .modeTitle {
   font-size: 15px;
   font-weight: 800;
+}
+
+.modeDesc {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--vd-color-muted);
+}
+
+.perLine {
+  max-width: 640px;
 }
 
 .radio {
@@ -772,130 +816,133 @@
   padding: 0 18px 16px 52px;
 }
 
-/* ------------------------------------------------------------------ chọn đoạn mẫu */
+/* ------------------------------------------------------------------ câu thoại */
 
-.clips {
-  list-style: none;
-  margin: 0;
-  padding: 2px 6px 2px 2px;
+.linesHead {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 470px;
-  overflow-y: auto;
-  scrollbar-width: thin;
+  gap: 4px;
 }
 
-.clip {
+.h3Count {
+  font-weight: 600;
+  color: var(--vd-color-muted);
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  min-width: 0;
-  padding: 10px 12px;
+  flex-direction: column;
   border: 1px solid var(--vd-color-border);
   border-radius: 14px;
+  overflow: hidden;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--vd-color-divider);
   background: var(--vd-color-surface);
-  transition:
-    border-color calc(var(--vd-motion-k) * 200ms),
-    background calc(var(--vd-motion-k) * 200ms);
+  transition: background calc(var(--vd-motion-k) * 160ms);
 }
 
-.clip:hover {
-  border-color: var(--vd-color-border-strong);
+.line:first-child {
+  border-top: 0;
 }
 
-.clip[data-picked='true'] {
-  border-color: color-mix(in oklab, var(--vd-color-primary) 70%, var(--vd-color-surface));
+.line:hover {
+  background: var(--vd-color-surface-alt);
+}
+
+.line[data-picked='true'] {
   background: var(--vd-color-primary-soft);
 }
 
-.clipTime {
+.lineCheck {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 12px 2px;
+  accent-color: var(--vd-color-primary-dark);
+  cursor: pointer;
+}
+
+.lineBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.lineTime {
+  flex: none;
   display: flex;
   flex-direction: column;
-  min-width: 62px;
-  line-height: 1.3;
-}
-
-.clipStart {
+  min-width: 52px;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.35;
 }
 
-.clipLen {
+.lineLen {
   font-size: 12px;
+  font-weight: 500;
   color: var(--vd-color-subtle);
 }
 
-.clipText {
-  flex: 1 1 240px;
+.lineText {
+  flex: 1;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
+  flex-direction: column;
+  gap: 2px;
   font-size: 15px;
+  line-height: 1.45;
 }
 
-.pickButton {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 16px;
-  box-sizing: border-box;
-  border: 1px solid var(--vd-color-border-strong);
-  border-radius: 12px;
-  background: var(--vd-color-surface);
-  color: var(--vd-color-text);
-  font: inherit;
+.lineVi {
   font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background calc(var(--vd-motion-k) * 160ms),
-    color calc(var(--vd-motion-k) * 160ms),
-    transform calc(var(--vd-motion-k) * 160ms);
+  color: var(--vd-color-muted);
 }
 
-.pickButton:hover:not(:disabled) {
-  border-color: var(--vd-color-subtle);
+.lineFlags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
 }
 
-.pickButton:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-/* Đã chọn: nút màu than (đảo màu ở giao diện tối). */
-.pickButton[aria-checked='true'] {
-  border-color: var(--vd-color-text);
-  background: var(--vd-color-text);
-  color: var(--vd-color-surface);
-}
-
-.pickButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pickFooter {
+/* Thanh việc với các câu đã chọn, dính đáy khung khi danh sách dài. */
+.pickBar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px 18px;
-  padding: 16px 18px;
-  border: 1px dashed var(--vd-color-border-strong);
+  padding: 14px 16px;
+  border: 1px solid var(--vd-color-border-strong);
   border-radius: 16px;
   background: var(--vd-color-surface);
-  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
+  box-shadow: var(--vd-shadow-hover);
+  animation: vd-pop calc(var(--vd-motion-k) * 320ms) var(--vd-motion-spring) both;
 }
 
 .pickSummary {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
   font-size: 15px;
 }
 
@@ -904,7 +951,7 @@
 }
 
 .pickNote {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -920,21 +967,20 @@
   color: var(--vd-color-muted);
 }
 
+.pickActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* ------------------------------------------------------------------ nghe thử */
 
 .tryBox {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
-  padding: 20px;
-  border-radius: 18px;
-  border: 1px solid color-mix(in oklab, var(--vd-color-primary) 30%, var(--vd-color-surface));
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--vd-color-primary) 7%, var(--vd-color-surface)),
-    var(--vd-color-surface)
-  );
 }
 
 .tryHead {
@@ -970,8 +1016,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 50px;
+  height: 50px;
   padding: 0;
   border: 0;
   border-radius: 14px;
@@ -1012,13 +1058,6 @@
 }
 
 /* ------------------------------------------------------------------ Lưu vào Giọng đọc, Gộp nhân vật */
-
-.toolsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  align-items: start;
-  gap: 28px;
-}
 
 .formStack {
   display: flex;
@@ -1142,150 +1181,7 @@
   color: var(--vd-color-subtle);
 }
 
-/* ------------------------------------------------------------------ Tóm tắt */
-
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 26px;
-}
-
-.summaryTitle {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.2;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-}
-
-.summaryText {
-  margin: 0;
-  font-size: 15px;
-  color: var(--vd-color-text-chart);
-}
-
-/* Thanh tỉ lệ lời thoại: các phần màu nhân vật, mọc ra từ trái. */
-.dist {
-  display: flex;
-  gap: 2px;
-  height: 42px;
-  border-radius: 12px;
-  overflow: hidden;
-  transform-origin: 0 50%;
-  animation: grow calc(var(--vd-motion-k) * 700ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 200ms) both;
-}
-
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-.distPart {
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  overflow: hidden;
-  color: #fff;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  transition: flex-grow calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease);
-}
-
-.summaryList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.summaryItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--vd-color-divider);
-}
-
-.summaryItem:last-child {
-  border-bottom: 0;
-}
-
-.summaryName {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.35;
-}
-
-.nameButton {
-  align-self: flex-start;
-  min-height: 30px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--vd-color-text);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-  transition: text-decoration-color calc(var(--vd-motion-k) * 160ms);
-}
-
-.nameButton:hover {
-  text-decoration-color: var(--vd-color-primary);
-}
-
-.summaryLines {
-  font-size: 13px;
-  color: var(--vd-color-muted);
-}
-
-.summaryBadge {
-  display: block;
-  max-width: 46%;
-  line-height: 28px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ------------------------------------------------------------------ thông báo */
-
-.inlineLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.inlineLink {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--vd-color-warning-border);
-  border-radius: 10px;
-  background: var(--vd-color-surface);
-  color: var(--vd-color-warning);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.inlineLink:hover {
-  background: var(--vd-color-surface-alt);
-}
 
 .closeButton {
   flex: none;
@@ -1307,36 +1203,67 @@
 
 /* ------------------------------------------------------------------ khung xương khi tải */
 
-.skeletonTabs {
-  display: flex;
-  gap: 8px;
-  overflow: hidden;
-}
-
 .skeletonMain {
-  flex: 999 1 640px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-.skeletonAside {
-  flex: 1 1 340px;
+
+/* Thanh "Tạo lại video" dính đáy trang khi video chưa có các thay đổi (UC07 bước 6). */
+.rebuildBar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 24px;
+  padding: 16px 20px;
+  border: 1px solid var(--vd-color-warning-border);
+  border-radius: 18px;
+  background: var(--vd-color-surface);
+  box-shadow: var(--vd-shadow-hover);
+}
+
+.rebuildText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.rebuildText > strong {
+  font-size: 15px;
+  color: var(--vd-color-text);
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+  }
 }
 
 @media (max-width: 720px) {
   .panelHead {
-    padding: 4px 18px 20px;
+    padding: 18px 18px 16px;
   }
 
   .section {
     padding: 20px 18px;
   }
 
-  .tabsWrap {
-    padding: 14px 14px 18px;
+  .toolBox {
+    margin: 0 18px 18px;
   }
 
   .voiceActions {
@@ -1352,44 +1279,11 @@
     gap: 2px;
   }
 
-  .panelTitle {
-    font-size: 21px;
+  .nameInput {
+    font-size: 20px;
   }
 
-  .summary {
-    padding: 20px 18px;
+  .line {
+    padding: 8px 10px;
   }
-
-  .aside {
-    position: static;
-  }
-}
-
-/* Thẻ "Máy hiểu kịch bản" (docs/adr/1011). */
-.storyCard {
-  margin-top: 20px;
-}
-
-.storyMeta {
-  margin: 0;
-  font-size: 14px;
-  color: var(--vd-color-muted);
-  line-height: 1.5;
-}
-
-.storySub {
-  margin: 4px 0 0;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.storyList {
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--vd-color-text);
 }

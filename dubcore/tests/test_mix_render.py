@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from dubcore.adapters.mix.ffmpeg_mix import FfmpegMix, duck_mix
+from dubcore.adapters.mix.ffmpeg_mix import FfmpegMix, duck_mix, scale_subtitle_style
 from dubcore.core import jobfile, registry
 from dubcore.core.audio_utils import speech_bounds
 from dubcore.core.interfaces import AdapterError, MixClip, Mixer, MixInput, StageError
@@ -102,7 +102,9 @@ def test_video_stream_is_copied(main_job: dict[str, Any]) -> None:
 
 def test_temp_files_in_mix_dir(main_job: dict[str, Any]) -> None:
     job_dir = main_job["dir"]
-    assert sorted(p.name for p in (job_dir / "mix").iterdir()) == ["bgm_ducked.wav", "vi_voice.wav"]
+    # subtitles.srt: phụ đề của bản tải về có phụ đề trong hình (docs/adr/1037)
+    names = sorted(p.name for p in (job_dir / "mix").iterdir())
+    assert names == ["bgm_ducked.wav", "subtitles.srt", "vi_voice.wav"]
     assert not list((job_dir / "output/r1").glob("*.part"))
     assert abs(sf.info(str(job_dir / "mix/vi_voice.wav")).duration - DUR) <= 0.001
 
@@ -195,6 +197,40 @@ def test_burn_subtitles_reencodes_video(work: Path) -> None:
     mb.assert_preview(job_dir / res["preview"], out, height=240)
 
 
+def test_subtitled_copy_for_download(work: Path) -> None:
+    """Mặc định khâu mix ghi thêm bản có phụ đề Việt trong hình để chọn lúc tải về (docs/adr/1037); video
+    chính và bản xem trước giữ hình sạch."""
+    job_dir = _small_job(work, "subcopy")
+    res = mix_and_render(FfmpegMix(), jobfile.load(job_dir), job_dir, 1)
+    src = job_dir / "input/source.mp4"
+    clean, subbed = job_dir / res["video"], job_dir / str(res["video_subtitled"])
+    assert res["video_subtitled"] == "output/r1/dubbed_subtitled.mp4"
+    assert mb.video_md5(clean) == mb.video_md5(src)            # bản chính vẫn copy luồng hình
+    assert abs(mb.stream_duration(subbed, "v") - SMALL) <= 0.05
+    assert abs(mb.stream_duration(subbed, "a") - mb.stream_duration(clean, "a")) <= 0.05
+
+    def text_pixels(path: Path, at: float) -> int:
+        return int(np.sum(np.abs(_gray_frame(path, at) - _gray_frame(src, at)) > 100))
+
+    assert text_pixels(subbed, 1.2) > 50 and text_pixels(subbed, 2.5) == 0
+    assert text_pixels(clean, 1.2) == 0
+
+    off = _small_job(work, "subcopy_off")
+    res = mix_and_render(FfmpegMix(), jobfile.load(off), off, 1, subtitled_copy=False)
+    assert res["video_subtitled"] is None and not (off / "output/r1/dubbed_subtitled.mp4").exists()
+    burned = _small_job(work, "subcopy_burned")       # video chính đã có phụ đề: không cần bản thứ hai
+    res = mix_and_render(FfmpegMix(), jobfile.load(burned), burned, 1, burn_subtitles=True)
+    assert res["video_subtitled"] is None
+
+
+def test_scale_subtitle_style_shrinks_portrait_only() -> None:
+    style = "FontName=Noto Sans,FontSize=12,Bold=1,Outline=1.2"
+    assert scale_subtitle_style(style, 1280, 720) == style
+    assert scale_subtitle_style(style, 1080, 1080) == style
+    assert scale_subtitle_style(style, None, None) == style
+    assert scale_subtitle_style(style, 720, 1280) == "FontName=Noto Sans,FontSize=9,Bold=1,Outline=1.2"
+
+
 def test_vp8_webm_falls_back_to_reencode(work: Path) -> None:
     job_dir = _small_job(work, "webm", ext="webm")
     res = mix_and_render(FfmpegMix(), jobfile.load(job_dir), job_dir, 1)
@@ -211,6 +247,7 @@ def test_audio_only_job(work: Path) -> None:
     info = sf.info(str(job_dir / res["dubbed_audio"]))
     assert abs(info.duration - SMALL) <= 0.01
     assert res["preview"] is None and not (job_dir / "output/r1/preview.mp4").exists()
+    assert res["video_subtitled"] is None
 
 
 def test_job_without_voice_is_background_only(work: Path) -> None:

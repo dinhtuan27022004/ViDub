@@ -212,8 +212,8 @@ export interface paths {
         /**
          * Gửi thư đặt lại mật khẩu
          * @description Luôn cùng một câu dù email có tài khoản hay không. Tài khoản user đang có: token mới (băm trong
-         *     auth_tokens, 30 phút, một lần), token cũ hết hiệu lực, thư vào hộp thư cục bộ. Admin và tài khoản hệ thống
-         *     không nhận thư. Quá 3 lần mỗi giờ cho một email: 429.
+         *     auth_tokens, 30 phút, một lần), token cũ hết hiệu lực, thư gửi qua SMTP (chưa cấu hình thì vào hộp thư cục
+         *     bộ, ADR 1031). Admin và tài khoản hệ thống không nhận thư. Quá 3 lần mỗi giờ cho một email: 429.
          */
         post: operations["password_reset_request_api_v1_auth_password_reset_request_post"];
         delete?: never;
@@ -1416,6 +1416,10 @@ export interface paths {
          *     của job: 400 VALIDATION_ERROR. 409 VERSION_CONFLICT (details.current), TASK_ALREADY_PENDING (status
          *     suggesting), JOB_NOT_REVIEWABLE (queued, running), JOB_ARCHIVED. Job đã qua translate: câu của cặp có từ
          *     gọi đổi và mọi câu của người nói có tự xưng đổi được đặt translation.stale=true (stale_segments).
+         *
+         *     genders (docs/adr/1036) áp trước: ghi relation.gender, speakers.gender và story.characters của nhân
+         *     vật, đổi từ người khác gọi nhân vật đó và từ tự xưng (cả bản gợi ý) theo giới tính mới; ô và self_terms
+         *     gửi cùng body áp sau nên ghi đè được kết quả đổi.
          */
         put: operations["put_address_matrix_api_v1_jobs__job_id__address_matrix_put"];
         post?: never;
@@ -1779,8 +1783,8 @@ export interface paths {
         /**
          * Liệt kê file kết quả hiện có của job, gồm các lần mix còn giữ và adapter TTS của từng lần
          * @description Chỉ file đã có: source và job_json luôn có, thumbnail và source_preview sau extract, vocals và
-         *     background sau separate, vtt khi đã có bản dịch, video, dubbed_audio và preview sau mix (mỗi run_no còn
-         *     giữ một mục, mới nhất trước).
+         *     background sau separate, vtt khi đã có bản dịch, video, video_subtitled (có phụ đề Việt trong hình,
+         *     docs/adr/1037), dubbed_audio và preview sau mix (mỗi run_no còn giữ một mục, mới nhất trước).
          */
         get: operations["list_outputs_api_v1_jobs__job_id__outputs_get"];
         put?: never;
@@ -2111,7 +2115,7 @@ export interface components {
         };
         /**
          * AddressMatrixSaved
-         * @description Response của PUT: ma trận sau khi lưu (cells đủ mọi ô như GET) kèm số câu bị translation.stale.
+         * @description Response của PUT: ma trận sau khi lưu (cells, speakers đủ như GET) kèm số câu bị translation.stale.
          */
         AddressMatrixSaved: {
             /** Job Id */
@@ -2132,6 +2136,18 @@ export interface components {
             self_terms: {
                 [key: string]: string;
             };
+            /**
+             * Suggested Self Terms
+             * @description Tự xưng gợi ý (đổi theo khi sửa giới tính)
+             */
+            suggested_self_terms: {
+                [key: string]: string;
+            };
+            /**
+             * Speakers
+             * @description Nhân vật kèm relation (giới tính vừa sửa)
+             */
+            speakers: components["schemas"]["AddressSpeaker"][];
             /** Cells */
             cells: components["schemas"]["AddressCell"][];
             /**
@@ -2163,6 +2179,16 @@ export interface components {
             };
             /** Cells */
             cells?: components["schemas"]["AddressCellUpdate"][];
+            /**
+             * Genders
+             * @description Giới tính người dùng sửa (null là chưa rõ), docs/adr/1036: ghi relation.gender của nhân vật, đổi từ người khác gọi nhân vật đó và từ tự xưng của nhân vật đó theo giới tính mới (anh ↔ chị, ông ↔ bà…) trước khi áp các ô và self_terms gửi cùng
+             * @example {
+             *       "spk_0": "male"
+             *     }
+             */
+            genders?: {
+                [key: string]: ("male" | "female") | null;
+            };
         };
         /** AddressMetrics */
         AddressMetrics: {
@@ -2773,7 +2799,7 @@ export interface components {
          * @description kind của GET /jobs/{job_id}/outputs/{kind}; kind khác trả 404 INVALID_OUTPUT_KIND.
          * @enum {string}
          */
-        ApiOutputKind: "video" | "dubbed_audio" | "preview" | "vtt" | "vocals" | "background" | "source" | "source_preview" | "thumbnail" | "job_json";
+        ApiOutputKind: "video" | "video_subtitled" | "dubbed_audio" | "preview" | "vtt" | "vocals" | "background" | "source" | "source_preview" | "thumbnail" | "job_json";
         /**
          * ApiWarning
          * @description Cảnh báo trong response thành công (hiện có VI_TOO_LONG kèm segment_id).
@@ -5162,7 +5188,7 @@ export interface components {
             kind: components["schemas"]["ApiOutputKind"];
             /**
              * Run No
-             * @description Lần mix (video, dubbed_audio, preview), null với kind khác
+             * @description Lần mix (video, video_subtitled, dubbed_audio, preview), null với kind khác
              */
             run_no: number | null;
             /**
@@ -9506,7 +9532,7 @@ export interface operations {
     list_jobs_api_v1_jobs_get: {
         parameters: {
             query?: {
-                /** @description Tìm không phân biệt hoa thường trong title và tên file gốc */
+                /** @description Tìm trong title và tên file gốc, không phân biệt hoa thường; gõ không dấu cũng được */
                 q?: string | null;
                 /** @description newest (mặc định), oldest, title (A đến Z), longest (video dài nhất trước) */
                 sort?: "newest" | "oldest" | "title" | "longest";
@@ -12732,3 +12758,4 @@ export interface operations {
         };
     };
 }
+

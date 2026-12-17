@@ -46,6 +46,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core import storage
+from app.core.address_gender import USER_GENDER_KEY, keep_user_gender
 from app.core.enums import (
     STAGE_ORDER,
     KeepOriginalBy,
@@ -559,8 +560,22 @@ def _import_story(db: Session, job: Job, doc: Mapping[str, Any]) -> bool:
     characters = (story or {}).get("characters") if isinstance(story, Mapping) else None
     if not isinstance(characters, Mapping):
         return False
+    speakers = _speakers(db, job.id)
+    user_genders = {
+        sp.label: (sp.relation or {}).get("gender")
+        for sp in speakers
+        if (sp.relation or {}).get(USER_GENDER_KEY) and isinstance(characters.get(sp.label), Mapping)
+    }
+    if user_genders and job.story is not None:  # giới tính người dùng đặt thắng giới tính máy đọc (ADR 1036)
+        job.story = {
+            **job.story,
+            "characters": {
+                **characters,
+                **{lab: {**characters[lab], "gender": g} for lab, g in user_genders.items()},
+            },
+        }
     renamed = False
-    for sp in _speakers(db, job.id):
+    for sp in speakers:
         info = characters.get(sp.label)
         suggested = info.get(STORY_NAME_KEY) if isinstance(info, Mapping) else None
         if not isinstance(suggested, str) or not suggested.strip():
@@ -997,8 +1012,19 @@ def _import_mix(db: Session, job: Job, doc: Mapping[str, Any]) -> list[int]:
     if issues or not produced:
         raise JobImportError("Khâu mix không tạo đủ file", issues or [{"field": "outputs", "issue": "rỗng"}])
     # Bản xem trước 480p cho trình phát web: tiện ích; thiếu hay hỏng thì bỏ dòng preview (web dùng video đủ).
-    preview = outputs.get("preview") if isinstance(outputs.get("video"), str) else None
+    has_video = isinstance(outputs.get("video"), str)
+    preview = outputs.get("preview") if has_video else None
     _sync_preview_row(db, job, run_no, str(preview) if isinstance(preview, str) else None, tts_adapter)
+    # Bản có phụ đề Việt trong hình để chọn lúc tải về (docs/adr/1037): cũng là tiện ích như bản xem trước.
+    subtitled = outputs.get("video_subtitled") if has_video else None
+    _sync_optional_row(
+        db,
+        job,
+        run_no,
+        OutputKind.VIDEO_SUBTITLED,
+        str(subtitled) if isinstance(subtitled, str) else None,
+        tts_adapter,
+    )
     rows = {seg.idx: seg for seg in _segments(db, job.id)}
     changed: list[int] = []
     for raw in doc.get("segments") or []:
@@ -1056,21 +1082,29 @@ def _put_output(
 def _sync_preview_row(db: Session, job: Job, run_no: int, rel: str | None, tts_adapter: str) -> bool:
     """Dòng outputs kind preview của lượt run_no theo file thật: có file thì thêm hoặc cập nhật, không thì xoá
     dòng cũ (lần trộn lại cùng lượt đã tắt preview). Trả True khi lượt có bản xem trước."""
+    return _sync_optional_row(db, job, run_no, OutputKind.PREVIEW, rel, tts_adapter)
+
+
+def _sync_optional_row(
+    db: Session, job: Job, run_no: int, kind: OutputKind, rel: str | None, tts_adapter: str
+) -> bool:
+    """Dòng outputs MP4 không bắt buộc của lượt run_no (preview, video_subtitled) theo file thật: có file thì
+    thêm hoặc cập nhật, không thì xoá dòng cũ. Trả True khi lượt có file."""
     path: Path | None = None
     if rel is not None:
         try:
             path = storage.resolve_in_job(job.id, rel)
         except ValueError:
-            logger.warning("%s: outputs.preview %s nằm ngoài thư mục job, bỏ qua", job.id, rel)
+            logger.warning("%s: outputs.%s %s nằm ngoài thư mục job, bỏ qua", job.id, kind.value, rel)
         if path is not None and not path.is_file():
-            logger.warning("%s: không có file bản xem trước %s, bỏ qua", job.id, rel)
+            logger.warning("%s: không có file %s %s, bỏ qua", job.id, kind.value, rel)
             path = None
     if path is None or rel is None:
-        row = db.get(Output, (job.id, run_no, OutputKind.PREVIEW.value))
+        row = db.get(Output, (job.id, run_no, kind.value))
         if row is not None:
             db.delete(row)
         return False
-    _put_output(db, job, run_no, OutputKind.PREVIEW, rel, MIME_MP4, tts_adapter, path)
+    _put_output(db, job, run_no, kind, rel, MIME_MP4, tts_adapter, path)
     return True
 
 
@@ -1179,7 +1213,10 @@ def _import_address_suggest(db: Session, job: Job, doc: Mapping[str, Any]) -> li
         data = speakers_doc.get(sp.label)
         if isinstance(data, Mapping) and "relation" in data:
             relation = data.get("relation")
-            sp.relation = dict(relation) if isinstance(relation, Mapping) else None
+            sp.relation = keep_user_gender(
+                dict(sp.relation) if sp.relation else None,
+                dict(relation) if isinstance(relation, Mapping) else None,
+            )
     file_matrix = doc.get("address_matrix") if isinstance(doc.get("address_matrix"), Mapping) else None
     matrix = db.get(JobAddressMatrix, job.id)
     if file_matrix is None:
@@ -1242,7 +1279,8 @@ def import_task_results(
 ) -> ImportSummary:
     """Nhập kết quả tác vụ lẻ từ job.json, chỉ cho các câu segment_idxs, không ghi đè sửa khác: retranslate và
     shorten: vi, vi_phrases, translation (stale false, matrix_version), flags.address_mismatch,
-    vi_edited=false, tts_stale=true nếu câu đã có giọng; synthesize: khối tts (status done, stale false);
+    vi_edited=false (trừ câu readdress của retranslate, giữ như file), tts_stale=true nếu câu đã có giọng;
+    synthesize: khối tts (status done, stale false);
     address_suggest: segments.addressee, speakers.relation, job_address_matrix (status ready, cells và
     suggested_self_terms mới; ô edited=true và tự xưng đã sửa tay được giữ, chỉ suggested_term và line_count
     đổi). Câu đổi tăng version. Không commit."""
@@ -1266,7 +1304,8 @@ def import_task_results(
             _apply_review(seg, raw)
             seg.vi = raw["vi"]
             seg.vi_phrases = _vi_phrases(raw)
-            seg.vi_edited = False
+            # retranslate readdress (docs/adr/1033) giữ vi_edited=true của câu sửa tay; dịch lại thì false.
+            seg.vi_edited = action == TaskAction.RETRANSLATE and bool(raw.get("vi_edited")) and seg.vi_edited
             seg.vi_stale = bool(translation.get("stale", False))
             matrix_version = translation.get("matrix_version")
             if isinstance(matrix_version, int):

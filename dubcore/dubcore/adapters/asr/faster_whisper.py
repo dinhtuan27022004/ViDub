@@ -31,6 +31,8 @@ API đọc ngày 11/10/2026 trong wheel faster-whisper 1.2.1 (faster_whisper/tra
       without_timestamps=True: mỗi cửa sổ một câu, không rơi câu); chỉ giữ các từ nằm trong phần sót và qua
       bộ lọc ảo giác (xác suất từ, tỉ lệ nén, câu quen thuộc của Whisper, lặp câu kề). Kết quả có thêm speech
       (vùng có tiếng theo VAD ngưỡng 0,5, không đệm) để run_asr ghi uncovered_speech.
+      Lượt kiểm nhảy cóc (docs/adr/1038): cùng các cửa sổ VAD, without_timestamps=True; cửa sổ mà lượt chính
+      bỏ cả chuỗi từ (model nhảy qua nhiều câu nhưng mốc câu vẫn trùm lên) thì lấy lời lượt kiểm.
   CPU lai (P-core + E-core, ví dụ Intel Core Ultra 7 265KF của máy dev): kết quả int8 của CTranslate2 khác
       nhau theo loại nhân chạy phép nhân ma trận (float32 và căn mốc torch thì không), nên khi luồng rơi lúc
       vào P-core lúc vào E-core thì chạy lại cho mốc câu khác vài chục ms. Adapter ghim tiến trình vào P-core
@@ -52,6 +54,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Sequence
 
+from dubcore.audio.skips import restore_skips
 from dubcore.core.interfaces import (
     AdapterBase,
     AdapterError,
@@ -408,7 +411,7 @@ class FasterWhisperASR(AdapterBase):
                  compute_type: str = "int8_float16", batch_size: int = 8, beam_size: int = 5,
                  vad_filter: bool = True, device: str = "cuda", word_timestamps: bool = True,
                  cpu_threads: int | None = None, recover_relaxed: bool = True,
-                 fill_gaps: bool = True) -> None:
+                 fill_gaps: bool = True, check_skips: bool = True) -> None:
         problems: list[str] = []
         if not isinstance(model, str) or not model:
             problems.append(f"model phải là đường dẫn thư mục model, nhận {model!r}")
@@ -417,8 +420,10 @@ class FasterWhisperASR(AdapterBase):
         for name, value, hi in (("batch_size", batch_size, 64), ("beam_size", beam_size, 20)):
             if not isinstance(value, int) or isinstance(value, bool) or not 1 <= value <= hi:
                 problems.append(f"{name} phải là số nguyên 1..{hi}, nhận {value!r}")
-        if not all(isinstance(v, bool) for v in (vad_filter, word_timestamps, recover_relaxed, fill_gaps)):
-            problems.append("vad_filter, word_timestamps, recover_relaxed, fill_gaps phải là true/false")
+        if not all(isinstance(v, bool) for v in (vad_filter, word_timestamps, recover_relaxed, fill_gaps,
+                                                 check_skips)):
+            problems.append("vad_filter, word_timestamps, recover_relaxed, fill_gaps, check_skips phải là "
+                            "true/false")
         if not isinstance(device, str) or not (device == "cpu" or device.startswith("cuda")):
             problems.append(f"device phải là cpu hoặc cuda[:n], nhận {device!r}")
         if cpu_threads is not None and (not isinstance(cpu_threads, int) or isinstance(cpu_threads, bool)
@@ -436,6 +441,7 @@ class FasterWhisperASR(AdapterBase):
         self.cpu_threads = cpu_threads            # luồng CTranslate2 khi chạy CPU (docs/adr/0705)
         self.recover_relaxed = recover_relaxed    # lượt hai cho phần có tiếng còn sót (docs/adr/1013)
         self.fill_gaps = fill_gaps                # run_asr lấp lỗ sau căn mốc (docs/adr/1021)
+        self.check_skips = check_skips            # lượt kiểm câu bị nhảy cóc (docs/adr/1038)
         gpu = device.startswith("cuda")
         small = "small" in Path(model).name
         self.capabilities = Capabilities(
@@ -568,6 +574,9 @@ class FasterWhisperASR(AdapterBase):
         close = getattr(seg_iter, "close", None)
         if callable(close):
             close()
+        if supported and segments and self.vad_filter and self.check_skips and self.word_timestamps:
+            progress(max(done, 0.97), "Đang kiểm tra câu thoại bị bỏ sót")
+            segments = self._restore_skips(samples, segments, language or detected, duration)
         speech: list[tuple[float, float]] | None = None
         if supported and duration > 0:
             speech = self._speech_spans(samples, sr)
@@ -590,6 +599,22 @@ class FasterWhisperASR(AdapterBase):
         progress(1.0, f"Đã nhận dạng {int(round(duration))}/{int(round(duration))} giây âm thanh")
         return WhisperAsrResult(segments=segments, language=language or detected, language_prob=prob,
                                 speech=speech)
+
+    def _restore_skips(self, samples: Any, segments: list[Segment], language: str,
+                       duration: float) -> list[Segment]:
+        """Chép lại cùng các cửa sổ VAD không có token mốc rồi bù lời mà lượt chính nhảy cóc
+        (dubcore.audio.skips, docs/adr/1038)."""
+        if hasattr(self._pipeline, "last_speech_timestamp"):
+            self._pipeline.last_speech_timestamp = 0.0
+        seg_iter, _info = self._pipeline.transcribe(
+            samples, language=language, beam_size=self.beam_size, batch_size=self.batch_size, vad_filter=True,
+            word_timestamps=True, without_timestamps=True)
+        windows = [s for s in (self._to_segment(raw, 0, duration) for raw in seg_iter) if s is not None]
+        fixed, runs = restore_skips(segments, windows, language, recovery_problem)
+        for run in runs:
+            log.warning("faster_whisper: lượt chính nhảy cóc %.2f-%.2f (%d từ), chép lại: %s", run[0].start,
+                        run[-1].end, len(run), " ".join(w.text for w in run)[:300])
+        return _renumber(fixed) if runs else segments
 
     def _speech_spans(self, samples: Any, sr: int,
                       threshold: float = VAD_THRESHOLD) -> list[tuple[float, float]]:

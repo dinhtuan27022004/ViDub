@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser, OwnedJob
 from app.core import events, orchestrator
+from app.core.address_gender import USER_GENDER_KEY, swap_gender_term
 from app.core.enums import MatrixStatus
 from app.core.review import (
     ADDRESSEE_ALL,
@@ -31,14 +32,16 @@ from app.core.review import (
     segment_event_payload,
     segments_of_pairs,
     segments_out,
+    speaker_payload,
     stored_cell,
     to_label,
     translate_done,
 )
-from app.db.models import Job, JobAddressMatrix
+from app.db.models import Job, JobAddressMatrix, Speaker
 from app.db.session import DbSession, get_for_update, lock_job
 from app.errors import ApiError, validation_error
 from app.ids import parse_speaker_id, segment_id
+from app.ids import speaker_id as api_speaker_id
 from app.schemas.address import (
     AddressApproveQueued,
     AddressApproveRequest,
@@ -86,7 +89,11 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
     """Lưu ngay, không tạo task: version tăng, phát address_matrix.updated. from hoặc to không thuộc nhân vật
     của job: 400 VALIDATION_ERROR. 409 VERSION_CONFLICT (details.current), TASK_ALREADY_PENDING (status
     suggesting), JOB_NOT_REVIEWABLE (queued, running), JOB_ARCHIVED. Job đã qua translate: câu của cặp có từ
-    gọi đổi và mọi câu của người nói có tự xưng đổi được đặt translation.stale=true (stale_segments)."""
+    gọi đổi và mọi câu của người nói có tự xưng đổi được đặt translation.stale=true (stale_segments).
+
+    genders (docs/adr/1036) áp trước: ghi relation.gender, speakers.gender và story.characters của nhân
+    vật, đổi từ người khác gọi nhân vật đó và từ tự xưng (cả bản gợi ý) theo giới tính mới; ô và self_terms
+    gửi cùng body áp sau nên ghi đè được kết quả đổi."""
     locked = lock_job(db, job.id)
     if locked is None:
         raise ApiError("JOB_NOT_FOUND")
@@ -106,6 +113,9 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
     for key in body.self_terms:
         if parse_speaker_id(key) not in labels:
             issues.append((f"self_terms.{key}", "nhân vật không thuộc job"))
+    for key in body.genders:
+        if parse_speaker_id(key) not in labels:
+            issues.append((f"genders.{key}", "nhân vật không thuộc job"))
     for n, cell in enumerate(body.cells):
         if parse_speaker_id(cell.from_) not in labels:
             issues.append((f"cells[{n}].from", "nhân vật không thuộc job"))
@@ -118,7 +128,54 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
     current_cells = {
         (to_label(cell.from_), to_label(cell.to)): cell for cell in matrix_cells(db, job, matrix, speakers)
     }
-    changed_pairs: set[tuple[str, str]] = set()
+    before_terms = {key: cell.term for key, cell in current_cells.items()}
+    self_terms = {
+        str(to_label(key)): str(value)
+        for key, value in (matrix.self_terms or {}).items()
+        if to_label(key) not in (None, ADDRESSEE_ALL)
+    }
+    before_self = dict(self_terms)
+    suggested_self = {str(k): str(v) for k, v in (matrix.suggested_self_terms or {}).items()}
+
+    # Giới tính trước: đổi từ gọi nhân vật đó và từ tự xưng của nhân vật đó theo giới tính mới.
+    by_label = {sp.label: sp for sp in speakers}
+    regendered: list[Speaker] = []
+    for key, gender in body.genders.items():
+        sp = by_label[str(parse_speaker_id(key))]
+        relation = dict(sp.relation or {})
+        if relation.get("gender") == gender:
+            if not relation.get(USER_GENDER_KEY):  # xác nhận giới tính máy đoán: giữ, không đổi từ gọi
+                sp.relation = {**relation, USER_GENDER_KEY: True}
+            continue
+        relation["gender"] = gender
+        relation[USER_GENDER_KEY] = True  # address_suggest chạy lại không đoán đè (dubcore giữ cờ này)
+        sp.relation = relation
+        sp.gender = gender
+        regendered.append(sp)
+        older = relation.get("age_group") == "older"
+        for (src, dst), cell in list(current_cells.items()):
+            if dst != sp.label:
+                continue
+            term = swap_gender_term(cell.term, gender, older=older)
+            suggested = swap_gender_term(cell.suggested_term, gender, older=older)
+            current_cells[(src, dst)] = cell.model_copy(
+                update={
+                    "term": term,
+                    "suggested_term": suggested,
+                    "edited": cell.edited and term != suggested,
+                }
+            )
+        own = self_terms.get(sp.label, DEFAULT_SELF_TERM)
+        self_terms[sp.label] = swap_gender_term(own, gender, older=True) or own
+        if sp.label in suggested_self:
+            suggested_self[sp.label] = swap_gender_term(suggested_self[sp.label], gender, older=True) or ""
+        story = dict(job.story or {})
+        characters = dict(story.get("characters") or {})
+        if isinstance(characters.get(sp.label), dict):
+            characters[sp.label] = {**characters[sp.label], "gender": gender}
+            story["characters"] = characters
+            job.story = story
+
     for update in body.cells:
         key = (to_label(update.from_), to_label(update.to))
         cell = current_cells[key]
@@ -129,20 +186,20 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
             edited = cell.suggested_term is None or new_term != cell.suggested_term
         if new_term != cell.term or edited != cell.edited:
             current_cells[key] = cell.model_copy(update={"term": new_term, "edited": edited})
-            if new_term != cell.term:
-                changed_pairs.add((str(key[0]), str(key[1])))
 
-    self_terms = {
-        str(to_label(key)): str(value)
-        for key, value in (matrix.self_terms or {}).items()
-        if to_label(key) not in (None, ADDRESSEE_ALL)
-    }
-    changed_speakers: set[str] = set()
     for key, term in body.self_terms.items():
-        label = str(parse_speaker_id(key))
-        if self_terms.get(label, DEFAULT_SELF_TERM) != term:
-            changed_speakers.add(label)
-        self_terms[label] = term
+        self_terms[str(parse_speaker_id(key))] = term
+
+    changed_pairs = {
+        (str(src), str(dst))
+        for (src, dst), cell in current_cells.items()
+        if cell.term != before_terms[(src, dst)]
+    }
+    changed_speakers = {
+        label
+        for label, term in self_terms.items()
+        if term != before_self.get(label, DEFAULT_SELF_TERM)
+    }
 
     matrix.cells = [
         stored_cell(
@@ -156,6 +213,7 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
         for (src, dst), cell in current_cells.items()
     ]
     matrix.self_terms = self_terms
+    matrix.suggested_self_terms = suggested_self
     matrix.version = int(matrix.version or 1) + 1
 
     stale_ids: list[str] = []
@@ -176,6 +234,15 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
             )
     bump_data_version(job)
     db.flush()
+    for sp in regendered:
+        events.speaker_updated(
+            job.id,
+            speaker_id=api_speaker_id(sp.label),
+            fields=["relation"],
+            affected_segments=0,
+            speaker=speaker_payload(job.id, sp),
+            after_commit=db,
+        )
 
     current = matrix_out(db, job, matrix)
     changed_api_pairs = {(src.lower(), dst.lower()) for src, dst in changed_pairs}
@@ -200,6 +267,8 @@ def put_address_matrix(job: OwnedJob, db: DbSession, body: AddressMatrixUpdate) 
         status=current.status,
         approved_version=current.approved_version,
         self_terms=current.self_terms,
+        suggested_self_terms=current.suggested_self_terms,
+        speakers=current.speakers,
         cells=current.cells,
         stale_segments=affected_count,
     )

@@ -43,6 +43,7 @@ from app.core.job_options import (
 from app.core.job_views import job_detail, job_list_items, output_base_name, status_counts
 from app.core.media import content_disposition
 from app.core.pagination import PageParams, default_page, paginate
+from app.core.query import contains_text
 from app.core.redis import get_redis
 from app.core.uploads import FileField, parse_multipart
 from app.credits import service as credit_service
@@ -351,7 +352,10 @@ def list_jobs(
     statuses: Annotated[list[JobStatus], Depends(job_status_filter)],
     q: Annotated[
         str | None,
-        Query(max_length=200, description="Tìm không phân biệt hoa thường trong title và tên file gốc"),
+        Query(
+            max_length=200,
+            description="Tìm trong title và tên file gốc, không phân biệt hoa thường; gõ không dấu cũng được",
+        ),
     ] = None,
     sort: Annotated[
         JobSort,
@@ -365,11 +369,7 @@ def list_jobs(
     if statuses:
         stmt = stmt.where(Job.status.in_([item.value for item in statuses]))
     if q is not None and q.strip():
-        escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        stmt = stmt.where(
-            or_(Job.title.ilike(pattern, escape="\\"), Job.input_filename.ilike(pattern, escape="\\"))
-        )
+        stmt = stmt.where(or_(contains_text(Job.title, q), contains_text(Job.input_filename, q)))
     if sort == "oldest":
         stmt = stmt.order_by(Job.created_at.asc(), Job.id.asc())
     elif sort == "title":

@@ -14,6 +14,7 @@ import {
   reviewReasons,
   reviewSummary,
   segmentAt,
+  segmentNear,
   segmentFlagKeys,
   sourceLang,
   sourceLangLabel,
@@ -25,6 +26,7 @@ import {
   UNKNOWN_SPEAKER,
   viSyllables,
   type FlagContext,
+  SPEAKER_CONFLICT_TIP,
 } from './editorModel';
 
 function seg(over: Partial<Segment> & Pick<Segment, 'id' | 'start' | 'end'>): Segment {
@@ -242,6 +244,12 @@ describe('nhãn của câu', () => {
     expect(reviewSummary([s])).toMatchObject({ total: 1, speaker: 1 });
     // Không có lý do: lời nhắc chung.
     expect(flagView('speaker', { ...s, speaker_reason: null }, ctx()).tip).toContain('chọn đúng người nói');
+    // Máy nhắc nhân vật bằng {spk_n}: thay bằng tên đang hiện; nhãn P1 của job cũ hoặc nhân vật không còn: lời nhắc chung.
+    const speakers = new Map([['spk_0', { name: 'Lão Trương' }]]);
+    const ref = { ...s, speaker_reason: 'Giọng nam, không phải {spk_0} (nữ).' };
+    expect(flagView('speaker', ref, ctx({ speakers })).tip).toBe('Máy chưa chắc ai nói câu này: Giọng nam, không phải Lão Trương (nữ).');
+    expect(flagView('speaker', { ...s, speaker_reason: 'Giọng nam, không phải P1 (nữ).' }, ctx({ speakers })).tip).toBe(SPEAKER_CONFLICT_TIP);
+    expect(flagView('speaker', { ...s, speaker_reason: 'Đáp lời {spk_9}' }, ctx({ speakers })).tip).toBe(SPEAKER_CONFLICT_TIP);
     // Câu giữ tiếng gốc không cần duyệt người nói.
     expect(reviewReasons({ ...s, keep_original: true })).toEqual([]);
   });
@@ -369,5 +377,25 @@ describe('labelStep', () => {
     expect(labelStep(30, 210)).toBe(10);
     expect(labelStep(30, 100)).toBe(15);
     expect(labelStep(0, 300)).toBe(5);
+  });
+});
+
+describe('segmentNear', () => {
+  const segs = [
+    { start: 1, end: 3 },
+    { start: 4, end: 6 },
+    { start: 10, end: 12 },
+  ];
+  it('câu đang nói tại thời điểm bấm', () => {
+    expect(segmentNear(segs, 5)).toBe(segs[1]);
+  });
+  it('bấm vào khoảng lặng thì lấy câu gần hơn', () => {
+    expect(segmentNear(segs, 3.2)).toBe(segs[0]);
+    expect(segmentNear(segs, 9)).toBe(segs[2]);
+    expect(segmentNear(segs, 0)).toBe(segs[0]);
+    expect(segmentNear(segs, 20)).toBe(segs[2]);
+  });
+  it('danh sách rỗng thì null', () => {
+    expect(segmentNear([], 2)).toBeNull();
   });
 });

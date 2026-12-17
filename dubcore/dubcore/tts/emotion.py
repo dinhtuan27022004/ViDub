@@ -16,8 +16,11 @@ giọng như trước. Ngưỡng thấp hơn line_ref vì chỉ cần sắc thá
 Hai bổ sung của docs/adr/1022, dựa trên độ mạnh của câu (dubcore.tts.intensity):
 - ``intense_ref``: mẫu giọng "mạnh" của nhân vật (refs/SPK_n.intense.cond.wav) ghép từ các câu mạnh nhất của
   chính nhân vật đó; câu có độ mạnh từ ``intense_z`` dùng mẫu này thay mẫu thường, vì bước S2M lấy chất giọng
-  từ mẫu giọng. Mẫu thường thành mẫu dự phòng (sinh lại khi đọc sai, chạm trần). Không dựng mẫu "nhẹ": mẫu thì
-  thầm làm IndexTTS sinh hơi thở và không tự dừng (docs/adr/0996).
+  từ mẫu giọng. Mẫu thường thành mẫu dự phòng (sinh lại khi đọc sai, chạm trần).
+- ``soft_ref`` (docs/adr/1039): mẫu giọng "nhỏ" (refs/SPK_n.soft.cond.wav) cho câu nhỏ hơn mẫu thường từ
+  ``soft_db``
+  dB. Mẫu thì thầm dễ làm IndexTTS sinh hơi thở và không tự dừng (docs/adr/0996), nên ghép câu to nhất
+  trong các câu nhỏ, và khâu nghe lại sinh lại bằng mẫu thường khi đọc sai.
 - ``adaptive``: alpha theo câu, từ ``alpha_min`` (câu giống mẫu giọng được ghép) tới ``alpha_max`` (câu lệch
   từ ``full_z`` trở lên), làm tròn bước ``ALPHA_STEP`` để hash ít đổi khi độ mạnh xê dịch chút ít.
 """
@@ -75,6 +78,10 @@ class EmotionPolicy:
     intense_target_speech_s: float = 6.5
     intense_max_total_s: float = 10.0
     intense_min_confidence: float = 0.7
+    # mẫu giọng nhỏ theo nhân vật (docs/adr/1039): câu nhỏ hơn mẫu thường từ soft_db
+    soft_ref: bool = False
+    soft_db: float = 9.0
+    soft_min_speech_s: float = 2.5
 
     @classmethod
     def from_cfg(cls, stage_cfg: Mapping[str, Any]) -> EmotionPolicy:
@@ -103,7 +110,8 @@ class EmotionPolicy:
               and pol.intense_z > 0 and pol.intense_min_line_s > 0
               and 0 < pol.intense_min_speech_s <= pol.intense_target_speech_s
               and pol.intense_target_speech_s < pol.intense_max_total_s <= 30.0
-              and 0.0 <= pol.intense_min_confidence <= 1.0)
+              and 0.0 <= pol.intense_min_confidence <= 1.0
+              and pol.soft_db > 0 and 0 < pol.soft_min_speech_s <= pol.intense_target_speech_s)
         if not ok:
             raise AdapterError("INVALID_ADAPTER_PARAMS", f"tts.emotion không hợp lệ: {pol}")
         return pol
@@ -129,6 +137,7 @@ class EmotionRef:
     reason: str | None = None
     intensity: float | None = None      # độ mạnh của câu (docs/adr/1022)
     intense_ref: bool = False           # câu dùng mẫu giọng mạnh của nhân vật
+    soft_ref: bool = False              # câu dùng mẫu giọng nhỏ của nhân vật (docs/adr/1039)
     extended: bool = False              # câu ngắn: cửa sổ cắt đã nới quanh câu
 
     def info(self) -> dict[str, Any]:
@@ -139,6 +148,8 @@ class EmotionRef:
             out["intensity"] = round(self.intensity, 2)
         if self.intense_ref:
             out["intense_ref"] = True
+        if self.soft_ref:
+            out["soft_ref"] = True
         if self.extended and self.path is not None:
             out["extended"] = True
         return out
@@ -232,7 +243,8 @@ def _context_snr_db(vocals: Path, start: float, end: float) -> float:
 
 @dataclass(frozen=True)
 class IntenseRef:
-    """refs/SPK_n.intense.cond.wav: câu mạnh nhất của nhân vật, đã rút lặng và chuẩn hoá như mẫu thường."""
+    """refs/SPK_n.intense.cond.wav (hay .soft.cond.wav khi soft): câu mạnh nhất (nói nhỏ) của nhân vật,
+    đã rút lặng và chuẩn hoá như mẫu thường."""
 
     ref: VoiceRef
     path: Path
@@ -241,11 +253,13 @@ class IntenseRef:
     center: float                # độ mạnh trung bình (theo số giây lời) của các câu đã ghép
     lines: tuple[int, ...]
     speech_s: float
+    soft: bool = False
 
     def meta(self) -> dict[str, Any]:
         """Thay khối cond của seg.tts.meta khi câu dùng mẫu này."""
         return {"ref_file": self.rel, "ref_speech_s": round(self.speech_s, 2),
-                "ref_augmented": len(self.lines), "ref_source_kept": False, "ref_intense": True}
+                "ref_augmented": len(self.lines), "ref_source_kept": False,
+                ("ref_soft" if self.soft else "ref_intense"): True}
 
 
 def intense_ref_path(job_dir: Path, label: str) -> Path:
@@ -276,27 +290,69 @@ def intense_candidates(segments: Sequence[Mapping[str, Any]], label: str, z: Map
     return sorted(out, key=lambda s: (-z[int(s["id"])], float(s["start"])))
 
 
+def soft_ref_path(job_dir: Path, label: str) -> Path:
+    return Path(job_dir) / jobfile.REFS_DIR / f"{label}.soft.cond.wav"
+
+
+def soft_candidates(segments: Sequence[Mapping[str, Any]], label: str, below: Mapping[int, float],
+                    pol: EmotionPolicy, overlap_ids: set[int]) -> list[Mapping[str, Any]]:
+    """Câu nói nhỏ của nhân vật để ghép mẫu giọng nhỏ: thấp hơn mẫu thường từ soft_db dB (below, dương là
+    nhỏ hơn).
+    Câu to nhất trong số đó trước, vì câu càng gần thì thầm thì model càng dễ sinh hơi thở (docs/adr/0996)."""
+    out = []
+    for s in segments:
+        idx = int(s["id"])
+        flags = s.get("flags")
+        if (str(s.get("speaker") or "") != label or below.get(idx, 0.0) < pol.soft_db
+                or s.get("keep_original") or idx in overlap_ids
+                or (isinstance(flags, Mapping) and flags.get("overlap"))
+                or float(s["end"]) - float(s["start"]) < pol.intense_min_line_s):
+            continue
+        if s.get("speaker_source") != "user" and not _confidence_ok(s, pol.intense_min_confidence):
+            continue
+        out.append(s)
+    return sorted(out, key=lambda s: (below[int(s["id"])], float(s["start"])))
+
+
+def build_soft_ref(job_dir: Path, label: str, segments: Sequence[Mapping[str, Any]],
+                   below: Mapping[int, float], pol: EmotionPolicy, cond: RefConditioning,
+                   overlap_ids: set[int], *, ref_lang: str = "zh") -> IntenseRef | None:
+    """Mẫu giọng nhỏ của nhân vật (docs/adr/1039): cùng cách ghép với mẫu mạnh, từ các câu nói nhỏ. Cảnh
+    nói nhỏ
+    rồi hét lên: mẫu thường lấy từ lời hét (nhiều và rõ nhất) nên câu nói nhỏ bị đọc bằng giọng gắng."""
+    cands = soft_candidates(segments, label, below, pol, overlap_ids)
+    return _build_ref(job_dir, label, cands, {i: -v for i, v in below.items()}, pol, cond,
+                      pol.soft_min_speech_s, soft_ref_path(Path(job_dir), label), ref_lang, soft=True)
+
+
 def build_intense_ref(job_dir: Path, label: str, segments: Sequence[Mapping[str, Any]],
                       z: Mapping[int, float], pol: EmotionPolicy, cond: RefConditioning,
                       overlap_ids: set[int], *, ref_lang: str = "zh") -> IntenseRef | None:
     """Dựng (hoặc dùng lại) mẫu giọng mạnh của nhân vật; None khi chưa đủ intense_min_speech_s giây lời mạnh
     sạch. Câu ghép được rút lặng, chuẩn hoá từng câu rồi cả file như mẫu thường
     (dubcore.tts.ref_condition)."""
+    cands = intense_candidates(segments, label, z, pol, overlap_ids)
+    return _build_ref(job_dir, label, cands, z, pol, cond, pol.intense_min_speech_s,
+                      intense_ref_path(Path(job_dir), label), ref_lang)
+
+
+def _build_ref(job_dir: Path, label: str, cands: Sequence[Mapping[str, Any]], z: Mapping[int, float],
+               pol: EmotionPolicy, cond: RefConditioning, min_speech_s: float, out_path: Path, ref_lang: str,
+               soft: bool = False) -> IntenseRef | None:
+    """Ghép các câu cands theo thứ tự thành một mẫu giọng ở out_path, cache theo nội dung; None khi chưa đủ
+    min_speech_s giây lời sạch."""
     job_dir = Path(job_dir)
     vocals = job_dir / jobfile.VOCALS
-    if not vocals.is_file():
+    if not cands or not vocals.is_file():
         return None
-    cands = intense_candidates(segments, label, z, pol, overlap_ids)
-    if not cands:
-        return None
-    out_path = intense_ref_path(job_dir, label)
+    kind = "nhỏ" if soft else "mạnh"
     meta_path = out_path.with_suffix(".json")
     st = os.stat(vocals)
     key_src = {
         "v": INTENSE_VERSION, "vocals": [int(st.st_size), int(st.st_mtime_ns)],
         "cands": [[int(s["id"]), round(float(s["start"]), 3), round(float(s["end"]), 3),
                    round(float(z[int(s["id"])]), 2)] for s in cands],
-        "pol": [pol.intense_min_speech_s, pol.intense_target_speech_s, pol.intense_max_total_s,
+        "pol": [min_speech_s, pol.intense_target_speech_s, pol.intense_max_total_s,
                 pol.min_snr_db],
         "cond": [cond.sr, cond.top_db, cond.floor_db, cond.max_gap_s, cond.keep_gap_s, cond.edge_s,
                  cond.target_dbfs, cond.peak_dbfs, cond.max_gain_db, cond.join_gap_s],
@@ -312,7 +368,7 @@ def build_intense_ref(job_dir: Path, label: str, segments: Sequence[Mapping[str,
             return IntenseRef(ref=VoiceRef(out_path, text="", lang=ref_lang, duration=float(old["duration"])),
                               path=out_path, rel=rel, digest=file_digest(out_path),
                               center=float(old["center"]), lines=tuple(int(i) for i in old["lines"]),
-                              speech_s=float(old["speech_s"]))
+                              speech_s=float(old["speech_s"]), soft=soft)
         if not old.get("lines"):
             return None                      # đã thử với đúng các câu này: không đủ lời mạnh sạch
     sr = int(cond.sr)
@@ -340,13 +396,13 @@ def build_intense_ref(job_dir: Path, label: str, segments: Sequence[Mapping[str,
             total += add
             speech += piece_speech
     record: dict[str, Any] = {"key": key, "label": label}
-    if speech < pol.intense_min_speech_s or not pieces:
+    if speech < min_speech_s or not pieces:
         record.update(lines=[], speech_s=round(speech, 3))
         out_path.parent.mkdir(parents=True, exist_ok=True)
         jobfile.atomic_write_text(meta_path, json.dumps(record, ensure_ascii=False) + "\n")
         out_path.unlink(missing_ok=True)
-        log.info("mẫu giọng mạnh %s: chỉ %.1f s lời mạnh sạch (< %.1f s), dùng mẫu thường", label, speech,
-                 pol.intense_min_speech_s)
+        log.info("mẫu giọng %s %s: chỉ %.1f s lời sạch (< %.1f s), dùng mẫu thường", kind, label, speech,
+                 min_speech_s)
         return None
     gap = np.zeros(int(cond.join_gap_s * sr), dtype=np.float32)
     joined: list[np.ndarray] = []
@@ -360,11 +416,12 @@ def build_intense_ref(job_dir: Path, label: str, segments: Sequence[Mapping[str,
     record.update(lines=[i for i, _ in used], center=round(center, 3), speech_s=round(speech, 3),
                   duration=round(len(wav) / sr, 3))
     jobfile.atomic_write_text(meta_path, json.dumps(record, ensure_ascii=False) + "\n")
-    log.info("mẫu giọng mạnh %s: %d câu, %.1f s lời, độ mạnh trung bình %.2f -> %s", label, len(used), speech,
+    log.info("mẫu giọng %s %s: %d câu, %.1f s lời, độ mạnh trung bình %.2f -> %s", kind, label,
+    len(used), speech,
              center, out_path.name)
     return IntenseRef(ref=VoiceRef(out_path, text="", lang=ref_lang, duration=len(wav) / sr), path=out_path,
                       rel=rel, digest=file_digest(out_path), center=center, lines=tuple(i for i, _ in used),
-                      speech_s=speech)
+                      speech_s=speech, soft=soft)
 
 
 
@@ -382,4 +439,5 @@ def neighbor_bounds(segments: Sequence[Mapping[str, Any]]) -> dict[int, tuple[fl
     return out
 
 __all__ = ["ALPHA_STEP", "DEFAULT_ALPHA", "EmotionPolicy", "EmotionRef", "IntenseRef", "build_intense_ref",
+           "build_soft_ref", "soft_candidates", "soft_ref_path",
            "emotion_ref", "intense_candidates", "intense_ref_path", "neighbor_bounds", "short_window"]

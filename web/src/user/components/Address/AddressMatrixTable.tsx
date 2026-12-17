@@ -1,5 +1,7 @@
+import { SegmentedControl } from '@mantine/core';
+
 import type { AddressMatrix } from '@/api/types';
-import { ADDRESS_TERM_MAX } from '@/api/address';
+import { ADDRESS_TERM_MAX, type SpeakerGender } from '@/api/address';
 import { formatNumber } from '@/shared/format';
 
 import { SpeakerAvatar } from '../Speakers/SpeakerAvatar';
@@ -8,14 +10,13 @@ import { speakerInitials } from '../Speakers/speakerModel';
 import classes from './Address.module.css';
 import {
   cellEdited,
-  cellKey,
   cellValue,
   findCell,
+  genderValue,
   GROUP_ID,
   GROUP_NAME,
-  relationMeta,
+  roleLabel,
   selfEdited,
-  selfKey,
   selfValue,
   type PendingEdits,
 } from './addressModel';
@@ -28,21 +29,23 @@ export interface AddressMatrixTableProps {
   onSelfChange: (speakerId: string, value: string) => void;
   onCellReset: (from: string, to: string) => void;
   onSelfReset: (speakerId: string) => void;
-  /** Ô đang chọn (banner ví dụ). */
-  onFocusKey: (key: string) => void;
+  /** Bấm Nam / Nữ / Chưa rõ: lưu ngay, máy chủ đổi từ gọi theo giới tính mới (docs/adr/1036). */
+  onGenderChange: (speakerId: string, gender: SpeakerGender) => void;
+  /** Dòng báo dưới bảng sau khi đổi giới tính, khoá speaker_id. */
+  notes?: Readonly<Record<string, string>>;
   /** Rời một ô: lưu sớm phần đã sửa. */
   onLeave: () => void;
 }
 
-function inputId(from: string, to: string): string {
-  return `mx-${from}-${to}`;
-}
+const GENDER_OPTIONS = [
+  { value: 'male', label: 'Nam' },
+  { value: 'female', label: 'Nữ' },
+  { value: 'unknown', label: 'Chưa rõ' },
+];
 
-/** Bề rộng tối thiểu của bảng: cột tên 200px, mỗi cột người nghe ít nhất 128px (bảng gọn ở artboard là 960px). */
+/** Cột tên 248px, mỗi cột người nghe ít nhất 132px; khung hẹp hơn thì cuộn ngang, cột tên đứng yên. */
 function tableMinWidth(columns: number): number {
-  // Sàn 640 (trước là 960): trên điện thoại cột không bị kéo rộng tới mức vừa khít một cột, cột kế bên lộ mép
-  // để người dùng biết còn cuộn ngang được. Khung rộng hơn thì bảng vẫn giãn đủ 100%.
-  return Math.max(640, 200 + columns * 128);
+  return 248 + columns * 132;
 }
 
 /** Biểu tượng ↺ của nút "Về gợi ý". */
@@ -54,7 +57,7 @@ function ResetIcon() {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="3"
+      strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -65,11 +68,114 @@ function ResetIcon() {
   );
 }
 
+/** Mũi tên nhỏ của hai trục ở góc bảng: xuống (người nói) hoặc sang phải (người được gọi). */
+function AxisArrow({ dir }: { dir: 'down' | 'right' }) {
+  return (
+    <svg
+      className={classes.mxAxisArrow}
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {dir === 'down' ? <path d="M12 4v16M6 14l6 6 6-6" /> : <path d="M4 12h16M14 6l6 6-6 6" />}
+    </svg>
+  );
+}
+
+/** Gộp các dòng báo giống hệt nhau (bấm giới tính cho nhiều nhân vật mà từ gọi không đổi) thành một dòng. */
+function groupNotes(
+  speakers: readonly { id: string; name: string }[],
+  notes: Readonly<Record<string, string>> | undefined,
+): { text: string; names: string[] }[] {
+  const groups = new Map<string, string[]>();
+  for (const s of speakers) {
+    const text = notes?.[s.id];
+    if (!text) continue;
+    groups.set(text, [...(groups.get(text) ?? []), s.name]);
+  }
+  return [...groups].map(([text, names]) => ({ text, names }));
+}
+
+interface TermCellProps {
+  id: string;
+  /** Nhãn cho trình đọc màn hình: "Nhân vật 3 gọi Nhân vật 2 là", "Nhân vật 3 tự xưng là". */
+  label: string;
+  /** Chữ nhỏ hiện dưới ô: "6 câu" hoặc "tự xưng". */
+  caption: string;
+  self?: boolean;
+  value: string;
+  placeholder: string;
+  edited: boolean;
+  resetLabel: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+  onReset: () => void;
+  onLeave: () => void;
+}
+
+function TermCell({
+  id,
+  label,
+  caption,
+  self = false,
+  value,
+  placeholder,
+  edited,
+  resetLabel,
+  disabled,
+  onChange,
+  onReset,
+  onLeave,
+}: TermCellProps) {
+  return (
+    <td className={classes.mxCell} data-self={self}>
+      <div className={classes.mxBox} data-edited={edited}>
+        <label className="vd-sr-only" htmlFor={id}>
+          {label}
+        </label>
+        <input
+          id={id}
+          type="text"
+          className={classes.mxInput}
+          value={value}
+          placeholder={placeholder}
+          maxLength={ADDRESS_TERM_MAX}
+          disabled={disabled}
+          aria-describedby={`${id}-ghi-chu`}
+          onChange={(e) => onChange(e.currentTarget.value)}
+          onBlur={onLeave}
+        />
+        {edited ? (
+          <button
+            type="button"
+            className={classes.mxReset}
+            title="Về gợi ý"
+            aria-label={resetLabel}
+            disabled={disabled}
+            onClick={onReset}
+          >
+            <ResetIcon />
+          </button>
+        ) : null}
+      </div>
+      <span id={`${id}-ghi-chu`} className={classes.mxCaption}>
+        {caption}
+        {edited ? <span className={classes.mxEditedTag}> · đã sửa</span> : null}
+      </span>
+    </td>
+  );
+}
+
 /**
- * Bảng "Người ở hàng gọi người ở cột như thế nào" (ma trận gọn của artboard): hàng là người nói, cột là người nghe
- * cộng "Cả nhóm"; mỗi ô một từ gọi, đường chéo là cách tự xưng; cặp không nói với nhau hiện gạch mờ. Mô tả quan hệ
- * của người nói, số câu và nhãn "Gợi ý"/"Tự xưng" không hiện chữ nhỏ mà nằm trong title và chữ cho trình đọc màn
- * hình; ô đã sửa có nút ↺ "Về gợi ý" ngay trong ô.
+ * Ma trận xưng hô (docs/adr/1035, 1036): hàng là người nói, cột là người được gọi, ô chéo là cách người đó tự
+ * xưng. Đầu hàng có Nam / Nữ / Chưa rõ để sửa giới tính máy đoán sai; từ gọi đổi theo ngay. Cặp không nói với nhau
+ * để trống; cột "Cả nhóm" chỉ hiện khi có người nói với cả nhóm. Ô đã đổi khác gợi ý có vạch màu bên trái và nút ↺.
  */
 export function AddressMatrixTable({
   matrix,
@@ -79,170 +185,162 @@ export function AddressMatrixTable({
   onSelfChange,
   onCellReset,
   onSelfReset,
-  onFocusKey,
+  onGenderChange,
+  notes,
   onLeave,
 }: AddressMatrixTableProps) {
-  const columns = [
-    ...matrix.speakers.map((s, index): { id: string; name: string; colorIndex: number | 'group' } => ({
-      id: s.id,
-      name: s.name,
-      colorIndex: index,
-    })),
-    { id: GROUP_ID, name: GROUP_NAME, colorIndex: 'group' as const },
+  const hasGroup = matrix.cells.some((c) => c.to === GROUP_ID && c.line_count > 0);
+  const columns: { id: string; name: string; colorIndex: number | 'group' }[] = [
+    ...matrix.speakers.map((s, index) => ({ id: s.id, name: s.name, colorIndex: index })),
+    ...(hasGroup ? [{ id: GROUP_ID, name: GROUP_NAME, colorIndex: 'group' as const }] : []),
   ];
+  const noteGroups = groupNotes(matrix.speakers, notes);
 
   return (
-    <div className={classes.scroll}>
-      <table className={classes.table} style={{ minWidth: tableMinWidth(columns.length) }}>
-        <caption className="vd-sr-only">Người ở hàng gọi người ở cột như thế nào</caption>
-        <colgroup>
-          <col className={classes.cornerCol} />
-          {columns.map((col) => (
-            <col key={col.id} />
-          ))}
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className={classes.corner}>
-              Người nói ↓ · Người nghe →
-            </th>
+    <div role="group" aria-label="Cách các nhân vật xưng hô" className={classes.mxWrap}>
+      <div className={classes.mxScroll}>
+        <table className={classes.mxTable} style={{ minWidth: tableMinWidth(columns.length) }}>
+          <caption className="vd-sr-only">Người ở hàng gọi người ở cột như thế nào; ô chéo là cách tự xưng</caption>
+          <colgroup>
+            <col className={classes.mxNameCol} />
             {columns.map((col) => (
-              <th key={col.id} scope="col" className={classes.colHead} title={col.name}>
-                <span className={classes.person}>
-                  <SpeakerAvatar
-                    text={col.id === GROUP_ID ? '··' : speakerInitials(col.name)}
-                    colorIndex={col.colorIndex}
-                    size={24}
-                  />
-                  <span className={classes.personName}>{col.name}</span>
+              <col key={col.id} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className={classes.mxCorner}>
+                <span className={classes.mxAxis} data-axis="row">
+                  Người nói
+                  <AxisArrow dir="down" />
+                </span>
+                <span className={classes.mxAxis} data-axis="col">
+                  gọi
+                  <AxisArrow dir="right" />
                 </span>
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {matrix.speakers.map((row, rowIndex) => {
-            const meta = relationMeta(row.relation);
-            return (
-              <tr key={row.id}>
-                <th scope="row" className={classes.rowHead} title={`${row.name} · ${meta}`}>
-                  <span className={classes.person}>
-                    <SpeakerAvatar text={speakerInitials(row.name)} colorIndex={rowIndex} size={28} />
-                    <span className={classes.personName}>{row.name}</span>
+              {columns.map((col) => (
+                <th key={col.id} scope="col" className={classes.mxColHead} title={col.name}>
+                  <span className={classes.mxPerson}>
+                    <SpeakerAvatar
+                      text={col.id === GROUP_ID ? '··' : speakerInitials(col.name)}
+                      colorIndex={col.colorIndex}
+                      size={24}
+                    />
+                    <span className={classes.mxPersonName}>{col.name}</span>
                   </span>
-                  <span className="vd-sr-only">, {meta}</span>
                 </th>
-                {columns.map((col) => {
-                  const id = inputId(row.id, col.id);
-                  const descId = `${id}-mo-ta`;
-                  if (col.id === row.id) {
-                    const edited = selfEdited(matrix, row.id, edits);
-                    return (
-                      <td key={col.id} className={classes.cell}>
-                        <div
-                          className={classes.cellBox}
-                          data-self="true"
-                          data-edited={edited}
-                          title={`Tự xưng · cách ${row.name} tự gọi mình khi nói chung${edited ? '' : ' · Gợi ý'}`}
-                        >
-                          <label className="vd-sr-only" htmlFor={id}>
-                            {row.name} tự xưng là
-                          </label>
-                          <input
-                            id={id}
-                            type="text"
-                            className={classes.input}
-                            value={selfValue(matrix, row.id, edits)}
-                            placeholder={matrix.suggested_self_terms[row.id] ?? 'tôi'}
-                            maxLength={ADDRESS_TERM_MAX}
-                            disabled={disabled}
-                            aria-describedby={descId}
-                            onChange={(e) => onSelfChange(row.id, e.currentTarget.value)}
-                            onFocus={() => onFocusKey(selfKey(row.id))}
-                            onBlur={onLeave}
-                          />
-                          <span id={descId} className="vd-sr-only">
-                            Tự xưng{edited ? '' : ' · Gợi ý'}
-                          </span>
-                          {edited ? (
-                            <button
-                              type="button"
-                              className={classes.reset}
-                              title="Về gợi ý"
-                              aria-label={`Về gợi ý cho cách ${row.name} tự xưng`}
-                              disabled={disabled}
-                              onClick={() => onSelfReset(row.id)}
-                            >
-                              <ResetIcon />
-                            </button>
-                          ) : null}
-                        </div>
-                      </td>
-                    );
-                  }
-                  const cell = findCell(matrix, row.id, col.id);
-                  if (!cell || cell.line_count === 0) {
-                    return (
-                      <td key={col.id} className={classes.cell}>
-                        <div className={classes.none} title="Hai nhân vật này không nói chuyện trực tiếp">
-                          <span aria-hidden="true">—</span>
-                          <span className="vd-sr-only">
-                            {row.name} và {col.name}: hai nhân vật này không nói chuyện trực tiếp
-                          </span>
-                        </div>
-                      </td>
-                    );
-                  }
-                  const edited = cellEdited(cell, edits);
-                  const lines = `${formatNumber(cell.line_count)} câu`;
-                  return (
-                    <td key={col.id} className={classes.cell}>
-                      <div
-                        className={classes.cellBox}
-                        data-edited={edited}
-                        title={`${row.name} gọi ${col.name} · ${lines}${edited ? '' : ' · Gợi ý'}`}
-                      >
-                        <label className="vd-sr-only" htmlFor={id}>
-                          {row.name} gọi {col.name} là
-                        </label>
-                        <input
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {matrix.speakers.map((row, rowIndex) => {
+              const role = roleLabel(row.relation);
+              const gender = genderValue(matrix, row.id, edits);
+              return (
+                <tr key={row.id}>
+                  <th scope="row" className={classes.mxRowHead}>
+                    <span className={classes.mxPerson}>
+                      <SpeakerAvatar text={speakerInitials(row.name)} colorIndex={rowIndex} size={34} />
+                      <span className={classes.mxRowText}>
+                        <span className={classes.mxPersonName}>{row.name}</span>
+                        {role ? <span className={classes.mxRole}>{role}</span> : null}
+                      </span>
+                    </span>
+                    <SegmentedControl
+                      className={classes.mxGender}
+                      classNames={{ label: classes.mxGenderLabel, indicator: classes.mxGenderIndicator }}
+                      size="xs"
+                      fullWidth
+                      aria-label={`Giới tính của ${row.name}`}
+                      value={gender ?? 'unknown'}
+                      disabled={disabled}
+                      data={GENDER_OPTIONS}
+                      onChange={(value) =>
+                        onGenderChange(row.id, value === 'male' || value === 'female' ? value : null)
+                      }
+                    />
+                  </th>
+                  {columns.map((col) => {
+                    const id = `mx-${row.id}-${col.id}`;
+                    if (col.id === row.id) {
+                      return (
+                        <TermCell
+                          key={col.id}
                           id={id}
-                          type="text"
-                          className={classes.input}
-                          value={cellValue(cell, edits)}
-                          placeholder={cell.suggested_term ?? ''}
-                          maxLength={ADDRESS_TERM_MAX}
+                          self
+                          label={`${row.name} tự xưng là`}
+                          caption="tự xưng"
+                          value={selfValue(matrix, row.id, edits)}
+                          placeholder={matrix.suggested_self_terms[row.id] ?? 'tôi'}
+                          edited={selfEdited(matrix, row.id, edits)}
+                          resetLabel={`Về gợi ý cho cách ${row.name} tự xưng`}
                           disabled={disabled}
-                          aria-describedby={descId}
-                          onChange={(e) => onCellChange(row.id, col.id, e.currentTarget.value)}
-                          onFocus={() => onFocusKey(cellKey(row.id, col.id))}
-                          onBlur={onLeave}
+                          onChange={(value) => onSelfChange(row.id, value)}
+                          onReset={() => onSelfReset(row.id)}
+                          onLeave={onLeave}
                         />
-                        <span id={descId} className="vd-sr-only">
-                          {lines}
-                          {edited ? '' : ' · Gợi ý'}
-                        </span>
-                        {edited ? (
-                          <button
-                            type="button"
-                            className={classes.reset}
-                            title="Về gợi ý"
-                            aria-label={`Về gợi ý cho cách ${row.name} gọi ${col.name}`}
-                            disabled={disabled}
-                            onClick={() => onCellReset(row.id, col.id)}
-                          >
-                            <ResetIcon />
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                      );
+                    }
+                    const cell = findCell(matrix, row.id, col.id);
+                    if (!cell || cell.line_count === 0) {
+                      return (
+                        <td key={col.id} className={classes.mxCell} data-none="true">
+                          <span className="vd-sr-only">
+                            {row.name} và {col.name} không nói chuyện trực tiếp
+                          </span>
+                        </td>
+                      );
+                    }
+                    const listener = col.id === GROUP_ID ? GROUP_NAME.toLowerCase() : col.name;
+                    return (
+                      <TermCell
+                        key={col.id}
+                        id={id}
+                        label={`${row.name} gọi ${listener} là`}
+                        caption={`${formatNumber(cell.line_count)} câu`}
+                        value={cellValue(cell, edits)}
+                        placeholder={cell.suggested_term ?? ''}
+                        edited={cellEdited(cell, edits)}
+                        resetLabel={`Về gợi ý cho cách ${row.name} gọi ${listener}`}
+                        disabled={disabled}
+                        onChange={(value) => onCellChange(row.id, col.id, value)}
+                        onReset={() => onCellReset(row.id, col.id)}
+                        onLeave={onLeave}
+                      />
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {noteGroups.length > 0 ? (
+        <div className={classes.mxNotes}>
+          {noteGroups.map((g) => (
+            <p key={g.text} role="status" className={classes.mxNote}>
+              <svg
+                className={classes.mxNoteIcon}
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              <span>
+                <strong>{g.names.join(', ')}:</strong> {g.text}
+              </span>
+            </p>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

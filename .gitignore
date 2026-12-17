@@ -23,3 +23,12 @@ web/playwright-report/
 # trace và tạm
 *.part
 traces/
+# tài liệu đồ án (quyển, bản nháp, file Word/PDF): chỉ giữ ở máy
+docs/final/
+docs/thesis/
+docs/**/*.doc
+docs/**/*.docx
+docs/**/*.pdf
+~$*
+.~lock.*
+/mauDoAn.pdf

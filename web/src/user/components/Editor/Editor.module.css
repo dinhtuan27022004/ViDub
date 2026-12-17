@@ -1,8 +1,7 @@
 /*
- * Trang Duyệt phụ đề với ba bố cục người dùng đổi qua lại (editorLayout.ts): Bảng (video lớn bên trái, bảng phụ đề
- * kèm khung sửa bên phải), Kịch bản (video và dòng thời gian ở trên, danh sách câu ở dưới), Từng câu (khung sửa một câu,
- * danh sách gọn ở cột phải); dòng thời gian kiểu trình dựng, mỗi nhân vật một track; chế độ phóng to khung phim là lớp
- * phủ tối toàn màn hình.
+ * Trang Duyệt phụ đề chỉ có một bố cục Kịch bản (docs/adr/1034): hai cột đều nhau, video và dòng thời gian kiểu trình
+ * dựng (mỗi nhân vật một track) ở cột trái, danh sách câu đọc như kịch bản ở cột phải, câu đang chọn mở khung sửa ngay
+ * tại chỗ. Chế độ phóng to khung phim là lớp phủ tối toàn màn hình.
  * Trình phát (MediaPanel) dùng chung với Xem và tải về.
  *
  * Khung phim và dòng thời gian cố ý luôn tối ở cả hai giao diện nên dùng hằng số tối riêng (biến --ed-*, --tl-*);
@@ -33,26 +32,27 @@
   --ed-k: var(--vd-motion-k, 1);
 }
 
-/* Bảng màu nhân vật: --spk-c là màu khối và chấm (trên nền tối và sáng), --spk-ink là chữ tên trên nền trang. */
+/* Bảng màu nhân vật: --spk-c là màu khối và chấm (trên nền tối và sáng), --spk-ink là chữ tên trên nền trang.
+   Thứ tự màu trùng SPEAKER_COLORS (speakerModel.ts) để một nhân vật cùng màu ở mọi trang. */
 [data-spk='0'] {
-  --spk-c: #2563eb;
-  --spk-ink: #1d4ed8;
-}
-[data-spk='1'] {
   --spk-c: #c2410c;
   --spk-ink: #9a4708;
+}
+[data-spk='1'] {
+  --spk-c: #2563eb;
+  --spk-ink: #1d4ed8;
 }
 [data-spk='2'] {
   --spk-c: #0e7c66;
   --spk-ink: #0f766e;
 }
 [data-spk='3'] {
-  --spk-c: #7c3aed;
-  --spk-ink: #5b3cc4;
+  --spk-c: #b4237a;
+  --spk-ink: #9d1f6a;
 }
 [data-spk='4'] {
-  --spk-c: #db2777;
-  --spk-ink: #be185d;
+  --spk-c: #6741d9;
+  --spk-ink: #5b3cc4;
 }
 [data-spk='5'] {
   --spk-c: #8a8a93;
@@ -60,19 +60,19 @@
 }
 
 :global(:root[data-mantine-color-scheme='dark']) [data-spk='0'] {
-  --spk-ink: #8ea6f5;
+  --spk-ink: #f2a66b;
 }
 :global(:root[data-mantine-color-scheme='dark']) [data-spk='1'] {
-  --spk-ink: #f2a66b;
+  --spk-ink: #8ea6f5;
 }
 :global(:root[data-mantine-color-scheme='dark']) [data-spk='2'] {
   --spk-ink: #5cc8ba;
 }
 :global(:root[data-mantine-color-scheme='dark']) [data-spk='3'] {
-  --spk-ink: #b7a6f2;
+  --spk-ink: #f472b6;
 }
 :global(:root[data-mantine-color-scheme='dark']) [data-spk='4'] {
-  --spk-ink: #f472b6;
+  --spk-ink: #b7a6f2;
 }
 :global(:root[data-mantine-color-scheme='dark']) [data-spk='5'] {
   --spk-ink: #a1a1aa;
@@ -140,19 +140,15 @@
   font-weight: 700;
 }
 
-/* ------------------------------------------------------------------ thanh công cụ: tiêu đề, số câu, đổi bố cục */
+/* ------------------------------------------------------------------ đầu cột kịch bản: tiêu đề, số câu, nút Xưng hô */
 
-.toolbar {
+.listTop {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 18px;
-  margin-bottom: 16px;
-  padding: 10px 12px 10px 18px;
-  border: 1px solid var(--vd-color-border);
-  border-radius: var(--vd-radius-lg);
-  background: var(--vd-color-surface);
-  box-shadow: var(--vd-shadow-card);
+  gap: 8px 14px;
+  padding: 12px 16px 12px 18px;
+  border-bottom: 1px solid var(--vd-color-border);
 }
 
 .toolbarTitle {
@@ -176,117 +172,40 @@
   font-weight: 600;
 }
 
-.layoutWrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+/* ------------------------------------------------------------------ bố cục Kịch bản (docs/adr/1034) */
 
-.layoutLabel {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--vd-color-subtle);
-}
-
-.layoutGroup {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--vd-color-border);
-  border-radius: var(--vd-radius-md);
-  background: var(--vd-color-bg);
-}
-
-.layoutOpt {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--vd-radius-sm);
-  background: transparent;
-  color: var(--vd-color-muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background calc(var(--ed-k) * 160ms),
-    color calc(var(--ed-k) * 160ms);
-}
-
-.layoutOpt:hover {
-  background: var(--vd-color-neutral-soft);
-  color: var(--vd-color-text);
-}
-
-.layoutOpt[aria-pressed='true'] {
-  background: var(--vd-color-primary-soft);
-  color: var(--vd-color-primary-dark);
-  box-shadow: inset 0 0 0 1px var(--vd-color-primary-border);
-}
-
-@media (max-width: 560px) {
-  .layoutWrap {
-    width: 100%;
-  }
-
-  .layoutLabel {
-    display: none;
-  }
-
-  .layoutGroup {
-    flex: 1;
-  }
-
-  .layoutOpt {
-    flex: 1;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 6px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-}
-
-/* ------------------------------------------------------------------ ba bố cục */
-
-/* Bảng (mặc định): video lớn bên trái, bảng phụ đề kèm khung sửa bên phải, dòng thời gian trải ngang dưới cùng. */
+/*
+ * Hai cột đều nhau: video và dòng thời gian xếp dọc ở cột trái, danh sách câu đọc như kịch bản ở cột phải, cao bằng cả
+ * cột trái (cuộn bên trong). Bấm dòng thời gian là câu đó mở ngay ở cột phải, không phải cuộn trang.
+ */
 .studio {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(400px, 1fr);
-  grid-template-rows: auto auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'player list'
-    'tl tl';
+    'tl list';
   gap: 20px;
   align-items: start;
 }
 
-/* Kịch bản: video và dòng thời gian cạnh nhau ở trên, danh sách câu trải ngang ở dưới. */
-.studio[data-layout='script'] {
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  grid-template-areas:
-    'player tl'
-    'list list';
+/* Danh sách cao ít nhất tới đáy màn hình, để màn lớn không còn khoảng trống dưới cột phải. */
+.studio > .listCol {
+  min-height: max(560px, calc(100vh - 250px));
 }
 
-.studio[data-layout='script'] .listCol {
-  height: min(80vh, 920px);
-  min-height: 520px;
+/*
+ * Khung phim không cao quá phần màn hình còn lại sau đầu trang, thanh điều khiển và dòng thời gian, để cả video lẫn
+ * dòng thời gian nằm gọn trong một màn hình cạnh danh sách (video giữ tỉ lệ nhờ object-fit: contain).
+ */
+.studio:not([data-theater='true']) .frame {
+  width: 100%; /* chạm max-height thì aspect-ratio co cả chiều rộng, làm phim lệch trái */
+  max-height: max(240px, calc(100vh - 600px));
 }
 
-/* Từng câu: video, dòng thời gian, khung sửa một câu xếp dọc bên trái; danh sách câu gọn ở cột phải. */
-.studio[data-layout='focus'] {
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  grid-template-areas:
-    'player list'
-    'tl list'
-    'edit list';
+.studio:not([data-theater='true']) .transport {
+  gap: 8px 10px;
+  padding: 10px 14px;
 }
 
 .focusNav {
@@ -367,7 +286,12 @@
 .studio[data-wide='true'] {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto;
-  grid-template-areas: 'player' 'edit' 'list' 'tl';
+  grid-template-areas: 'player' 'tl' 'edit' 'list';
+}
+
+/* Một cột: danh sách không có video cùng hàng để lấy chiều cao. */
+.studio[data-wide='true'] .listCol {
+  min-height: 640px;
 }
 
 .editPanel {
@@ -393,10 +317,10 @@
 
 @media (max-width: 1100px) {
   .studio,
-  .studio[data-layout] {
+  .studio[data-wide] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-    grid-template-areas: 'player' 'edit' 'list' 'tl';
+    grid-template-areas: 'player' 'tl' 'edit' 'list';
   }
 
   .navHint {
@@ -1104,6 +1028,11 @@
   min-width: 0;
 }
 
+/* Bấm chỗ nào trên dòng thời gian cũng mở câu ở thời điểm đó. */
+.tlLanes[data-seek='true'] {
+  cursor: pointer;
+}
+
 .ruler {
   position: relative;
   height: 26px;
@@ -1315,7 +1244,8 @@
   grid-area: list;
   position: relative;
   min-width: 0;
-  min-height: 640px;
+  /* Cao bằng khung video cùng hàng (danh sách cuộn bên trong), không đẩy hàng cao hơn video để lại khoảng trống. */
+  min-height: 460px;
   align-self: stretch;
 }
 
@@ -1372,6 +1302,7 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 0 8px 10px;
 }
@@ -1382,7 +1313,7 @@
   top: 0;
   z-index: 5;
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 112px;
+  grid-template-columns: 96px minmax(0, 1fr) 140px;
   gap: 12px;
   margin: 0 -8px 4px;
   padding: 10px 20px;
@@ -1414,14 +1345,14 @@
   width: 100%;
 }
 
-/* Câu đang chọn mở khung sửa ngay trong danh sách (bố cục Bảng, Kịch bản). */
+/* Câu đang chọn mở khung sửa ngay trong danh sách kịch bản. */
 .inlineEdit {
   padding: 6px 0 8px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 112px;
+  grid-template-columns: 96px minmax(0, 1fr) 140px;
   gap: 4px 12px;
   align-items: start;
   width: 100%;
@@ -1661,15 +1592,11 @@ button.row:hover {
 }
 
 @media (max-width: 700px) {
-  .listScroll[data-variant='table'] .gridHead {
-    display: none;
-  }
-
-  .listScroll:is([data-variant='table'], [data-variant='script']) .row {
+  .listScroll[data-variant='script'] .row {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .listScroll:is([data-variant='table'], [data-variant='script']) .rowWhen {
+  .listScroll[data-variant='script'] .rowWhen {
     flex-direction: row;
     align-items: center;
     gap: 10px;
@@ -1890,6 +1817,21 @@ button.row:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Cách xưng hô của câu đang sửa, dòng ngay dưới tên nhân vật (ADR 1033). */
+.addressRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.addressLabel {
+  color: var(--vd-color-muted);
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .cardRange {

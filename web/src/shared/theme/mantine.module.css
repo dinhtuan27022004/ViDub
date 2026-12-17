@@ -212,9 +212,11 @@
   transition-timing-function: var(--vd-motion-spring);
 }
 
+/* flex (không phải inline-flex): nhãn phủ kín ô của nó. Mantine đặt ô trắng trượt theo kích thước nhãn, nên nhãn chỉ
+ * rộng bằng chữ thì ô trắng co giãn theo độ dài chữ và lệch khỏi ô khi bấm qua lại (fullWidth: Nam / Nữ / Chưa rõ). */
 .segmentedLabel {
   min-height: 38px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;

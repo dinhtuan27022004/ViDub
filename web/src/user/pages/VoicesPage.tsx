@@ -140,7 +140,7 @@ export function VoicesPage() {
                   />
                 }
               >
-                Ở trang Thông tin nhân vật của một video, bấm “Chọn một giọng có sẵn” cho nhân vật rồi chọn giọng bạn
+                Ở trang Nhân vật và giọng của một video, bấm “Giọng có sẵn” cho nhân vật rồi chọn giọng bạn
                 thích. Nhân vật sẽ đọc lời tiếng Việt bằng giọng đó. <Link to={paths.jobs}>Mở Dự án của tôi</Link>
               </Notice>
             ) : null}

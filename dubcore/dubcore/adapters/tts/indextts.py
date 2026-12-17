@@ -84,6 +84,7 @@ from dubcore.core.audio_utils import speech_bounds, write_wav
 from dubcore.core.interfaces import (
     EMOTION_ALPHA_KEY,
     EMOTION_REF_KEY,
+    EMOTION_VECTOR_KEY,
     GENERATION_KEY,
     AdapterBase,
     AdapterError,
@@ -647,6 +648,11 @@ class _IndexTTSBase(AdapterBase):
             gen["emo_audio_prompt"] = emo
             gen["emo_alpha"] = emo_alpha
             meta["emo_alpha"] = emo_alpha
+        vector = self._emotion_vector(req)
+        if vector is not None:
+            # sắc thái theo vector 8 cảm xúc (upstream: emovec = Σ w·emo_matrix + (1 − Σw)·emovec của mẫu)
+            gen["emo_vector"] = vector
+            meta["emo_vector"] = vector
         gen["max_mel_tokens"] = self.max_mel_tokens
         if plan is not None:
             gen["max_mel_tokens"] = max(max(plan.caps) + 2, 8)
@@ -740,6 +746,20 @@ class _IndexTTSBase(AdapterBase):
         if float(alpha) <= 0.0:
             return None, 1.0
         return str(path.resolve()), round(float(alpha), 4)
+
+    def _emotion_vector(self, req: TTSRequest) -> list[float] | None:
+        """Vector 8 cảm xúc từ TTSRequest.extra, đã áp hệ số lệch và trần tổng 0,8 của upstream."""
+        raw = req.extra.get(EMOTION_VECTOR_KEY) if req.extra else None
+        if raw is None:
+            return None
+        if (not isinstance(raw, (list, tuple)) or len(raw) != 8
+                or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.0 <= float(v) <= 1.0
+                       for v in raw)):
+            raise AdapterError("INVALID_ADAPTER_PARAMS",
+                               f"{EMOTION_VECTOR_KEY} cần 8 số trong 0..1, có {raw!r}")
+        if not any(float(v) > 0 for v in raw):
+            return None
+        return [round(float(v), 4) for v in self._tts.normalize_emo_vec([float(v) for v in raw])]
 
     def _invalidate_stale_ref(self, ref: str) -> None:
         """IndexTTS cache điều kiện giọng theo ĐƯỜNG DẪN mẫu. File bị ghi đè cùng tên (đổi giọng mẫu,

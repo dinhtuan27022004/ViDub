@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from dubcore.core import jobfile, registry
+from dubcore.core.crosstalk import annotate_rooms
 from dubcore.core.errors import ADDRESS_MATRIX_NOT_APPROVED
 from dubcore.core.interfaces import AdapterError, ProgressFn, Stage, StageError, TaskProgress, is_oom
 from dubcore.core.progress import emit_metrics, scaled
@@ -47,6 +48,7 @@ from dubcore.core.stage_api import TaskOutcome, run_segments
 from dubcore.translate.address import build_matrix, check_address, other_terms_for, suggest_address
 from dubcore.translate.api import (
     SOURCE_LANGS,
+    AddressCtx,
     TranslateContext,
     build_address_ctx,
     capabilities_of,
@@ -84,6 +86,7 @@ from dubcore.translate.core import (
 )
 from dubcore.translate.nonverbal import BY_RULE, BY_USER, REASON_NONVERBAL, is_nonverbal, vi_keep_allowed
 from dubcore.translate.phrasing import assign_vi_phrases
+from dubcore.translate.readdress import readdress
 from dubcore.translate.review import MSG_REVIEW, count_reviewable, review_job, review_settings
 from dubcore.translate.story import (
     clean_story,
@@ -193,6 +196,8 @@ def _load(adapter: Any) -> None:
 
 
 def _ordered(job: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Các câu theo thời gian, câu ở chỗ hai người nói chồng có thêm talk_room_s (ADR 1039)."""
+    annotate_rooms(job)
     return sorted((s for s in job.get("segments") or [] if isinstance(s, dict)),
                   key=lambda s: (float(s.get("start") or 0.0), int(s["id"])))
 
@@ -586,7 +591,9 @@ def _retranslate(job_dir: Path, cfg: Mapping[str, Any], segment_ids: list[str],
                  progress: TaskProgress) -> TaskOutcome:
     """Dịch lại từng câu theo ma trận hiện tại (nút "Dịch giúp tôi" và approve ma trận đã sửa): 2 câu trước
     và sau làm ngữ cảnh, lệch xưng hô thì dịch lại một lần với nhắc rõ, dài quá thì rút gọn tối đa 2 lần.
-    Ghi vi, vi_edited=false, tts_stale=true, translation.stale=false và flags.address_mismatch."""
+    Ghi vi, vi_edited=false, tts_stale=true, translation.stale=false và flags.address_mismatch. Câu có
+    task_params readdress (câu đã sửa tay khi approve ma trận, docs/adr/1033) chỉ đổi xưng hô, xem
+    _readdress_one."""
     job = jobfile.load(job_dir)
     source_lang = resolve_source_lang(job, cfg)
     max_cps, glossary = translate_options(cfg)
@@ -610,7 +617,11 @@ def _retranslate(job_dir: Path, cfg: Mapping[str, Any], segment_ids: list[str],
             ctx = build_address_ctx(current).get(idx)
             budget = vi_max_chars(seg["start"], seg["end"], max_cps)
             syl = compute_syllable_plan(seg, sps, min_fill)
-            hint = (task_params.get(sid) or {}).get("hint")
+            params = task_params.get(sid) or {}
+            if params.get("readdress") and str(seg.get("vi") or "").strip():
+                return _readdress_one(job_dir, adapter, seg, sid, ctx, other, source_lang, names, version,
+                                      syl)
+            hint = params.get("hint")
             neighbors = _neighbors(segs, idx)
             vi = translate_one(adapter, seg, neighbors, source_lang, ctx, hint=hint, max_chars=budget,
                                glossary=glossary, names=names, max_cps=max_cps, syllables=syl, story=story)
@@ -648,6 +659,28 @@ def _retranslate(job_dir: Path, cfg: Mapping[str, Any], segment_ids: list[str],
                             message="Đã dịch {done}/{total} câu")
     finally:
         adapter.unload()
+
+
+def _readdress_one(job_dir: Path, adapter: Any, seg: Mapping[str, Any], sid: str, ctx: AddressCtx | None,
+                   other: set[str], source_lang: str, names: Mapping[str, str], version: Any,
+                   syl: tuple[int, ...]) -> dict[str, Any]:
+    """Câu đã sửa tay trong lô retranslate của approve ma trận (task_params readdress, docs/adr/1033): chỉ đổi
+    từ gọi và từ tự xưng theo ma trận mới, giữ lời người dùng viết và vi_edited; không đổi được thì giữ câu
+    cũ và gắn flags.address_mismatch."""
+    old = str(seg.get("vi") or "")
+    src = str(seg.get("text") or "")
+    new, ok = readdress(old, src, ctx, other, source_lang, generator=adapter, names=names)
+    too_long, too_short = length_flags(new, syl[0], syl[1])
+    patch: dict[str, Any] = {
+        "vi": new, "translation": {"stale": False, "matrix_version": version},
+        "flags": {"address_mismatch": not ok, "too_long": too_long, "too_short": too_short},
+    }
+    if new != old:
+        patch["tts_stale"] = True
+        patch["vi_phrases"] = _phrases_patch(adapter, seg, new, source_lang)   # docs/adr/1016
+    jobfile.update_segments(job_dir, {sid: patch})
+    return {"vi": new, "previous_vi": old, "readdressed": new != old, "address_mismatch": not ok,
+            "too_long": too_long, "too_short": too_short, "syllables": count_syllables(new)}
 
 
 def _shorten(job_dir: Path, cfg: Mapping[str, Any], segment_ids: list[str],

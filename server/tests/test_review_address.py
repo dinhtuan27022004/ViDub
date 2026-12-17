@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db.models import Job, JobAddressMatrix, Segment, Task
+from app.db.models import Job, JobAddressMatrix, Segment, Speaker, Task
 from app.db.session import session_scope
 from tests.review_support import enqueued, gpu_online, seed_review_job, stream_events  # noqa: F401
 
@@ -321,13 +321,15 @@ def test_approve_translated_job_retranslates_stale(
     body = res.json()
     assert body["status"] == "awaiting_review" and body["approved_version"] == 4
     assert body["kept_manual_edits"] == 1
-    assert len(body["tasks"]) == 1 and body["tasks"][0]["segments"] == 2
+    assert len(body["tasks"]) == 1 and body["tasks"][0]["segments"] == 3
     with session_scope() as db:
         task = db.get(Task, body["tasks"][0]["task_id"])
-        assert task is not None and task.action == "retranslate" and task.params["segments"] == [2, 6]
+        assert task is not None and task.action == "retranslate" and task.params["segments"] == [2, 4, 6]
+        # Câu sửa tay chỉ được đổi xưng hô, giữ lời người dùng (docs/adr/1033).
+        assert task.params["readdress"] == {"seg_00004": True}
     assert len(enqueued) == 1
     segments = _segments(job_id)
-    assert segments[4].address_mismatch is True and segments[4].vi_stale is False
+    assert segments[4].vi_edited is True and segments[4].vi_stale is True
 
 
 def test_approve_errors(client: TestClient, owner: Any, make_job: Callable[..., str]) -> None:
@@ -341,3 +343,68 @@ def test_approve_errors(client: TestClient, owner: Any, make_job: Callable[..., 
     busy = seed_review_job(make_job, owner, status="running")
     res = client.post(_url(busy, "/approve"), json={"version": 3})
     assert res.status_code == 409 and res.json()["error"]["code"] == "JOB_BUSY"
+
+
+def test_put_matrix_gender_swaps_terms(
+    client: TestClient, owner: Any, make_job: Callable[..., str], redis_client: Any
+) -> None:
+    """docs/adr/1036: sửa giới tính thì từ người khác gọi nhân vật đó và từ tự xưng đổi theo, câu của cặp đổi
+    bị stale; ô gửi cùng body ghi đè kết quả đổi."""
+    job_id = seed_review_job(make_job, owner)
+    with session_scope() as db:
+        job = db.get(Job, job_id)
+        assert job is not None
+        job.story = {"characters": {"SPK_0": {"gender": "male", "age_group": "older"}}}
+    res = client.put(
+        _url(job_id),
+        json={
+            "version": 3,
+            "genders": {"spk_0": "female", "spk_1": "female"},
+            "cells": [{"from": "spk_0", "to": "spk_1", "term": "em"}],
+        },
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    cells = {(c["from"], c["to"]): c for c in body["cells"]}
+    # Nhân vật 2 gọi Lão Trương "ông" -> "bà" (cả gợi ý, không tính là sửa tay).
+    assert cells[("spk_1", "spk_0")] | {"line_count": 0} == {
+        "from": "spk_1",
+        "to": "spk_0",
+        "term": "bà",
+        "suggested_term": "bà",
+        "edited": False,
+        "line_count": 0,
+    }
+    # "anh" -> "chị" bị ô gửi cùng ghi đè thành "em".
+    assert cells[("spk_0", "spk_1")]["term"] == "em" and cells[("spk_0", "spk_1")]["suggested_term"] == "chị"
+    assert body["self_terms"] == {"spk_0": "tôi", "spk_1": "tôi"}
+    speakers = {s["id"]: s for s in body["speakers"]}
+    assert speakers["spk_0"]["relation"]["gender"] == "female"
+    assert speakers["spk_1"]["relation"]["gender"] == "female"
+    assert body["stale_segments"] == 5
+    with session_scope() as db:
+        job = db.get(Job, job_id)
+        assert job is not None
+        assert job.story == {"characters": {"SPK_0": {"gender": "female", "age_group": "older"}}}
+        stored = {sp.label: sp for sp in db.query(Speaker).filter(Speaker.job_id == job_id)}
+        assert stored["SPK_0"].relation == {
+            "age_group": "older",
+            "gender": "female",
+            "role": None,
+            "gender_by_user": True,
+        }
+        assert stored["SPK_0"].gender == "female"
+    updated = stream_events(redis_client, job_id, "speaker.updated")
+    assert sorted(e["speaker_id"] for e in updated) == ["spk_0", "spk_1"]
+
+    # Đặt lại đúng giới tính đang có: không đổi gì, không stale thêm.
+    again = client.put(_url(job_id), json={"version": 4, "genders": {"spk_0": "female"}})
+    assert again.status_code == 200 and again.json()["stale_segments"] == 0
+
+
+def test_put_matrix_gender_validation(client: TestClient, owner: Any, make_job: Callable[..., str]) -> None:
+    job_id = seed_review_job(make_job, owner)
+    res = client.put(_url(job_id), json={"version": 3, "genders": {"spk_9": "male"}})
+    assert res.status_code == 400
+    res = client.put(_url(job_id), json={"version": 3, "genders": {"spk_0": "other"}})
+    assert res.status_code == 400

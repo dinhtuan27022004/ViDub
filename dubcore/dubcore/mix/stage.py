@@ -7,9 +7,11 @@
 level_match,
 loudness_target, tone của khối khâu, docs/adr/1015, 1018),
 cfg["run"]["run_no"]. Tạo adapter bằng registry rồi gọi mix_and_render. Ghi vào job.json:
-- outputs {run_no, tts_adapter, video, preview, dubbed_audio, loudness_lufs, applied_speed, overflow}; preview
-  là bản xem trước 480p cho trình phát web (output/r{n}/preview.mp4, stages.mix.params.preview), chỉ ghi khi
-  có; tts_adapter là adapter ghi ở segments[].tts.adapter (mọi câu của một lần mix cùng một adapter vì adapter
+- outputs {run_no, tts_adapter, video, video_subtitled, preview, dubbed_audio, loudness_lufs, applied_speed,
+  overflow}; preview là bản xem trước 480p cho trình phát web (output/r{n}/preview.mp4,
+  stages.mix.params.preview), video_subtitled là video có phụ đề Việt trong hình để chọn lúc tải về
+  (output/r{n}/dubbed_subtitled.mp4, stages.mix.subtitled_copy, docs/adr/1037), cả hai chỉ ghi khi có;
+  tts_adapter là adapter ghi ở segments[].tts.adapter (mọi câu của một lần mix cùng một adapter vì adapter
   nằm trong hash).
 - outputs.original_voice {spans: [{start, end}], segment_ids, sounds}: các khoảng trên timeline phát lại giọng
   gốc (stems/vocals.wav) và id các câu chưa có giọng Việt (không keep_original) được phát giọng gốc thay vì để
@@ -107,7 +109,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
         loudness_target=str(st.get("loudness_target") or "fixed"),
         tone=st.get("tone"),
         vocal_sounds=st.get("vocal_sounds"),
-        pieces=st.get("pieces"))
+        pieces=st.get("pieces"),
+        subtitled_copy=bool(st.get("subtitled_copy", True)))
     applied: dict[str, float] = result["applied_speed"]
     timing: dict[str, dict[str, float]] = result.get("timing") or {}
     overflow = {int(o["id"]): float(o["overflow_sec"]) for o in result["overflow"]}
@@ -149,6 +152,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
         }
         if result.get("preview"):
             outputs["preview"] = result["preview"]
+        if result.get("video_subtitled"):
+            outputs["video_subtitled"] = result["video_subtitled"]
         if result.get("loudness_lufs") is not None:
             outputs["loudness_lufs"] = result["loudness_lufs"]
         # Độ to đích, mức hạ nhạc nền thực dùng và độ lọt giọng gốc trong nhạc nền (docs/adr/1015).

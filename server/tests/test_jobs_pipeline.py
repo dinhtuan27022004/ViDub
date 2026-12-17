@@ -169,6 +169,7 @@ def test_full_pipeline(
         ("video", 1, "indextts25_vi"),
         ("dubbed_audio", 1, "indextts25_vi"),
         ("preview", 1, "indextts25_vi"),
+        ("video_subtitled", 1, "indextts25_vi"),
     }
     assert (_job(db, job_id).media_info or {})["audio"]["source_preview"] == "input/source_preview.mp4"
     metrics = db.get(JobMetrics, (job_id, 1))
@@ -686,12 +687,14 @@ def test_address_matrix_approve_paths(
     result = orchestrator.approve_address_matrix(db, _job(db, job_id), actor=owner, version=2)
     db.commit()
     assert result.status == "completed" and result.kept_manual_edits == 1
-    assert len(result.tasks) == 1 and result.tasks[0].segments == 1
+    assert len(result.tasks) == 1 and result.tasks[0].segments == 2
     db.expire_all()
     task = db.get(Task, result.tasks[0].task_id)
-    assert task is not None and task.segment_idx == 1 and task.action == "retranslate"
+    assert task is not None and task.action == "retranslate"
+    # Câu sửa tay đi cùng lô với cờ readdress: chỉ đổi xưng hô, giữ lời (docs/adr/1033).
+    assert task.params["segments"] == [1, 2] and task.params["readdress"] == {"seg_00002": True}
     kept = db.get(Segment, (job_id, 2))
-    assert kept is not None and kept.address_mismatch and not kept.vi_stale
+    assert kept is not None and kept.vi_edited and kept.vi_stale
     assert db.get(JobAddressMatrix, job_id).approved_version == 2  # type: ignore[union-attr]
     assert jobs_infra.single == [(job_id, [task.id])]
 
@@ -735,6 +738,40 @@ def test_on_task_finished_retranslate(
     # Lần gọi lại bị bỏ qua.
     orchestrator.on_task_finished("task_cccccccc", False, None, {"code": "TTS_FAILED"})
     assert db.get(Task, "task_cccccccc").status == "done"  # type: ignore[union-attr]
+
+
+def test_on_task_finished_readdress_keeps_manual_edit(
+    client: TestClient, user: Account, job_id: str, db: Session
+) -> None:
+    """Câu sửa tay được đổi xưng hô (retranslate readdress, docs/adr/1033) vẫn là câu sửa tay."""
+    _complete_job(client, db, job_id, user.id)
+    with session_scope() as session:
+        seg = session.get(Segment, (job_id, 1))
+        assert seg is not None
+        seg.vi, seg.vi_edited, seg.vi_stale = "Anh về rồi à?", True, True
+        session.add(
+            Task(
+                id="task_eeeeeeee",
+                job_id=job_id,
+                owner_id=user.id,
+                action="retranslate",
+                status="running",
+                segment_idx=1,
+                params={"readdress": {"seg_00001": True}},
+            )
+        )
+    sync_path = storage.job_json_path(job_id)
+    with session_scope() as session:
+        sync.export_job_json(session, job_id, None, force=True)
+    doc = json.loads(sync_path.read_text(encoding="utf-8"))
+    assert doc["segments"][0]["vi_edited"] is True
+    doc["segments"][0]["vi"] = "Cô về rồi à?"
+    doc["segments"][0]["translation"] = {"stale": False, "matrix_version": 2}
+    sync_path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    orchestrator.on_task_finished("task_eeeeeeee", True, {"vi": "Cô về rồi à?"}, None)
+    db.expire_all()
+    seg = db.get(Segment, (job_id, 1))
+    assert seg is not None and seg.vi == "Cô về rồi à?" and seg.vi_edited and not seg.vi_stale
 
 
 def test_on_task_finished_failure(user: Account, job_id: str, db: Session, redis_client: Any) -> None:
@@ -1126,8 +1163,8 @@ def test_pauses_before_tts_when_tts_adapter_unavailable(
 def test_speaker_without_sample_gets_builtin_voice(
     client: TestClient, user: Account, job_id: str, db: Session
 ) -> None:
-    """diarize không cắt được đoạn mẫu cho SPK_1: máy gán giọng có sẵn cùng giới tính rồi lồng tiếp, không
-    dừng (docs/adr/1010)."""
+    """diarize không cắt được đoạn mẫu cho SPK_1: máy gán giọng có sẵn đầu tiên rồi lồng tiếp, không dừng
+    (docs/adr/1010). Không chọn theo giới tính (docs/adr/1036): SPK_1 là nữ vẫn nhận giọng đầu tiên."""
     with session_scope() as session:
         for voice_id, gender in (("voice_2m8d1x7k", "male"), ("voice_3f8d1x7k", "female")):
             session.add(
@@ -1153,7 +1190,8 @@ def test_speaker_without_sample_gets_builtin_voice(
     run_stage(job_id, StageName.DIARIZE, writer=no_sample)
     db.expire_all()
     sp1 = db.get(Speaker, (job_id, "SPK_1"))
-    assert sp1 is not None and sp1.voice_mode == "voice" and sp1.voice_id == "voice_3f8d1x7k"
+    assert sp1 is not None and sp1.gender == "female"
+    assert sp1.voice_mode == "voice" and sp1.voice_id == "voice_2m8d1x7k"
     sp0 = db.get(Speaker, (job_id, "SPK_0"))
     assert sp0 is not None and sp0.voice_mode == "clone" and sp0.voice_id is None
     assert run_until_pause(job_id) == "completed"
@@ -1180,6 +1218,36 @@ def test_rerun_from_any_stage_runs_through_for_free(
         assert run_until_pause(job_id) == "completed"
         assert jobs_infra.stages_sent(job_id)[-len(sent) :] == sent
     assert db.get(User, user.id).balance == 11  # type: ignore[union-attr]
+
+
+def test_mix_imports_subtitled_video_for_download(
+    client: TestClient, user: Account, job_id: str, db: Session
+) -> None:
+    """Khâu mix ghi thêm bản có phụ đề Việt trong hình (docs/adr/1037): dòng outputs video_subtitled cùng
+    lượt, có trong danh sách và tải về được với tên _vi_phude.mp4; lần mix sau không có bản này thì dòng bị
+    xoá."""
+    _complete_job(client, db, job_id, user.id)
+    listing = client.get(f"/api/v1/jobs/{job_id}/outputs").json()
+    item = next(i for i in listing["items"] if i["kind"] == "video_subtitled")
+    assert item["run_no"] == 1 and item["filename"] == "phim_mau_01_vi_phude.mp4"
+    assert item["url"] == f"/api/v1/jobs/{job_id}/outputs/video_subtitled?run_no=1"
+    response = client.get(f"/api/v1/jobs/{job_id}/outputs/video_subtitled")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "video/mp4"
+    assert response.headers["content-disposition"] == 'attachment; filename="phim_mau_01_vi_phude.mp4"'
+
+    job = _job(db, job_id)
+    doc = {
+        "outputs": {
+            "run_no": job.run_no,
+            "video": "output/r1/dubbed.mp4",
+            "dubbed_audio": "output/r1/vi_audio.wav",
+        }
+    }
+    sync._import_mix(db, job, doc)
+    db.commit()
+    assert db.get(Output, (job_id, job.run_no, "video_subtitled")) is None
+    assert client.get(f"/api/v1/jobs/{job_id}/outputs/video_subtitled").status_code == 404
 
 
 # ---- Kết quả máy tự kiểm (docs/adr/1011–1014) ----

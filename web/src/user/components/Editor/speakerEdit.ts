@@ -28,7 +28,7 @@ export function speakerEditMessage(o: SpeakerEditOutcome): string {
   const parts = [
     o.kind === 'assign'
       ? `Đã chuyển câu này sang ${o.name}.`
-      : `Đã tách câu này thành ${o.name}. Bạn đặt tên và chọn giọng cho nhân vật này ở Thông tin nhân vật.`,
+      : `Đã tách câu này thành ${o.name}. Bạn đặt tên và chọn giọng cho nhân vật này ở Nhân vật và giọng.`,
   ];
   if (o.kind === 'split' && o.missingSample) {
     parts.push(`${o.name} chưa có đoạn giọng mẫu vì lời quá ngắn, bạn hãy chọn một giọng có sẵn.`);

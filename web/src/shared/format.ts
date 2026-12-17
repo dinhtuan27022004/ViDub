@@ -211,9 +211,16 @@ export function formatRelativeTime(value: string | number | Date, now: Date = ne
 
 /* ------------------------------------------------------------------ chữ */
 
-/** Chữ viết tắt cho avatar: chữ đầu của từ đầu và từ cuối ("Minh Anh" → "MA", "Quản trị viên" → "QV"). */
+/**
+ * Chữ viết tắt cho avatar: chữ đầu của từ đầu và từ cuối ("Minh Anh" → "MA", "Quản trị viên" → "QV"); bỏ dấu câu
+ * ở đầu mỗi từ để "Nhân vật 1 (clip_29m13)" ra "NC", không ra "N(".
+ */
 export function initials(name: string | null | undefined): string {
-  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  const words = (name ?? '')
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/^[^\p{L}\p{N}]+/u, ''))
+    .filter(Boolean);
   const first = words[0];
   if (!first) return '?';
   const last = words[words.length - 1];

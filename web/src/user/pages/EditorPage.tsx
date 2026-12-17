@@ -43,6 +43,7 @@ import {
   jumpNote,
   needsReview,
   segmentAt,
+  segmentNear,
   segmentFlagKeys,
   segmentLabel,
   sourceLang as sourceLangOf,
@@ -70,8 +71,7 @@ import {
   type AudioChoice,
   type SubtitleView,
 } from '../components/Editor/MediaPanel';
-import { loadLayout, neighborIndex, saveLayout, type EditorLayout } from '../components/Editor/editorLayout';
-import { LayoutSwitch } from '../components/Editor/LayoutSwitch';
+import { neighborIndex } from '../components/Editor/editorLayout';
 import { IconChevronLeft, IconChevronRight } from '../components/Editor/mediaIcons';
 import { SegmentCard, type AutoPlay, type CardMessage, type PendingKind } from '../components/Editor/SegmentCard';
 import { SegmentList, type ListVariant, type RowView } from '../components/Editor/SegmentList';
@@ -89,7 +89,10 @@ import { usePlayback } from '../components/Editor/usePlayback';
 import { cachedSegment, useSegmentDrafts } from '../components/Editor/useSegmentDrafts';
 import { useSegmentTasks, type PendingSegmentTask } from '../components/Editor/useSegmentTasks';
 import { JobHeader } from '../components/JobHeader';
+import { AddressChip } from '../components/Address/AddressChip';
+import { affectedSegmentIds, applyAddressEdits, appliedText, type AddressApplied } from '../components/Address/addressApply';
 import { AddressMatrixDrawer } from '../components/Address/AddressMatrixDrawer';
+import type { PendingEdits } from '../components/Address/addressModel';
 import { PageContainer } from '../components/PageContainer';
 import { ProcessingDialog } from '../components/ProcessingDialog';
 import { EDITOR_REVIEW_PARAM } from '../components/Result/VideoSettings';
@@ -113,11 +116,20 @@ type Banner =
   | { kind: 'incomplete'; serverIds: readonly string[] }
   | { kind: 'shortened'; fixed: number }
   | { kind: 'sent'; warnAt: readonly string[] }
-  | { kind: 'rerunSent'; stale: number; credits: number; free: boolean };
+  | { kind: 'rerunSent'; stale: number; credits: number; free: boolean }
+  /** Vừa đổi cách xưng hô: máy đang sửa (pending) hoặc đã sửa xong phụ đề các câu liên quan (ADR 1033). */
+  | { kind: 'address'; pending: boolean; text: string };
 
 /** Lỗi trong body (job.error, task.error) thành ApiError để dùng friendlyError. */
 function errorOf(body: ErrorBody | null | undefined): ApiError | null {
-  return body ? new ApiError({ status: 0, code: body.code, message: body.message, details: body.details }) : null;
+  return body
+    ? new ApiError({
+        status: 0,
+        code: body.code,
+        message: body.message,
+        details: body.details,
+      })
+    : null;
 }
 
 const CHECKED_KEY = (jobId: string) => `vidub:editor:checked:${jobId}`;
@@ -142,14 +154,14 @@ function saveChecked(jobId: string, ids: ReadonlySet<string>): void {
 
 /**
  * /jobs/:jobId/editor — Sửa phụ đề (F08, F09, F12, F13, F15, F21, F70, F76): video, dòng thời gian theo nhân vật,
- * danh sách câu ảo, xếp theo một trong ba bố cục người dùng chọn (Bảng, Kịch bản, Từng câu; editorLayout.ts;
- * prototype Editor.dc.html). Lồng tiếng trước, sửa sau (docs/adr/1010): trang là công cụ mở từ ngăn kéo Cài đặt của
+ * danh sách câu ảo, một bố cục Kịch bản hai cột đều nhau (docs/adr/1034): video và dòng thời gian bên trái, kịch
+ * bản bên phải; bấm dòng thời gian là mở câu ở thời điểm đó. Lồng tiếng trước, sửa sau (docs/adr/1010): trang là công cụ mở từ ngăn kéo Cài đặt của
  * trang video; nút chính là "Tạo lại video với các thay đổi" (rerun từ tts, chỉ câu đã đổi). ?can-xem-lai chỉ hiện
  * câu máy đánh dấu nên xem lại. Job dừng chờ sửa trước khi lồng giọng (pause_reason) thì nút chính là "Tiếp tục lồng
  * tiếng" (approve).
  */
 export function EditorPage() {
-  usePageTitle('Duyệt phụ đề');
+  usePageTitle('Sửa phụ đề');
   const { jobId = '' } = useParams();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -179,7 +191,10 @@ export function EditorPage() {
   const locked = phase === 'dubbing' || phase === 'rerendering';
   const editable = phase !== null && isEditable(phase);
 
-  const estimate = useQuery({ ...rerunEstimateQuery(jobId), enabled: phase === 'after' && jobData?.outputs_stale === true });
+  const estimate = useQuery({
+    ...rerunEstimateQuery(jobId),
+    enabled: phase === 'after' && jobData?.outputs_stale === true,
+  });
 
   /* ---------------------------------------------------------------- nhân vật */
   const directory = useMemo(() => speakerDirectory(speakersQ.data?.items ?? []), [speakersQ.data]);
@@ -198,8 +213,6 @@ export function EditorPage() {
   const [wide, setWide] = useState(false);
   /** Chế độ phóng to khung phim: lớp phủ tối toàn màn hình, vẫn sửa phụ đề ở cột phải. */
   const [theater, setTheater] = useState(false);
-  /** Bố cục Bảng · Kịch bản · Từng câu, trình duyệt nhớ lựa chọn. */
-  const [layout, setLayout] = useState<EditorLayout>(loadLayout);
   /** Ngăn kéo Cách xưng hô (docs/adr/1009); ?xung-ho mở sẵn (liên kết cũ /jobs/:jobId/address chuyển về đây). */
   const [searchParams, setSearchParams] = useSearchParams();
   const [addressOpen, setAddressOpen] = useState(() => searchParams.has(EDITOR_ADDRESS_PARAM));
@@ -222,10 +235,6 @@ export function EditorPage() {
       setSearchParams(next, { replace: true });
     }
   }, [searchParams, setSearchParams]);
-  const changeLayout = useCallback((next: EditorLayout) => {
-    setLayout(next);
-    saveLayout(next);
-  }, []);
   const [checked, setChecked] = useState<ReadonlySet<string>>(() => loadChecked(jobId));
   const [freshVoices, setFreshVoices] = useState<ReadonlySet<string>>(() => new Set());
   const [messages, setMessages] = useState<Readonly<Record<string, CardMessage>>>({});
@@ -327,6 +336,44 @@ export function EditorPage() {
     [playback],
   );
 
+  const studioRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * Bấm trên dòng thời gian khi trang xếp một cột (màn hẹp, dòng thời gian mở rộng): danh sách nằm dưới màn hình nên
+   * cuộn tới để thấy ngay câu vừa mở. Hai cột thì danh sách đã ở cạnh, không cuộn trang.
+   */
+  const revealList = useCallback(() => {
+    const list = studioRef.current?.querySelector<HTMLElement>('section[aria-label="Phụ đề tiếng Việt"]');
+    if (!list) return;
+    const box = list.getBoundingClientRect();
+    if (box.top > window.innerHeight - 160 || box.bottom < 80) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  /** Bấm một câu trên dòng thời gian. */
+  const pickOnTimeline = useCallback(
+    (segment: Segment) => {
+      pick(segment);
+      revealList();
+    },
+    [pick, revealList],
+  );
+
+  /** Bấm chỗ trống trên dòng thời gian: mở câu ở thời điểm đó (hoặc câu gần nhất) và tua video tới đúng chỗ bấm. */
+  const pickAt = useCallback(
+    (time: number) => {
+      const segment = segmentNear(segments, time);
+      if (!segment) {
+        playback.seek(time);
+        return;
+      }
+      setUserSelected(segment.id);
+      lastBurstRef.current = null;
+      playback.seek(time >= segment.start && time < segment.end ? time : segment.start);
+      revealList();
+    },
+    [playback, revealList, segments],
+  );
+
   /** Mở câu trước (-1) hoặc câu sau (1) câu đang chọn. */
   const stepSegment = useCallback(
     (step: -1 | 1) => {
@@ -355,8 +402,29 @@ export function EditorPage() {
     (entry: PendingSegmentTask, task: Task) => {
       const ids = entry.segmentIds;
       // Đọc lại câu phòng khi luồng SSE bị gián đoạn (segment.updated chưa tới).
+      if (entry.kind === 'readdress') {
+        void client.invalidateQueries({
+          queryKey: qk.jobs.segmentLists(jobId),
+        });
+        if (task.status === 'failed') {
+          setBanner(null);
+          setPageError({
+            title: 'Chưa sửa được phụ đề theo cách xưng hô mới',
+            text: friendlyError(errorOf(task.error)).text,
+          });
+        } else {
+          setBanner({
+            kind: 'address',
+            pending: false,
+            text: `Đã sửa ${ids.length} câu theo cách xưng hô mới. Câu nào máy chưa đổi được sẽ có nhãn “Cần kiểm tra”.`,
+          });
+        }
+        return;
+      }
       if (entry.kind === 'shorten_batch' && connection !== 'open') {
-        void client.invalidateQueries({ queryKey: qk.jobs.segmentLists(jobId) });
+        void client.invalidateQueries({
+          queryKey: qk.jobs.segmentLists(jobId),
+        });
       } else if (entry.kind !== 'shorten_batch') {
         for (const id of ids) {
           fetchSegment(jobId, id)
@@ -370,7 +438,10 @@ export function EditorPage() {
 
       if (entry.kind === 'retranslate' && segment) {
         if (task.status === 'failed') {
-          setMessage(segment.id, { tone: 'danger', text: `Chưa dịch được câu này. ${failure.text}` });
+          setMessage(segment.id, {
+            tone: 'danger',
+            text: `Chưa dịch được câu này. ${failure.text}`,
+          });
           return;
         }
         const vi = typeof task.result?.vi === 'string' ? task.result.vi : '';
@@ -402,13 +473,21 @@ export function EditorPage() {
         pushHistory({
           label: `rút gọn ${label}`,
           segmentId: segment.id,
-          changes: [{ segmentId: segment.id, vi: item.previous_vi || (entry.previous[segment.id] ?? '') }],
+          changes: [
+            {
+              segmentId: segment.id,
+              vi: item.previous_vi || (entry.previous[segment.id] ?? ''),
+            },
+          ],
         });
         const fit = fitOf(viSyllables(item.vi), segment);
         setMessage(
           segment.id,
           item.still_too_long || fit.over
-            ? { tone: 'warning', text: `Đã rút gọn nhưng vẫn hơi dài (${fit.text}). Bạn bỏ bớt vài chữ nhé.` }
+            ? {
+                tone: 'warning',
+                text: `Đã rút gọn nhưng vẫn hơi dài (${fit.text}). Bạn bỏ bớt vài chữ nhé.`,
+              }
             : {
                 tone: 'success',
                 text: `Đã rút gọn: ${fit.text}, ${fit.short ? 'hơi ngắn so với thời gian nhân vật nói' : 'vừa khít'}. Bạn nghe thử, hoặc bấm “Hoàn tác” nếu chưa ưng.`,
@@ -419,7 +498,10 @@ export function EditorPage() {
 
       if (entry.kind === 'shorten_batch') {
         if (task.status === 'failed') {
-          setPageError({ title: 'Chưa rút gọn được các câu hơi dài', text: failure.text });
+          setPageError({
+            title: 'Chưa rút gọn được các câu hơi dài',
+            text: failure.text,
+          });
           return;
         }
         const result = readShortenResult(task.result);
@@ -429,17 +511,26 @@ export function EditorPage() {
           pushHistory({
             label: `rút gọn ${changed.length} câu`,
             segmentId: first?.segment_id ?? ids[0] ?? '',
-            changes: changed.map((i) => ({ segmentId: i.segment_id, vi: i.previous_vi || (entry.previous[i.segment_id] ?? '') })),
+            changes: changed.map((i) => ({
+              segmentId: i.segment_id,
+              vi: i.previous_vi || (entry.previous[i.segment_id] ?? ''),
+            })),
             tag: 'shortenAll',
           });
         }
-        setBanner({ kind: 'shortened', fixed: changed.filter((i) => !i.still_too_long).length });
+        setBanner({
+          kind: 'shortened',
+          fixed: changed.filter((i) => !i.still_too_long).length,
+        });
         return;
       }
 
       if (entry.kind === 'synthesize' && segment) {
         if (task.status === 'failed') {
-          setMessage(segment.id, { tone: 'danger', text: `Chưa tạo được giọng Việt cho câu này. ${failure.text}` });
+          setMessage(segment.id, {
+            tone: 'danger',
+            text: `Chưa tạo được giọng Việt cho câu này. ${failure.text}`,
+          });
           return;
         }
         if (mode === 'after') setFreshVoices((old) => new Set(old).add(segment.id));
@@ -472,9 +563,20 @@ export function EditorPage() {
             : kind === 'shorten'
               ? await shortenSegment(jobId, segment.id)
               : await synthesizeSegment(jobId, segment.id);
-        tasks.track({ taskId: accepted.task_id, kind, segmentIds: [segment.id], previous: { [segment.id]: previous } }, accepted);
+        tasks.track(
+          {
+            taskId: accepted.task_id,
+            kind,
+            segmentIds: [segment.id],
+            previous: { [segment.id]: previous },
+          },
+          accepted,
+        );
       } catch (error) {
-        setMessage(segment.id, { tone: 'danger', text: `${friendlyError(error).title}. ${friendlyError(error).text}` });
+        setMessage(segment.id, {
+          tone: 'danger',
+          text: `${friendlyError(error).title}. ${friendlyError(error).text}`,
+        });
       }
     },
     [drafts, hasDraft, jobId, setMessage, tasks, viOf],
@@ -510,7 +612,10 @@ export function EditorPage() {
           }),
         });
       } catch (error) {
-        setMessage(segment.id, { tone: 'danger', text: `${friendlyError(error).title}. ${friendlyError(error).text}` });
+        setMessage(segment.id, {
+          tone: 'danger',
+          text: `${friendlyError(error).title}. ${friendlyError(error).text}`,
+        });
       } finally {
         setSpeakerBusy((old) => {
           const next = new Set(old);
@@ -546,7 +651,10 @@ export function EditorPage() {
           saved = await patchSegmentKeepOriginal(jobId, segment.id, keep, server.version);
         }
         storeSegment(client, jobId, saved);
-        void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+        void client.invalidateQueries({
+          queryKey: qk.jobs.detail(jobId),
+          exact: true,
+        });
         if (keep) {
           pushHistory({
             label: `giữ tiếng gốc ${segmentLabel(segment)}`,
@@ -563,7 +671,10 @@ export function EditorPage() {
         }
         return saved;
       } catch (error) {
-        setMessage(segment.id, { tone: 'danger', text: `${friendlyError(error).title}. ${friendlyError(error).text}` });
+        setMessage(segment.id, {
+          tone: 'danger',
+          text: `${friendlyError(error).title}. ${friendlyError(error).text}`,
+        });
         return null;
       } finally {
         setKeepBusy((old) => {
@@ -595,7 +706,10 @@ export function EditorPage() {
     if (targets.length === 0 || batchPending) return;
     lastBurstRef.current = null;
     if (!(await drafts.flushAll())) {
-      setPageError({ title: 'Chưa lưu được một số câu', text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.' });
+      setPageError({
+        title: 'Chưa lưu được một số câu',
+        text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.',
+      });
       return;
     }
     try {
@@ -616,6 +730,75 @@ export function EditorPage() {
       setPageError(friendlyError(error));
     }
   }, [batchPending, drafts, issues.tooLong, jobId, tasks, viOf]);
+
+  /* ---------------------------------------------------------------- cách xưng hô (ADR 1033) */
+  const [addressBusy, setAddressBusy] = useState(false);
+  const addressPending = tasks.pending.some((p) => p.kind === 'readdress');
+  /** Lưu và áp dụng ngay chỗ sửa xưng hô; máy sửa phụ đề các câu liên quan. Trả false khi chưa áp dụng được. */
+  const applyAddress = useCallback(
+    async (edits: PendingEdits, ids?: readonly string[]): Promise<AddressApplied | null> => {
+      setPageError(null);
+      if (!(await drafts.flushAll())) {
+        setPageError({
+          title: 'Chưa lưu được một số câu',
+          text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.',
+        });
+        return null;
+      }
+      const targets = ids ?? affectedSegmentIds(segments, edits);
+      setAddressBusy(true);
+      try {
+        const applied = await applyAddressEdits(client, jobId, edits);
+        if (applied.taskId) {
+          tasks.track(
+            {
+              taskId: applied.taskId,
+              kind: 'readdress',
+              segmentIds: targets,
+              previous: Object.fromEntries(
+                targets.flatMap((id) => {
+                  const segment = segmentById.get(id);
+                  return segment ? [[id, viOf(segment) ?? '']] : [];
+                }),
+              ),
+            },
+            {
+              task_id: applied.taskId,
+              action: 'retranslate',
+              status: 'queued',
+            },
+          );
+        }
+        setBanner({
+          kind: 'address',
+          pending: applied.taskId !== null,
+          text: appliedText(applied),
+        });
+        return applied;
+      } catch (error) {
+        if (hasErrorCode(error, 'VERSION_CONFLICT')) {
+          void client.invalidateQueries({
+            queryKey: qk.jobs.addressMatrix(jobId),
+          });
+          setPageError({
+            title: 'Cách xưng hô vừa được thay đổi ở nơi khác',
+            text: 'Bảng đã được tải lại, bạn chọn lại rồi bấm “Đổi xưng hô” nhé.',
+          });
+        } else if (hasErrorCode(error, 'TASK_ALREADY_PENDING')) {
+          setPageError({
+            title: 'Máy đang sửa phụ đề theo lần đổi trước',
+            text: 'Bạn đợi xong (thường dưới một phút) rồi đổi tiếp nhé.',
+          });
+        } else {
+          setPageError(friendlyError(error));
+        }
+        return null;
+      } finally {
+        setAddressBusy(false);
+      }
+    },
+    [client, drafts, jobId, segmentById, segments, tasks, viOf],
+  );
 
   /* ---------------------------------------------------------------- sửa lời, hoàn tác */
   const changeVi = useCallback(
@@ -646,7 +829,10 @@ export function EditorPage() {
       setUserSelected(target.id);
       playback.seek(target.start);
     }
-    setMessage(entry.segmentId, { tone: 'info', text: `Đã hoàn tác: ${entry.label}.` });
+    setMessage(entry.segmentId, {
+      tone: 'info',
+      text: `Đã hoàn tác: ${entry.label}.`,
+    });
   }, [banner, drafts, history, playback, segmentById, setMessage]);
 
   const markChecked = useCallback(
@@ -656,7 +842,10 @@ export function EditorPage() {
         saveChecked(jobId, next);
         return next;
       });
-      setMessage(segment.id, { tone: 'success', text: 'Đã ghi nhận: bạn đã kiểm tra câu này.' });
+      setMessage(segment.id, {
+        tone: 'success',
+        text: 'Đã ghi nhận: bạn đã kiểm tra câu này.',
+      });
     },
     [jobId, setMessage],
   );
@@ -668,7 +857,10 @@ export function EditorPage() {
     setApproving(true);
     try {
       if (!(await drafts.flushAll())) {
-        setPageError({ title: 'Chưa lưu được một số câu', text: 'Bạn kiểm tra kết nối mạng rồi bấm Tiếp tục lần nữa nhé.' });
+        setPageError({
+          title: 'Chưa lưu được một số câu',
+          text: 'Bạn kiểm tra kết nối mạng rồi bấm Tiếp tục lần nữa nhé.',
+        });
         return;
       }
       const res = await approveReview(jobId);
@@ -679,9 +871,19 @@ export function EditorPage() {
         .map((s) => clock(s.start));
       setBanner({ kind: 'sent', warnAt });
       client.setQueryData<Job>(qk.jobs.detail(jobId), (old) =>
-        old ? { ...old, status: 'queued', current_stage: null, pause_reason: null } : old,
+        old
+          ? {
+              ...old,
+              status: 'queued',
+              current_stage: null,
+              pause_reason: null,
+            }
+          : old,
       );
-      void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+      void client.invalidateQueries({
+        queryKey: qk.jobs.detail(jobId),
+        exact: true,
+      });
       setDialogOpen(true);
     } catch (error) {
       if (hasErrorCode(error, 'REVIEW_INCOMPLETE')) {
@@ -707,15 +909,26 @@ export function EditorPage() {
     setRerunning(true);
     try {
       if (!(await drafts.flushAll())) {
-        setPageError({ title: 'Chưa lưu được một số câu', text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.' });
+        setPageError({
+          title: 'Chưa lưu được một số câu',
+          text: 'Bạn kiểm tra kết nối mạng rồi thử lại nhé.',
+        });
         return;
       }
       const expected = estimate.data?.credits ?? null;
       const res = await rerunChangedSegments(jobId, expected);
       const credits = res.billing?.credits ?? expected ?? 0;
       setRerunFromRun(jobData.run_no);
-      setBanner({ kind: 'rerunSent', stale: res.stale_segments, credits, free: credits === 0 });
-      void client.invalidateQueries({ queryKey: qk.jobs.detail(jobId), exact: true });
+      setBanner({
+        kind: 'rerunSent',
+        stale: res.stale_segments,
+        credits,
+        free: credits === 0,
+      });
+      void client.invalidateQueries({
+        queryKey: qk.jobs.detail(jobId),
+        exact: true,
+      });
       void client.invalidateQueries({ queryKey: qk.credits.balance() });
     } catch (error) {
       setPageError(friendlyError(error));
@@ -813,6 +1026,7 @@ export function EditorPage() {
     checked: checked.has(segment.id),
     freshVoice: freshVoices.has(segment.id),
     dirty: hasDraft(segment.id),
+    speakers: directory,
   });
 
   const rowView = (segment: Segment): RowView => {
@@ -840,6 +1054,17 @@ export function EditorPage() {
         ? 'shorten'
         : pending.kind
       : null;
+    const addressSlot = jobData.address_matrix ? (
+      <AddressChip
+        jobId={jobId}
+        segment={segment}
+        segments={segments}
+        nameOf={(id) => speakerOf(directory, id).name}
+        disabled={locked || !editable}
+        busy={addressBusy || addressPending}
+        onApply={async (edits) => (await applyAddress(edits)) !== null}
+      />
+    ) : null;
     const lastUndo = history[history.length - 1];
     const kept = isKeptOriginal(segment);
     return (
@@ -877,6 +1102,7 @@ export function EditorPage() {
         speakerBusy={speakerBusy.has(segment.id)}
         onAssignSpeaker={(speakerId) => void changeSpeaker(segment, speakerId)}
         onSplitSpeaker={() => void changeSpeaker(segment, null)}
+        addressSlot={addressSlot}
       />
     );
   };
@@ -927,7 +1153,7 @@ export function EditorPage() {
       </Notice>,
     );
   }
-  if (banner?.kind === 'shortened' && mode === 'review') {
+  if (banner?.kind === 'shortened') {
     const allFit = issues.tooLong.length === 0;
     notices.push(
       <Notice
@@ -940,6 +1166,19 @@ export function EditorPage() {
           ? 'Giờ câu nào cũng vừa khít. Bạn nghe thử vài câu, rồi tạo lại video khi sẵn sàng. Lỡ tay thì bấm “Hoàn tác” ở câu đó.'
           : `Còn ${issues.tooLong.length} câu vẫn hơi dài. Bạn bỏ bớt vài chữ nhé.`}
         {allFit ? null : jumps(issues.tooLong)}
+      </Notice>,
+    );
+  }
+  if (banner?.kind === 'address') {
+    notices.push(
+      <Notice
+        key="address"
+        tone={banner.pending ? 'info' : 'success'}
+        role="status"
+        title={banner.pending ? 'Đang sửa phụ đề theo cách xưng hô mới' : 'Đã đổi cách xưng hô'}
+        actions={closeButton(() => setBanner(null))}
+      >
+        {banner.text}
       </Notice>,
     );
   }
@@ -1033,7 +1272,7 @@ export function EditorPage() {
     );
   }
 
-  const listHeader =
+  const issuesHeader =
     editable && !locked && issues.tooLong.length > 0 ? (
       <div className={classes.listHeader}>
         <span className={classes.listHeaderTitle}>
@@ -1066,7 +1305,8 @@ export function EditorPage() {
           return next;
         })
       }
-      onPick={pick}
+      onPick={pickOnTimeline}
+      onSeek={pickAt}
       wide={wide}
       onToggleWide={() => setWide((w) => !w)}
       hasBackground={background !== null}
@@ -1075,28 +1315,30 @@ export function EditorPage() {
 
   const subWho = subRow ? speakerOf(directory, subRow.speaker) : null;
 
-  // Bảng và Kịch bản mở khung sửa ngay trong danh sách; Từng câu và phóng to khung phim có khung sửa riêng cạnh danh
-  // sách gọn.
-  const inlineEdit = !theater && layout !== 'focus';
-  const listVariant: ListVariant = theater || layout === 'focus' ? 'compact' : layout;
+  // Kịch bản mở khung sửa ngay trong danh sách; phóng to khung phim có khung sửa riêng cạnh danh sách gọn.
+  const inlineEdit = !theater;
+  const listVariant: ListVariant = theater ? 'compact' : 'script';
   const selectedIndex = selected ? segments.indexOf(selected) : -1;
 
-  const toolbar = (
-    <div className={classes.toolbar}>
-      <h2 className={classes.toolbarTitle}>Phụ đề tiếng Việt</h2>
-      <span className={classes.toolbarMeta}>
-        {segments.length} câu
-        {issues.missing.length > 0 ? <span data-tone="danger"> · {issues.missing.length} câu chưa có lời</span> : null}
-        {issues.tooLong.length > 0 ? <span data-tone="warning"> · {issues.tooLong.length} câu hơi dài</span> : null}
-      </span>
-      <span className={classes.grow} />
-      {jobData.address_matrix ? (
-        <Button variant="default" size="sm" leftSection={<IconUsers size={16} />} onClick={() => setAddressOpen(true)}>
-          Xưng hô
-        </Button>
-      ) : null}
-      <LayoutSwitch value={layout} onChange={changeLayout} />
-    </div>
+  // Đầu cột kịch bản: tên, số câu, nút Xưng hô; dưới là dòng câu hơi dài kèm Rút gọn (nếu có).
+  const listHeader = (
+    <>
+      <div className={classes.listTop}>
+        <h2 className={classes.toolbarTitle}>Phụ đề tiếng Việt</h2>
+        <span className={classes.toolbarMeta}>
+          {segments.length} câu
+          {issues.missing.length > 0 ? <span data-tone="danger"> · {issues.missing.length} câu chưa có lời</span> : null}
+          {issues.tooLong.length > 0 ? <span data-tone="warning"> · {issues.tooLong.length} câu hơi dài</span> : null}
+        </span>
+        <span className={classes.grow} />
+        {jobData.address_matrix ? (
+          <Button variant="default" size="sm" leftSection={<IconUsers size={16} />} onClick={() => setAddressOpen(true)}>
+            Xưng hô
+          </Button>
+        ) : null}
+      </div>
+      {issuesHeader}
+    </>
   );
 
   const focusNav = (
@@ -1154,8 +1396,7 @@ export function EditorPage() {
               <LoadingState />
             ) : (
               <>
-                {toolbar}
-                <div className={classes.studio} data-layout={layout} data-wide={wide} data-theater={theater}>
+                <div ref={studioRef} className={classes.studio} data-wide={wide} data-theater={theater}>
                   <section aria-label={mode === 'after' ? 'Video đã lồng tiếng' : 'Video gốc'} className={classes.player}>
                     <MediaFrame
                       videoRef={videoRef}
@@ -1184,7 +1425,11 @@ export function EditorPage() {
                       aria-valuenow={duration > 0 ? Math.round((t / duration) * 100) : 0}
                       className={classes.scrub}
                     >
-                      <div style={{ width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%` }} />
+                      <div
+                        style={{
+                          width: `${duration > 0 ? Math.min(100, (t / duration) * 100).toFixed(1) : 0}%`,
+                        }}
+                      />
                     </div>
                     <div className={classes.transport}>
                       <PlayButton playing={playing} onToggle={playback.toggle} disabled={!videoSrc} />
@@ -1221,7 +1466,7 @@ export function EditorPage() {
                     variant={listVariant}
                     renderSelected={inlineEdit ? renderOpen : undefined}
                     header={listHeader}
-                    layoutKey={theater ? 'theater' : `${layout}-${wide ? 'wide' : 'normal'}`}
+                    layoutKey={theater ? 'theater' : wide ? 'wide' : 'normal'}
                   />
                 </div>
               </>
@@ -1234,7 +1479,10 @@ export function EditorPage() {
         kind="dub"
         {...dubDialogState(jobData)}
         onContinue={() => {
-          void client.invalidateQueries({ queryKey: qk.jobs.outputs(jobId), exact: true });
+          void client.invalidateQueries({
+            queryKey: qk.jobs.outputs(jobId),
+            exact: true,
+          });
           navigate(paths.jobResult(jobId));
         }}
         onClose={() => setDialogOpen(false)}
@@ -1244,7 +1492,14 @@ export function EditorPage() {
           </Button>
         }
       />
-      <AddressMatrixDrawer jobId={jobId} job={jobData} opened={addressOpen} onClose={closeAddress} />
+      <AddressMatrixDrawer
+        jobId={jobId}
+        job={jobData}
+        opened={addressOpen}
+        onClose={closeAddress}
+        busy={addressBusy || addressPending}
+        onApply={(edits) => applyAddress(edits)}
+      />
     </>
   );
 }
@@ -1354,7 +1609,8 @@ function headerAction(phase: EditorPhase, job: Job, o: HeaderActionOptions): Rea
           onClick={o.onRerun}
           title={o.cost ? `Chi phí: ${o.cost}` : undefined}
         >
-          Tạo lại video với các thay đổi{o.canRerun && o.cost ? ` · ${o.cost}` : ''}
+          Tạo lại video với các thay đổi
+          {o.canRerun && o.cost ? ` · ${o.cost}` : ''}
         </Button>
       );
     case 'dubbing':

@@ -17,6 +17,9 @@ khi căn mốc và chia lại câu: câu coi như phủ thêm UNCOVERED_COVER_PA
 UNCOVERED_MERGE_GAP_S thì nối, bỏ đoạn ngắn hơn UNCOVERED_MIN_S. Đây là lời có thể bị bỏ sót (hoặc tiếng
 không lời mà VAD coi là lời): khâu mix phát lại giọng gốc ở đó thay vì để lặng, giao diện báo "N giây lời chưa
 nhận ra". Adapter không có VAD (mock, vad tắt) thì danh sách rỗng.
+
+overlap_speech (docs/adr/1039): [{start, end}] các vùng có hai người nói cùng lúc (dubcore.audio.overlap, chạy
+sau khi chép lời). Whisper chỉ chép một dòng lời nên các khâu sau cần nó để cho hai giọng Việt đè lên nhau.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from dubcore.audio.gaps import find_gaps, snap_to_voice, split_around
+from dubcore.audio.overlap import detect_overlap
 from dubcore.audio.words import group_zh_words, is_punct_token
 from dubcore.core import jobfile, registry
 from dubcore.core.audio_utils import audio_info, resample_wav
@@ -490,6 +494,18 @@ def _vocals_path(job_dir: Path, job: Mapping[str, Any]) -> Path:
     return path
 
 
+def _overlap_speech(vocals: Path, cfg: Any) -> list[dict[str, float]]:
+    """Vùng hai người nói cùng lúc (stages.asr.overlap, docs/adr/1039); tắt hay không dò được thì []."""
+    if not isinstance(cfg, Mapping) or not cfg.get("enabled", False):
+        return []
+    samples, sr = _read_mono(vocals)
+    spans = detect_overlap(samples, sr, cfg)
+    if spans:
+        log.info("asr: %d vùng hai người nói chồng lên nhau, tổng %.1f giây", len(spans),
+                 sum(b - a for a, b in spans))
+    return [{"start": a, "end": b} for a, b in spans]
+
+
 def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
     """Điểm vào của khâu asr (dubcore.run asr --job-dir ...)."""
     job_dir = Path(job_dir)
@@ -504,6 +520,7 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
         aligner = registry.create_from_config(Stage.ALIGN, align_cfg)
     result = run_asr(asr, aligner, str(vocals), lang, progress,  # type: ignore[arg-type]
                      voice_timing=st.get("voice_timing"))
+    overlap = _overlap_speech(vocals, st.get("overlap"))
     with jobfile.edit(job_dir) as job:
         job["source_lang"] = result["language"]
         if lang == "auto":
@@ -514,6 +531,7 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
             job["detected_lang_prob"] = None
         job["segments"] = [job_segment(s) for s in result["segments"]]
         job["uncovered_speech"] = [dict(m) for m in result.get("uncovered_speech") or []]
+        job["overlap_speech"] = overlap
     low = sum(1 for s in result["segments"]
               if s.get("asr_confidence") is not None and s["asr_confidence"] < LOW_CONFIDENCE)
     log.info("asr: %d câu, ngôn ngữ %s, %d câu độ tin cậy thấp", len(result["segments"]),

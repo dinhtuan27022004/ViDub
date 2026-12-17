@@ -55,6 +55,7 @@ LOGS_DIR = "logs"
 OUTPUT_VIDEO = "dubbed.mp4"
 OUTPUT_AUDIO = "vi_audio.wav"
 OUTPUT_PREVIEW = "preview.mp4"                 # bản xem trước 480p của video lồng tiếng (khâu mix)
+OUTPUT_VIDEO_SUBTITLED = "dubbed_subtitled.mp4"  # video lồng tiếng có phụ đề Việt trong hình (docs/adr/1037)
 
 
 class JobFileError(RuntimeError):
@@ -500,7 +501,8 @@ def validate_job(job: Mapping[str, Any], *, semantic: bool = True) -> None:
 
 __all__ = [
     "ADDRESSEE_ALL", "AUDIO_16K", "AUDIO_44K", "BACKGROUND", "FLAG_NAMES", "JOB_FILE", "LOGS_DIR", "MIX_DIR",
-    "OUTPUT_AUDIO", "OUTPUT_DIR", "OUTPUT_PREVIEW", "OUTPUT_VIDEO", "REFS_DIR", "REF_LINES_DIR",
+    "OUTPUT_AUDIO", "OUTPUT_DIR", "OUTPUT_PREVIEW", "OUTPUT_VIDEO", "OUTPUT_VIDEO_SUBTITLED", "REFS_DIR",
+    "REF_LINES_DIR",
     "SOURCE_PREVIEW", "THUMBNAIL", "TTS_DIR", "TTS_TMP_DIR", "VOCALS", "JobFileError", "JobSchemaError",
     "SegmentNotFoundError", "abs_path", "atomic_write_text", "dumps", "edit", "exists", "find_segments",
     "format_field", "get_flag", "input_rel", "emo_ref_rel",

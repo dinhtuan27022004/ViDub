@@ -214,7 +214,7 @@ test.describe('Xem và tải về', () => {
     expect(api.unexpected).toEqual([]);
   });
 
-  test('Cài đặt mở ngăn kéo Cài đặt video: công cụ chỉnh sửa, câu nên xem lại, Làm lại có báo giá rồi chạy lại', async ({
+  test('Cài đặt mở hàng icon: Nhân vật và giọng, Sửa phụ đề và xưng hô; Làm lại có báo giá rồi chạy lại', async ({
     page,
   }) => {
     const segments = doneSegments();
@@ -256,60 +256,41 @@ test.describe('Xem và tải về', () => {
     await serveMedia(page, null);
     await page.goto(RESULT);
 
-    await page.getByRole('button', { name: 'Cài đặt' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Cài đặt video' });
-    await expect(drawer).toBeVisible();
-    await expect(drawer.getByText('Video đang được xử lý', { exact: false })).toHaveCount(0);
-
-    const tools = drawer.getByRole('region', { name: 'Chỉnh sửa' });
-    await expect(tools.getByRole('link')).toHaveCount(3);
-    await expect(tools.getByRole('link', { name: /^Nhân vật và giọng/ })).toHaveAttribute('href', `/jobs/${JOB_ID}/speakers`);
-    await expect(tools.getByRole('link', { name: /^Sửa phụ đề/ })).toHaveAttribute('href', `/jobs/${JOB_ID}/editor`);
-    await expect(tools.getByRole('link', { name: /^Cách xưng hô/ })).toHaveAttribute(
-      'href',
-      `/jobs/${JOB_ID}/editor?xung-ho=1`,
-    );
-
-    const review = drawer.getByRole('region', { name: 'Câu nên xem lại' });
-    await expect(review.getByText('Máy đánh dấu 4 câu nên xem lại:')).toBeVisible();
-    await expect(review.getByRole('listitem')).toHaveText([
-      '1 câu chưa có lời Việt, đang phát tiếng gốc',
-      '1 câu xưng hô có thể chưa khớp',
-      '1 câu có thể nghe nhầm lời gốc',
-      '1 câu dài so với lúc nhân vật nói',
-    ]);
+    // Câu nên xem lại nằm ở banner của trang (4 câu), không lặp lại trong Cài đặt.
+    const review = page.getByRole('status').filter({ hasText: 'Máy đánh dấu 4 câu nên xem lại' });
     await expect(review.getByRole('link', { name: 'Xem các câu này' })).toHaveAttribute(
       'href',
       `/jobs/${JOB_ID}/editor?can-xem-lai=1`,
     );
 
-    // Chưa sửa gì sau lần tạo video: chưa tạo lại được.
-    await expect(drawer.getByRole('button', { name: 'Tạo lại video với các thay đổi' })).toBeDisabled();
-    await expect(drawer.getByText('Chưa có thay đổi nào.', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: 'Cài đặt' }).click();
+    const tools = page.getByRole('toolbar', { name: 'Chỉnh sửa video' });
+    await expect(tools).toBeVisible();
+    // Cách xưng hô đã gộp vào Sửa phụ đề (docs/adr/1033): chỉ còn hai icon chỉnh sửa và hai icon làm lại.
+    await expect(tools.getByRole('link')).toHaveCount(2);
+    await expect(tools.getByRole('link', { name: 'Nhân vật và giọng' })).toHaveAttribute('href', `/jobs/${JOB_ID}/speakers`);
+    await expect(tools.getByRole('link', { name: 'Sửa phụ đề và xưng hô' })).toHaveAttribute('href', `/jobs/${JOB_ID}/editor`);
+    await expect(tools.getByRole('link', { name: /Cách xưng hô/ })).toHaveCount(0);
 
-    // Làm lại: bấm mới hỏi lại kèm báo giá; Thôi thì đóng hộp hỏi, không gửi gì.
-    const redo = drawer.getByRole('region', { name: 'Làm lại' });
-    const retranslate = redo.getByRole('button', { name: /^Dịch lại cả video/ });
-    await expect(retranslate).toHaveAttribute('aria-expanded', 'false');
-    await retranslate.click();
-    await expect(retranslate).toHaveAttribute('aria-expanded', 'true');
-    await expect(redo.getByText('Lần này tốn 6 credit.')).toBeVisible();
-    await redo.getByRole('button', { name: 'Thôi' }).click();
-    await expect(redo.getByRole('button', { name: 'Dịch lại và lồng lại' })).toHaveCount(0);
-    expect(estimates).toEqual(['translate']);
+    // Làm lại: bấm mới hỏi lại kèm báo giá; Thôi thì về hàng icon, không gửi gì.
+    await tools.getByRole('button', { name: 'Dịch lại cả video' }).click();
+    const dropdown = page.locator('.mantine-Popover-dropdown');
+    await expect(dropdown.getByText('Lần này tốn 6 credit.')).toBeVisible();
+    await dropdown.getByRole('button', { name: 'Thôi' }).click();
+    await expect(dropdown.getByRole('button', { name: 'Dịch lại và lồng lại' })).toHaveCount(0);
+    expect([...new Set(estimates)]).toEqual(['translate']);
 
-    const rediarize = redo.getByRole('button', { name: /^Nhận lại nhân vật/ });
-    await rediarize.click();
-    await expect(redo.getByText('Miễn phí, không trừ credit.')).toBeVisible();
+    await tools.getByRole('button', { name: 'Nhận lại nhân vật' }).click();
+    await expect(dropdown.getByText('Miễn phí, không trừ credit.')).toBeVisible();
     expect(api.unexpected).toEqual([]);
-    await redo.getByRole('button', { name: 'Nhận lại và lồng lại' }).click();
+    await dropdown.getByRole('button', { name: 'Nhận lại và lồng lại' }).click();
     // Chạy lại từ khâu nhận ra nhân vật, giữ câu đã sửa tay, rồi mở trang tiến độ.
     await expect(page).toHaveURL(`/jobs/${JOB_ID}`);
     expect(rerunBody).toEqual({ from_stage: 'diarize', keep_manual_edits: true, expected_credits: 0 });
     await expect(page.getByRole('heading', { level: 2, name: 'Đang chờ xử lý' })).toBeVisible();
   });
 
-  test('Xem các câu này mở Sửa phụ đề chỉ với câu máy đánh dấu; Hiện tất cả câu bỏ lọc', async ({ page }) => {
+  test('Xem các câu này (banner trang video) mở Sửa phụ đề chỉ với câu máy đánh dấu; Hiện tất cả câu bỏ lọc', async ({ page }) => {
     const api = await mockApi(page, {
       ...baseRoutes(makeJob('completed')),
       [`GET ${API}/outputs`]: { body: outputsList(true) },
@@ -317,12 +298,9 @@ test.describe('Xem và tải về', () => {
     });
     await serveMedia(page, null);
     await page.goto(RESULT);
-    await page.getByRole('button', { name: 'Cài đặt' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Cài đặt video' });
-    await drawer.getByRole('link', { name: 'Xem các câu này' }).click();
+    await page.getByRole('status').filter({ hasText: 'nên xem lại' }).getByRole('link', { name: 'Xem các câu này' }).click();
 
     await expect(page).toHaveURL(`/jobs/${JOB_ID}/editor?can-xem-lai=1`);
-    await expect(drawer).toHaveCount(0);
     const notice = page.getByRole('status').filter({ hasText: 'Đang hiện 2 câu máy đánh dấu nên xem lại' });
     await expect(notice).toBeVisible();
     const list = page.getByRole('list', { name: 'Các câu phụ đề' });
@@ -354,6 +332,6 @@ test.describe('Xem và tải về', () => {
     job = makeJob('awaiting_review', { pause_reason: 'speakers_without_voice' });
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Video đang được chuẩn bị' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Mở Duyệt phụ đề' })).toHaveAttribute('href', `/jobs/${JOB_ID}/editor`);
+    await expect(page.getByRole('link', { name: 'Mở Sửa phụ đề' })).toHaveAttribute('href', `/jobs/${JOB_ID}/editor`);
   });
 });

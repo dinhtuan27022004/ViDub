@@ -105,6 +105,15 @@ class AddressMatrixUpdate(RequestModel):
     version: int = Field(ge=1, description="Version đã đọc", examples=[3])
     self_terms: dict[SpeakerApiId, AddressTerm] = Field(default_factory=dict, examples=[{"spk_1": "em"}])
     cells: list[AddressCellUpdate] = Field(default_factory=list, max_length=400)
+    genders: dict[SpeakerApiId, Literal["male", "female"] | None] = Field(
+        default_factory=dict,
+        description=(
+            "Giới tính người dùng sửa (null là chưa rõ), docs/adr/1036: ghi relation.gender của nhân vật, "
+            "đổi từ người khác gọi nhân vật đó và từ tự xưng của nhân vật đó theo giới tính mới "
+            "(anh ↔ chị, ông ↔ bà…) trước khi áp các ô và self_terms gửi cùng"
+        ),
+        examples=[{"spk_0": "male"}],
+    )
 
     @model_validator(mode="after")
     def _unique_cells(self) -> AddressMatrixUpdate:
@@ -115,13 +124,15 @@ class AddressMatrixUpdate(RequestModel):
 
 
 class AddressMatrixSaved(ApiModel):
-    """Response của PUT: ma trận sau khi lưu (cells đủ mọi ô như GET) kèm số câu bị translation.stale."""
+    """Response của PUT: ma trận sau khi lưu (cells, speakers đủ như GET) kèm số câu bị translation.stale."""
 
     job_id: str
     version: int = Field(ge=1, examples=[4])
     status: Literal["suggesting", "ready"]
     approved_version: int | None
     self_terms: dict[str, str]
+    suggested_self_terms: dict[str, str] = Field(description="Tự xưng gợi ý (đổi theo khi sửa giới tính)")
+    speakers: list[AddressSpeaker] = Field(description="Nhân vật kèm relation (giới tính vừa sửa)")
     cells: list[AddressCell]
     stale_segments: int = Field(
         ge=0, description="Số câu bị đánh dấu translation.stale; luôn 0 khi job còn awaiting_speakers"

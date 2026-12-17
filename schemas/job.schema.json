@@ -58,6 +58,11 @@
       "items": {"$ref": "#/$defs/span"},
       "description": "Khâu asr ghi (ADR 1013): đoạn có tiếng theo VAD mà không câu nào phủ sau khi chép lời (lời có thể bị bỏ sót, hoặc tiếng không lời), theo thời gian, mỗi đoạn từ 0,3 s; chạy lại asr thì thay. Khâu mix phát lại giọng gốc ở đó; rỗng khi adapter không có VAD."
     },
+    "overlap_speech": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/span"},
+      "description": "Khâu asr ghi (ADR 1039): vùng có hai người nói cùng lúc, theo thời gian; chạy lại asr thì thay. Câu chạm vùng này được nói dư đè lên câu của người khác; rỗng khi tắt hoặc thiếu model dò."
+    },
     "outputs": {"$ref": "#/$defs/outputs"},
     "attribution": {
       "type": ["object", "null"],
@@ -187,7 +192,11 @@
       "properties": {
         "age_group": {"enum": ["older", "younger", "peer", null]},
         "gender": {"enum": ["male", "female", null]},
-        "role": {"enum": ["superior", "subordinate", "peer", null]}
+        "role": {"enum": ["superior", "subordinate", "peer", null]},
+        "gender_by_user": {
+          "type": "boolean",
+          "description": "Giới tính do người dùng sửa ở bảng Cách xưng hô (docs/adr/1036); address_suggest không đoán đè."
+        }
       }
     },
     "speaker": {
@@ -440,6 +449,7 @@
               "description": "Độ mạnh của câu gốc so với giọng thường của nhân vật, z có dấu (ADR 1022)."
             },
             "intense_ref": {"type": "boolean", "description": "Câu dùng mẫu giọng mạnh refs/SPK_n.intense.cond.wav (ADR 1022)."},
+            "soft_ref": {"type": "boolean", "description": "Câu dùng mẫu giọng nhỏ refs/SPK_n.soft.cond.wav (ADR 1039)."},
             "extended": {"type": "boolean", "description": "Câu ngắn: cửa sổ cắt mẫu cảm xúc đã nới quanh câu (ADR 1022)."}
           }
         },
@@ -562,6 +572,10 @@
         "run_no": {"type": "integer", "minimum": 1},
         "tts_adapter": {"$ref": "#/$defs/adapterName"},
         "video": {"$ref": "#/$defs/relPathOrNull"},
+        "video_subtitled": {
+          "$ref": "#/$defs/relPathOrNull",
+          "description": "output/r{n}/dubbed_subtitled.mp4: video lồng tiếng có phụ đề Việt trong hình, chọn lúc tải về (docs/adr/1037)."
+        },
         "preview": {
           "$ref": "#/$defs/relPathOrNull",
           "description": "output/r{n}/preview.mp4: bản xem trước 480p của video lồng tiếng cho trình phát web."

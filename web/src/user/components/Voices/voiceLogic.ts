@@ -47,7 +47,7 @@ export function voiceMeta(voice: Pick<Voice, 'gender' | 'duration'>): string {
 export function voiceSourceLine(voice: Pick<Voice, 'is_builtin' | 'source' | 'created_at'>): string {
   const day = formatDate(voice.created_at);
   if (voice.is_builtin) return `Nhóm thu âm · thêm ngày ${day}`;
-  if (voice.source.type === 'speaker') return `Lưu từ trang Thông tin nhân vật · ngày ${day}`;
+  if (voice.source.type === 'speaker') return `Lưu từ trang Nhân vật và giọng · ngày ${day}`;
   return `Bạn tải lên · ngày ${day}`;
 }
 

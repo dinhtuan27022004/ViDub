@@ -16,13 +16,18 @@ export interface AddressCellUpdate {
   term: string | null;
 }
 
+/** Giới tính nhân vật: null là chưa rõ. */
+export type SpeakerGender = 'male' | 'female' | null;
+
 export interface AddressMatrixUpdate {
   version: number;
   self_terms?: Record<string, string>;
   cells?: AddressCellUpdate[];
+  /** Sửa giới tính (docs/adr/1036): máy chủ đổi luôn từ gọi và tự xưng theo giới tính mới. */
+  genders?: Record<string, SpeakerGender>;
 }
 
-/** 200 của PUT: ma trận sau khi lưu (không có speakers, suggested_self_terms) và số câu cần dịch lại. */
+/** 200 của PUT: ma trận sau khi lưu (kèm speakers, suggested_self_terms) và số câu cần dịch lại. */
 export type AddressMatrixSaved = ApiSchemas['AddressMatrixSaved'];
 
 /** 202 khi job còn awaiting_speakers: job về queued, khâu kế là translate. */
@@ -49,7 +54,7 @@ export function isApproveQueued(res: AddressApproveResponse): res is AddressAppr
   return res.status === 'queued';
 }
 
-/** Ghép response của PUT vào ma trận đang có (giữ speakers và suggested_self_terms của bản GET). */
+/** Ghép response của PUT vào ma trận đang có. */
 export function mergeSavedMatrix(current: AddressMatrix, saved: AddressMatrixSaved): AddressMatrix {
   const byPair = new Map(saved.cells.map((cell) => [`${cell.from}\u0000${cell.to}`, cell]));
   const cells = current.cells.map((cell) => byPair.get(`${cell.from}\u0000${cell.to}`) ?? cell);
@@ -59,12 +64,23 @@ export function mergeSavedMatrix(current: AddressMatrix, saved: AddressMatrixSav
     status: saved.status,
     approved_version: saved.approved_version,
     self_terms: { ...current.self_terms, ...saved.self_terms },
+    suggested_self_terms: { ...current.suggested_self_terms, ...saved.suggested_self_terms },
+    speakers: saved.speakers.length > 0 ? saved.speakers : current.speakers,
     cells,
   };
 }
 
+/** Có nhân vật đổi giới tính giữa hai bản (để tải lại danh sách nhân vật). */
+function gendersChanged(before: AddressMatrix | undefined, saved: AddressMatrixSaved): boolean {
+  if (!before) return false;
+  const old = new Map(before.speakers.map((s) => [s.id, s.relation?.gender ?? null]));
+  return saved.speakers.some((s) => old.has(s.id) && old.get(s.id) !== (s.relation?.gender ?? null));
+}
+
 /** Ghi ma trận vừa lưu vào cache và cập nhật tóm tắt ma trận của job. */
 export function applySavedMatrixToCache(client: QueryClient, jobId: string, saved: AddressMatrixSaved): void {
+  const before = client.getQueryData<AddressMatrix>(qk.jobs.addressMatrix(jobId));
+  if (gendersChanged(before, saved)) void client.invalidateQueries({ queryKey: qk.jobs.speakers(jobId) });
   client.setQueryData<AddressMatrix>(qk.jobs.addressMatrix(jobId), (old) => (old ? mergeSavedMatrix(old, saved) : old));
   client.setQueryData<Job>(qk.jobs.detail(jobId), (job) =>
     job

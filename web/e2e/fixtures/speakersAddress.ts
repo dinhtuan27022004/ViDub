@@ -74,7 +74,7 @@ export function sse(data: ReturnType<typeof job>, retryMs = 60_000): MockRespons
     queue_position: data.queue_position,
     cancel_requested: false,
     run_no: 1,
-    outputs_stale: false,
+    outputs_stale: data.outputs_stale,
     error: null,
     stages: data.stages,
     at: '2026-10-07T10:49:40Z',

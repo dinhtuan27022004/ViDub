@@ -111,7 +111,7 @@ WORKER_BOOT_ENV = "VIDUB_WORKER_BOOT"
 DB_RETRY_ATTEMPTS = 4
 DB_RETRY_BACKOFF_SEC = (0.5, 1.0, 2.0)
 # Tham số task lưu theo câu ({"seg_00031": 46}); job.json chỉ nhận số của từng câu (schemas taskParams).
-_PER_SEGMENT_PARAMS = ("max_chars", "max_syllables")
+_PER_SEGMENT_PARAMS = ("max_chars", "max_syllables", "readdress")
 
 StageOutcomeStatus = Literal["done", "failed", "cancelled", "skipped"]
 

@@ -11,7 +11,8 @@ import { taskQuery } from '@/api/queries';
 import { qk } from '@/api/queryKeys';
 import type { Task } from '@/api/types';
 
-export type SegmentTaskKind = 'retranslate' | 'shorten' | 'shorten_batch' | 'synthesize';
+/** readdress: lô retranslate của approve ma trận xưng hô (ADR 1033). */
+export type SegmentTaskKind = 'retranslate' | 'shorten' | 'shorten_batch' | 'synthesize' | 'readdress';
 
 export interface PendingSegmentTask {
   taskId: string;
@@ -82,7 +83,7 @@ export function useSegmentTasks(
             const old = client.getQueryData<Task>(qk.tasks.detail(entry.taskId));
             client.setQueryData<Task>(qk.tasks.detail(entry.taskId), {
               task_id: entry.taskId,
-              action: old?.action ?? (entry.kind === 'shorten_batch' ? 'shorten' : entry.kind),
+              action: old?.action ?? (entry.kind === 'shorten_batch' ? 'shorten' : entry.kind === 'readdress' ? 'retranslate' : entry.kind),
               job_id: old?.job_id ?? null,
               segment_id: old?.segment_id ?? null,
               result: null,

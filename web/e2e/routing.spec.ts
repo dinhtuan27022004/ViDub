@@ -101,8 +101,8 @@ test('trang video là nơi về: Cài đặt mở các công cụ, công cụ c�
   });
   await serveMedia(page, null);
   const RESULT = `/jobs/${JOB_ID}/result`;
-  const settings = page.getByRole('dialog', { name: 'Cài đặt video' });
-  const openTool = async (name: RegExp) => {
+  const settings = page.getByRole('toolbar', { name: 'Chỉnh sửa video' });
+  const openTool = async (name: string) => {
     await page.getByRole('button', { name: 'Cài đặt' }).click();
     await settings.getByRole('link', { name }).click();
     await expect(settings).toHaveCount(0);
@@ -117,34 +117,38 @@ test('trang video là nơi về: Cài đặt mở các công cụ, công cụ c�
   // Thanh hành trình 4 bước đã bỏ (docs/adr/1010).
   await expect(page.getByRole('list', { name: 'Các bước của video' })).toHaveCount(0);
 
-  // Nhân vật và giọng: thanh công cụ có Về video, tên công cụ, một dòng giải thích và nút Lưu thay đổi.
-  await openTool(/^Nhân vật và giọng/);
+  // Nhân vật và giọng: thanh công cụ có Về video, tên công cụ và một dòng giải thích; thay đổi lưu ngay (ADR 1032).
+  await openTool('Nhân vật và giọng');
   await expect(page).toHaveURL(`/jobs/${JOB_ID}/speakers`);
-  await expect(page).toHaveTitle('Thông tin nhân vật · Lồng Tiếng Việt');
+  await expect(page).toHaveTitle('Nhân vật và giọng · Lồng Tiếng Việt');
   await expect(page.getByRole('heading', { level: 2, name: 'Nhân vật và giọng' })).toBeVisible();
   await expect(
-    page.getByText('Đổi tên, chọn giọng cho từng nhân vật. Câu đổi giọng được đọc lại khi bạn tạo lại video.'),
+    page.getByText('Chọn nhân vật để đổi tên, giọng và câu thoại. Thay đổi được lưu ngay.'),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Các bước của video' })).toHaveCount(0);
   await expect(back).toHaveAttribute('href', RESULT);
   await back.click();
   await expect(page).toHaveURL(RESULT);
 
   // Sửa phụ đề: nút chính là Tạo lại video, chưa sửa gì thì chưa bấm được.
-  await openTool(/^Sửa phụ đề/);
+  await openTool('Sửa phụ đề và xưng hô');
   await expect(page).toHaveURL(`/jobs/${JOB_ID}/editor`);
-  await expect(page).toHaveTitle('Duyệt phụ đề · Lồng Tiếng Việt');
+  await expect(page).toHaveTitle('Sửa phụ đề · Lồng Tiếng Việt');
   await expect(page.getByRole('heading', { level: 2, name: 'Sửa phụ đề' })).toBeVisible();
   await expect(
     page.getByText('Sửa lời Việt, nghe thử giọng mới. Câu đã sửa được đọc lại khi bạn tạo lại video.'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tạo lại video với các thay đổi' })).toBeDisabled();
+  // Cách xưng hô nằm trong Sửa phụ đề (docs/adr/1033): nút Xưng hô mở bảng mọi cặp nhân vật.
+  await page.getByRole('button', { name: 'Xưng hô' }).click();
+  await expect(page.getByRole('dialog', { name: 'Cách xưng hô' })).toBeVisible();
+  await page.getByRole('button', { name: 'Đóng', exact: true }).click();
   await back.click();
   await expect(page).toHaveURL(RESULT);
 
-  // Cách xưng hô: Sửa phụ đề mở sẵn ngăn kéo.
-  await openTool(/^Cách xưng hô/);
+  // Liên kết cũ của trang Cách xưng hô vẫn mở Sửa phụ đề với bảng xưng hô.
+  await page.goto(`/jobs/${JOB_ID}/address`);
   await expect(page).toHaveURL(`/jobs/${JOB_ID}/editor?xung-ho=1`);
   await expect(page.getByRole('dialog', { name: 'Cách xưng hô' })).toBeVisible();
   expect(api.unexpected).toEqual([]);

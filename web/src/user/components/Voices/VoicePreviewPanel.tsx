@@ -394,7 +394,7 @@ function ResultTime({ trackKey, duration }: { trackKey: string; duration: number
   );
 }
 
-/** "Lưu giọng nhân vật từ video": giọng nhân vật lưu gần nhất và lối sang trang Thông tin nhân vật. */
+/** "Lưu giọng nhân vật từ video": giọng nhân vật lưu gần nhất và lối sang trang Nhân vật và giọng. */
 function SavedSpeakerSection({ voices }: { voices: readonly Voice[] }) {
   const latest = sortVoices(
     voices.filter((v) => !v.is_builtin && v.source.type === 'speaker'),
@@ -410,8 +410,8 @@ function SavedSpeakerSection({ voices }: { voices: readonly Voice[] }) {
         Lưu giọng nhân vật từ video
       </h2>
       <p className={classes.lead}>
-        Thích giọng của một nhân vật trong phim? Ở trang Thông tin nhân vật của video, mở mục “Thêm” của nhân vật rồi
-        chọn “Lưu vào Giọng đọc”. Giọng vẫn còn khi bạn xoá video, nên dùng lại được cho các tập sau của cùng phim.
+        Thích giọng của một nhân vật trong phim? Ở trang Nhân vật và giọng của video, mở menu “Thêm” của nhân vật rồi
+        chọn “Lưu giọng vào Giọng đọc”. Giọng vẫn còn khi bạn xoá video, nên dùng lại được cho các tập sau của cùng phim.
       </p>
       {latest ? (
         <div className={classes.savedSpeaker}>
@@ -430,7 +430,7 @@ function SavedSpeakerSection({ voices }: { voices: readonly Voice[] }) {
       )}
       {jobId && jobTitle ? (
         <Button component={Link} to={paths.jobSpeakers(jobId)} variant="default" rightSection={<IconChevronRight size={16} />}>
-          Mở Thông tin nhân vật của {jobTitle}
+          Mở Nhân vật và giọng của {jobTitle}
         </Button>
       ) : (
         <Button component={Link} to={paths.jobs} variant="default" rightSection={<IconChevronRight size={16} />}>

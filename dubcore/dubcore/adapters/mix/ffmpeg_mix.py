@@ -34,6 +34,9 @@ dubcore.mix.render.RenderInput.work_dir):
    H.264 480p, CRF 28, trần 900 kbps, preset veryfast, AAC 96 kbps stereo, +faststart
    (dubcore.core.preview). Bản xem trước chỉ là tiện ích: ffmpeg lỗi khi tạo nó thì ghi cảnh báo và bỏ qua,
    dubbed.mp4 vẫn là kết quả.
+8. Có video và RenderInput có out_subtitled cùng subtitled_srt: ghi thêm bản có phụ đề Việt trong hình
+   (output/r{n}/dubbed_subtitled.mp4, docs/adr/1037) từ dubbed.mp4: mã hoá lại hình với filter subtitles
+   (libass, subtitle_style), copy tiếng. Cũng là tiện ích: ffmpeg thiếu libass hay lỗi thì cảnh báo và bỏ qua.
 Timeline dài đúng bằng luồng hình (không có hình thì bằng nhạc nền); câu tràn quá cuối bị cắt.
 """
 
@@ -42,6 +45,7 @@ from __future__ import annotations
 import logging
 import math
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -71,6 +75,22 @@ FADE_IN_S = 0.005
 BLOCK = 1 << 16
 KEEP_LEVEL_SPANS = 200        # số câu lồng tiếng tối đa dùng để đo mức giọng gốc
 GATE_POWER = 1e-5             # -50 dBFS: khối 50 ms nhỏ hơn coi là lặng khi đo mức
+_FONT_SIZE_RE = re.compile(r"(?i)(\bFontSize\s*=\s*)(\d+(?:\.\d+)?)")
+
+
+def scale_subtitle_style(style: str, width: int | None, height: int | None) -> str:
+    """Thu nhỏ FontSize trong force_style cho video dọc (width < height): libass tính cỡ chữ theo
+    height / 288 nên cùng một FontSize trên khung 9:16 sẽ to gấp nhiều lần so với bề ngang."""
+    if not style or not width or not height or width <= 0 or height <= 0 or width >= height:
+        return style
+    factor = max(0.6, math.sqrt(width / height))
+
+    def _shrink(m: re.Match[str]) -> str:
+        scaled = max(6.0, round(float(m.group(2)) * factor, 1))
+        text = f"{scaled:.1f}".rstrip("0").rstrip(".")
+        return f"{m.group(1)}{text}"
+
+    return _FONT_SIZE_RE.sub(_shrink, style)
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:
@@ -229,14 +249,25 @@ class FfmpegMix(AdapterBase):
                         lambda f, m: progress(0.6 + 0.25 * f, m))
         if inp.video is not None and inp.out_video is not None:
             out_preview = getattr(inp, "out_preview", None) if self.preview else None
-            mux_span = 0.07 if out_preview is not None else 0.15
+            out_subtitled = getattr(inp, "out_subtitled", None)
+            subtitled_srt = getattr(inp, "subtitled_srt", None)
+            if out_subtitled is None or subtitled_srt is None:
+                out_subtitled = subtitled_srt = None
+            # Bản có phụ đề mã hoá lại cả hình nên chiếm phần lớn thời gian còn lại.
+            end = 0.9 if out_subtitled is not None else 1.0
+            mux_span = (end - 0.85) * (0.47 if out_preview is not None else 1.0)
             progress(0.85, "Đang ghép giọng Việt vào video")
             self._mux(Path(inp.video), out_audio, Path(inp.out_video), inp.subtitles, total_s,
                       lambda f, m: progress(0.85 + mux_span * f, m))
             if out_preview is not None:
-                progress(0.92, "Đang tạo bản xem trước nhẹ cho trình duyệt")
+                start = 0.85 + mux_span
+                progress(start, "Đang tạo bản xem trước nhẹ cho trình duyệt")
                 self._preview(Path(inp.out_video), out_audio, Path(out_preview), total_s,
-                              lambda f, m: progress(0.92 + 0.08 * f, m))
+                              lambda f, m: progress(start + (end - start) * f, m))
+            if out_subtitled is not None and subtitled_srt is not None:
+                progress(end, "Đang ghép phụ đề tiếng Việt vào bản tải về")
+                self._subtitled(Path(inp.out_video), Path(subtitled_srt), Path(out_subtitled), total_s,
+                                lambda f, m: progress(end + (1.0 - end) * f, m))
             progress(1.0, "Đã ghép xong video lồng tiếng")
             return Path(inp.out_video)
         progress(1.0, "Đã trộn xong âm thanh lồng tiếng")
@@ -552,9 +583,7 @@ class FfmpegMix(AdapterBase):
                     raise AdapterError("FFMPEG_FAILED",
                                        "ffmpeg không có filter subtitles (cần build với libass)",
                                        stderr_tail="")
-                vf = f"subtitles=filename={Path(subtitles).name}:charenc=UTF-8"
-                if self.subtitle_style:
-                    vf += ":force_style='" + self.subtitle_style.replace("'", "") + "'"
+                vf = self._subtitle_filter(subtitles, video)
                 codec = self.video_codec if self.video_codec != "copy" else self.fallback_video_codec
                 run_ffmpeg_progress([*base, "-vf", vf, *self._encode_args(codec), *tail], total_s=total_s,
                                     progress=progress, message=msg, timeout=self.timeout_s,
@@ -577,6 +606,45 @@ class FfmpegMix(AdapterBase):
         finally:
             part.unlink(missing_ok=True)
 
+    def _subtitle_filter(self, subtitles: Path, video: Path | None = None) -> str:
+        vf = f"subtitles=filename={Path(subtitles).name}:charenc=UTF-8"
+        if self.subtitle_style:
+            style = self.subtitle_style.replace("'", "")
+            if video is not None:
+                try:
+                    info = probe_media(video)
+                    style = scale_subtitle_style(style, info.width, info.height)
+                except AdapterError:
+                    pass
+            vf += ":force_style='" + style + "'"
+        return vf
+
+    # ---- bước 8: bản có phụ đề Việt trong hình ----
+
+    def _subtitled(self, video: Path, subtitles: Path, out: Path, total_s: float,
+                   progress: ProgressFn) -> Path | None:
+        """dubbed.mp4 + phụ đề SRT -> bản có phụ đề trong hình (tiếng copy); lỗi thì cảnh báo và trả None."""
+        if not has_filter("subtitles"):
+            log.warning("ffmpeg không có filter subtitles (cần libass): bỏ qua bản có phụ đề")
+            return None
+        part = out.with_name(out.name + ".part")
+        codec = self.video_codec if self.video_codec != "copy" else self.fallback_video_codec
+        try:
+            run_ffmpeg_progress(["-i", str(video), "-map", "0:v:0", "-map", "0:a:0?",
+                                 "-vf", self._subtitle_filter(subtitles, video), *self._encode_args(codec),
+                                 "-c:a", "copy", "-movflags", "+faststart", "-f", "mp4", str(part)],
+                                total_s=total_s, progress=progress,
+                                message="Đã ghép phụ đề {done}/{total} giây",
+                                timeout=self.timeout_s, cwd=Path(subtitles).parent)
+            _replace(part, out)
+            return out
+        except AdapterError as e:
+            log.warning("không ghép được phụ đề vào %s: %s", video.name, str(e)[:300])
+            out.unlink(missing_ok=True)
+            return None
+        finally:
+            part.unlink(missing_ok=True)
+
     # ---- bước 7: bản xem trước cho trình phát web ----
 
     def _preview(self, video: Path, audio: Path, out: Path, total_s: float,
@@ -591,4 +659,4 @@ class FfmpegMix(AdapterBase):
             return None
 
 
-__all__ = ["DUCK_RESIDUAL", "FfmpegMix", "SC_REF_DB", "duck_mix"]
+__all__ = ["DUCK_RESIDUAL", "FfmpegMix", "SC_REF_DB", "duck_mix", "scale_subtitle_style"]

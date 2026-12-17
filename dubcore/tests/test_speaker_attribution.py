@@ -74,13 +74,33 @@ def test_fuse_llm_wins_on_weak_units_only() -> None:
     weak = units[1]
     weak.sims = {"A": 0.8, "B": 0.79}
     llm.decisions[1] = Decision(speaker="A", confidence=0.85, reason="thuộc hạ đáp")
-    fin = fuse(units, llm, AttributionPolicy())
+    fin = fuse(units, llm, AttributionPolicy(llm_speaker=True))
     assert fin[0].speaker == "A" and fin[0].conflict and fin[0].source == "acoustic"
     assert fin[1].speaker == "A" and fin[1].source == "llm"
     assert fin[3].nonverbal and fin[3].nonverbal_by == "rule"
     assert fin[4].speaker == "B" and fin[4].source == "acoustic"
     assert fin[5].speaker == "B" and fin[5].conflict
-    assert fuse(units, None, AttributionPolicy())[1].speaker == "B"
+    assert fuse(units, None, AttributionPolicy(llm_speaker=True))[1].speaker == "B"
+
+
+def test_fuse_default_keeps_acoustic_speaker_but_uses_llm_nonverbal() -> None:
+    """Mặc định (ADR 1030): người nói luôn là nhãn diarizer, không cờ mâu thuẫn, không NEW, không gộp; LLM
+    vẫn đánh dấu không lời và kết câu."""
+    units = _units_with_sims()
+    for u in units:
+        u.sims = {"A": 0.88, "B": 0.87}                    # đủ giống để gộp nếu LLM được quyết
+    units[1].sims = {"A": 0.2, "B": 0.3}                   # đủ lạ để nhận NEW nếu LLM được quyết
+    llm = LLMResult(decisions={
+        0: Decision(speaker="B", confidence=0.9, reason="trái ý"),
+        1: Decision(speaker="NEW", confidence=0.95),
+        2: Decision(speaker="B", confidence=0.95, nonverbal=True, sentence_end=True),
+    }, merges=[("A", "B")])
+    fin = fuse(units, llm, AttributionPolicy())
+    assert [fin[u.uid].speaker for u in units] == [u.label for u in units]
+    assert all(f.source == "acoustic" and not f.conflict and f.reason is None for f in fin.values())
+    assert fin[2].nonverbal and fin[2].nonverbal_by == "llm" and fin[2].sentence_end
+    assert AttributionPolicy.from_cfg({"llm_speaker": True}).llm_speaker
+    assert not AttributionPolicy.from_cfg({"enabled": True}).llm_speaker
 
 
 def test_merges_need_acoustic_agreement() -> None:
@@ -153,6 +173,27 @@ def test_parse_attribution_maps_short_labels() -> None:
     assert parse_attribution("không phải json", units, short) is None
 
 
+def test_reason_names_speaker_by_spk_label_not_prompt_tag() -> None:
+    """Lý do của LLM nhắc P1, P2… (nhãn trong prompt): parse đổi thành {nhãn thô}, relabel đổi thành {SPK_n};
+    nhãn P không có trong bảng giữ nguyên để giao diện hiện lời nhắc chung."""
+    units = build_units(_segments(), TURNS)
+    short = short_labels(units)
+    a, b = short["A"], short["B"]
+    text = json.dumps({"units": {"0": {"s": b, "c": 0.9, "r": f"Giọng nam, không phải {a} (nữ)"},
+                                 "1": {"s": a, "r": "Đáp lời P9"}}}, ensure_ascii=False)
+    res = parse_attribution(text, units, short)
+    assert res is not None
+    assert res.decisions[0].reason == "Giọng nam, không phải {A} (nữ)"
+    assert res.decisions[1].reason == "Đáp lời P9"
+    pieces = relabel([{"id": 0, "start": 0.0, "end": 5.0, "speaker_raw": "A", "speaker_reason": None},
+                      {"id": 1, "start": 5.0, "end": 6.0, "speaker_raw": "B",
+                       "speaker_reason": "Giọng nam, không phải {A} (nữ)"},
+                      {"id": 2, "start": 6.0, "end": 7.0, "speaker_raw": "B", "speaker_reason": "Đáp lời {Z}"}])
+    assert [p["speaker"] for p in pieces] == ["SPK_0", "SPK_1", "SPK_1"]
+    assert pieces[1]["speaker_reason"] == "Giọng nam, không phải {SPK_0} (nữ)"
+    assert pieces[2]["speaker_reason"] == "Đáp lời {Z}"
+
+
 def test_windows_cover_all_with_overlap() -> None:
     assert windows(30, 80, 15) == [(0, 30)]
     w = windows(200, 80, 15)
@@ -202,3 +243,20 @@ def test_normal_short_word_at_turn_change_keeps_its_label() -> None:
     turns = [SpeakerTurn(0.0, 1.0, "A"), SpeakerTurn(1.0, 3.0, "B")]
     seg = _seg(1, [_w("你好", 0.2, 0.9), _w("是", 1.0, 1.05), _w("好的", 1.1, 1.6)], "你好是好的")
     assert [(u.text, u.label) for u in build_units([seg], turns)] == [("你好", "A"), ("是好的", "B")]
+
+
+def test_one_word_sliver_joins_rest_of_clause() -> None:
+    """job_80kb0q0t: lượt của diarizer lệch một từ, "You | coerced the doctor!" là một câu của một người
+    (docs/adr/1038). Có dấu câu hoặc khoảng ngừng ở giữa thì vẫn là hai lượt; tiếng Trung không áp."""
+    turns = [SpeakerTurn(0.0, 1.1, "A"), SpeakerTurn(1.1, 3.0, "B")]
+    words = [_w("You", 0.94, 1.08), _w("coerced", 1.1, 1.4), _w("the", 1.42, 1.5), _w("doctor!", 1.52, 1.7)]
+    units = build_units([_seg(1, words, "You coerced the doctor!")], turns)
+    assert [(u.text, u.label) for u in units] == [("You coerced the doctor!", "B")]
+    words = [_w("No,", 0.94, 1.08), *words[1:]]
+    units = build_units([_seg(1, words, "No, coerced the doctor!")], turns)
+    assert [u.label for u in units] == ["A", "B"]
+    words = [_w("You", 0.7, 0.84), *words[1:]]
+    units = build_units([_seg(1, words, "You coerced the doctor!")], turns)
+    assert [u.label for u in units] == ["A", "B"]
+    zh = _seg(1, [_w("是", 0.94, 1.08), _w("你说", 1.1, 1.6)], "是你说")
+    assert [u.label for u in build_units([zh], turns)] == ["A", "B"]

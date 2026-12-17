@@ -7,12 +7,11 @@ import {
   buildUpdate,
   cellEdited,
   cellValue,
-  defaultFocus,
   dropSent,
-  exampleParts,
   findCell,
+  genderValue,
   NO_EDITS,
-  relationMeta,
+  roleLabel,
   selfEdited,
   selfValue,
 } from './addressModel';
@@ -45,15 +44,24 @@ function matrix(): AddressMatrix {
   };
 }
 
-describe('dòng mô tả quan hệ', () => {
-  it('theo ví dụ của hợp đồng', () => {
+describe('vai vế và giới tính', () => {
+  it('chỉ hiện vai vế, không hiện tuổi', () => {
     const m = matrix();
-    expect(m.speakers.map((s) => relationMeta(s.relation))).toEqual([
-      'Nam · lớn tuổi',
-      'Nam · trẻ hơn',
-      'Chưa rõ · cấp trên',
-    ]);
-    expect(relationMeta(null)).toBe('Chưa rõ');
+    expect(m.speakers.map((s) => roleLabel(s.relation))).toEqual(['', '', 'cấp trên']);
+    expect(roleLabel(null)).toBe('');
+  });
+
+  it('giới tính đang chọn và body gửi genders khi khác máy chủ', () => {
+    const m = matrix();
+    expect(genderValue(m, 'spk_0', NO_EDITS)).toBe('male');
+    expect(genderValue(m, 'spk_0', { ...NO_EDITS, genders: { spk_0: 'female' } })).toBe('female');
+    expect(buildUpdate(m, { ...NO_EDITS, genders: { spk_0: 'male' } })).toBeNull();
+    expect(buildUpdate(m, { ...NO_EDITS, genders: { spk_0: 'female', spk_2: null } })).toEqual({
+      version: 3,
+      genders: { spk_0: 'female' },
+    });
+    const sent = { ...NO_EDITS, genders: { spk_0: 'female' as const } };
+    expect(dropSent(sent, sent)).toEqual(NO_EDITS);
   });
 });
 
@@ -120,32 +128,18 @@ describe('body của PUT', () => {
       status: 'ready',
       approved_version: 3,
       self_terms: { spk_0: 'tôi', spk_1: 'em', spk_2: 'tôi' },
+      suggested_self_terms: { spk_0: 'tôi', spk_1: 'tôi', spk_2: 'tôi' },
+      speakers: m.speakers.map((sp) =>
+        sp.id === 'spk_0' ? { ...sp, relation: { age_group: 'older', gender: 'female', role: null } } : sp,
+      ),
       cells: [{ from: 'spk_1', to: 'spk_0', term: 'bác', suggested_term: 'ông', edited: true, line_count: 38 }],
       stale_segments: 46,
     });
+    expect(merged.speakers[0]?.relation?.gender).toBe('female');
     expect(merged.version).toBe(4);
     expect(merged.self_terms.spk_1).toBe('em');
     expect(findCell(merged, 'spk_1', 'spk_0')?.term).toBe('bác');
     expect(merged.speakers).toHaveLength(3);
     expect(merged.cells).toHaveLength(9);
-  });
-});
-
-describe('banner ví dụ', () => {
-  it('mặc định là cặp nói với nhau nhiều câu nhất', () => {
-    const m = matrix();
-    expect(defaultFocus(m)).toBe('spk_1>spk_0');
-    expect(exampleParts(m, defaultFocus(m), NO_EDITS)).toEqual({
-      from: 'Nhân vật 2',
-      to: 'Lão Trương',
-      verb: 'gọi',
-      term: 'ông',
-    });
-    expect(exampleParts(m, 'spk_0>spk_0', NO_EDITS)).toEqual({
-      from: 'Lão Trương',
-      to: null,
-      verb: 'tự xưng',
-      term: 'tôi',
-    });
   });
 });

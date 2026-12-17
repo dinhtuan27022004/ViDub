@@ -25,6 +25,7 @@ TOKENS_BASE = 400
 TOKENS_PER_UNIT = 70
 TOKENS_MAX = 16_000
 GENDER_VI = {"male": "nam", "female": "nữ"}
+_PLABEL = re.compile(r"\bP\d+\b")
 
 
 def short_labels(units: Sequence[Unit]) -> dict[str, str]:
@@ -133,6 +134,8 @@ def parse_attribution(text: str, units: Sequence[Unit], short: Mapping[str, str]
         spk_raw = str(raw.get("s") or "").strip().upper()
         speaker = "NEW" if spk_raw == "NEW" else back.get(spk_raw)
         reason = (str(raw.get("r")).strip()[:200] or None) if raw.get("r") else None
+        if reason:
+            reason = reason_refs(reason, back)
         res.decisions[uid] = Decision(speaker=speaker, confidence=_num(raw.get("c")), reason=reason,
                                       nonverbal=_flag(raw.get("nv")), sentence_end=_flag(raw.get("end")),
                                       text=punctuated_text(u.text, raw.get("t")))
@@ -156,6 +159,12 @@ def parse_attribution(text: str, units: Sequence[Unit], short: Mapping[str, str]
             if lab and isinstance(v, str) and v.strip():
                 res.cast[lab] = {"description": v.strip()[:120]}
     return res
+
+
+def reason_refs(reason: str, back: Mapping[str, str]) -> str:
+    """P1, P2… trong lý do của LLM -> {nhãn thô}; relabel của khâu diarize đổi tiếp thành {SPK_n}, giao diện
+    thay bằng tên nhân vật. Nhãn P không có trong bảng thì giữ nguyên (giao diện hiện lời nhắc chung)."""
+    return _PLABEL.sub(lambda m: "{" + back[m.group(0)] + "}" if m.group(0) in back else m.group(0), reason)
 
 
 def windows(n: int, size: int, overlap: int) -> list[tuple[int, int]]:
@@ -211,4 +220,5 @@ def ask_attribution(chat: ChatFn, units: Sequence[Unit], src_lang: str, window: 
     return merged
 
 
-__all__ = ["ask_attribution", "attribution_messages", "parse_attribution", "short_labels", "windows"]
+__all__ = ["ask_attribution", "attribution_messages", "parse_attribution", "reason_refs", "short_labels",
+           "windows"]

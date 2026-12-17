@@ -1,4 +1,4 @@
-"""Hình 3.1.3 — biểu đồ use case tổng quát (Chương II). Đăng nhập ngang hàng Đăng ký và Khảo sát MOS.
+"""Hình 2.1 — biểu đồ use case tổng quát (Chương II): 13 use case, mỗi use case một elip, không có use case nhóm.
 
 Chạy: python usecase.py <thư mục ra>  → usecase.svg
 """
@@ -61,81 +61,56 @@ def assoc(s: Svg, x1, y1, x2, y2) -> None:
 
 
 def fig_usecase() -> Svg:
-    s = Svg(1520, 1150, "Biểu đồ use case tổng quát của hệ thống ViDub")
-    # ranh giới hệ thống
-    s.rect(190, 76, 1185, 858, rx=10, fill="#fbfdff", stroke=INK, sw=2)
-    s.text(212, 106, "Hệ thống ViDub", size=19, weight=700)
+    """13 use case, mỗi use case đúng một elip và đều có đặc tả ở mục 2.1.4. Tác nhân nối thẳng tới use case của mình;
+    Đăng nhập, đăng xuất (UC02) dùng chung cho Khách, Người dùng và Quản trị viên."""
+    s = Svg(1840, 1010, "Biểu đồ use case tổng quát của hệ thống ViDub")
+    bx1, by1, bx2, by2 = 230, 76, 1580, 965  # ranh giới hệ thống
+    s.rect(bx1, by1, bx2 - bx1, by2 - by1, rx=10, fill="#fbfdff", stroke=INK, sw=2)
+    s.text(bx1 + 22, by1 + 30, "Hệ thống ViDub", size=19, weight=700)
 
-    # ---------------- Khách: ba use case ngang hàng trong một cột
-    gx, grx, gry = 400, 150, 27
-    guest = [(150, "Đăng ký tài khoản"), (225, "Tham gia khảo sát MOS"), (300, "Đăng nhập")]
-    hand = (128, 217)
-    for y, _ in guest:
-        assoc(s, *hand, gx - grx, y)
-    for y, t in guest:
-        uc(s, gx, y, grx, gry, t)
+    rx, ry, step = 215, 27, 78
+    ax = 560  # cột use case của Khách và Người dùng
+    qx = 1310  # cột use case quản trị
+    guest = ["UC01 Đăng ký tài khoản", "UC02 Đăng nhập, đăng xuất"]
+    user = ["UC03 Tạo job lồng tiếng", "UC04 Quản lý nhân vật và giọng", "UC05 Sửa cách xưng hô",
+            "UC06 Chỉnh sửa phụ đề, tạo lại video", "UC07 Xem và tải kết quả", "UC08 Quản lý job",
+            "UC09 Quản lý thư viện giọng", "UC10 Quản lý credit và mua gói"]
+    admin = ["UC11 Quản lý người dùng", "UC12 Quản lý gói, giá, giao dịch", "UC13 Giám sát và dọn hệ thống"]
+    gy = [155, 240]
+    uy = [gy[-1] + 115 + i * step for i in range(len(user))]
+    qy = [308 + i * 63 for i in range(len(admin))]
+    upos = dict(zip(user, uy))
 
-    # Khôi phục mật khẩu «extend» Đăng nhập
-    kx, krx = 800, 140
-    uc(s, kx, 300, krx, gry, "Khôi phục mật khẩu")
-    dep(s, kx - krx, 300, gx + grx + 2, 300, "«extend»", ly=290)
+    # tác nhân
+    k_top = (gy[0] + gy[-1]) / 2 - 60
+    u_top = (uy[0] + uy[-1]) / 2 - 60
+    q_top = gy[1] - 47
+    kh, uh, qh = (128, k_top + 47), (128, u_top + 47), (1712, q_top + 47)
+    llm_top, pay_top = 640, 845
+    llm_h, pay_h = (1712, llm_top + 47), (1712, pay_top + 47)
 
-    # ---------------- Sử dụng dịch vụ lồng tiếng
-    bx, by, brx, bry = 400, 612, 200, 180
-    feats = ["Tạo job lồng tiếng", "Theo dõi tiến độ xử lý", "Quản lý nhân vật và giọng",
-             "Xem và tải kết quả", "Quản lý job", "Quản lý thư viện giọng", "Sửa cách xưng hô",
-             "Sửa phụ đề, tạo lại video", "Quản lý credit và mua gói"]
-    ex, erx, ery = 850, 145, 23
-    ey = [446 + i * 52 for i in range(len(feats))]
-    pos = dict(zip(feats, ey))
+    # đường liên kết vẽ trước, nối vào đỉnh trái/phải của elip để không cắt qua elip khác
+    for y in gy:
+        assoc(s, *kh, ax - rx, y)
+    for y in uy:
+        assoc(s, *uh, ax - rx, y)
+    assoc(s, *uh, ax - rx, gy[1])  # Người dùng đăng xuất
+    assoc(s, ax + rx, gy[1], *qh)  # Quản trị viên đăng nhập, đăng xuất khu quản trị
+    for y in qy:
+        assoc(s, qx + rx, y, *qh)
+    for t in (user[0], user[2], user[3]):
+        assoc(s, ax + rx, upos[t], *llm_h)
+    assoc(s, ax + rx, upos[user[-1]], *pay_h)
 
-    # «include» Đăng nhập (đi thẳng lên trong cột Khách)
-    dep(s, bx, by - bry, gx, 300 + gry + 2, "«include»", lx=bx + 46, ly=(by - bry + 327) / 2 + 5)
+    for names, ys, cx in ((guest, gy, ax), (user, uy, ax), (admin, qy, qx)):
+        for y, t in zip(ys, names):
+            uc(s, cx, y, rx, ry, t)
 
-    # tác nhân ngoài: vẽ đường trước để nằm dưới elip
-    llm = (1060, 958)
-    for t in ("Tạo job lồng tiếng", "Sửa cách xưng hô", "Sửa phụ đề, tạo lại video"):
-        assoc(s, ex + erx, pos[t], *llm)
-    assoc(s, ex, pos["Quản lý credit và mua gói"] + ery, ex, 958)
-
-    for t, y in zip(feats, ey):
-        px, py = on_ellipse(bx, by, brx, bry, ex - erx, y)
-        dep(s, ex - erx - 2, y, px + 3, py, "«extend»")
-    big_uc(s, bx, by, brx, bry, "Sử dụng dịch vụ lồng tiếng", feats, top_pad=62)
-    for t, y in zip(feats, ey):
-        uc(s, ex, y, erx, ery, t, size=17)
-
-    # ---------------- Quản trị
-    ax, arx = 1180, 125
-    uc(s, ax, 130, 140, gry, "Đăng nhập quản trị")
-    qx, qy, qrx, qry = 1180, 342, 168, 114
-    dep(s, qx, qy - qry, ax, 130 + gry + 2, "«include»", lx=qx + 46, ly=(qy - qry + 157) / 2 + 5)
-    admin = ["Quản lý người dùng", "Quản lý gói, giá, giao dịch", "Quản lý khảo sát MOS",
-             "Giám sát và dọn hệ thống"]
-    ay = [516 + i * 52 for i in range(len(admin))]
-    bus = 1340
-    for y in ay:
-        s.line(ax + arx, y, bus, y, stroke=LINK, sw=1.5, dash=DASH)
-    top_y = qy + qry * math.sqrt(1 - ((bus - qx) / qrx) ** 2)
-    s.line(bus, ay[-1], bus, top_y + 2, stroke=LINK, sw=1.5, dash=DASH, end="open-gray")
-    s.parts.append(
-        f'<text x="{bus + 17}" y="{(ay[0] + ay[-1]) / 2}" font-family="{FONT}" font-size="13" fill="{GRAY}"'
-        f' text-anchor="middle" transform="rotate(90 {bus + 17} {(ay[0] + ay[-1]) / 2})">«extend»</text>'
-    )
-    big_uc(s, qx, qy, qrx, qry, "Quản trị hệ thống", admin, top_pad=40)
-    for t, y in zip(admin, ay):
-        uc(s, ax, y, arx, ery, t, size=17)
-
-    # ---------------- tác nhân
-    s.actor(100, 170, "Khách")
-    s.actor(100, 565, "Người dùng")
-    s.line(100, 563, 100, 312, end="hollow")  # Người dùng kế thừa Khách
-    assoc(s, 128, 612, bx - brx, by)
-
-    assoc(s, qx + qrx, qy, 1412, qy)
-    s.actor(1440, qy - 47, "Quản trị viên")
-    s.actor(ex, 960, "Cổng thanh toán", "«hệ thống ngoài»")
-    s.actor(llm[0], 960, "Dịch vụ LLM", "«hệ thống ngoài»")
+    s.actor(100, k_top, "Khách")
+    s.actor(100, u_top, "Người dùng")
+    s.actor(1740, q_top, "Quản trị viên")
+    s.actor(1740, llm_top, "Dịch vụ LLM", "«hệ thống ngoài»")
+    s.actor(1740, pay_top, "Cổng thanh toán", "«hệ thống ngoài»")
     return s
 
 

@@ -240,8 +240,8 @@ def register(body: RegisterRequest, request: Request, response: Response, db: Db
 )
 def password_reset_request(body: PasswordResetRequest, request: Request, db: DbSession) -> MessageResponse:
     """Luôn cùng một câu dù email có tài khoản hay không. Tài khoản user đang có: token mới (băm trong
-    auth_tokens, 30 phút, một lần), token cũ hết hiệu lực, thư vào hộp thư cục bộ. Admin và tài khoản hệ thống
-    không nhận thư. Quá 3 lần mỗi giờ cho một email: 429."""
+    auth_tokens, 30 phút, một lần), token cũ hết hiệu lực, thư gửi qua SMTP (chưa cấu hình thì vào hộp thư cục
+    bộ, ADR 1031). Admin và tài khoản hệ thống không nhận thư. Quá 3 lần mỗi giờ cho một email: 429."""
     ensure_not_limited(password_reset_email(), body.email)
     user = _find_user_by_email(db, body.email)
     if user is not None and user.role == UserRole.USER and user.password_hash:
@@ -266,7 +266,8 @@ def password_reset_request(body: PasswordResetRequest, request: Request, db: DbS
                 created_at=now,
             )
         )
-        link = f"{str(request.base_url).rstrip('/')}/login?reset={token}"
+        base_url = get_settings().PUBLIC_BASE_URL or str(request.base_url)
+        link = f"{base_url.rstrip('/')}/login?reset={token}"
         mail_body = (
             f"Chào {user.display_name},\n\n"
             "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu ViDub cho email này.\n"

@@ -22,7 +22,8 @@ Quy tắc xếp hàng:
 - Mọi tác vụ lẻ miễn phí, không ghi sổ credit.
 
 Dạng params theo action (runner đọc để ghi task_params của job.json, docs/adr/0841):
-- retranslate {"hint": str | null}
+- retranslate {"hint": str | null} hoặc, từ approve ma trận, {"readdress": {"seg_00031": true, ...}} cho các
+  câu đã sửa tay (runner ghi true/null vào task_params từng câu, docs/adr/1033)
 - shorten {"max_chars": {"seg_00031": 46, ...}, "max_syllables": {"seg_00031": 11, ...}} (mỗi câu của task một
   mục; runner ghi vào task_params của từng câu dạng số, ADR 0993)
 - synthesize {"seed": int, "duration_mode": 1|2|3, "target_duration": float}

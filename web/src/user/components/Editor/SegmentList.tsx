@@ -16,10 +16,10 @@ export interface RowView {
 }
 
 /**
- * Kiểu hàng: `table` 3 cột (Thời gian · Phụ đề tiếng Việt kèm lời gốc · Lồng tiếng), `script` lời Việt chữ lớn như
- * kịch bản, `compact` một dòng mỗi câu cho cột hẹp (bố cục Từng câu, phóng to khung phim).
+ * Kiểu hàng: `script` lời Việt chữ lớn như kịch bản (bố cục duy nhất của trang, docs/adr/1034), `compact` một dòng mỗi
+ * câu cho cột hẹp khi phóng to khung phim.
  */
-export type ListVariant = 'table' | 'script' | 'compact';
+export type ListVariant = 'script' | 'compact';
 
 export interface SegmentListProps {
   segments: readonly Segment[];
@@ -41,7 +41,7 @@ export interface SegmentListProps {
 }
 
 /** Ước lượng chiều cao một hàng trước khi đo. */
-const ROW_ESTIMATE: Record<ListVariant, number> = { table: 76, script: 84, compact: 58 };
+const ROW_ESTIMATE: Record<ListVariant, number> = { script: 84, compact: 58 };
 
 function Chip({ label, tone, live = false }: { label: string; tone: string; live?: boolean }) {
   return (
@@ -109,13 +109,7 @@ export function SegmentList({
   const items = virtualizer.getVirtualItems();
 
   const head =
-    variant === 'table' ? (
-      <div aria-hidden="true" className={classes.gridHead}>
-        <span>Thời gian</span>
-        <span>Phụ đề tiếng Việt</span>
-        <span>Lồng tiếng</span>
-      </div>
-    ) : variant === 'compact' ? (
+    variant === 'compact' ? (
       <div aria-hidden="true" className={classes.gridHead}>
         <span>Tất cả câu</span>
         <span className={classes.gridHeadCount}>
@@ -197,7 +191,7 @@ export function SegmentList({
                   </>
                 );
               } else {
-                // Bảng và Kịch bản cùng các ô; CSS (data-variant) đổi cỡ chữ và độ rộng cột.
+                // Kịch bản: thời gian, lời Việt chữ lớn kèm lời gốc, nhãn (CSS data-variant đổi cỡ chữ và độ rộng cột).
                 cells = (
                   <>
                     {when}

@@ -1,4 +1,4 @@
-/* Trang Ma trận xưng hô theo artboard AddressGold.dc.html (ma trận gọn, màu bằng token --vd-*). */
+/* Cách xưng hô trong Sửa phụ đề: ngăn kéo theo từng nhân vật (docs/adr/1035) và dòng Xưng hô của thẻ câu (1033). */
 
 .banners {
   display: flex;
@@ -11,46 +11,84 @@
   display: none;
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-  padding: 28px;
-  background: var(--vd-color-surface);
-  border: 1px solid var(--vd-color-border);
-  border-radius: 20px;
-  box-shadow: var(--vd-shadow-card);
-  animation: vd-fade-up calc(var(--vd-motion-k) * 480ms) var(--vd-motion-ease) calc(var(--vd-motion-k) * 160ms) both;
-}
-
-.cardHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 20px;
-}
-
-.titleWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 24px;
+/* Tiêu đề ngăn kéo cùng cỡ với tiêu đề hộp thoại (theme: modalTitle). */
+.drawerTitle {
+  font-size: 22px;
   line-height: 1.2;
   font-weight: 900;
   letter-spacing: -0.02em;
+  color: var(--vd-color-text);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .subtitle {
   margin: 0;
+  max-width: 68ch;
   font-size: 15px;
+  line-height: 1.55;
   color: var(--vd-color-muted);
+}
+
+.legendRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 24px;
+}
+
+/* Chú giải ba kiểu ô, vẽ đúng như ô trong bảng. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--vd-color-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legendSwatch {
+  flex: none;
+  width: 22px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 5px;
+  border: 1px solid var(--vd-color-border-strong);
+  background: var(--vd-color-surface);
+}
+
+.legendSwatch[data-kind='self'] {
+  border-color: var(--vd-color-border);
+  background: var(--vd-color-bg);
+}
+
+.legendSwatch[data-kind='edited'] {
+  border-color: var(--vd-color-primary);
+  background: var(--vd-color-primary-soft);
+}
+
+.legendSwatch[data-kind='none'] {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    var(--vd-color-border-strong) 3px 4px
+  );
 }
 
 .saving {
@@ -88,79 +126,25 @@
   color: var(--vd-color-primary-dark);
 }
 
-/* Lưới khung xương: cột tên rồi sáu cột ô. */
-.skeletonGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 220px) repeat(6, minmax(0, 1fr));
-  gap: 10px;
-}
+/* ------------------------------------------------------------------ ma trận xưng hô (ADR 1035, 1036) */
 
-.skeletonCell {
-  height: 96px;
-  border-radius: 12px;
-}
-
-.skeletonCell[data-head='true'] {
-  height: 44px;
-}
-
-/* ------------------------------------------------------------------ banner ví dụ */
-
-.example {
+.mxWrap {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 20px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in oklab, var(--vd-color-primary) 35%, var(--vd-color-surface));
-  background: linear-gradient(
-    100deg,
-    color-mix(in oklab, var(--vd-color-primary) 14%, var(--vd-color-surface)),
-    var(--vd-color-surface) 70%
-  );
-  font-size: 16px;
-  color: var(--vd-color-text);
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
-.example strong {
-  font-weight: 800;
-}
-
-.exampleIcon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--vd-color-surface);
-  color: var(--vd-color-primary-dark);
-  box-shadow: 0 2px 6px rgb(16 24 40 / 10%);
-}
-
-.term {
-  display: inline-block;
-  padding: 2px 12px;
-  border-radius: 10px;
-  background: var(--vd-gradient-brand);
-  color: #fff;
-  font-weight: 900;
-  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
-}
-
-/* ------------------------------------------------------------------ ma trận */
-
-.scroll {
-  position: relative;
+.mxScroll {
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--vd-color-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--vd-color-surface);
 }
 
-.table {
+.mxTable {
   width: 100%;
   table-layout: fixed;
   border-collapse: separate;
@@ -168,33 +152,48 @@
   font-size: 14px;
 }
 
-.cornerCol {
-  width: 200px;
+.mxNameCol {
+  width: 248px;
 }
 
-.corner,
-.colHead {
-  padding: 10px 12px;
+.mxCorner,
+.mxColHead {
+  padding: 12px 12px;
   text-align: left;
   vertical-align: middle;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--vd-color-muted);
   background: var(--vd-color-bg);
   border-bottom: 1px solid var(--vd-color-border);
 }
 
-.corner {
+/* Góc trái: hai trục "Người nói ↓" và "gọi →" để đọc bảng không phải đoán. */
+.mxCorner {
   position: sticky;
   left: 0;
   z-index: 2;
-  font-size: 12px;
-  line-height: 1.3;
   border-right: 1px solid var(--vd-color-border);
 }
 
-.person {
-  display: inline-flex;
+.mxAxis {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--vd-color-subtle);
+}
+
+.mxAxis[data-axis='col'] {
+  justify-content: flex-end;
+}
+
+.mxAxisArrow {
+  flex: none;
+  color: var(--vd-color-primary);
+}
+
+.mxPerson {
+  display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -202,189 +201,224 @@
   color: var(--vd-color-text);
 }
 
-.colHead .person {
+.mxColHead .mxPerson {
   font-size: 13px;
 }
 
-.personName {
+.mxPersonName {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.rowHead {
+.mxRowHead {
   position: sticky;
   left: 0;
   z-index: 1;
-  padding: 10px 14px;
+  padding: 14px 14px 12px;
   text-align: left;
-  vertical-align: middle;
+  vertical-align: top;
   background: var(--vd-color-surface);
   border-right: 1px solid var(--vd-color-border);
   border-bottom: 1px solid var(--vd-color-divider);
-  transition: background calc(var(--vd-motion-k) * 200ms);
 }
 
-.rowHead .person {
-  font-size: 14px;
-  max-width: 100%;
+.mxRowText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 15px;
 }
 
-.cell {
-  padding: 6px;
-  vertical-align: middle;
+.mxRole {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--vd-color-subtle);
+}
+
+/* Nam / Nữ / Chưa rõ dưới tên người nói (docs/adr/1036). */
+.mxGender {
+  margin-top: 10px;
+}
+
+.mxGenderLabel {
+  padding: 4px 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* Ô trắng trượt êm rồi dừng đúng chỗ: đường cong lò xo của theme vọt quá ô đích (sang "Chưa rõ") rồi bật lại, trong
+ * ô nhỏ trông như bị nhảy. */
+.mxGender .mxGenderIndicator {
+  transition-timing-function: var(--vd-motion-ease);
+}
+
+/* Ô căn trên cùng với đầu hàng: ô nhập ngang hàng với tên nhân vật. */
+.mxCell {
+  padding: 12px 10px 10px;
+  vertical-align: top;
   border-bottom: 1px solid var(--vd-color-divider);
-  transition: background calc(var(--vd-motion-k) * 200ms);
 }
 
-tbody tr:last-child > .cell,
-tbody tr:last-child > .rowHead {
+tbody tr:last-child > .mxCell,
+tbody tr:last-child > .mxRowHead {
   border-bottom: 0;
 }
 
-tbody tr:hover > .cell,
-tbody tr:hover > .rowHead {
+/* Ô chéo (tự xưng): nền nhạt để nhận ra ngay đường chéo. */
+.mxCell[data-self='true'] {
   background: var(--vd-color-bg);
 }
 
-/* Ô: khung bo, viền trong suốt; ô tự xưng nền xám nhạt và ô nhập viền nét đứt; ô đã sửa viền đỏ. */
-.cellBox {
+/* Cặp không nói với nhau: để trống, không gạch. */
+.mxCell[data-none='true'] {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 8px,
+    color-mix(in oklab, var(--vd-color-border) 70%, transparent) 8px 9px
+  );
+}
+
+.mxBox {
   position: relative;
-  display: flex;
-  border-radius: 10px;
-  padding: 4px;
-  border: 1px solid transparent;
-  transition:
-    border-color calc(var(--vd-motion-k) * 200ms),
-    background calc(var(--vd-motion-k) * 200ms),
-    box-shadow calc(var(--vd-motion-k) * 240ms);
 }
 
-.cellBox[data-self='true'] {
-  background: var(--vd-color-bg);
-}
-
-.cellBox[data-edited='true'] {
-  border-color: color-mix(in oklab, var(--vd-color-primary) 70%, var(--vd-color-surface));
-  background: var(--vd-color-primary-soft);
-}
-
-.cellBox:focus-within {
-  border-color: var(--vd-color-primary);
-  background: var(--vd-color-surface);
-  box-shadow: var(--vd-shadow-focus-ring);
-}
-
-.input {
+.mxInput {
   width: 100%;
   min-width: 0;
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 10px;
   box-sizing: border-box;
   border: 1px solid var(--vd-color-border-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--vd-color-surface);
   color: var(--vd-color-text);
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   outline: none;
-  transition: border-color calc(var(--vd-motion-k) * 200ms);
+  transition:
+    border-color calc(var(--vd-motion-k) * 200ms),
+    box-shadow calc(var(--vd-motion-k) * 200ms);
 }
 
-.input:hover {
+.mxInput:hover {
   border-color: var(--vd-color-subtle);
 }
 
-.input:focus {
+.mxInput:focus {
   border-color: var(--vd-color-primary);
+  box-shadow: var(--vd-shadow-focus-ring);
 }
 
-.cellBox[data-self='true'] .input {
-  background: transparent;
-  border-style: dashed;
-}
-
-.cellBox[data-edited='true'] .input {
-  padding-right: 40px;
-  border-color: var(--vd-color-primary);
-  font-weight: 800;
-}
-
-.input:disabled {
+.mxInput:disabled {
   background: var(--vd-color-neutral-soft);
   color: var(--vd-color-subtle);
   cursor: not-allowed;
 }
 
-.input::placeholder {
+.mxInput::placeholder {
   color: var(--vd-color-placeholder);
   font-weight: 500;
 }
 
-/* Nút "Về gợi ý" thu thành biểu tượng ↺ tròn nằm trong ô. */
-.reset {
+/* Từ đã đổi khác gợi ý: nền hồng nhạt, viền màu chính và chỗ cho nút ↺. */
+.mxBox[data-edited='true'] .mxInput {
+  padding-right: 36px;
+  border-color: var(--vd-color-primary-border);
+  background: var(--vd-color-primary-soft);
+}
+
+.mxBox[data-edited='true'] .mxInput:hover:not(:disabled) {
+  border-color: var(--vd-color-primary);
+}
+
+.mxBox[data-edited='true'] .mxInput:focus {
+  border-color: var(--vd-color-primary);
+  background: var(--vd-color-surface);
+}
+
+.mxReset {
   position: absolute;
   top: 50%;
-  right: 9px;
+  right: 6px;
   display: grid;
   place-items: center;
   width: 26px;
   height: 26px;
-  padding: 0;
   margin-top: -13px;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in oklab, var(--vd-color-primary) 50%, var(--vd-color-surface));
+  padding: 0;
+  border: 0;
   border-radius: 50%;
-  background: var(--vd-color-surface);
+  background: none;
   color: var(--vd-color-primary-dark);
   cursor: pointer;
-  animation: vd-pop calc(var(--vd-motion-k) * 420ms) var(--vd-motion-spring) both;
-  transition:
-    background calc(var(--vd-motion-k) * 160ms),
-    transform calc(var(--vd-motion-k) * 160ms);
 }
 
-.reset:hover {
-  background: var(--vd-color-primary-soft);
+.mxReset:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--vd-color-primary) 14%, transparent);
 }
 
-.reset:active {
-  transform: scale(0.94);
+.mxReset:focus-visible {
+  outline: none;
+  box-shadow: var(--vd-shadow-focus-ring);
 }
 
-.reset:disabled {
+.mxReset:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Cặp không nói với nhau: chỉ một gạch mờ. */
-.none {
-  display: grid;
-  place-items: center;
-  min-height: 46px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--vd-color-border-strong);
+.mxCaption {
+  display: block;
+  margin-top: 4px;
+  padding-left: 2px;
+  font-size: 12px;
+  color: var(--vd-color-subtle);
+  white-space: nowrap;
 }
 
-@media (max-width: 720px) {
-  .cornerCol {
-    width: 150px;
-  }
+.mxEditedTag {
+  color: var(--vd-color-primary-dark);
+  font-weight: 700;
+}
 
-  .card {
-    padding: 20px 16px;
-  }
+/* Báo sau khi đổi giới tính: một khối trung tính dưới bảng, mỗi dòng một nội dung (tên gộp lại khi trùng). */
+.mxNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--vd-color-border);
+  border-radius: 12px;
+  background: var(--vd-color-surface-alt);
+}
 
-  .title {
-    font-size: 21px;
-  }
+.mxNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: var(--vd-color-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  animation: vd-fade-up calc(var(--vd-motion-k) * 320ms) var(--vd-motion-ease) both;
+}
 
-  .example {
-    font-size: 15px;
-    padding: 14px 16px;
+.mxNote strong {
+  color: var(--vd-color-text);
+}
+
+.mxNoteIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--vd-color-success);
+}
+
+@media (max-width: 560px) {
+  .mxNameCol {
+    width: 216px;
   }
 }
 
@@ -396,9 +430,213 @@ tbody tr:hover > .rowHead {
   min-width: 0;
 }
 
+/* Chân ngăn dính đáy khi bảng dài: nút áp dụng luôn trong tầm mắt. Tràn ra mép thân ngăn (bù padding của Mantine). */
 .drawerActions {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin: 4px calc(var(--mb-padding, 16px) * -1) calc(var(--mb-padding, 16px) * -1);
+  padding: 14px var(--mb-padding, 16px);
+  border-top: 1px solid var(--vd-color-border);
+  background: var(--mantine-color-body);
+}
+
+.drawerHint {
+  flex: 1 1 260px;
+  margin: 0;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vd-color-subtle);
+}
+
+.drawerButtons {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
-  padding-top: 8px;
+  margin-left: auto;
+}
+
+/* "Máy hiểu gì về phim" (docs/adr/1011), thu gọn mặc định ở đầu ngăn. */
+.story {
+  border: 1px solid var(--vd-color-border);
+  border-radius: 16px;
+  background: var(--vd-color-surface);
+  transition: border-color calc(var(--vd-motion-k) * 200ms);
+}
+
+.story:hover {
+  border-color: var(--vd-color-border-strong);
+}
+
+.storySummary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px 0 18px;
+  border-radius: 15px;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.storySummary::-webkit-details-marker {
+  display: none;
+}
+
+.storySummary:focus-visible {
+  outline: none;
+  box-shadow: var(--vd-shadow-focus-ring);
+}
+
+.storyChevron {
+  flex: none;
+  color: var(--vd-color-subtle);
+  transition: transform calc(var(--vd-motion-k) * 220ms) var(--vd-motion-ease);
+}
+
+.story[open] .storyChevron {
+  transform: rotate(180deg);
+}
+
+.storyBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 18px 16px;
+}
+
+.storyText {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.storyMeta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--vd-color-muted);
+}
+
+.storyList {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------ xưng hô ở đầu thẻ câu (ADR 1033) */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--vd-color-border);
+  border-radius: var(--vd-radius-pill);
+  background: var(--vd-color-surface);
+  color: var(--vd-color-muted);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip strong {
+  color: var(--vd-color-text);
+  font-weight: 800;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--vd-color-primary-border);
+  background: var(--vd-color-primary-soft);
+}
+
+.chip:focus-visible {
+  outline: none;
+  box-shadow: var(--vd-shadow-focus-ring);
+}
+
+.chip:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.chip[data-static='true'] {
+  cursor: default;
+}
+
+.chipCaret {
+  color: var(--vd-color-subtle);
+  font-size: 11px;
+}
+
+.chipForm {
+  display: grid;
+  gap: 14px;
+}
+
+.chipTitle {
+  margin: 0;
+  font-size: 15px;
+}
+
+.termField {
+  display: grid;
+  gap: 8px;
+}
+
+.quickTerms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quickTerm {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--vd-color-border);
+  border-radius: var(--vd-radius-pill);
+  background: var(--vd-color-surface);
+  color: var(--vd-color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.quickTerm:hover {
+  border-color: var(--vd-color-primary-border);
+}
+
+.quickTerm[aria-pressed='true'] {
+  border-color: var(--vd-color-primary);
+  background: var(--vd-color-primary-soft);
+  color: var(--vd-color-primary-dark);
+  font-weight: 800;
+}
+
+.chipNote {
+  margin: 0;
+  color: var(--vd-color-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chipActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }

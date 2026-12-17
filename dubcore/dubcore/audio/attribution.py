@@ -19,7 +19,9 @@ LLM không nghe được giọng nên không được đè lên chứng cứ âm
    và tỉ lệ thời gian đơn vị nằm trong lượt của nhãn đó.
 3. LLM (dubcore.translate.attribution) trả cho từng đơn vị: người nói (nhãn có sẵn hoặc NEW), độ tin, lý do,
    không lời hay không, có kết thúc câu không, lời có dấu câu; cặp nhãn nên gộp; lỗi chép đồng âm rõ ràng.
-4. Luật hợp nhất (fuse):
+4. Luật hợp nhất (fuse). Mặc định (policy.llm_speaker tắt, docs/adr/1030) người nói là nhãn
+   diarizer, LLM chỉ góp không lời, kết câu, dấu câu, lỗi đồng âm; ngoại lệ là chỗ hai người nói chồng
+   (crosstalk_decisions, docs/adr/1039). Khi bật llm_speaker:
    - nhãn âm học là nhãn diarizer (đã nghe cả phim); embedding chỉ đo nhãn đó chắc tới đâu: biên = độ giống
      tới
      tâm nhãn của nó trừ độ giống lớn nhất tới tâm nhãn khác;
@@ -53,12 +55,15 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
 from dubcore.audio.words import has_cjk, join_tokens, locate_words
+from dubcore.core.crosstalk import Span, near
 from dubcore.core.interfaces import SpeakerTurn
 from dubcore.translate.nonverbal import BY_LLM, BY_RULE, is_nonverbal
 
 log = logging.getLogger(__name__)
 
 UNIT_PAUSE_S = 0.3
+SLIVER_S = 0.25            # mẩu lời ngắn hơn, dính liền lời kề trong cùng mệnh đề: không phải lượt nói riêng
+SLIVER_GAP_S = 0.15
 COLLAPSED_S = 0.1          # từ nhiều âm tiết dài dưới mức này: aligner không đặt được, dồn vào mép từ sau
 NEW_LABEL_PREFIX = "LLMNEW_"
 SOURCE_ACOUSTIC, SOURCE_LLM, SOURCE_USER = "acoustic", "llm", "user"
@@ -76,6 +81,8 @@ class AttributionPolicy:
     merge_min_sim: float = 0.6
     merge_tolerance: float = 0.03
     min_llm_confidence: float = 0.6
+    llm_speaker: bool = False      # LLM đổi người nói ở chỗ âm học yếu (ADR 1030: tắt, đo được rất ít lợi)
+    llm_crosstalk: bool = True     # ... chỉ ở chỗ nói chồng, hoặc chính giọng cũng nghiêng về LLM (ADR 1039)
     allow_new: bool = True
     split_min_s: float = 4.0
     window: int = 80
@@ -97,6 +104,8 @@ class AttributionPolicy:
             if isinstance(value.get(name), int):
                 kw[name] = int(value[name])
         return cls(enabled=bool(value.get("enabled", base.enabled)),
+                   llm_speaker=bool(value.get("llm_speaker", base.llm_speaker)),
+                   llm_crosstalk=bool(value.get("llm_crosstalk", base.llm_crosstalk)),
                    allow_new=bool(value.get("allow_new", base.allow_new)), **kw)
 
 
@@ -118,6 +127,7 @@ class Unit:
     gender: str | None = None
     f0: float | None = None
     female_p: float | None = None  # xác suất giọng nữ theo model (dubcore.audio.gender), None khi không có
+    crosstalk: bool = False        # chạm vùng hai người nói cùng lúc (docs/adr/1039)
 
     @property
     def duration(self) -> float:
@@ -213,9 +223,62 @@ def _fix_collapsed(text: str, words: Sequence[Mapping[str, Any]], labels: list[s
             labels[k] = labels[k - 1]
 
 
+def _fix_slivers(text: str, words: Sequence[Mapping[str, Any]], labels: list[str]) -> None:
+    """Mẩu lời dưới SLIVER_S mang nhãn khác mà dính liền (cách dưới SLIVER_GAP_S, không dấu câu ở giữa)
+    một đoạn dài hơn thì lấy nhãn đoạn đó: mốc lượt của diarizer lệch một từ, không phải đổi người nói ("You |
+    coerced the doctor!", docs/adr/1038). Dính cả hai bên thì theo bên dài hơn; sửa labels tại chỗ."""
+    spans = locate_words(text, [str(w.get("w") or "").strip() for w in words])
+    runs: list[list[int]] = []
+    for k in range(len(words)):
+        if runs and labels[k] == labels[runs[-1][-1]]:
+            runs[-1].append(k)
+        else:
+            runs.append([k])
+
+    def length(run: list[int]) -> float:
+        return float(words[run[-1]]["end"]) - float(words[run[0]]["start"])
+
+    def joined(left: int, right: int) -> bool:
+        sp, nxt = spans[left], spans[right]
+        if sp is None or nxt is None or any(ch in _CLAUSE_END for ch in text[max(0, sp[1] - 1):nxt[0]]):
+            return False
+        return float(words[right]["start"]) - float(words[left]["end"]) < SLIVER_GAP_S
+
+    for i, run in enumerate(runs):
+        if length(run) >= SLIVER_S:
+            continue
+        near = [other for other, ok in (
+            (runs[i - 1], i > 0 and joined(runs[i - 1][-1], run[0])),
+            (runs[i + 1] if i + 1 < len(runs) else [], i + 1 < len(runs) and joined(run[-1], runs[i + 1][0])),
+        ) if ok and length(other) >= SLIVER_S]
+        if near:
+            label = labels[max(near, key=length)[0]]
+            for k in run:
+                labels[k] = label
+
+
+def _clause_breaks(text: str, words: Sequence[Mapping[str, Any]], overlaps: Sequence[Span]) -> set[int]:
+    """Chỉ số từ mở đầu một mệnh đề mới (sau dấu câu) mà từ trước hoặc sau nó nằm trong vùng chồng lời.
+    Whisper chép
+    lời hai người nói cùng lúc thành một câu ("Your Honor, you doctored the logbook!"): dấu câu là chỗ có
+    thể đổi người, dù diarizer chỉ thấy một nhãn (docs/adr/1039)."""
+    if not overlaps or len(words) < 2:
+        return set()
+    spans = locate_words(text, [str(w.get("w") or "").strip() for w in words])
+    out: set[int] = set()
+    for k in range(1, len(words)):
+        sp, nxt = spans[k - 1], spans[k]
+        if sp is None or nxt is None or not any(c in _CLAUSE_END for c in text[max(0, sp[1] - 1):nxt[0]]):
+            continue
+        if near(float(words[k - 1]["start"]), float(words[k]["end"]), overlaps, 0.0):
+            out.add(k)
+    return out
+
+
 def build_units(segments: Sequence[Mapping[str, Any]], turns: Sequence[SpeakerTurn],
-                pause: float = UNIT_PAUSE_S) -> list[Unit]:
-    """Đơn vị lời của mọi câu (xem đầu module), theo thời gian."""
+                pause: float = UNIT_PAUSE_S, overlaps: Sequence[Span] = ()) -> list[Unit]:
+    """Đơn vị lời của mọi câu (xem đầu module), theo thời gian. overlaps: vùng hai người nói cùng lúc; ở
+    đó câu được chia thêm tại dấu câu và đơn vị mang cờ crosstalk (docs/adr/1039)."""
     units: list[Unit] = []
     ordered = sorted(segments, key=lambda s: (float(s["start"]), int(s["id"])))
     for seg in ordered:
@@ -228,17 +291,21 @@ def build_units(segments: Sequence[Mapping[str, Any]], turns: Sequence[SpeakerTu
         if not words:
             lab, share = _label_at(float(seg["start"]), float(seg["end"]), turns)
             units.append(Unit(len(units), sid, None, None, float(seg["start"]), float(seg["end"]), text, lab,
-                              share, is_nonverbal(text)))
+                              share, is_nonverbal(text),
+                              crosstalk=bool(near(float(seg["start"]), float(seg["end"]), overlaps))))
             continue
         labels = [_label_at(float(w["start"]), max(float(w["end"]), float(w["start"]) + 0.01), turns)[0]
                   for _i, w in words]
         _fix_collapsed(text, [w for _i, w in words], labels, cjk)
+        if not cjk:      # tiếng Trung hay thiếu dấu câu và "是", "好" là câu đáp thật
+            _fix_slivers(text, [w for _i, w in words], labels)
+        breaks = _clause_breaks(text, [w for _i, w in words], overlaps)
         groups: list[list[int]] = []          # chỉ số trong `words`
         for k, (_i, w) in enumerate(words):
             if groups:
                 prev_w = words[groups[-1][-1]][1]
                 same = labels[k] == labels[groups[-1][-1]]
-                if same and float(w["start"]) - float(prev_w["end"]) < pause:
+                if same and k not in breaks and float(w["start"]) - float(prev_w["end"]) < pause:
                     groups[-1].append(k)
                     continue
             groups.append([k])
@@ -247,8 +314,9 @@ def build_units(segments: Sequence[Mapping[str, Any]], turns: Sequence[SpeakerTu
             a, b = float(words[g[0]][1]["start"]), float(words[g[-1]][1]["end"])
             b = max(b, a + 0.01)
             utext = join_tokens([str(words[k][1].get("w") or "") for k in g], cjk)
-            lab, share = _label_at(a, b, turns)
-            units.append(Unit(len(units), sid, i0, i1, a, b, utext, lab, share, is_nonverbal(utext)))
+            share = min(1.0, _turn_overlap(a, b, turns).get(labels[g[0]], 0.0) / (b - a))
+            units.append(Unit(len(units), sid, i0, i1, a, b, utext, labels[g[0]], share, is_nonverbal(utext),
+                              crosstalk=bool(near(a, b, overlaps))))
     return units
 
 
@@ -315,8 +383,49 @@ def accepted_merges(units: Sequence[Unit], proposals: Sequence[tuple[str, str]],
     return out
 
 
+CROSSTALK_VOTE_CONF = 0.9      # ngoài vùng chồng lời LLM phải tin từ mức này mới được xét
+PHANTOM_MAX_S = 1.0            # nhãn diarizer chỉ có chừng này giây lời và không đủ dài để nghe giọng
+
+
+def crosstalk_decisions(units: Sequence[Unit], llm: LLMResult) -> dict[int, Decision]:
+    """Quyết định người nói của LLM được dùng khi llm_speaker tắt (docs/adr/1039): chỉ nhãn có sẵn (không
+    NEW), ở
+
+    - đơn vị chạm vùng hai người nói cùng lúc: tiếng ở đó là hỗn hợp hai giọng, nhãn diarizer và embedding đều
+      không đáng tin, còn mạch hội thoại ("Damn it, Kaffee!" không phải Kaffee nói) thì rõ;
+    - đơn vị mà chính embedding giống nhãn LLM chọn hơn nhãn diarizer, và LLM tin từ 0,9 (hai phiếu trên ba);
+    - đơn vị của nhãn "ma": cả phim chỉ có dưới PHANTOM_MAX_S giây, không đơn vị nào đủ dài để nghe
+      giọng, và LLM tin từ 0,9."""
+    total: dict[str, float] = {}
+    heard: set[str] = set()
+    for u in units:
+        total[u.label] = total.get(u.label, 0.0) + u.duration
+        if u.sims or u.f0:
+            heard.add(u.label)
+    out: dict[int, Decision] = {}
+    for u in units:
+        d = llm.decisions.get(u.uid)
+        if d is None or not d.speaker or d.speaker == "NEW" or d.speaker not in total:
+            continue
+        sure = isinstance(d.confidence, (int, float)) and float(d.confidence) >= CROSSTALK_VOTE_CONF
+        sims = u.sims or {}
+        agrees = d.speaker in sims and u.label in sims and sims[d.speaker] > sims[u.label]
+        phantom = u.label not in heard and total[u.label] < PHANTOM_MAX_S
+        if u.crosstalk or (sure and (agrees or phantom)):
+            out[u.uid] = d
+    return out
+
+
 def fuse(units: Sequence[Unit], llm: LLMResult | None, policy: AttributionPolicy) -> dict[int, Final]:
-    """Người nói cuối cùng của từng đơn vị (xem đầu module)."""
+    """Người nói cuối cùng của từng đơn vị (xem đầu module). policy.llm_speaker tắt (mặc định, ADR 1030):
+    người nói là nhãn diarizer, bỏ qua NEW và cặp gộp của LLM, vẫn nhận không lời, kết câu; riêng chỗ hai
+    người nói chồng (crosstalk_decisions, policy.llm_crosstalk) thì xét người nói của LLM."""
+    if not policy.llm_speaker and llm is not None:
+        allowed = crosstalk_decisions(units, llm) if policy.llm_crosstalk else {}
+        kept = {uid: allowed.get(uid) or Decision(nonverbal=d.nonverbal, sentence_end=d.sentence_end,
+                                                        text=d.text)
+                for uid, d in llm.decisions.items()}
+        llm = LLMResult(decisions=kept, corrections=llm.corrections, cast=llm.cast)
     merges = accepted_merges(units, llm.merges, policy) if llm is not None else {}
 
     def canon(lab: str) -> str:
@@ -551,5 +660,6 @@ def punctuated_text(original: str, candidate: Any) -> str | None:
 
 
 __all__ = ["AttributionPolicy", "Decision", "Final", "LLMResult", "NEW_LABEL_PREFIX", "SOURCE_ACOUSTIC",
-           "SOURCE_LLM", "SOURCE_USER", "Unit", "accepted_merges", "build_units", "centroid_sims", "fuse",
+           "SOURCE_LLM", "SOURCE_USER", "Unit", "accepted_merges", "build_units", "centroid_sims",
+           "crosstalk_decisions", "fuse",
            "punctuated_text", "regroup"]

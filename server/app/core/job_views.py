@@ -16,6 +16,8 @@ free, credits 0 (lượt miễn phí). billing_kind null (job tạo trước khi
 
 from __future__ import annotations
 
+import re
+
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Any
@@ -67,6 +69,16 @@ def label_of(value: str) -> str:
     if value == ADDRESSEE_ALL:
         return value
     return value.upper() if value.lower().startswith("spk_") else value
+
+
+_REASON_REF = re.compile(r"\{(SPK_\d+)\}")
+
+
+def api_speaker_reason(text: str | None) -> str | None:
+    """Lý do của LLM nhắc nhân vật bằng {SPK_n} (khâu diarize) -> {spk_n} theo id API; web thay bằng tên."""
+    if not text:
+        return text
+    return _REASON_REF.sub(lambda m: "{" + speaker_id(label_of(m.group(1))) + "}", text)
 
 
 def api_speaker_ref(value: str | None) -> str | None:
@@ -340,7 +352,7 @@ def segment_out(
         speaker=api_speaker_ref(seg.speaker_label),
         speaker_source=seg.speaker_source,  # type: ignore[arg-type]
         speaker_confidence=seg.speaker_confidence,
-        speaker_reason=seg.speaker_reason,
+        speaker_reason=api_speaker_reason(seg.speaker_reason),
         addressee=api_speaker_ref(seg.addressee),
         text=seg.text,
         words=words,

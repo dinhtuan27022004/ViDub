@@ -332,6 +332,8 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
         _touch(job_dir / f"output/r{run_no}/dubbed.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 500)
         _touch(job_dir / f"output/r{run_no}/vi_audio.wav", b"RIFF" + b"\x00" * 300)
         _touch(job_dir / f"output/r{run_no}/preview.mp4", b"\x00\x00\x00\x18ftypisom" + b"\x00" * 200)
+        subtitled = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 700
+        _touch(job_dir / f"output/r{run_no}/dubbed_subtitled.mp4", subtitled)
         for seg in doc["segments"]:
             if isinstance(seg.get("tts"), dict):
                 seg["tts"]["speed"] = 1.1 if seg["id"] == 2 else 1.0
@@ -341,6 +343,7 @@ def stage_writer(stage: StageName, job_dir: Path, doc: dict[str, Any]) -> None:
             "tts_adapter": adapter,
             "video": f"output/r{run_no}/dubbed.mp4",
             "preview": f"output/r{run_no}/preview.mp4",
+            "video_subtitled": f"output/r{run_no}/dubbed_subtitled.mp4",
             "dubbed_audio": f"output/r{run_no}/vi_audio.wav",
             "loudness_lufs": -16.2,
             "applied_speed": {"1": 1.0, "2": 1.1},

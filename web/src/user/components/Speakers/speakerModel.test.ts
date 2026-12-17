@@ -4,14 +4,10 @@ import type { Voice } from '@/api/speakers';
 import type { Segment, Speaker } from '@/api/types';
 
 import {
-  dirtyParts,
-  draftOf,
-  effectiveName,
   fallbackName,
-  isDirty,
-  missingVoiceIds,
+  genderLabel,
+  nameToSave,
   noisySampleSegments,
-  patchPayload,
   pickState,
   previewHelp,
   previewBlockReason,
@@ -19,6 +15,7 @@ import {
   speakerInitials,
   speakerMetaLine,
   speechShares,
+  voiceSourceOf,
   voiceUse,
   waveBars,
 } from './speakerModel';
@@ -92,42 +89,30 @@ describe('tên và bản nháp', () => {
     expect(speakerInitials('Lão Trương')).toBe('LT');
   });
 
-  it('để trống tên thì dùng tên mặc định và không tính là thay đổi', () => {
+  it('để trống tên thì lưu tên mặc định', () => {
     const s = speaker('spk_1');
-    const draft = { ...draftOf(s), name: '   ' };
-    expect(effectiveName(draft, s)).toBe('Nhân vật 2');
-    expect(isDirty(draft, s)).toBe(false);
+    expect(nameToSave('   ', s)).toBe('Nhân vật 2');
+    expect(nameToSave('  Lão Trương ', s)).toBe('Lão Trương');
   });
 
-  it('đổi tên và giọng thì báo phần chưa lưu', () => {
-    const s = speaker('spk_0');
-    const draft = { name: 'Lão Trương', voice_mode: 'voice' as const, voice_id: VOICE.id };
-    expect(dirtyParts(draft, s)).toEqual(['tên', 'giọng']);
-    expect(patchPayload(draft, s)).toEqual({ name: 'Lão Trương', voice_mode: 'voice', voice_id: VOICE.id });
+  it('giới tính máy nhận ra', () => {
+    expect(genderLabel({ relation: { gender: 'female', age_group: null, role: null } })).toBe('Nữ');
+    expect(genderLabel({ relation: { gender: 'male', age_group: 'older', role: null } })).toBe('Nam');
+    expect(genderLabel({ relation: null })).toBeNull();
   });
 
-  it('PATCH chỉ gửi phần đã đổi; chế độ clone gửi voice_id null', () => {
-    const s = speaker('spk_1', { voice_mode: 'voice', voice_id: VOICE.id });
-    expect(patchPayload({ name: s.name, voice_mode: 'clone_per_line', voice_id: VOICE.id }, s)).toEqual({
-      voice_mode: 'clone_per_line',
-      voice_id: null,
-    });
-  });
-
-  it('nhân vật chọn giọng có sẵn mà chưa chọn giọng bị chỉ ra', () => {
-    const a = speaker('spk_0');
-    const c = speaker('spk_2');
-    expect(missingVoiceIds([a, c], { spk_2: { name: 'Nhân vật 3', voice_mode: 'voice', voice_id: null } })).toEqual([
-      'spk_2',
-    ]);
+  it('hai nguồn giọng: giọng gốc (clone, clone_per_line) hoặc giọng có sẵn', () => {
+    expect(voiceSourceOf('clone')).toBe('original');
+    expect(voiceSourceOf('clone_per_line')).toBe('original');
+    expect(voiceSourceOf('voice')).toBe('library');
   });
 });
 
 describe('giọng đang dùng', () => {
   it('theo chế độ và giọng đã chọn', () => {
-    const base = { name: 'X', voice_id: null };
+    const base = { voice_id: null };
     expect(voiceUse({ ...base, voice_mode: 'clone' }, 'Lão Trương', [], false)).toMatchObject({
-      badge: 'Giữ giọng gốc',
+      badge: 'Giọng gốc',
       who: 'Giọng gốc của Lão Trương',
       usesSample: true,
     });
@@ -136,15 +121,15 @@ describe('giọng đang dùng', () => {
       badge: 'Chưa chọn giọng',
       missing: true,
     });
-    expect(voiceUse({ name: 'A', voice_mode: 'voice', voice_id: VOICE.id }, 'A', [VOICE], false).badge).toBe(
+    expect(voiceUse({ voice_mode: 'voice', voice_id: VOICE.id }, 'A', [VOICE], false).badge).toBe(
       'Giọng Nữ miền Bắc trầm',
     );
     expect(voiceUse({ ...base, voice_mode: 'clone' }, 'A', [], true).badge).toBe('Giọng đọc chuẩn');
   });
 
   it('chưa nghe thử được khi câu trống, quá 200 ký tự hoặc chưa chọn giọng', () => {
-    const ok = voiceUse({ name: 'A', voice_mode: 'clone', voice_id: null }, 'A', [], false);
-    const missing = voiceUse({ name: 'A', voice_mode: 'voice', voice_id: null }, 'A', [], false);
+    const ok = voiceUse({ voice_mode: 'clone', voice_id: null }, 'A', [], false);
+    const missing = voiceUse({ voice_mode: 'voice', voice_id: null }, 'A', [], false);
     expect(previewBlockReason('  ', ok)?.bad).toBe(false);
     expect(previewBlockReason('a'.repeat(201), ok)).toEqual({
       text: 'Câu dài hơn 200 ký tự, bạn rút ngắn giúp nhé.',
@@ -156,10 +141,10 @@ describe('giọng đang dùng', () => {
     expect(previewBlockReason('Sao giờ anh mới tới?', ok)).toBeNull();
   });
 
-  it('lời ngắn dưới ô Nghe Thử theo giọng đang dùng', () => {
-    const clone = voiceUse({ name: 'A', voice_mode: 'clone', voice_id: null }, 'A', [], false);
-    const library = voiceUse({ name: 'A', voice_mode: 'voice', voice_id: VOICE.id }, 'A', [VOICE], false);
-    const standard = voiceUse({ name: 'A', voice_mode: 'clone', voice_id: null }, 'A', [], true);
+  it('lời ngắn dưới ô Nghe thử theo giọng đang dùng', () => {
+    const clone = voiceUse({ voice_mode: 'clone', voice_id: null }, 'A', [], false);
+    const library = voiceUse({ voice_mode: 'voice', voice_id: VOICE.id }, 'A', [VOICE], false);
+    const standard = voiceUse({ voice_mode: 'clone', voice_id: null }, 'A', [], true);
     expect(previewHelp(clone, 'clone')).toBe('Chỉ để nghe thử, không đổi video.');
     expect(previewHelp(library, 'voice')).toBe('Đọc bằng giọng Nữ miền Bắc trầm · chỉ để nghe thử.');
     expect(previewHelp(standard, 'clone')).toBe('Đọc bằng Giọng đọc chuẩn · chỉ để nghe thử.');
@@ -177,7 +162,7 @@ describe('sóng âm', () => {
   });
 });
 
-describe('Tóm tắt', () => {
+describe('danh sách nhân vật', () => {
   it('phần trăm lời thoại theo total_speech cộng lại đúng 100', () => {
     const shares = speechShares([
       { id: 'spk_0', total_speech: 96.4 },
@@ -189,8 +174,11 @@ describe('Tóm tắt', () => {
     expect(speechShares([{ id: 'spk_0', total_speech: 0 }])).toEqual({ spk_0: 0 });
   });
 
-  it('dòng mô tả của thẻ', () => {
-    expect(speakerMetaLine({ segment_count: 41, total_speech: 96.4 })).toBe('41 câu thoại · nói tổng cộng 1:36');
+  it('dòng mô tả dưới tên nhân vật', () => {
+    expect(
+      speakerMetaLine({ segment_count: 41, total_speech: 96.4, relation: { gender: 'male', age_group: null, role: null } }),
+    ).toBe('Nam · 41 câu thoại · nói 1:36');
+    expect(speakerMetaLine({ segment_count: 41, total_speech: 96.4, relation: null })).toBe('41 câu thoại · nói 1:36');
   });
 });
 

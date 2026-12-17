@@ -107,7 +107,7 @@ export function TryListen({ jobId, speakerId, mode, voiceId, use, initialText }:
     <section aria-label="Thử nghe câu" className={classes.tryBox}>
       <div className={classes.tryHead}>
         <label htmlFor={inputId} className={classes.h3}>
-          Nghe Thử
+          Nghe thử
         </label>
         <span className={`${classes.tryCount} vd-num`} data-bad={tooLong}>
           {text.length} / {PREVIEW_MAX_CHARS} ký tự

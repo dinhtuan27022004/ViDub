@@ -6,6 +6,7 @@
   `translate/attribution.py`, `translate/llm.py`, `translate/nonverbal.py`, `translate/stage.py`, `core/run.py`,
   `adapters/translate/llm_api.py`), configs (stages.diarize.attribute, evidence), schemas, server, web; sửa ADR
   1004 (gộp lượt ngắn), 1011 (story chỉ mô tả, không sửa nhãn), 0997 (câu không lời)
+- Sửa bởi ADR 1030 (09/12/2026): mục 4 chỉ áp dụng khi bật `llm_speaker`; mặc định người nói theo nhãn âm học.
 
 ## Bối cảnh
 

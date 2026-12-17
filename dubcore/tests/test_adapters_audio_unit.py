@@ -425,7 +425,8 @@ def test_faster_whisper_batched_with_vad_sequential_without(monkeypatch: pytest.
         assert first.words[-1].end == 4.0                       # từ kẹp trong câu
         assert first.asr_confidence == pytest.approx(0.8)
         assert seen == sorted(seen) and seen[-1] == 1.0
-    (mode_vad, kw_vad), (mode_plain, kw_plain) = calls
+    (mode_vad, kw_vad), (_mode_check, kw_check), (mode_plain, kw_plain) = calls
+    assert kw_check["without_timestamps"] is True and kw_check["vad_filter"] is True    # lượt kiểm, ADR 1038
     assert mode_vad == "theo_lo" and kw_vad["vad_filter"] is True and kw_vad["without_timestamps"] is False
     assert kw_vad["batch_size"] == 8 and kw_vad["beam_size"] == 5 and kw_vad["word_timestamps"] is True
     assert mode_plain == "tuan_tu" and kw_plain["vad_filter"] is False and "batch_size" not in kw_plain
@@ -615,7 +616,7 @@ def test_faster_whisper_relaxed_pass_recovers_short_lines_and_rejects_hallucinat
     assert no.asr_confidence == pytest.approx(0.92)
     assert res.speech == speech
     modes = [m for m, _kw in calls]
-    assert modes[0] == "theo_lo" and modes[-1] == "theo_lo" and modes.count("theo_lo") == 2
+    assert modes[0] == "theo_lo" and modes[-1] == "theo_lo" and modes.count("theo_lo") == 3   # chính, kiểm, lượt hai
     assert modes.count("tuan_tu") == 4          # lượt một: mỗi phần sót (đã đệm 0,4 s) một lần
     kw = calls[-1][1]
     assert kw["vad_filter"] is False and kw["without_timestamps"] is True and kw["word_timestamps"] is True
@@ -629,7 +630,7 @@ def test_faster_whisper_relaxed_pass_recovers_short_lines_and_rejects_hallucinat
     adapter._model, adapter._pipeline = model, pipeline
     res = adapter.transcribe(wav, "en", lambda *_: None)
     assert [s.text for s in res.segments] == ["First line.", "Second line."] and res.speech == speech
-    assert [m for m, _kw in calls].count("theo_lo") == 1
+    assert [m for m, _kw in calls].count("theo_lo") == 2
 
 
 # ---- lấp lỗ sau căn mốc: transcribe_gaps và bộ lọc tiếng vọng (docs/adr/1021) ----

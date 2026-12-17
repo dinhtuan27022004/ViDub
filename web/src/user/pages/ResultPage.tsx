@@ -10,7 +10,7 @@ import { rerunChangedSegments, rerunEstimateQuery } from '@/api/segments';
 import type { Job, Segment } from '@/api/types';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { ErrorState } from '@/shared/components/ErrorState';
-import { IconFilm, IconSettings } from '@/shared/components/icons';
+import { IconFilm } from '@/shared/components/icons';
 import { Notice } from '@/shared/components/Notice';
 import { formatCredits } from '@/shared/format';
 import { useJobEvents } from '@/shared/hooks/useJobEvents';
@@ -103,6 +103,7 @@ export function ResultPage() {
   }
 
   const video = latestOutput(outputs.data, 'video');
+  const subtitled = latestOutput(outputs.data, 'video_subtitled');
   const loading = !jobData || outputs.isPending || (!video && outputs.isFetching);
   const failedJob = jobData?.status === 'failed' || jobData?.status === 'cancelled';
   const rebuilding = jobData ? isRebuilding(jobData, video) : false;
@@ -124,16 +125,9 @@ export function ResultPage() {
       journey={
         <div className={classes.heroRow}>
           <ResultHero medal={medal} langLine={langLine} />
-          {canSettle ? (
+          {canSettle && jobData ? (
             <div className={classes.heroActions}>
-              <Button
-                variant="default"
-                size="md"
-                leftSection={<IconSettings size={20} />}
-                onClick={() => setSettingsOpen(true)}
-              >
-                Cài đặt
-              </Button>
+              <VideoSettings jobId={jobId} job={jobData} opened={settingsOpen} onChange={setSettingsOpen} />
             </div>
           ) : null}
         </div>
@@ -178,7 +172,7 @@ export function ResultPage() {
             }
             actions={
               <Button component={Link} to={jobEntryPath(jobId, jobData.status)}>
-                {jobData.status === 'awaiting_review' ? 'Mở Duyệt phụ đề' : 'Xem tiến độ'}
+                {jobData.status === 'awaiting_review' ? 'Mở Sửa phụ đề' : 'Xem tiến độ'}
               </Button>
             }
           />
@@ -291,20 +285,15 @@ export function ResultPage() {
               note={note}
             />
           </section>
-          <DownloadCard video={video} thumbnail={jobData.thumbnail_url} duration={duration} stale={stale} />
+          <DownloadCard
+            video={video}
+            subtitled={subtitled?.run_no === video.run_no ? subtitled : null}
+            thumbnail={jobData.thumbnail_url}
+            duration={duration}
+            stale={stale}
+          />
         </div>
       </PageContainer>
-      <VideoSettings
-        jobId={jobId}
-        job={jobData}
-        segments={segments}
-        opened={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        stale={stale}
-        cost={cost}
-        onRebuild={() => rebuild.mutate()}
-        rebuilding={rebuild.isPending}
-      />
     </>
   );
 }

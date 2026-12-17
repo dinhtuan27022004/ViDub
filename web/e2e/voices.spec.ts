@@ -46,7 +46,7 @@ test('danh sách giọng: hai nhóm, tìm không dấu, lọc, giọng thiếu l
 
   await page.getByRole('radiogroup', { name: 'Nhóm giọng' }).getByText('Giọng của bạn').click();
   await expect(page.getByRole('heading', { level: 4 })).toHaveText(['Lão Trương (Phim mẫu 01)']);
-  await expect(page.getByText('Lưu từ trang Thông tin nhân vật · ngày 07/10/2026')).toBeVisible();
+  await expect(page.getByText('Lưu từ trang Nhân vật và giọng · ngày 07/10/2026')).toBeVisible();
 
   // Nghe mẫu giọng: nút đổi thành Tạm dừng.
   await page.getByRole('button', { name: 'Nghe giọng Lão Trương (Phim mẫu 01)' }).click();
@@ -114,7 +114,7 @@ test('xoá giọng đang dùng: hỏi lại rồi xoá với force=true', async 
 
   await expect(page.getByText('Đã xoá giọng “Lão Trương (Phim mẫu 01)”')).toBeVisible();
   await expect(
-    page.getByText('Một nhân vật trong video “Phỏng vấn tiếng Anh” đã quay về “Giữ giọng gốc của nhân vật”.', {
+    page.getByText('Một nhân vật trong video “Phỏng vấn tiếng Anh” đã quay về “Giọng gốc của nhân vật”.', {
       exact: false,
     }),
   ).toBeVisible();

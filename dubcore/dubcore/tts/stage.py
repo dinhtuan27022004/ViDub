@@ -53,6 +53,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from dubcore.core import jobfile, registry
 from dubcore.core.audio_utils import ensure_wav_format, estimate_speech_seconds
+from dubcore.core.crosstalk import annotate_rooms, crosstalk_ids, overlap_spans
 from dubcore.core.interfaces import (
     EMOTION_ALPHA_KEY,
     EMOTION_REF_KEY,
@@ -73,11 +74,18 @@ from dubcore.core.stage_api import TaskOutcome, run_items, run_segments
 from dubcore.core.timing import Phrase, phrases, segment_speech_window, speech_target_seconds
 from dubcore.translate.budget import count_syllables
 from dubcore.tts.duration import RETRY_REF_KEY, DurationController, DurationPolicy, policy_from_options
-from dubcore.tts.emotion import EmotionPolicy, IntenseRef, build_intense_ref, emotion_ref, neighbor_bounds
+from dubcore.tts.emotion import (
+    EmotionPolicy,
+    IntenseRef,
+    build_intense_ref,
+    build_soft_ref,
+    emotion_ref,
+    neighbor_bounds,
+)
 from dubcore.tts.hashing import checkpoint_id, tts_hash
-from dubcore.tts.intensity import job_intensity
+from dubcore.tts.intensity import job_intensity, measure_lines, quieter_than_ref
 from dubcore.tts.pieces import phrase_parts, pieces_block, tts_text
-from dubcore.tts.ref_condition import Conditioned, RefConditioning, cond_path_for, condition_ref
+from dubcore.tts.ref_condition import Conditioned, RefConditioning, cond_path_for, condition_ref, looped_ref
 from dubcore.tts.refs import (
     LineRefPolicy,
     RefChoice,
@@ -132,6 +140,7 @@ class Synth:
     verifier: Verifier = field(default_factory=lambda: Verifier(VerifyConfig()))
     emotion: EmotionPolicy = field(default_factory=EmotionPolicy)
     emo_plan: _EmotionPlan | None = None
+    mixed_ids: set[int] = field(default_factory=set)   # câu lẫn giọng hai người, không ghép mẫu (ADR 1039)
     borrow_max_s: float = 0.4     # stages.tts.borrow_max_s: lấn khoảng trống sau câu (ADR 1025), 0 là tắt
 
 
@@ -142,6 +151,8 @@ class _EmotionPlan:
     z: dict[int, float]
     bounds: dict[int, tuple[float, float]] = field(default_factory=dict)   # biên câu bên cạnh (câu ngắn)
     intense: dict[str, IntenseRef | None] = field(default_factory=dict)
+    below: dict[int, float] = field(default_factory=dict)            # dB nhỏ hơn mẫu thường (ADR 1039)
+    soft: dict[str, IntenseRef | None] = field(default_factory=dict)
 
 
 @dataclass
@@ -249,6 +260,7 @@ def slot_seconds(seg: Mapping[str, Any]) -> float:
 PHRASE_PAUSE_S = 0.2          # câu nói theo cụm: khoảng ngừng tính cho mỗi ranh giới cụm trong khe của TTS
 BORROW_MAX_S = 0.4            # câu dài hơn khe được lấn tối đa chừng này vào khoảng trống sau (docs/adr/1025)
 BORROW_GUARD_S = 0.15         # ... và dừng trước câu kế tiếp ít nhất chừng này
+CROSSTALK_SLACK = 1.2         # câu nói chồng: khe rộng hơn ước lượng chừng này lần (docs/adr/1039)
 UTTERANCE_OVERHEAD_S = 0.25   # phần mở, dứt của một lần nói cộng vào ước lượng theo âm tiết khi xét lấn
 
 
@@ -271,14 +283,21 @@ def borrowed_target(seg: Mapping[str, Any], target: float, estimate_s: float,
                     segments: Sequence[Mapping[str, Any]], max_s: float = BORROW_MAX_S) -> float:
     """Khe của câu một cụm khi lời Việt ước tính dài hơn khe: nới thêm tối đa max_s vào khoảng trống
     sau chỗ diễn viên dứt, dừng trước câu kế tiếp BORROW_GUARD_S (docs/adr/1025). Giọng Việt nói dư một chút
-    sau khi diễn viên ngậm miệng tự nhiên hơn nhiều so với bị nén nhanh 1,3 lần. Không cần thì giữ target."""
-    if estimate_s <= target + 0.01 or max_s <= 0:
+    sau khi diễn viên ngậm miệng tự nhiên hơn nhiều so với bị nén nhanh 1,3 lần. Không cần thì giữ target.
+    Câu ở chỗ hai người nói chồng (talk_room_s, dubcore.core.crosstalk, docs/adr/1039) được nói dư cả khi
+    đè lên
+    câu của người khác; ước lượng nhân CROSSTALK_SLACK vì các câu chen ngắn thường đọc dài hơn ước lượng."""
+    talk = seg.get("talk_room_s")
+    talk = float(talk) if isinstance(talk, (int, float)) and not isinstance(talk, bool) else 0.0
+    if talk > 0:
+        estimate_s *= CROSSTALK_SLACK
+    if estimate_s <= target + 0.01 or (max_s <= 0 and talk <= 0):
         return target
     _onset, offset = segment_speech_window(seg)
     me, start = int(seg["id"]), float(seg["start"])
     nxt = min((float(s["start"]) for s in segments
                if int(s["id"]) != me and float(s["start"]) > start + 1e-6), default=None)
-    room = max_s if nxt is None else min(max_s, nxt - offset - BORROW_GUARD_S)
+    room = max(talk, max_s if nxt is None else min(max_s, nxt - offset - BORROW_GUARD_S))
     if room <= 0.01:
         return target
     return round(min(float(estimate_s), float(target) + room), 2)
@@ -582,33 +601,42 @@ def _emotion_plan(synth: Synth, job: Mapping[str, Any], overlap_ids: set[int] | 
         assert synth.job_dir is not None
         segments = [s for s in job.get("segments") or [] if isinstance(s, Mapping)]
         ids = overlap_ids if overlap_ids is not None else overlapping_ids(segments)
+        ids = ids | synth.mixed_ids
         z: dict[int, float] = {}
-        if synth.emotion.adaptive or synth.emotion.intense_ref:
+        below: dict[int, float] = {}
+        if synth.emotion.adaptive or synth.emotion.intense_ref or synth.emotion.soft_ref:
             try:
                 z = job_intensity(synth.job_dir, segments, ids)
+                if synth.emotion.soft_ref:
+                    below = quieter_than_ref(measure_lines(synth.job_dir, segments, ids), segments,
+                                             job.get("speakers") or {})
             except Exception as e:
                 if is_oom(e):
                     raise
                 log.warning("không đo được độ mạnh các câu, dùng alpha cố định và mẫu giọng thường: %s", e)
-        synth.emo_plan = _EmotionPlan(z=z, bounds=neighbor_bounds(segments))
+        synth.emo_plan = _EmotionPlan(z=z, bounds=neighbor_bounds(segments), below=below)
     return synth.emo_plan
 
 
 def _intense_for(synth: Synth, plan: _EmotionPlan, label: str, job: Mapping[str, Any],
-                 overlap_ids: set[int] | None, source_lang: str) -> IntenseRef | None:
-    if label not in plan.intense:
+                 overlap_ids: set[int] | None, source_lang: str, soft: bool = False) -> IntenseRef | None:
+    """Mẫu giọng mạnh (hoặc mẫu giọng nhỏ khi soft) của nhân vật, dựng một lần mỗi lượt chạy."""
+    cache = plan.soft if soft else plan.intense
+    if label not in cache:
         assert synth.job_dir is not None
         segments = [s for s in job.get("segments") or [] if isinstance(s, Mapping)]
-        ids = overlap_ids if overlap_ids is not None else overlapping_ids(segments)
+        ids = (overlap_ids if overlap_ids is not None else overlapping_ids(segments)) | synth.mixed_ids
+        build, measure = (build_soft_ref, plan.below) if soft else (build_intense_ref, plan.z)
         try:
-            plan.intense[label] = build_intense_ref(synth.job_dir, label, segments, plan.z, synth.emotion,
-                                                    synth.ref_cond, ids, ref_lang=source_lang)
+            cache[label] = build(synth.job_dir, label, segments, measure, synth.emotion, synth.ref_cond, ids,
+                                 ref_lang=source_lang)
         except Exception as e:
             if is_oom(e):
                 raise
-            log.warning("nhân vật %s: không dựng được mẫu giọng mạnh, dùng mẫu thường: %s", label, e)
-            plan.intense[label] = None
-    return plan.intense[label]
+            log.warning("nhân vật %s: không dựng được mẫu giọng %s, dùng mẫu thường: %s", label,
+                        "nhỏ" if soft else "mạnh", e)
+            cache[label] = None
+    return cache[label]
 
 
 def _with_emotion(synth: Synth, choice: RefChoice, seg: Mapping[str, Any], overlap_ids: set[int] | None,
@@ -625,17 +653,19 @@ def _with_emotion(synth: Synth, choice: RefChoice, seg: Mapping[str, Any], overl
     plan = _emotion_plan(synth, job, overlap_ids)
     z = plan.z.get(idx)
     z_ref = 0.0
-    intense = False
-    if pol.intense_ref and z is not None and z >= pol.intense_z and choice.voice_mode == "clone" \
-            and choice.label:
-        ir = _intense_for(synth, plan, choice.label, job, overlap_ids, source_lang)
+    intense = soft = False
+    clone = choice.voice_mode == "clone" and bool(choice.label)
+    want_soft = pol.soft_ref and clone and plan.below.get(idx, 0.0) >= pol.soft_db
+    if want_soft or (pol.intense_ref and z is not None and z >= pol.intense_z and clone):
+        ir = _intense_for(synth, plan, str(choice.label), job, overlap_ids, source_lang, soft=want_soft)
         if ir is not None:
             extra = dict(choice.extra)
             extra["speaker_cond"] = extra.get("cond") or {"ref_file": choice.hash_path}
             extra["cond"] = ir.meta()
             choice = replace(choice, ref=ir.ref, hash_path=ir.rel, digest=ir.digest, extra=extra,
                              speaker_ref=choice.ref)
-            z_ref, intense = ir.center, True
+            soft, intense = want_soft, not want_soft
+            z_ref = 0.0 if soft else ir.center
     try:
         emo = emotion_ref(synth.job_dir, seg, pol, overlap=segment_overlaps(seg, overlap_ids),
                           alpha=pol.line_alpha(z, z_ref), bounds=plan.bounds.get(idx))
@@ -645,7 +675,7 @@ def _with_emotion(synth: Synth, choice: RefChoice, seg: Mapping[str, Any], overl
         log.warning("câu %s: không cắt được mẫu cảm xúc, dùng cảm xúc của mẫu giọng: %s",
                     jobfile.seg_id(idx), e)
         return choice
-    return replace(choice, emotion=replace(emo, intensity=z, intense_ref=intense))
+    return replace(choice, emotion=replace(emo, intensity=z, intense_ref=intense, soft_ref=soft))
 
 
 def _condition(synth: Synth, ref: VoiceRef, out: Path, *, label: str | None, speakers: Mapping[str, Any],
@@ -673,7 +703,7 @@ def _condition(synth: Synth, ref: VoiceRef, out: Path, *, label: str | None, spe
         result = condition_ref(ref, out, synth.ref_cond, label=label, segments=segments, vocals=vocals,
                                exclude_spans=spans,
                                overlap_ids=(overlap_ids if overlap_ids is not None
-                                            else overlapping_ids(segments)),
+                                            else overlapping_ids(segments)) | synth.mixed_ids,
                                augment=augment)
     except Exception as e:   # mẫu lặng hẳn, ffmpeg lỗi...: giữ hành vi cũ (mẫu gốc), không làm hỏng câu
         if is_oom(e):
@@ -712,6 +742,11 @@ def _conditioned_choice(synth: Synth, choice: RefChoice, speakers: Mapping[str, 
                          digest=choice.digest, info=choice.info, extra=extra, speaker_ref=speaker_ref,
                          label=choice.label, voice_id=choice.voice_id)
     extra["cond"] = cond.meta(job_dir)
+    if speaker_ref is None and augment:   # mẫu nhân vật quá ngắn: lần sinh lại thử bản lặp hai lần (ADR 1039)
+        speaker_ref = looped_ref(cond, synth.ref_cond)
+        if speaker_ref is not None:
+            extra["speaker_cond"] = {**cond.meta(job_dir), "ref_looped": True,
+                                     "ref_file": jobfile.rel_path(job_dir, Path(speaker_ref.wav_path))}
     return RefChoice(ref=cond.ref, voice_mode=choice.voice_mode, hash_path=choice.hash_path,
                      digest=file_digest(cond.path), info=choice.info, extra=extra, speaker_ref=speaker_ref,
                      label=choice.label, voice_id=choice.voice_id)
@@ -759,6 +794,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
     source_lang = source_lang_of(job, cfg)
     only_stale = bool((cfg.get("run") or {}).get("only_stale", False))
     overlap_ids = overlapping_ids(all_segments)
+    synth.mixed_ids = crosstalk_ids(all_segments, overlap_spans(job))
+    annotate_rooms(job)
     todo: list[tuple[dict[str, Any], RefChoice, float]] = []
     for seg in with_vi:
         choice = _choice_for(synth, seg, speakers, source_lang, overlap_ids, job)
@@ -855,6 +892,8 @@ def run_task(task: str, job_dir: Path, cfg: dict[str, Any], segment_ids: list[st
     try:
         def one(sid: str) -> dict[str, Any]:
             current = jobfile.load(job_dir)
+            synth.mixed_ids = crosstalk_ids(current.get("segments") or [], overlap_spans(current))
+            annotate_rooms(current)
             seg = jobfile.find_segments(current, [sid])[0]
             if seg.get("keep_original") or not isinstance(seg.get("vi"), str) or not seg["vi"].strip():
                 raise StageError("TTS_FAILED", f"Câu {sid} chưa có lời tiếng Việt",
@@ -862,8 +901,9 @@ def run_task(task: str, job_dir: Path, cfg: dict[str, Any], segment_ids: list[st
             params = task_params.get(sid) or {}
             parts, found, _t = phrased(seg)
             target = params.get("target_duration")
-            target = round(float(target), 2) if isinstance(target, (int, float)) and target > 0 \
-                else line_target(synth, seg, current.get("segments") or [])[1]
+            given = round(float(target), 2) if isinstance(target, (int, float)) and target > 0 else None
+            target = given if given is not None and not seg.get("talk_room_s") \
+                else max(given or 0.0, line_target(synth, seg, current.get("segments") or [])[1])
             mode = _duration_mode(params.get("duration_mode", synth.duration_mode))
             seed = _int_or_none(params.get("seed")) if "seed" in params else synth.stage_seed
             factor = params.get("duration_factor")

@@ -43,6 +43,32 @@ diện người dùng không bao giờ hiện mã lỗi.
 Chạy xong một kịch bản thì đánh dấu `- [x] Đạt (ngày, người chạy, commit, máy)`; chưa đạt thì để trống và ghi lý
 do cùng issue liên quan ngay dưới kịch bản.
 
+## Lần chạy 16/12/2026
+
+Cả 64 kịch bản được chạy tự động (gọi API bằng script và điều khiển trình duyệt thật) trên một CSDL và thư mục dữ
+liệu riêng, dựng bằng `scripts/seed_samples.py`. Kết quả từng kịch bản nằm ngay dưới kịch bản đó.
+
+| Nhóm | Số kịch bản | Đạt | Không đạt | Chưa làm |
+|---|---|---|---|---|
+| Tải lên và tạo job | 5 | 5 | 0 | 0 |
+| Theo dõi tiến độ | 2 | 2 | 0 | 0 |
+| Biên tập phụ đề | 7 | 7 | 0 | 0 |
+| Nhân vật, xưng hô và giọng nói | 11 | 10 | 1 | 0 |
+| Xem và tải kết quả | 3 | 3 | 0 | 0 |
+| Quản lý job | 7 | 7 | 0 | 0 |
+| Đánh giá | 4 | 4 | 0 | 0 |
+| Hệ thống và đăng nhập | 5 | 5 | 0 | 0 |
+| Tài khoản và credit | 11 | 10 | 0 | 1 |
+| Khu quản trị | 9 | 9 | 0 | 0 |
+| Tổng | 64 | 62 | 1 | 1 |
+
+- Trong 62 kịch bản đạt, 27 kịch bản có điểm khác lời kịch bản (hành vi đã đổi theo ADR, hoặc số liệu mẫu khác); mỗi
+  điểm khác được ghi ở dòng "Khác lời kịch bản".
+- Không đạt: F74. Chưa làm: F57. F21, F30 và F76 không đạt ở lần chạy đầu, đã sửa và chạy lại đạt trong cùng ngày.
+- Profile dev dùng mô hình giả cho mọi khâu AI, chỉ tách âm thanh và ghép video là ffmpeg thật. Lần chạy này kiểm
+  luồng thao tác, quyền truy cập và credit; không nói lên chất lượng dịch hay chất lượng giọng.
+- Chưa có thành viên nhóm nào chạy lại bằng tay, và chưa chạy trên máy demo GPU với mô hình thật (mốc 4).
+
 ## Bốn mốc chạy lại
 
 ### 1. CLI đầu-cuối (trong GĐ1)

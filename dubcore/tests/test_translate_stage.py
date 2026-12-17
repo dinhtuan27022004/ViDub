@@ -361,7 +361,7 @@ def test_mismatch_and_too_long_flags(
     tmp_path: Path, pipeline_cfg: dict[str, Any], fake_translator: dict[str, Any]
 ) -> None:
     job = build_job(2)
-    job["segments"][1]["end"] = round(job["segments"][1]["start"] + 0.6, 2)  # floor(0,6 / 0,24) = 2 âm tiết
+    job["segments"][1]["end"] = round(job["segments"][1]["start"] + 0.45, 2)  # 0,45 / 0,24 × 1,3 = 2 âm tiết
     jd = write_job(tmp_path, job)
     fake_translator["wrong"] = True
     translate_stage.run(jd, make_cfg(pipeline_cfg, jd, stage_over=stage_over()), progress.MemoryChannel())
@@ -369,7 +369,7 @@ def test_mismatch_and_too_long_flags(
     assert [len(c) for c in fake_translator["calls"]] == [2, 2, 1, 1]  # dịch, dịch lại, rút gọn 2 lần
     assert fake_translator["contexts"][1].strict_address is True
     assert all(s["flags"]["address_mismatch"] is True for s in out)
-    assert out[1]["vi_max_chars"] == 10 and out[1]["flags"]["too_long"] is True
+    assert out[1]["vi_max_chars"] == 8 and out[1]["flags"]["too_long"] is True
     assert (out[1]["vi_min_syllables"], out[1]["vi_max_syllables"]) == (2, 2)
     assert out[0]["flags"]["too_long"] is False and out[0]["flags"]["too_short"] is False
 
@@ -483,6 +483,34 @@ def test_retranslate_task(
     assert done["syllables"] == 10 and done["too_short"] is False
     ctx = fake_translator["contexts"][0]
     assert ctx.hint == "nhẹ nhàng hơn" and [ln["id"] for ln in ctx.after] == [13] and ctx.before == []
+
+
+def test_retranslate_readdress_keeps_manual_edit(
+    tmp_path: Path, pipeline_cfg: dict[str, Any], load_fixture: Any, fake_translator: dict[str, Any]
+) -> None:
+    """Câu đã sửa tay trong lô approve ma trận chỉ đổi từ gọi, giữ lời người dùng và vi_edited (ADR 1033)."""
+    def mutate(job: dict[str, Any]) -> None:
+        job["segments"][0].update(
+            vi="Sao giờ này anh mới tới, tôi đợi mãi?", vi_edited=True, tts={"audio": "tts/12.wav"},
+            translation={"stale": True, "matrix_version": 1},
+        )
+        job["address_matrix"]["cells"][0]["term"] = "cô"
+        job["task_params"] = {"seg_00012": {"task_id": "task_r4d8w2nc", "readdress": True}}
+
+    jd = task_job(tmp_path, load_fixture, mutate)
+    ch = progress.MemoryChannel("translate")
+    out = translate_stage.run_task(
+        "retranslate", jd, make_cfg(pipeline_cfg, jd, "retranslate", stage_over=stage_over()),
+        ["seg_00012"], ch,
+    )
+    assert out.done == ["seg_00012"]
+    seg = jobfile.load(jd, validate=True)["segments"][0]
+    assert seg["vi"] == "Sao giờ này cô mới tới, tôi đợi mãi?" and seg["vi_edited"] is True
+    assert seg["tts_stale"] is True and seg["translation"] == {"stale": False, "matrix_version": 2}
+    assert seg["flags"]["address_mismatch"] is False
+    assert fake_translator["contexts"] == []          # không dịch lại
+    done = ch.of("segment_done")[0]
+    assert done["readdressed"] is True and done["previous_vi"] == "Sao giờ này anh mới tới, tôi đợi mãi?"
 
 
 def test_retranslate_unknown_segment_fails_alone(

@@ -17,7 +17,7 @@
 - Chạy nhiều job song song trên GPU, nhiều GPU, Kubernetes, MinIO hoặc S3.
 - Tạo bộ MOS trên web; bộ MOS chỉ tạo bằng script. Lượt trả lời xoá theo mã người nghe đưa.
 - Snapshot job.json sau từng khâu, Flower, ELK, Grafana.
-- Mở dịch vụ ra Internet, HTTPS công khai, công bố video kết quả, gửi email thật ra Internet (máy demo dùng hộp thư thử cục bộ).
+- Mở dịch vụ ra Internet, HTTPS công khai, công bố video kết quả. Thư đặt lại mật khẩu đã gửi được qua SMTP thật khi cấu hình SMTP_HOST (ADR 1031); chưa cấu hình thì ghi vào hộp thư thử cục bộ.
 - Lip-sync, chỉnh khẩu hình, lồng tiếng thời gian thực.
 - Thu tiền thật, cổng thanh toán production, lưu hay xử lý số thẻ; sandbox chỉ là could (F59).
 - Hoá đơn giá trị gia tăng, hoá đơn điện tử, kế toán; hoá đơn chỉ là hoá đơn minh hoạ của thanh toán thử.

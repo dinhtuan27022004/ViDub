@@ -241,6 +241,10 @@ def clean_term(value: Any) -> str | None:
     return t
 
 
+# Cờ trong speakers[].relation: giới tính do người dùng sửa ở bảng Cách xưng hô (docs/adr/1036).
+USER_GENDER_KEY = "gender_by_user"
+
+
 def clean_relation(value: Any, gender_hint: str | None = None) -> dict[str, Any]:
     """{age_group, gender, role} với giá trị ngoài danh sách thành None; thiếu giới tính thì lấy giới tính
     đoán theo cao độ của khâu diarize."""
@@ -398,6 +402,10 @@ def suggest_address(llm: Any, segments: Sequence[Mapping[str, Any]], speakers: M
             if raw.get(key) in (None, "", "null") and value is not None:
                 raw[key] = value
         relation[lab] = clean_relation(raw, infos[lab].get("gender"))
+        prior = infos[lab].get("relation") or {}
+        if prior.get(USER_GENDER_KEY):   # người dùng đã sửa giới tính (docs/adr/1036): máy không đoán đè
+            relation[lab]["gender"] = prior.get("gender") if prior.get("gender") in GENDERS else None
+            relation[lab][USER_GENDER_KEY] = True
     prog(0.9, "Gợi ý cách xưng hô")
     pairs = Counter((str(s["speaker"]), addressee[int(s["id"])]) for s in segs)
     cells: list[dict[str, Any]] = []

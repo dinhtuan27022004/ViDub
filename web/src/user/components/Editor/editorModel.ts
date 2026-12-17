@@ -158,12 +158,32 @@ export interface FlagContext {
   freshVoice: boolean;
   /** Lời đang hiện khác lời đã lưu (đang chờ tự lưu). */
   dirty: boolean;
+  /** Tên nhân vật theo id, để thay {spk_n} trong lý do "Người nói chưa chắc". */
+  speakers?: ReadonlyMap<string, Pick<SpeakerInfo, 'name'>>;
 }
 
 const VOICE_STALE_TIP = 'Câu này đã đổi nên cần đọc lại giọng. Hệ thống làm việc này khi bạn tạo lại video.';
 
 /** Lời nhắc của nhãn "Người nói chưa chắc" khi máy không ghi lý do (ADR 1017). */
 export const SPEAKER_CONFLICT_TIP = 'Giọng nghe giống một người nhưng lời thoại hợp với người khác. Bạn nghe lại rồi chọn đúng người nói.';
+
+const LEGACY_SPEAKER_TAG = /\bP\d+\b/;
+const SPEAKER_REF = /\{([^{}]+)\}/g;
+
+/**
+ * Lý do của máy cho nhãn "Người nói chưa chắc", nhắc nhân vật bằng {spk_n}: thay bằng tên đang hiện. Job cũ còn
+ * nhãn nội bộ P1, P2… của prompt, hoặc nhân vật không còn (đã gộp), thì null để hiện lời nhắc chung.
+ */
+export function speakerReasonText(
+  reason: string | null | undefined,
+  speakers: ReadonlyMap<string, Pick<SpeakerInfo, 'name'>> | undefined,
+): string | null {
+  const text = reason?.trim();
+  if (!text || LEGACY_SPEAKER_TAG.test(text)) return null;
+  const ids = [...text.matchAll(SPEAKER_REF)].map((m) => m[1] ?? '');
+  if (ids.some((id) => !speakers?.get(id)?.name)) return null;
+  return text.replace(SPEAKER_REF, (_match, id: string) => speakers?.get(id)?.name ?? '');
+}
 
 export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): FlagView {
   switch (key) {
@@ -200,7 +220,7 @@ export function flagView(key: FlagKey, segment: Segment, ctx: FlagContext): Flag
         action2: 'Đã kiểm tra xong',
       };
     case 'speaker': {
-      const reason = segment.speaker_reason?.trim();
+      const reason = speakerReasonText(segment.speaker_reason, ctx.speakers);
       return {
         key,
         label: 'Người nói chưa chắc',
@@ -390,6 +410,25 @@ export function segmentAt<T extends Pick<Segment, 'start' | 'end'>>(segments: re
     if (item && item.start <= t + EPS && t < item.end - EPS) return item;
   }
   return null;
+}
+
+/**
+ * Câu ứng với chỗ bấm trên dòng thời gian: câu đang nói tại t, không có thì câu có mép gần t nhất (khoảng lặng giữa hai
+ * câu chọn câu gần hơn). Danh sách rỗng thì null.
+ */
+export function segmentNear<T extends Pick<Segment, 'start' | 'end'>>(segments: readonly T[], t: number): T | null {
+  const at = segmentAt(segments, t);
+  if (at) return at;
+  let best: T | null = null;
+  let gap = Infinity;
+  for (const item of segments) {
+    const d = t < item.start ? item.start - t : t - item.end;
+    if (d < gap) {
+      gap = d;
+      best = item;
+    }
+  }
+  return best;
 }
 
 export interface TimelineWindow {

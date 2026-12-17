@@ -1,6 +1,7 @@
 # 1022. Mẫu giọng mạnh theo nhân vật, mẫu cảm xúc cho câu ngắn và alpha cảm xúc theo câu
 
 - Trạng thái: chấp nhận (25/11/2026). Bật mẫu giọng mạnh và nới cửa sổ câu ngắn; alpha theo câu có sẵn nhưng tắt
+- Sửa bởi: ADR 1039 (thêm mẫu giọng nhỏ cho câu nói khẽ)
 - Phạm vi: dubcore (`tts/intensity.py` mới, `tts/emotion.py`, `tts/stage.py`), configs (stages.tts.emotion),
   schemas (segmentTts.emotion.intensity, intense_ref)
 - Nối tiếp: ADR 1020 (mẫu cảm xúc theo câu)

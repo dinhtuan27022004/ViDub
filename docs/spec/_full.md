@@ -3724,7 +3724,7 @@ Mã trả về
 - 400 VALIDATION_ERROR: status không thuộc 7 trạng thái (queued, running, awaiting_speakers, awaiting_review, completed, failed, cancelled), sort sai giá trị, page nhỏ hơn 1, page_size lớn hơn 100
 - 401 UNAUTHORIZED
 
-sort nhận newest (mặc định, created_at giảm dần), oldest (created_at tăng dần), title (tên từ A đến Z, không phân biệt hoa thường) hoặc longest (video dài nhất trước), ứng với ô Sắp xếp của trang Dự án của tôi; sắp ở server nên đúng trên mọi trang kết quả. status_counts đếm mọi job của người gọi theo từng trạng thái, không phụ thuộc status, q và page, để hiện số video trong ô Lọc của Dự án của tôi (Tất cả là tổng; Đang xử lý là queued cộng running, mục đó gửi status=queued,running; Chờ bạn duyệt là awaiting_speakers cộng awaiting_review). Trang chủ dùng GET /api/v1/me/dashboard. status nhận nhiều giá trị ngăn bằng dấu phẩy, q tìm không phân biệt hoa thường trong title và tên file gốc. Mục danh sách là bản rút gọn không có stages và options, error_code là jobs.error.code khi job failed. Nút trên thẻ theo trạng thái: awaiting_speakers mở Thông tin nhân vật, awaiting_review mở Duyệt phụ đề. Chỉ trả job của người gọi, kể cả job mẫu khi người gọi là chủ (tài khoản demo Minh Anh). Mỗi mục có thêm billing của lượt hiện tại và credits_spent (tổng các khoản đã trừ của video).
+sort nhận newest (mặc định, created_at giảm dần), oldest (created_at tăng dần), title (tên từ A đến Z, không phân biệt hoa thường) hoặc longest (video dài nhất trước), ứng với ô Sắp xếp của trang Dự án của tôi; sắp ở server nên đúng trên mọi trang kết quả. q tìm trong title và tên file gốc, không phân biệt hoa thường; gõ không dấu thì ra cả tên có dấu (phim mau ra Phim mẫu 01), gõ có dấu thì khớp đúng dấu. status_counts đếm mọi job của người gọi theo từng trạng thái, không phụ thuộc status, q và page, để hiện số video trong ô Lọc của Dự án của tôi (Tất cả là tổng; Đang xử lý là queued cộng running, mục đó gửi status=queued,running; Chờ bạn duyệt là awaiting_speakers cộng awaiting_review). Trang chủ dùng GET /api/v1/me/dashboard. status nhận nhiều giá trị ngăn bằng dấu phẩy, q tìm không phân biệt hoa thường trong title và tên file gốc. Mục danh sách là bản rút gọn không có stages và options, error_code là jobs.error.code khi job failed. Nút trên thẻ theo trạng thái: awaiting_speakers mở Thông tin nhân vật, awaiting_review mở Duyệt phụ đề. Chỉ trả job của người gọi, kể cả job mẫu khi người gọi là chủ (tài khoản demo Minh Anh). Mỗi mục có thêm billing của lượt hiện tại và credits_spent (tổng các khoản đã trừ của video).
 
 ##### ▸ GET /api/v1/jobs/{job_id}Xem chi tiết job: trạng thái, tiến độ tổng, tuỳ chọn và 7 khâu. [Must] cần đăng nhập
 
@@ -4833,7 +4833,7 @@ Mã trả về
 - 409 JOB_NOT_REVIEWABLE
 - 409 JOB_ARCHIVED
 
-Nhận name, voice_mode, voice_id. Không nhận giới tính: relation do address_suggest suy ra và chỉ đọc. Đặt voice_mode "clone" hoặc "clone_per_line" thì voice_id tự về null. clone_per_line (F75) dùng chính đoạn gốc của từng câu (cắt từ stems/vocals.wav theo start, end) làm mẫu giọng cho câu đó; câu quá ngắn hoặc ồn (ngưỡng chốt trong adapter) thì lùi về refs/SPK_n.wav của nhân vật; adapter có needs_ref_text=true dùng text của câu làm lời mẫu. Gửi {"voice_mode": "voice", "voice_id": null} được chấp nhận, nghĩa là chưa chọn giọng; speakers/confirm trả 422 SPEAKER_VOICE_MISSING, approve và synthesize trả 422 REVIEW_INCOMPLETE với nhân vật này trong speakers_without_voice cho tới khi có voice_id. Khi cắt thư viện giọng theo thứ tự cắt, VoicePicker ẩn lựa chọn voice. Đổi tên ảnh hưởng hiển thị, ma trận xưng hô, export và prompt của lần dịch sau; đổi giọng làm affected_segments câu đã có giọng bị tts.stale=true. Trang Thông tin nhân vật lưu từng thay đổi bằng endpoint này, còn nút “Tiếp tục” gọi speakers/confirm. Đổi giọng không tốn credit; tạo lại video sau đó cũng miễn phí vì khoá giọng <adapter>_m<mức> của lượt chạy không đổi.
+Nhận name, voice_mode, voice_id. Không nhận giới tính: relation do address_suggest suy ra; giới tính sửa ở bảng xưng hô (genders của PUT address-matrix, docs/adr/1036) và chỉ ảnh hưởng xưng hô, không ảnh hưởng giọng. Đặt voice_mode "clone" hoặc "clone_per_line" thì voice_id tự về null. clone_per_line (F75) dùng chính đoạn gốc của từng câu (cắt từ stems/vocals.wav theo start, end) làm mẫu giọng cho câu đó; câu quá ngắn hoặc ồn (ngưỡng chốt trong adapter) thì lùi về refs/SPK_n.wav của nhân vật; adapter có needs_ref_text=true dùng text của câu làm lời mẫu. Gửi {"voice_mode": "voice", "voice_id": null} được chấp nhận, nghĩa là chưa chọn giọng; speakers/confirm trả 422 SPEAKER_VOICE_MISSING, approve và synthesize trả 422 REVIEW_INCOMPLETE với nhân vật này trong speakers_without_voice cho tới khi có voice_id. Khi cắt thư viện giọng theo thứ tự cắt, VoicePicker ẩn lựa chọn voice. Đổi tên ảnh hưởng hiển thị, ma trận xưng hô, export và prompt của lần dịch sau; đổi giọng làm affected_segments câu đã có giọng bị tts.stale=true. Trang Thông tin nhân vật lưu từng thay đổi bằng endpoint này, còn nút “Tiếp tục” gọi speakers/confirm. Đổi giọng không tốn credit; tạo lại video sau đó cũng miễn phí vì khoá giọng <adapter>_m<mức> của lượt chạy không đổi.
 
 ##### ▸ GET /api/v1/jobs/{job_id}/speakers/{speaker_id}/ref-audioNghe mẫu giọng tham chiếu cắt từ phim dùng để clone cho nhân vật. [Must] cần đăng nhập
 
@@ -5211,7 +5211,7 @@ Mã trả về
 - 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
 - 404 ADDRESS_MATRIX_NOT_FOUND: chưa gọi speakers/confirm
 
-Trang Ma trận xưng hô (F73) dựng bảng từ response: hàng là người nói kèm dòng mô tả suy từ relation (“Nam · lớn tuổi”, “Nam · trẻ hơn”, “Chưa rõ · cấp trên”), cột là người nghe cộng cột “Cả nhóm” (to là "all"); caption “Người ở hàng gọi người ở cột như thế nào”. Mỗi ô một từ gọi; dưới ô là line_count và nhãn “Gợi ý” khi edited=false, nút “Về gợi ý” khi edited=true. Đường chéo là self_terms (nhãn “Tự xưng”, mặc định “tôi”), một giá trị mỗi nhân vật, chưa đổi theo người nghe (hạn chế đã biết). Ô có line_count 0 hiện “—” với lời “Hai nhân vật này không nói chuyện trực tiếp”. status "suggesting" khi address_suggest chưa xong (cells rỗng, trang chờ address_matrix.updated), "ready" khi đã có gợi ý. approved_version là version đã duyệt gần nhất, null khi chưa duyệt. Banner ví dụ theo ô đang chọn, ví dụ “Ví dụ: Nhân vật 2 gọi Lão Trương là “ông”.”, do frontend ghép từ ô và một câu của cặp.
+Ngăn kéo Cách xưng hô trong Sửa phụ đề (docs/adr/1035, 1036) dựng ma trận từ response: hàng là người nói, cột là người được gọi, cộng cột “Cả nhóm” (to là "all") khi có ô line_count > 0 gọi cả nhóm. Đầu hàng là tên kèm vai vế suy từ relation (“cấp trên”) và nút giới tính Nam / Nữ / Chưa rõ: bấm là gửi PUT với genders, bảng hiện ngay từ gọi đã đổi và một dòng báo dưới bảng (chỉ khi giới tính thật sự đổi). Ô chéo là self_terms (chữ “tự xưng” dưới ô, mặc định “tôi”, một giá trị mỗi nhân vật, chưa đổi theo người nghe, hạn chế đã biết); ô khác là từ gọi kèm số câu. Ô có line_count 0 để trống. Ô edited=true có vạch màu bên trái và nút “Về gợi ý”. status "suggesting" khi address_suggest chưa xong (cells rỗng, trang chờ address_matrix.updated), "ready" khi đã có gợi ý. approved_version là version đã duyệt gần nhất, null khi chưa duyệt.
 
 ##### ▸ PUT /api/v1/jobs/{job_id}/address-matrixLưu từ gọi của các ô và từ tự xưng; job đã dịch thì đánh dấu câu của cặp bị đổi cần dịch lại. [Must] cần đăng nhập
 
@@ -5227,7 +5227,9 @@ Request
   ]
 }
 
-term null nghĩa là “Về gợi ý”; ô và nhân vật không gửi thì giữ nguyên.
+term null nghĩa là “Về gợi ý”; ô và nhân vật không gửi thì giữ nguyên. Trường tuỳ chọn genders sửa giới tính
+nhân vật (docs/adr/1036), ví dụ {"version": 3, "genders": {"spk_0": "female"}}; giá trị "male", "female" hoặc
+null (chưa rõ).
 ```
 
 Response
@@ -5243,16 +5245,19 @@ Response
     {"from": "spk_1", "to": "spk_0", "term": "bác", "suggested_term": "ông", "edited": true, "line_count": 38},
     {"from": "spk_2", "to": "spk_1", "term": "cậu", "suggested_term": "cậu", "edited": false, "line_count": 5}
   ],
+  "suggested_self_terms": {"spk_0": "tôi", "spk_1": "tôi", "spk_2": "tôi"},
+  "speakers": [ … như GET … ],
   "stale_segments": 46
 }
 
-cells đủ 9 ô như GET, ví dụ rút gọn còn 2 ô vừa đổi. Ví dụ ứng với job đã dịch (awaiting_review).
+cells đủ 9 ô như GET, ví dụ rút gọn còn 2 ô vừa đổi; speakers cùng dạng GET (có relation sau khi sửa giới tính).
+Ví dụ ứng với job đã dịch (awaiting_review).
 ```
 
 Mã trả về
 
 - 200 Đã lưu
-- 400 VALIDATION_ERROR: thiếu version; from hoặc to không thuộc nhân vật của job; from bằng to (tự xưng gửi ở self_terms); term rỗng hoặc dài hơn 20 ký tự
+- 400 VALIDATION_ERROR: thiếu version; from, to hoặc khoá của genders không thuộc nhân vật của job; giới tính khác male, female, null; from bằng to (tự xưng gửi ở self_terms); term rỗng hoặc dài hơn 20 ký tự
 - 401 UNAUTHORIZED
 - 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
 - 404 ADDRESS_MATRIX_NOT_FOUND: chưa gọi speakers/confirm
@@ -5262,6 +5267,13 @@ Mã trả về
 - 409 JOB_ARCHIVED
 
 Lưu ngay, không tạo task, mỗi lần lưu tăng version và phát address_matrix.updated. Web gửi khi bấm “Tiếp tục” (bước “Lưu ma trận xưng hô” của hộp “Đang dịch phụ đề”) rồi gọi approve; có thể gửi sớm hơn khi người dùng rời ô. Job còn awaiting_speakers thì stale_segments luôn 0. Job đã qua translate (awaiting_review hoặc completed): câu thuộc cặp có từ gọi đổi và mọi câu của người nói có tự xưng đổi được đặt translation.stale=true; ví dụ đổi Nhân vật 2 gọi Lão Trương thành “bác” (38 câu) và tự xưng thành “em” (46 câu của Nhân vật 2, đã gồm 38 câu kia) cho stale_segments 46. Lời Việt và giọng của các câu đó giữ nguyên tới khi approve ma trận chạy dịch lại. Miễn phí.
+
+genders áp trước cells và self_terms trong cùng giao dịch: server ghi relation.gender, giới tính nhân vật và
+story.characters, đặt cờ giới tính do người dùng đặt (address_suggest chạy lại không đoán đè; cờ không trả ra API),
+rồi đổi bằng luật mọi từ người khác gọi nhân vật đó và từ tự xưng của nhân vật đó, cả từ gợi ý: anh ↔ chị, ông ↔
+bà, chú/cậu → cô, “cô” sang nam thành “chú” nếu lớn tuổi, ngược lại “cậu”; từ trung tính (tôi, em, bác, bạn…) giữ
+nguyên. Câu của cặp có từ đổi được đánh dấu stale như sửa ô; phát speaker.updated cho nhân vật đổi giới tính. Giới
+tính chỉ dùng cho xưng hô: giọng lồng tiếng đọc theo mẫu giọng của nhân vật hoặc giọng đã chọn nên không đổi. Gửi lại giới tính đang có chỉ đặt cờ, không đổi từ nào.
 
 ##### ▸ POST /api/v1/jobs/{job_id}/address-matrix/approveDuyệt ma trận xưng hô: job chờ nhân vật chuyển sang dịch; job đã dịch thì dịch lại các câu stale. [Must] cần đăng nhập
 
@@ -5312,7 +5324,7 @@ Mã trả về
 - 429 QUEUE_FULL: chỉ khi job còn awaiting_speakers vì job về queued; kiểm như approve
 - 503 GPU_UNAVAILABLE: chỉ khi phải dịch lại câu stale mà GPU worker offline
 
-Job awaiting_speakers: một transaction ghi approved_version, đưa job về queued với khâu kế là translate rồi báo orchestrator. Khâu translate bắt buộc có ma trận đã duyệt; prompt dịch có người nói, người nghe, từ gọi và từ tự xưng của cặp bên cạnh glossary, tên nhân vật và vi_max_chars; sau dịch có hậu kiểm “áp xưng hô” (lệch thì flags.address_mismatch, trang Duyệt phụ đề hiện “Cần kiểm tra”) và kiểm độ dài; translate xong thì job luôn awaiting_review. Web mở hộp “Đang dịch phụ đề” (4 bước: “Lưu ma trận xưng hô”, “Dịch lời thoại sang tiếng Việt”, “Áp cách xưng hô vào từng câu”, “Kiểm tra độ dài câu”) theo stage.progress rồi tự mở /jobs/{job_id}/editor. Job awaiting_review hoặc completed: trạng thái job không đổi; API gom các câu translation.stale=true chưa sửa tay vào task retranslate (một task một lô), câu vi_edited=true không bị ghi đè mà chỉ gắn flags.address_mismatch (kept_manual_edits); không có câu stale thì tasks rỗng. Job completed có câu đổi vi thì outputs_stale=true. Không giữ thêm credit vì dùng khoản giữ lúc tạo job; dịch lại miễn phí.
+Job awaiting_speakers: một transaction ghi approved_version, đưa job về queued với khâu kế là translate rồi báo orchestrator. Khâu translate bắt buộc có ma trận đã duyệt; prompt dịch có người nói, người nghe, từ gọi và từ tự xưng của cặp bên cạnh glossary, tên nhân vật và vi_max_chars; sau dịch có hậu kiểm “áp xưng hô” (lệch thì flags.address_mismatch, trang Duyệt phụ đề hiện “Cần kiểm tra”) và kiểm độ dài; translate xong thì job luôn awaiting_review. Web mở hộp “Đang dịch phụ đề” (4 bước: “Lưu ma trận xưng hô”, “Dịch lời thoại sang tiếng Việt”, “Áp cách xưng hô vào từng câu”, “Kiểm tra độ dài câu”) theo stage.progress rồi tự mở /jobs/{job_id}/editor. Job awaiting_review hoặc completed: trạng thái job không đổi; API gom mọi câu translation.stale=true vào task retranslate (một task một lô); câu vi_edited=true đi cùng lô với params.readdress, worker chỉ đổi từ gọi và từ tự xưng theo ma trận mới, giữ lời người dùng và vi_edited, không đổi được thì giữ câu và gắn flags.address_mismatch (kept_manual_edits đếm các câu này, docs/adr/1033); không có câu stale thì tasks rỗng. Job completed có câu đổi vi thì outputs_stale=true. Không giữ thêm credit vì dùng khoản giữ lúc tạo job; dịch lại miễn phí.
 
 Voices
 
@@ -5735,16 +5747,16 @@ Mã trả về
 - 401 UNAUTHORIZED: chưa đăng nhập hoặc sai X-API-Key
 - 404 JOB_NOT_FOUND: không có job này hoặc job thuộc tài khoản khác
 
-Chỉ liệt kê file đã có: source và job_json luôn có, thumbnail sau extract, vocals và background sau separate, vtt khi đã có bản dịch, video và dubbed_audio sau mix. vtt và job_json sinh khi gọi nên size và created_at là null. dubbed_audio là giọng Việt đã trộn nhạc nền, chuẩn hoá độ to -16 LUFS. tts_adapter là adapter TTS đã sinh giọng cho lần mix đó, null với kind không gắn lần mix. outputs_stale=true khi đã sửa câu hoặc nhân vật sau lần mix cuối; trang Xem và tải về hiện “Video chưa có câu bạn vừa sửa” và nút tạo lại video (rerun từ tts với only_stale=true) để ra bản r{run_no + 1}. Chạy lại từ tts với options.tts.adapter khác, ví dụ f5tts_vi, sẽ ra r3 có tts_adapter f5tts_vi. r1 và r2 vẫn còn để chương đánh giá so nhiều TTS trên cùng video; giao diện không có chip chọn bản, trang Xem và tải về chỉ có nút “Tải video MP4” của bản mới nhất. Không còn kind srt và bundle vì web không có nút tải phụ đề hay gói ZIP. Dọn dẹp xoá các output/r{n} cũ và chỉ giữ bản mới nhất, nên cần tải bản so sánh về trước.
+Chỉ liệt kê file đã có: source và job_json luôn có, thumbnail sau extract, vocals và background sau separate, vtt khi đã có bản dịch, video, video_subtitled và dubbed_audio sau mix. video_subtitled là cùng video lồng tiếng nhưng có phụ đề tiếng Việt ghép cứng trong hình (output/r{n}/dubbed_subtitled.mp4, tên tải về phim_mau_01_vi_phude.mp4, docs/adr/1037); chỉ có khi khâu mix ghép được. vtt và job_json sinh khi gọi nên size và created_at là null. dubbed_audio là giọng Việt đã trộn nhạc nền, chuẩn hoá độ to -16 LUFS. tts_adapter là adapter TTS đã sinh giọng cho lần mix đó, null với kind không gắn lần mix. outputs_stale=true khi đã sửa câu hoặc nhân vật sau lần mix cuối; trang Xem và tải về hiện “Video chưa có câu bạn vừa sửa” và nút tạo lại video (rerun từ tts với only_stale=true) để ra bản r{run_no + 1}. Chạy lại từ tts với options.tts.adapter khác, ví dụ f5tts_vi, sẽ ra r3 có tts_adapter f5tts_vi. r1 và r2 vẫn còn để chương đánh giá so nhiều TTS trên cùng video; giao diện không có chip chọn bản, trang Xem và tải về chỉ có nút “Tải video MP4” của bản mới nhất, kèm lựa chọn “Không phụ đề” / “Kèm phụ đề” khi lượt đó có video_subtitled. Không còn kind srt và bundle vì web không có nút tải phụ đề hay gói ZIP. Dọn dẹp xoá các output/r{n} cũ và chỉ giữ bản mới nhất, nên cần tải bản so sánh về trước.
 
-##### ▸ GET /api/v1/jobs/{job_id}/outputs/{kind}Tải hoặc phát một file kết quả theo kind: video, dubbed_audio, vtt, vocals, background, source, thumbnail, job_json. [Must] cần đăng nhập
+##### ▸ GET /api/v1/jobs/{job_id}/outputs/{kind}Tải hoặc phát một file kết quả theo kind: video, video_subtitled, dubbed_audio, vtt, vocals, background, source, thumbnail, job_json. [Must] cần đăng nhập
 
 Request
 
 ```
 Ví dụ: GET /api/v1/jobs/job_7k2m9qxa/outputs/vtt?subtitle=both
 Query tuỳ chọn:
-- run_no: lần mix cần lấy (video, dubbed_audio), mặc định bản mới nhất; chỉ script đánh giá dùng
+- run_no: lần mix cần lấy (video, video_subtitled, dubbed_audio), mặc định bản mới nhất; chỉ script đánh giá dùng
 - subtitle=vi|source|both: phụ đề tiếng Việt, câu gốc hoặc song ngữ (vtt), mặc định vi
 Header tuỳ chọn: Range (video và audio)
 ```

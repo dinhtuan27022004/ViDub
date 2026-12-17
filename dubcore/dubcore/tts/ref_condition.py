@@ -79,6 +79,7 @@ class RefConditioning:
     aug_max_s: float = 8.0
     aug_min_activity: float = 0.6
     aug_min_confidence: float = 0.6
+    loop_below_s: float = 2.0      # mẫu ít lời hơn mức này có thêm bản lặp để sinh lại, 0 là tắt
 
     def __post_init__(self) -> None:
         ok = (self.sr >= 8000 and 10.0 <= self.top_db <= 60.0 and 0.05 <= self.max_gap_s <= 2.0
@@ -87,7 +88,8 @@ class RefConditioning:
               and 0.0 <= self.max_gain_db <= 60.0 and 0.0 <= self.min_speech_s <= self.target_speech_s
               and 0.0 <= self.min_activity <= 1.0 and self.target_speech_s < self.max_total_s <= 30.0
               and 0.0 <= self.join_gap_s <= 1.0 and 0.0 < self.aug_min_s <= self.aug_max_s
-              and 0.0 <= self.aug_min_activity <= 1.0 and 0.0 <= self.aug_min_confidence <= 1.0)
+              and 0.0 <= self.aug_min_activity <= 1.0 and 0.0 <= self.aug_min_confidence <= 1.0
+              and 0.0 <= self.loop_below_s <= 10.0)
         if not ok:
             raise AdapterError("INVALID_ADAPTER_PARAMS", f"tts.ref_conditioning không hợp lệ: {self}")
 
@@ -294,7 +296,7 @@ def rank_candidates(vocals: Path, segs: Sequence[Mapping[str, Any]], pol: RefCon
 # ---- điều kiện hoá một mẫu ----
 
 def _policy_key(pol: RefConditioning) -> dict[str, Any]:
-    return {k: v for k, v in asdict(pol).items() if k != "enabled"}
+    return {k: v for k, v in asdict(pol).items() if k not in ("enabled", "loop_below_s")}
 
 
 def _digest(path: Path) -> str:
@@ -434,6 +436,22 @@ def _with_path(ref: VoiceRef, path: Path, record: Mapping[str, Any]) -> VoiceRef
                     duration=float(record.get("duration") or 0.0))
 
 
+def looped_ref(cond: Conditioned, pol: RefConditioning) -> VoiceRef | None:
+    """Bản lặp hai lần của mẫu quá ngắn (refs/SPK_n.loop.cond.wav), None khi mẫu đủ dài hoặc đã tắt. Chỉ
+    làm mẫu
+    dự phòng cho lần sinh lại (docs/adr/1039): với mẫu 1,6 giây ghép từ nhiều câu cụt nó giảm gần nửa số
+    âm tiết đọc sai, còn với mẫu liền mạch 1-3 giây thì không hơn mẫu thường."""
+    if not 0.0 < cond.speech_s < pol.loop_below_s:
+        return None
+    out = cond.path.with_name(cond.path.name.removesuffix(".cond.wav") + ".loop.cond.wav")
+    if not (cond.cached and out.is_file()):
+        wav, sr = read_wav(cond.path, mono=True)
+        gap = np.zeros(int(pol.join_gap_s * sr), dtype=np.float32)
+        write_wav(out, np.concatenate([wav, gap, wav]), sr)
+    return VoiceRef(wav_path=out, text=f"{cond.ref.text} {cond.ref.text}".strip(), lang=cond.ref.lang,
+                    duration=2 * cond.duration + pol.join_gap_s)
+
+
 def cond_path_for(job_dir: Path, src: Path, voice_id: str | None = None) -> Path:
     """refs/SPK_0.wav -> refs/SPK_0.cond.wav; refs/lines/12.wav -> refs/lines/12.cond.wav; giọng thư viện ->
     refs/voice_<id>.cond.wav (thư mục giọng dùng chung, không ghi vào đó)."""
@@ -444,5 +462,5 @@ def cond_path_for(job_dir: Path, src: Path, voice_id: str | None = None) -> Path
 
 __all__ = [
     "COND_VERSION", "Conditioned", "RefConditioning", "active_frames", "compress_silences", "cond_path_for",
-    "condition_ref", "frame_db", "normalize_loudness", "rank_candidates", "speech_activity",
+    "condition_ref", "frame_db", "looped_ref", "normalize_loudness", "rank_candidates", "speech_activity",
 ]

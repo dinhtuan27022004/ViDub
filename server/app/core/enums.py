@@ -167,17 +167,20 @@ class VoiceSourceType(StrEnum):
 
 
 class OutputKind(StrEnum):
-    """Cột outputs.kind: chỉ file do mix tạo (preview là bản xem trước 480p của video cho trình phát web)."""
+    """Cột outputs.kind: chỉ file do mix tạo (preview là bản xem trước 480p của video cho trình phát web,
+    video_subtitled là video có phụ đề Việt trong hình để chọn lúc tải về, docs/adr/1037)."""
 
     VIDEO = "video"
     DUBBED_AUDIO = "dubbed_audio"
     PREVIEW = "preview"
+    VIDEO_SUBTITLED = "video_subtitled"
 
 
 class ApiOutputKind(StrEnum):
     """kind của GET /jobs/{job_id}/outputs/{kind}; kind khác trả 404 INVALID_OUTPUT_KIND."""
 
     VIDEO = "video"
+    VIDEO_SUBTITLED = "video_subtitled"
     DUBBED_AUDIO = "dubbed_audio"
     PREVIEW = "preview"
     VTT = "vtt"

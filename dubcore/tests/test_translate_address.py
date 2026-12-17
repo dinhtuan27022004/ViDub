@@ -406,6 +406,16 @@ DIALOG = segs(
 )
 
 
+def test_suggest_address_keeps_user_gender() -> None:
+    """docs/adr/1036: giới tính người dùng đã sửa (cờ gender_by_user) không bị máy đoán đè khi gợi ý lại."""
+    speakers = {**SPEAKERS, "SPK_0": {"name": "Lão Trương", "gender": "male",
+                                      "relation": {"gender": "female", "gender_by_user": True}}}
+    out = A.suggest_address(None, DIALOG, speakers, "zh")
+    assert out["relation"]["SPK_0"] == {"age_group": None, "gender": "female", "role": None,
+                                        "gender_by_user": True}
+    assert "gender_by_user" not in out["relation"]["SPK_1"]
+
+
 def test_suggest_address_rules_only_full_grid() -> None:
     events: list[tuple[float, str | None]] = []
     out = A.suggest_address(None, DIALOG, SPEAKERS, "zh", progress=lambda f, m=None: events.append((f, m)))

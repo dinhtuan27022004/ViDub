@@ -260,6 +260,10 @@ EMOTION_ALPHA_KEY = "emotion_alpha"
 # TTSRequest.extra: đổi tham số lấy mẫu của riêng lần sinh này, ví dụ {"temperature": 0.5} khi nghe lại thấy
 # đọc sai và sinh lại (docs/adr/1027). Adapter không dùng thì bỏ qua.
 GENERATION_KEY = "generation"
+# TTSRequest.extra của IndexTTS 2.x: vector 8 cảm xúc [vui, giận, buồn, sợ, ghê, u sầu, ngạc nhiên, bình
+# thản], mỗi số 0–1, tổng không quá 0,8 sau khi adapter áp hệ số lệch của upstream. Dùng cho đọc kịch bản
+# quảng cáo (dubcore.voiceover): nhấn phần khuyến mại bằng sắc thái phấn khởi mà không cần mẫu cảm xúc riêng.
+EMOTION_VECTOR_KEY = "emotion_vector"
 
 
 @dataclass

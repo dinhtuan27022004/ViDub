@@ -24,6 +24,13 @@ x-app-env: &app-env
   DUB_TRACE: ${DUB_TRACE:-0}
   PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-simulated}
   PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+  SMTP_HOST: ${SMTP_HOST:-}            # gửi thư đặt lại mật khẩu (docs/adr/1031); trống: hộp thư thử /data/mail/outbox
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM:-ViDub <no-reply@vidub.local>}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
   XAH_API_KEY: ${XAH_API_KEY:-}
   XAH_MODEL: ${XAH_MODEL:-}
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}

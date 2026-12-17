@@ -1,6 +1,6 @@
 # 1006. Duyệt phụ đề: ba bố cục Bảng · Kịch bản · Từng câu
 
-- Trạng thái: chấp nhận (21/10/2026, theo yêu cầu người dùng; thiết kế duyệt trên canvas "Duyệt phụ đề · 3 bố cục")
+- Trạng thái: thay bằng ADR 1034 (10/12/2026, chỉ còn bố cục Kịch bản); trước đó chấp nhận (21/10/2026, theo yêu cầu người dùng; thiết kế duyệt trên canvas "Duyệt phụ đề · 3 bố cục")
 - Phạm vi: web (trang Duyệt phụ đề `EditorPage`, `components/Editor/*`); sửa đổi mục "bố cục Studio" của ADR 1000
 
 ## Bối cảnh

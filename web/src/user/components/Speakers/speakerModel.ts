@@ -1,53 +1,53 @@
 /**
- * Logic thuần của trang Thông tin nhân vật (prototype Speakers.dc.html, F18–F22, F25, F75): bản nháp tên và giọng
- * của từng nhân vật, nhãn giọng đang dùng, phần trăm lời thoại, chú thích đoạn mẫu, kiểm tra đoạn mẫu mới và body
- * của speakers/confirm. Không phụ thuộc React để unit test.
+ * Logic thuần của trang Nhân vật và giọng (UC07, F18–F22, F25, F75): nguồn giọng của từng nhân vật, tên sẽ lưu,
+ * nhãn giọng đang dùng, phần trăm lời thoại, chú thích đoạn mẫu, kiểm tra đoạn mẫu mới. Mỗi thay đổi được lưu ngay
+ * (PATCH từng nhân vật) nên không còn bản nháp. Không phụ thuộc React để unit test.
  */
 import type { Voice } from '@/api/speakers';
 import type { Segment, Speaker, VoiceMode } from '@/api/types';
 import { formatDuration, formatNumber, initials } from '@/shared/format';
 
-/** Bản nháp trên trang, chỉ gửi khi bấm "Tiếp tục". */
-export interface SpeakerDraft {
-  name: string;
-  voice_mode: VoiceMode;
-  voice_id: string | null;
-}
+/** Cách đọc của một nhân vật (phần giọng của PATCH speaker). */
+export type VoiceChoice = Pick<Speaker, 'voice_mode' | 'voice_id'>;
 
 /** Tên nhân vật tối đa 40 ký tự (PATCH speaker). */
 export const SPEAKER_NAME_MAX = 40;
 
-export interface VoiceModeOption {
-  value: VoiceMode;
+/** Hai nguồn giọng trên trang: giọng gốc của nhân vật (clone, clone_per_line) hoặc một giọng trong thư viện (voice). */
+export type VoiceSource = 'original' | 'library';
+
+export interface VoiceSourceOption {
+  value: VoiceSource;
   title: string;
-  badge: string | null;
   description: string;
 }
 
-/** Ba chế độ của ô "Giọng Việt" theo prototype. */
-export const VOICE_MODES: readonly VoiceModeOption[] = [
+export const VOICE_SOURCES: readonly VoiceSourceOption[] = [
   {
-    value: 'clone',
-    title: 'Giữ giọng gốc của nhân vật',
-    badge: 'Khuyên dùng',
+    value: 'original',
+    title: 'Giọng gốc của nhân vật',
     description: 'Giọng Việt giống chất giọng nhân vật trong phim.',
   },
   {
-    value: 'clone_per_line',
-    title: 'Giọng gốc theo từng câu',
-    badge: null,
-    description: 'Mỗi câu lấy chính đoạn âm thanh gốc của câu đó làm giọng mẫu, không cố định một đoạn.',
-  },
-  {
-    value: 'voice',
-    title: 'Chọn một giọng có sẵn',
-    badge: null,
+    value: 'library',
+    title: 'Giọng có sẵn',
     description: 'Dùng một giọng trong mục Giọng đọc cho nhân vật này.',
   },
 ];
 
+/** Ô tích phụ của "Giọng gốc": chế độ clone_per_line. */
+export const PER_LINE_TITLE = 'Lấy mẫu theo từng câu';
+export const PER_LINE_HINT =
+  'Mỗi câu lấy chính đoạn âm thanh gốc của câu đó làm mẫu, hợp khi nhân vật đổi giọng nhiều (la hét, thì thầm). Câu quá ngắn hoặc ồn dùng đoạn mẫu chung.';
+
+export function voiceSourceOf(mode: VoiceMode): VoiceSource {
+  return mode === 'voice' ? 'library' : 'original';
+}
+
+/** Tiêu đề của cách đọc (thông báo đã lưu, hoàn tác). */
 export function voiceModeTitle(mode: VoiceMode): string {
-  return VOICE_MODES.find((m) => m.value === mode)?.title ?? VOICE_MODES[0]?.title ?? '';
+  if (mode === 'clone_per_line') return 'Giọng gốc theo từng câu';
+  return mode === 'voice' ? 'Giọng có sẵn' : 'Giọng gốc của nhân vật';
 }
 
 /** Tên mặc định "Nhân vật n" suy từ nhãn SPK_n (n đếm từ 0). */
@@ -57,29 +57,16 @@ export function fallbackName(speaker: Pick<Speaker, 'id' | 'label'>): string {
   return `Nhân vật ${n}`;
 }
 
-export function draftOf(speaker: Speaker): SpeakerDraft {
-  return { name: speaker.name, voice_mode: speaker.voice_mode, voice_id: speaker.voice_id };
-}
-
-/** Tên sẽ lưu: để trống thì dùng tên mặc định. */
-export function effectiveName(draft: SpeakerDraft, speaker: Pick<Speaker, 'id' | 'label'>): string {
-  const trimmed = draft.name.trim();
+/** Tên sẽ lưu từ ô nhập: để trống thì dùng tên mặc định. */
+export function nameToSave(input: string, speaker: Pick<Speaker, 'id' | 'label'>): string {
+  const trimmed = input.trim();
   return trimmed || fallbackName(speaker);
 }
 
-/** Bản nháp khác bản đã lưu trên máy chủ. */
-export function isDirty(draft: SpeakerDraft, speaker: Speaker): boolean {
-  return dirtyParts(draft, speaker).length > 0;
-}
-
-/** Phần đã đổi mà chưa lưu: "tên", "giọng". */
-export function dirtyParts(draft: SpeakerDraft, speaker: Speaker): string[] {
-  const parts: string[] = [];
-  if (effectiveName(draft, speaker) !== speaker.name) parts.push('tên');
-  if (draft.voice_mode !== speaker.voice_mode || (draft.voice_mode === 'voice' && draft.voice_id !== speaker.voice_id)) {
-    parts.push('giọng');
-  }
-  return parts;
+/** "Nữ", "Nam" theo giới tính máy nhận ra; chưa rõ thì null. */
+export function genderLabel(speaker: Pick<Speaker, 'relation'>): string | null {
+  const gender = speaker.relation?.gender;
+  return gender === 'male' ? 'Nam' : gender === 'female' ? 'Nữ' : null;
 }
 
 /**
@@ -104,7 +91,7 @@ export function speakerInitials(name: string): string {
 
 export type VoiceUseTone = 'info' | 'success' | 'warning' | 'neutral';
 
-/** Giọng nhân vật đang dùng: nhãn ở Tóm tắt, lời "ai đọc" của câu nghe thử. */
+/** Giọng nhân vật đang dùng: nhãn ở danh sách nhân vật, lời "ai đọc" của câu nghe thử. */
 export interface VoiceUse {
   badge: string;
   tone: VoiceUseTone;
@@ -117,7 +104,7 @@ export interface VoiceUse {
 }
 
 export function voiceUse(
-  draft: SpeakerDraft,
+  draft: VoiceChoice,
   name: string,
   voices: readonly Voice[] | undefined,
   standardVoice: boolean,
@@ -126,7 +113,7 @@ export function voiceUse(
     return { badge: 'Giọng đọc chuẩn', tone: 'neutral', who: 'Giọng đọc chuẩn', missing: false, usesSample: false };
   }
   if (draft.voice_mode === 'clone') {
-    return { badge: 'Giữ giọng gốc', tone: 'info', who: `Giọng gốc của ${name}`, missing: false, usesSample: true };
+    return { badge: 'Giọng gốc', tone: 'info', who: `Giọng gốc của ${name}`, missing: false, usesSample: true };
   }
   if (draft.voice_mode === 'clone_per_line') {
     return {
@@ -143,16 +130,6 @@ export function voiceUse(
     return { badge: label, tone: 'success', who: label, missing: false, usesSample: false };
   }
   return { badge: 'Chưa chọn giọng', tone: 'warning', who: '', missing: true, usesSample: false };
-}
-
-/** Nhân vật đang ở "Chọn một giọng có sẵn" mà chưa chọn giọng. */
-export function missingVoiceIds(speakers: readonly Speaker[], drafts: Readonly<Record<string, SpeakerDraft>>): string[] {
-  return speakers
-    .filter((s) => {
-      const d = drafts[s.id] ?? draftOf(s);
-      return d.voice_mode === 'voice' && !d.voice_id;
-    })
-    .map((s) => s.id);
 }
 
 /** "A", "A và B", "A, B và C". */
@@ -186,9 +163,11 @@ export function speechShares(speakers: readonly Pick<Speaker, 'id' | 'total_spee
   return out;
 }
 
-/** "41 câu thoại · nói tổng cộng 1:36". */
-export function speakerMetaLine(speaker: Pick<Speaker, 'segment_count' | 'total_speech'>): string {
-  return `${formatNumber(speaker.segment_count)} câu thoại · nói tổng cộng ${formatDuration(speaker.total_speech)}`;
+/** "Nữ · 41 câu thoại · nói 1:36" (giới tính chưa rõ thì bỏ). */
+export function speakerMetaLine(speaker: Pick<Speaker, 'segment_count' | 'total_speech' | 'relation'>): string {
+  const gender = genderLabel(speaker);
+  const rest = `${formatNumber(speaker.segment_count)} câu thoại · nói ${formatDuration(speaker.total_speech)}`;
+  return gender ? `${gender} · ${rest}` : rest;
 }
 
 /** "8 giây": làm tròn, ít nhất 1. */
@@ -300,28 +279,13 @@ export function pickState(picked: readonly Segment[], ref: Speaker['ref']): Pick
   return { ...base, note: 'Độ dài vừa đẹp.', tone: 'success', ok: true };
 }
 
-/** Body của PATCH cho một nhân vật có thay đổi (chỉ phần đã đổi). */
-export function patchPayload(
-  draft: SpeakerDraft,
-  speaker: Speaker,
-): { name?: string; voice_mode?: VoiceMode; voice_id?: string | null } {
-  const body: { name?: string; voice_mode?: VoiceMode; voice_id?: string | null } = {};
-  const name = effectiveName(draft, speaker);
-  if (name !== speaker.name) body.name = name;
-  if (draft.voice_mode !== speaker.voice_mode || (draft.voice_mode === 'voice' && draft.voice_id !== speaker.voice_id)) {
-    body.voice_mode = draft.voice_mode;
-    body.voice_id = draft.voice_mode === 'voice' ? draft.voice_id : null;
-  }
-  return body;
-}
-
 /** Mô tả ngắn của một giọng trong thư viện (hợp đồng không có trường mô tả). */
 export function voiceDescription(voice: Voice): string {
   const gender = voice.gender === 'male' ? 'Giọng nam' : voice.gender === 'female' ? 'Giọng nữ' : 'Chưa rõ giới tính';
   return voice.source.type === 'speaker' ? `${gender}, lưu từ một video của bạn.` : `${gender}.`;
 }
 
-/** Lời ngắn dưới ô "Nghe Thử" theo giọng đang dùng (artboard rút gọn). */
+/** Lời ngắn dưới ô "Nghe thử" theo giọng đang dùng. */
 export function previewHelp(use: VoiceUse, mode: VoiceMode): string {
   if (use.badge === 'Giọng đọc chuẩn') return 'Đọc bằng Giọng đọc chuẩn · chỉ để nghe thử.';
   if (mode === 'voice' && !use.missing) {

@@ -145,7 +145,7 @@ export function VoiceLibrary({
         const { who, where } = usageText(usage, titles);
         setNotice({
           title: `Đã xoá giọng “${voice.name}”`,
-          text: `${who.charAt(0).toUpperCase()}${who.slice(1)} trong ${where} đã quay về “Giữ giọng gốc của nhân vật”. Bạn chọn lại giọng cho nhân vật này khi duyệt video nhé.`,
+          text: `${who.charAt(0).toUpperCase()}${who.slice(1)} trong ${where} đã quay về “Giọng gốc của nhân vật”. Bạn chọn lại giọng cho nhân vật này khi duyệt video nhé.`,
         });
       } else {
         setNotice({
@@ -236,7 +236,7 @@ export function VoiceLibrary({
         title={`Xoá giọng “${voice.name}”?`}
         description={
           inUseNow
-            ? `Giọng này đang được dùng cho ${who} trong ${where}. Nếu xoá, nhân vật đó sẽ quay về “Giữ giọng gốc của nhân vật”. Bạn không thể khôi phục giọng đã xoá.`
+            ? `Giọng này đang được dùng cho ${who} trong ${where}. Nếu xoá, nhân vật đó sẽ quay về “Giọng gốc của nhân vật”. Bạn không thể khôi phục giọng đã xoá.`
             : 'Giọng sẽ biến mất khỏi Giọng đọc và bạn không thể khôi phục lại. Các video đã lồng xong vẫn giữ nguyên.'
         }
         cancelLabel="Giữ lại"

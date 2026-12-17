@@ -6,7 +6,7 @@ const NAMES: Record<string, string> = { spk_0: 'Lão Trương', spk_1: 'Cô Lan'
 const nameOf = (id: string) => NAMES[id] ?? id;
 
 describe('lời của khối đọc hiểu kịch bản', () => {
-  it('quan hệ ghi vai trên và cách gọi nhau', () => {
+  it('quan hệ ghi loại quan hệ và vai trên, không nhắc từ gọi (ma trận là nguồn duy nhất)', () => {
     const text = relationText(
       {
         a: 'spk_0',
@@ -23,7 +23,7 @@ describe('lời của khối đọc hiểu kịch bản', () => {
       nameOf,
     );
     expect(text).toBe(
-      'Lão Trương – Cô Lan: gia đình (bố con). Lão Trương vai trên. Lão Trương gọi “con”, xưng “bố”. Cô Lan gọi “bố”, xưng “con”.',
+      'Lão Trương – Cô Lan: gia đình (bố con). Lão Trương vai trên.',
     );
   });
 
@@ -35,10 +35,10 @@ describe('lời của khối đọc hiểu kịch bản', () => {
     expect(text).toBe('Lão Trương – Cô Lan.');
   });
 
-  it('hồ sơ nhân vật: giới tính, tuổi, vai trò', () => {
+  it('hồ sơ nhân vật: giới tính, vai trò (không hiện nhóm tuổi)', () => {
     expect(
       characterText({ name: 'Trương', gender: 'male', age_group: 'middle_aged', role: 'chủ quán', description: null }),
-    ).toBe('nam, trung niên, chủ quán');
+    ).toBe('nam, chủ quán');
     expect(characterText({ name: null, gender: null, age_group: null, role: null, description: null })).toBe('');
   });
 });

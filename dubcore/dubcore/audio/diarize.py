@@ -45,6 +45,7 @@ from dubcore.audio.gender import speaker_genders
 from dubcore.audio.refs import extract_ref_samples
 from dubcore.audio.words import has_cjk, join_tokens, locate_words
 from dubcore.core import jobfile, registry
+from dubcore.core.crosstalk import overlap_spans
 from dubcore.core.interfaces import Diarizer, ProgressFn, SpeakerTurn, Stage, StageError
 from dubcore.core.progress import null_progress, scaled
 
@@ -57,6 +58,7 @@ DEFAULT_LABEL = "SPEAKER_00"  # nhãn thô khi bộ tách người nói không t
 REF_MIN_S, REF_MAX_S = 5.0, 10.0
 _ASR_KEYS = ("id", "start", "end", "text", "words", "asr_confidence")
 _SPK_RE = re.compile(r"^SPK_(\d+)\.wav$")
+_REASON_REF = re.compile(r"\{([^{}]+)\}")
 
 
 # ---- gán người nói ----
@@ -234,7 +236,9 @@ def diarize_turns(diarizer: Diarizer, audio_path: str, min_speakers: int | None 
 
 
 def relabel(pieces: list[dict[str, Any]], raw_key: str = "speaker_raw") -> list[dict[str, Any]]:
-    """Đánh SPK_0, SPK_1... theo tổng thời lượng nói giảm dần (bằng nhau thì ai nói trước) từ nhãn thô."""
+    """Đánh SPK_0, SPK_1... theo tổng thời lượng nói giảm dần (bằng nhau thì ai nói trước) từ nhãn thô. Lý do
+    của LLM nhắc người nói bằng {nhãn thô} (dubcore.translate.attribution.reason_refs) cũng đổi thành {SPK_n};
+    nhãn không còn (đã gộp) thì giữ nguyên."""
     totals: dict[str, float] = {}
     first: dict[str, float] = {}
     for piece in pieces:
@@ -245,6 +249,10 @@ def relabel(pieces: list[dict[str, Any]], raw_key: str = "speaker_raw") -> list[
     mapping = {lab: f"SPK_{i}" for i, lab in enumerate(order)}
     for piece in pieces:
         piece["speaker"] = mapping[str(piece.pop(raw_key))]
+        reason = piece.get("speaker_reason")
+        if isinstance(reason, str) and "{" in reason:
+            piece["speaker_reason"] = _REASON_REF.sub(
+                lambda m: "{" + mapping[m.group(1)] + "}" if m.group(1) in mapping else m.group(0), reason)
     pieces.sort(key=lambda s: (float(s["start"]), int(s["id"])))
     return pieces
 
@@ -380,7 +388,8 @@ def run(job_dir: Path, cfg: dict[str, Any], progress: ProgressFn) -> None:
     refs = extract_ref_samples(
         str(vocals), labelled, str(job_dir / jobfile.REFS_DIR),
         min_len=float(params.get("ref_min_s", REF_MIN_S)), max_len=float(params.get("ref_max_s", REF_MAX_S)),
-        min_confidence=float(params.get("ref_min_confidence", 0.0)), progress=scaled(progress, 0.6, 0.97))
+        min_confidence=float(params.get("ref_min_confidence", 0.0)), progress=scaled(progress, 0.6, 0.97),
+        avoid=overlap_spans(job))
     overlapped = overlap_ids(labelled)
     counts: dict[str, int] = {}
     totals: dict[str, float] = {}
@@ -481,7 +490,7 @@ def attribute_speakers(job_dir: Path, job: Mapping[str, Any], cfg: Mapping[str, 
     if not callable(getattr(translator, "attribute_speakers", None)):
         return None, None
     st = cfg["stages"][Stage.DIARIZE.value]
-    units = build_units(segments, turns)
+    units = build_units(segments, turns, overlaps=overlap_spans(job))
     progress(0.1, "Đang nghe giọng từng đoạn lời")
     embedded = _evidence(units, vocals, st, cfg, gender_clf)
     progress(0.4, "Đang đọc kịch bản để kiểm tra ai nói câu nào")
@@ -543,7 +552,7 @@ def _write_evidence(job_dir: Path, units: list[Any], fin: Mapping[int, Any], llm
         rows.append({"uid": u.uid, "segment": u.seg_id, "start": round(u.start, 3), "end": round(u.end, 3),
                      "text": u.text, "diarizer": u.label, "share": round(u.share, 3), "sims": u.sims,
                      "f0": round(u.f0, 1) if u.f0 else None, "gender": u.gender, "female_p": u.female_p,
-                     "nonverbal_rule": u.nonverbal,
+                     "nonverbal_rule": u.nonverbal, "crosstalk": u.crosstalk,
                      "llm": None if d is None else {"speaker": d.speaker, "confidence": d.confidence,
                                                    "reason": d.reason, "nonverbal": d.nonverbal,
                                                    "end": d.sentence_end},

@@ -15,10 +15,12 @@ from dubcore.tts.emotion import (
     EmotionPolicy,
     EmotionRef,
     build_intense_ref,
+    build_soft_ref,
     emotion_ref,
     intense_ref_path,
     neighbor_bounds,
     short_window,
+    soft_candidates,
 )
 from dubcore.tts.hashing import tts_hash
 from dubcore.tts.ref_condition import RefConditioning
@@ -187,3 +189,21 @@ def test_intense_ref_needs_enough_trusted_speech(tmp_path: Path) -> None:
     assert build_intense_ref(jd2, "SPK_0", segs2, z2, loose, RefConditioning(), set()) is None
     segs2 = [{**s, "speaker_source": "user"} for s in segs2]                         # người dùng đã gán: tin
     assert build_intense_ref(jd2, "SPK_0", segs2, z2, loose, RefConditioning(), set()) is not None
+
+
+def test_soft_ref_joins_quiet_lines_loudest_first(job_dir: Path) -> None:
+    """Mẫu giọng nhỏ (ADR 1039): chỉ câu nhỏ hơn mẫu thường từ soft_db, câu to nhất trước; thiếu lời thì
+    None."""
+    segs = [{"id": 1, "start": 1.0, "end": 2.5, "speaker": "SPK_0", "asr_confidence": 0.9},
+            {"id": 2, "start": 2.5, "end": 4.0, "speaker": "SPK_0", "asr_confidence": 0.9},
+            {"id": 3, "start": 6.0, "end": 6.8, "speaker": "SPK_0", "asr_confidence": 0.9},
+            {"id": 4, "start": 9.0, "end": 13.0, "speaker": "SPK_1", "asr_confidence": 0.9}]
+    below = {1: 14.0, 2: 10.0, 3: 0.5, 4: 20.0}
+    pol = EmotionPolicy(enabled=True, soft_ref=True, soft_min_speech_s=1.0, min_snr_db=0.0)
+    assert [s["id"] for s in soft_candidates(segs, "SPK_0", below, pol, set())] == [2, 1]
+    assert [s["id"] for s in soft_candidates(segs, "SPK_0", below, pol, {2})] == [1]
+    ref = build_soft_ref(job_dir, "SPK_0", segs, below, pol, RefConditioning(), set())
+    assert ref is not None and ref.soft and ref.rel == "refs/SPK_0.soft.cond.wav" and ref.path.is_file()
+    assert ref.meta()["ref_soft"] is True
+    need_more = EmotionPolicy(enabled=True, soft_ref=True, soft_min_speech_s=6.0, min_snr_db=0.0)
+    assert build_soft_ref(job_dir, "SPK_0", segs, below, need_more, RefConditioning(), set()) is None

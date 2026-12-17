@@ -178,10 +178,10 @@ def _density(db: np.ndarray, hop: float, a: float, b: float) -> tuple[float, flo
 
 
 def _candidates(label: str, segments: Sequence[Mapping[str, Any]], *, exclude_others: bool,
-                min_span: float) -> list[_Candidate]:
+                min_span: float, avoid: Sequence[tuple[float, float]] = ()) -> list[_Candidate]:
     own = [s for s in segments if _speaker_of(s) == label]
-    others = sorted((float(s["start"]), float(s["end"])) for s in segments
-                    if _speaker_of(s) not in (None, label))
+    others = sorted([*((float(s["start"]), float(s["end"])) for s in segments
+                       if _speaker_of(s) not in (None, label)), *avoid])
     out: list[_Candidate] = []
     for seg in own:
         start, end = float(seg["start"]), float(seg["end"])
@@ -197,9 +197,11 @@ def _candidates(label: str, segments: Sequence[Mapping[str, Any]], *, exclude_ot
 
 
 def select_spans(label: str, segments: Sequence[Mapping[str, Any]], db: np.ndarray, hop: float,
-                 min_len: float = 5.0, max_len: float = 10.0, min_confidence: float = 0.0) -> list[Span]:
-    """Chọn đoạn mẫu cho một nhân vật theo quy tắc ở đầu module; trả theo thứ tự thời gian."""
-    cands = _candidates(label, segments, exclude_others=True, min_span=MIN_SPAN_S)
+                 min_len: float = 5.0, max_len: float = 10.0, min_confidence: float = 0.0,
+                 avoid: Sequence[tuple[float, float]] = ()) -> list[Span]:
+    """Chọn đoạn mẫu cho một nhân vật theo quy tắc ở đầu module; trả theo thứ tự thời gian. avoid: vùng
+    hai người nói cùng lúc (docs/adr/1039), chỉ dùng tới khi nhân vật không còn đoạn sạch nào."""
+    cands = _candidates(label, segments, exclude_others=True, min_span=MIN_SPAN_S, avoid=avoid)
     if not cands:   # mọi câu đều chồng lời người khác: dùng câu của chính nhân vật, chấp nhận chồng
         log.warning("%s: không có đoạn nào không chồng lời người khác, lấy cả đoạn chồng", label)
         cands = _candidates(label, segments, exclude_others=False, min_span=MIN_SPAN_S)
@@ -403,7 +405,8 @@ def _speaker_order(labels: set[str]) -> list[str]:
 def extract_ref_samples(vocals_path: str, segments: list[dict[str, Any]], out_dir: str, min_len: float = 5.0,
                         max_len: float = 10.0, spans: dict[str, list[dict[str, Any]]] | None = None, *,
                         min_confidence: float = 0.0, sr: int = REF_SR,
-                        progress: ProgressFn | None = None) -> dict[str, dict[str, Any]]:
+                        progress: ProgressFn | None = None,
+                        avoid: Sequence[tuple[float, float]] = ()) -> dict[str, dict[str, Any]]:
     """Cắt refs/{SPK_n}.wav cho từng nhân vật và trả {label: {ref_audio, spans, duration, ref_text, gender}}.
 
     ref_audio là đường dẫn tương đối với thư mục job (tên thư mục out_dir + tên file, ví dụ
@@ -433,7 +436,7 @@ def extract_ref_samples(vocals_path: str, segments: list[dict[str, Any]], out_di
             if not chosen:
                 raise ValueError(f"{label}: các đoạn mẫu nằm ngoài audio hoặc rỗng: {spans[label]}")
         else:
-            chosen = select_spans(label, segments, db, hop, min_len, max_len, min_confidence)
+            chosen = select_spans(label, segments, db, hop, min_len, max_len, min_confidence, avoid)
         if not chosen:
             log.warning("%s: không có đoạn nào để cắt mẫu giọng", label)
             continue

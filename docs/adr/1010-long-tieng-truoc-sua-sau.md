@@ -38,7 +38,7 @@ video", chỉ đọc lại câu đổi) đã có sẵn.
    `JobDetail.pause_reason`. Người dùng sửa rồi bấm Tiếp tục (`POST /approve`); approve không còn chặn câu
    thiếu lời Việt.
 4. **Giọng dự phòng.** diarize xong, nhân vật chưa có giọng (không cắt được đoạn mẫu, hoặc giọng mặc định đã
-   bị xoá) được gán một giọng có sẵn cùng giới tính, không có thì giọng có sẵn đầu tiên. Thư viện không có
+   bị xoá) được gán giọng có sẵn đầu tiên (từ 10/12/2026 không chọn theo giới tính, ADR 1036). Thư viện không có
    giọng có sẵn nào thì để nguyên, job dừng theo mục 3.
 5. **Câu thiếu lời Việt không làm hỏng video.** Khâu tts bỏ qua câu đó; khâu mix phát tiếng gốc ở khoảng đó
    thay vì im lặng (ADR 1013).

@@ -1,5 +1,5 @@
 import { useElementSize } from '@mantine/hooks';
-import { useMemo } from 'react';
+import { useMemo, type MouseEvent } from 'react';
 
 import type { Segment } from '@/api/types';
 
@@ -33,6 +33,8 @@ export interface TrackTimelineProps {
   mutedTracks: ReadonlySet<string>;
   onToggleTrack: (track: string) => void;
   onPick: (segment: Segment) => void;
+  /** Bấm chỗ trống trên thước hoặc track: thời điểm (giây) ứng với chỗ bấm. */
+  onSeek?: (t: number) => void;
   wide: boolean;
   onToggleWide: () => void;
   /** Có Âm thanh nền để phát (outputs/background). */
@@ -107,7 +109,7 @@ function IconMusic() {
 /**
  * Dòng thời gian kiểu trình dựng: thước có vạch mỗi giây, đầu đọc đỏ xuyên mọi track, tiêu đề track gọn bên trái
  * (chấm màu, tên, nút loa), mỗi nhân vật một track, Âm thanh nền ở cuối. Nút loa tắt hoặc bật tiếng track đó (chỉ
- * đổi ở trình phát); bấm một khối để mở câu.
+ * đổi ở trình phát); bấm một khối để mở câu, bấm chỗ trống thì mở câu ở thời điểm đó (docs/adr/1034).
  */
 export function TrackTimeline({
   view,
@@ -120,6 +122,7 @@ export function TrackTimeline({
   mutedTracks,
   onToggleTrack,
   onPick,
+  onSeek,
   wide,
   onToggleWide,
   hasBackground,
@@ -148,6 +151,16 @@ export function TrackTimeline({
     return map;
   }, [segments, speakers, view]);
 
+  /** Chỗ bấm không trúng khối câu: đổi toạ độ ngang thành thời điểm trong cửa sổ. */
+  const seekAt = (event: MouseEvent<HTMLDivElement>) => {
+    if (!onSeek || span <= 0) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width <= 0) return;
+    const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    onSeek(view.from + x * span);
+  };
+
   const toggleLabel = wide ? 'Thu gọn dòng thời gian' : 'Mở dòng thời gian toàn chiều rộng';
   const bgOff = mutedTracks.has(BACKGROUND_TRACK);
 
@@ -165,7 +178,7 @@ export function TrackTimeline({
         <span className={classes.timelineMeta}>
           {wide ? (
             <span>
-              Đoạn {clock(view.from)}–{clock(view.to)} · bấm một khối để mở câu
+              Đoạn {clock(view.from)}–{clock(view.to)} · bấm vào dòng thời gian để mở câu
             </span>
           ) : null}
           <span className={classes.timelineNow} aria-label="Vị trí hiện tại">
@@ -226,7 +239,7 @@ export function TrackTimeline({
             </button>
           </div>
         </div>
-        <div className={classes.tlLanes}>
+        <div className={classes.tlLanes} data-seek={Boolean(onSeek)} onClick={seekAt}>
           <div aria-hidden="true" className={classes.ruler} ref={rulerRef}>
             {ticks.map((tick) => (
               <span key={tick.t} className={classes.tick} data-major={tick.major} style={{ left: `${tick.left.toFixed(2)}%` }}>

@@ -31,7 +31,8 @@ import { IconChevronUp, IconLockSmall, IconSpinner, IconUndo } from './mediaIcon
 import { SpeakerSwitch } from './SpeakerSwitch';
 
 export type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
-export type PendingKind = 'retranslate' | 'shorten' | 'synthesize';
+/** readdress: câu đang được đổi xưng hô sau khi sửa cách xưng hô (ADR 1033). */
+export type PendingKind = 'retranslate' | 'shorten' | 'synthesize' | 'readdress';
 
 export interface CardMessage {
   tone: Extract<Tone, 'success' | 'warning' | 'info' | 'danger'>;
@@ -87,7 +88,15 @@ export interface SegmentCardProps {
   speakerBusy?: boolean;
   onAssignSpeaker?: (speakerId: string) => void;
   onSplitSpeaker?: () => void;
+  /** Cách xưng hô của câu ở đầu thẻ (AddressChip, ADR 1033). */
+  addressSlot?: ReactNode;
 }
+
+const PENDING_TEXT = {
+  retranslate: 'Đang dịch câu này',
+  shorten: 'Đang rút gọn câu này',
+  readdress: 'Đang đổi xưng hô câu này',
+} as const;
 
 type ListenKind = 'source' | 'tts';
 type Listening = { kind: ListenKind; playing: boolean; time: number; total: number } | null;
@@ -197,8 +206,13 @@ export function SegmentCard(props: SegmentCardProps) {
     if (autoPlay?.segmentId === segment.id) playRef.current('tts');
   }, [autoPlay, segment.id]);
 
+  // Đã nghe giọng cũ rồi mới sửa lời thì giọng đó không còn khớp: đang phát thì tạm dừng, còn lại tạo giọng mới (F21).
   const onTtsButton = () => {
-    if (listening?.kind === 'tts' || ttsReady) {
+    if (listening?.kind === 'tts' && listening.playing) {
+      audioRef.current?.pause();
+      return;
+    }
+    if (ttsReady) {
       play('tts');
       return;
     }
@@ -246,11 +260,11 @@ export function SegmentCard(props: SegmentCardProps) {
 
   const ttsLabel = synthPending
     ? 'Đang tạo giọng Việt mới cho câu này'
-    : ttsReady || listening?.kind === 'tts'
-      ? listening?.kind === 'tts' && listening.playing
-        ? 'Tạm dừng giọng Việt'
-        : 'Nghe thử giọng Việt'
-      : 'Tạo giọng mới và nghe thử';
+    : listening?.kind === 'tts' && listening.playing
+      ? 'Tạm dừng giọng Việt'
+      : ttsReady
+        ? 'Nghe thử giọng Việt'
+        : 'Tạo giọng mới và nghe thử';
   const sourcePlaying = listening?.kind === 'source' && listening.playing;
   const ttsPlaying = listening?.kind === 'tts' && listening.playing;
   const sourceLabelBtn = sourcePlaying ? 'Tạm dừng lời gốc' : 'Nghe lời gốc';
@@ -413,6 +427,12 @@ export function SegmentCard(props: SegmentCardProps) {
           </button>
         </div>
       </div>
+      {props.addressSlot ? (
+        <div className={classes.addressRow}>
+          <span className={classes.addressLabel}>Xưng hô</span>
+          {props.addressSlot}
+        </div>
+      ) : null}
 
       {locked ? (
         <div className={classes.cardBody}>
@@ -535,7 +555,7 @@ export function SegmentCard(props: SegmentCardProps) {
                 error={invalid}
                 aria-describedby={rates ? 'ed-vi-fit ed-vi-rate ed-vi-help' : 'ed-vi-fit ed-vi-help'}
                 classNames={{ input: classes.viInput }}
-                disabled={pending === 'retranslate' || pending === 'shorten'}
+                disabled={pending === 'retranslate' || pending === 'shorten' || pending === 'readdress'}
                 onChange={(event) => props.onChangeVi(event.currentTarget.value)}
               />
               <div className={classes.meter} aria-hidden="true">
@@ -643,12 +663,11 @@ export function SegmentCard(props: SegmentCardProps) {
             </div>
           ) : null}
 
-          {pending === 'retranslate' || pending === 'shorten' ? (
+          {pending === 'retranslate' || pending === 'shorten' || pending === 'readdress' ? (
             <div role="status" className={classes.pendingNote}>
               <Spinner size={18} />
               <span>
-                <strong>{pending === 'retranslate' ? 'Đang dịch câu này' : 'Đang rút gọn câu này'}</strong> · Thường
-                mất dưới 30 giây.
+                <strong>{PENDING_TEXT[pending]}</strong> · Thường mất dưới 30 giây.
               </span>
             </div>
           ) : null}

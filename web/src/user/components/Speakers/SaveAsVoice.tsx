@@ -77,7 +77,7 @@ export function SaveAsVoice({ jobId, jobTitle, speakerId, name, savedVoice, disa
 
   const errorText = save.error
     ? hasErrorCode(save.error, 'VOICE_SAMPLE_INVALID')
-      ? 'Đoạn mẫu của nhân vật ngắn hơn 5 giây nên chưa lưu thành giọng được. Bạn chọn đoạn mẫu dài hơn ở trên trước nhé.'
+      ? 'Đoạn mẫu của nhân vật ngắn hơn 5 giây nên chưa lưu thành giọng được. Bạn chọn đoạn mẫu dài hơn ở mục Câu thoại trước nhé.'
       : friendlyError(save.error).text
     : null;
 

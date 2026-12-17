@@ -49,11 +49,17 @@ stages:
     params: {model: "${DUB_DATA_DIR:-/data}/models/faster-whisper-large-v3", compute_type: int8_float16,
              batch_size: 8, beam_size: 5, vad_filter: true, word_timestamps: true, device: cuda,   # docs/adr/0702
              recover_relaxed: true,            # lượt hai chép lại phần có tiếng còn sót (docs/adr/1013)
-             fill_gaps: true}                  # sau căn mốc: lấp lỗ theo mốc từ + năng lượng vocals (ADR 1021)
+             fill_gaps: true,                  # sau căn mốc: lấp lỗ theo mốc từ + năng lượng vocals (ADR 1021)
+             check_skips: true}                # chép lại không token mốc, bù câu Whisper nhảy cóc (ADR 1038)
     oom_fallback:                      # batch 4; căn mốc chạy CPU (bảng "Chạy model trên GPU")
       params: {batch_size: 4}
       align: {params: {device: cpu}}
     timeout_s: 3600
+    overlap: {enabled: true, model: "${DUB_DATA_DIR:-/data}/models/speaker-diarization-community-1/segmentation",
+              device: auto, onset: 0.5, offset: 0.4, min_s: 0.2, merge_gap_s: 0.2}
+                                       # vùng hai người nói cùng lúc (dubcore.audio.overlap, ADR 1039): câu ở đó
+                                       # được chia tại dấu câu, giọng Việt được đè lên người kia thay vì bị nén;
+                                       # thiếu model thì bỏ qua
     voice_timing: {enabled: true, rel_db: -18, pause: 0.12, word_ext: 0.8, tail: 1.0, head: 0.5}
                                        # sau căn mốc: kéo mốc từ tới chỗ diễn viên còn phát âm theo năng lượng
                                        # vocals (căn mốc CTC ép chữ cuối còn 20-60 ms), trước khi lấp lỗ (ADR 1021)
@@ -66,11 +72,13 @@ stages:
     input: vocals                      # stems/vocals.wav; trên Ninjago tốt hơn tiếng gốc 6 điểm
     params: {model: "${DUB_DATA_DIR:-/data}/models/moss-transcribe-diarize", device: cuda, exclusive: true,
              max_new_tokens: 32768, ref_min_s: 4.0, ref_max_s: 10.0, ref_min_confidence: 0.7}
-    attribute: {enabled: true, strong_margin: 0.15, strong_min_s: 1.5, strong_share: 0.9, new_max_sim: 0.45,
-                merge_min_sim: 0.6, allow_new: true, split_min_s: 4.0, window: 80, overlap: 15}
-                                       # LLM đọc kịch bản gán người nói ở chỗ âm học yếu, chia lại câu, câu không
-                                       # lời giữ tiếng gốc (dubcore.audio.attribution, docs/adr/1017); dùng adapter
-                                       # dịch của job, adapter không có LLM thì gán theo lượt nói như cũ
+    attribute: {enabled: true, llm_speaker: false, llm_crosstalk: true, strong_margin: 0.15, strong_min_s: 1.5, strong_share: 0.9,
+                new_max_sim: 0.45, merge_min_sim: 0.6, allow_new: true, split_min_s: 4.0, window: 80, overlap: 15}
+                                       # đơn vị lời, LLM đọc kịch bản đánh dấu câu không lời, dấu câu, kết câu, lỗi
+                                       # đồng âm; chia lại câu (dubcore.audio.attribution, docs/adr/1017). Người nói
+                                       # theo nhãn âm học; llm_speaker: true cho LLM đổi người nói ở chỗ âm học yếu
+                                       # (tắt theo ADR 1030); llm_crosstalk: chỉ xét LLM ở chỗ hai người nói chồng
+                                       # hay chính giọng cũng nghiêng về LLM (ADR 1039). Adapter dịch không có LLM thì gán theo lượt nói như cũ
     evidence: {enabled: true, model: "${DUB_DATA_DIR:-/data}/models/wavlm-base-plus-sv", device: auto,
                gender_model: "${DUB_DATA_DIR:-/data}/models/voice-gender-classifier"}
                                        # embedding giọng WavLM x-vector + cao độ cho từng đơn vị lời; giới tính
@@ -122,6 +130,8 @@ stages:
                                        # flags.voice_mismatch; auto: GPU khi còn trống >= 3 GB sau khi nạp TTS
     emotion: {enabled: true, alpha: 0.7, min_sec: 0.5, max_sec: 15.0, min_snr_db: 10.0, short_window_s: 0.8,
               intense_ref: true, intense_z: 0.6, intense_min_speech_s: 3.0,
+              soft_ref: true, soft_db: 9.0, soft_min_speech_s: 2.5,   # câu nhỏ hơn mẫu thường từ 9 dB: mẫu giọng
+                                       # nhỏ refs/SPK_n.soft.cond.wav (ADR 1039)
               adaptive: false, alpha_min: 0.6, alpha_max: 0.9, full_z: 1.5}
                                        # cảm xúc theo câu gốc (dubcore.tts.emotion, ADR 1020): adapter có
                                        # emotion_ref (IndexTTS) nhận refs/emo/{idx}.wav làm emo_audio_prompt,
@@ -136,9 +146,13 @@ stages:
     params: {ducking: auto, loudnorm_i: -16, loudnorm_tp: -1.0, audio_codec: aac,   # auto: chỉ hạ nhạc nền
              audio_bitrate: 192k, video_codec: copy, stretch_engine: atempo,   # khi giọng gốc lọt vào stem
              preview: true,                # output/r{n}/preview.mp4 cho trình phát web; tải về vẫn là dubbed.mp4
+             subtitle_style: "FontName=Noto Sans,FontSize=12,Bold=1,Outline=1.2,Shadow=0,MarginV=16,MarginL=16,MarginR=16",
+                                           # kiểu phụ đề ghép vào hình (libass force_style; video dọc tự thu cỡ chữ)
              min_atempo: 0.95,             # câu Việt ngắn hơn đoạn nói gốc đọc chậm tới 0,95 (0,9 ở ADR 1008
                                            # nghe lề mề, docs/adr/1025); phần còn lại là lặng
              keep_original_match_level: false}   # giọng Việt đã cùng mức giọng gốc: giữ tiếng gốc nguyên mức
+    subtitled_copy: true               # ghi thêm output/r{n}/dubbed_subtitled.mp4 (phụ đề Việt trong hình) để chọn
+                                       # lúc tải về; mã hoá lại hình nên khâu mix lâu hơn (docs/adr/1037)
     original_fallback: true            # câu chưa có giọng Việt, đoạn uncovered_speech: phát giọng gốc (docs/adr/1013)
     level_match: {enabled: true, max_gain_db: 12.0, smooth: 0.25, min_gated_s: 0.3}   # mức giọng Việt theo
                                        # giọng gốc từng câu (dubcore.mix.level, docs/adr/1015)

@@ -340,7 +340,11 @@ test('lồng lại khi thiếu credit: báo bằng lời, có Nạp thêm credit
   await page.goto('/jobs');
   const card = page.getByRole('article').filter({ hasText: 'Trailer ngắn' });
   await card.getByRole('button', { name: 'Thao tác khác cho video Trailer ngắn' }).click();
-  await page.getByRole('menuitem', { name: /Lồng lại/ }).click();
+  // Thẻ này ở hàng cuối: menu vừa gắn còn nằm ở đầu trang, bấm ngay thì Playwright cuộn trang về đó
+  // và menu bị ẩn vì nút mở ra khỏi màn hình. Chờ menu về đúng chỗ rồi mới bấm.
+  const redub = page.getByRole('menuitem', { name: /Lồng lại/ });
+  await expect(redub).toBeInViewport();
+  await redub.click();
   const dialog = card.getByRole('alertdialog');
   await expect(dialog.getByText('Bạn cần 2 credit, hiện có 1 credit')).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Nạp thêm credit' })).toHaveAttribute('href', '/credits');

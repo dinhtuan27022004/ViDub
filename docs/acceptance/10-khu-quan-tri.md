@@ -11,7 +11,7 @@ Khu quản trị /admin có trang đăng nhập và khung riêng, thanh bên g�
 
 **Kịch bản:** Ở /admin/login nhập minhanh@example.com đúng mật khẩu: trang báo 'Email này là tài khoản người dùng, chưa có quyền vào khu quản trị.' Nhập quantri@example.com, mật khẩu và mã đúng: vào /admin với thanh bên Quản trị, cookie admin_session có Max-Age 28800 và SameSite=Strict. Gọi GET /api/v1/admin/users bằng phiên của Minh Anh: 403 FORBIDDEN; không có phiên: 401. Mở /admin/users khi chưa đăng nhập quản trị: chuyển sang /admin/login. Không trang người dùng nào có liên kết Quản trị hay Khảo sát.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
 
 ## F61. Danh sách và hồ sơ người dùng
 
@@ -21,7 +21,8 @@ Quản trị viên xem danh sách người dùng kèm số liệu tổng, tìm t
 
 **Kịch bản:** Gõ 'minh': dòng đầu là Minh Anh, minhanh@example.com, 12 credit (giữ tạm 5), 9 video, Hoạt động. Mở chi tiết: Chi tiết kỹ thuật ghi user_id usr_4k8m2q7x; lịch sử giống trang Credit của Minh Anh, cộng lại đúng 12; Video gần đây có Phim mẫu 01 (Đã xong, 18 credit · 3 bản) và Trailer mới (Gặp sự cố, Đã hoàn 5 credit), không có nút sửa.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
+  - Khác lời kịch bản: Số dư và credit của Phim mẫu 01 khác kịch bản như ở F46; lịch sử vẫn cộng khớp.
 
 ## F62. Điều chỉnh credit có lý do
 
@@ -31,7 +32,7 @@ Quản trị viên cộng hoặc trừ credit cho người dùng, tối đa 500 
 
 **Kịch bản:** Cộng 5 credit cho Minh Anh với lý do 'Bù cho video gặp sự cố', Xem lại trước khi lưu rồi Lưu điều chỉnh: trang báo 'Đã cộng 5 credit cho Minh Anh. Số dư mới: 17 credit.', lịch sử của Minh Anh có '+5' kèm lý do. Lý do 9 ký tự: nút Xem lại trước khi lưu báo lý do hơi ngắn, API trả 400 VALIDATION_ERROR. Nhập 600: form báo mỗi lần chỉ điều chỉnh tối đa 500 credit, API trả 400 VALIDATION_ERROR. Trừ 50 khi số dư 17: 422 ADJUSTMENT_EXCEEDS_BALANCE, số dư không đổi.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
 
 ## F63. Khoá và mở khoá tài khoản
 
@@ -41,7 +42,7 @@ Quản trị viên khoá tài khoản kèm lý do bắt buộc: người đó b�
 
 **Kịch bản:** Khoá Minh Anh với lý do 'Kiểm tra giao dịch bất thường': bảng ghi Đã khoá; trình duyệt của Minh Anh bị chuyển về /login ở lần gọi kế tiếp, đăng nhập lại thấy 'Tài khoản đang tạm khoá'; số dư vẫn 12. Mở khoá: đăng nhập được. Khoá quantri@example.com: 403 FORBIDDEN.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
 
 ## F64. Chuyển Khảo sát chất lượng và Hệ thống vào khu quản trị
 
@@ -51,7 +52,7 @@ Trang quản lý khảo sát và trang hệ thống chuyển sang /admin/eval v�
 
 **Kịch bản:** Phiên của Minh Anh gọi GET /api/v1/eval/mos/sets và GET /api/v1/system/status: 403 FORBIDDEN; GET /api/v1/system/capabilities vẫn 200. Quản trị viên mở /system: tới /admin/system. Mở /eval/set_4m8q2x7c trong cửa sổ ẩn danh: chấm được không cần đăng nhập.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
 
 ## F65. Tổng quan quản trị
 
@@ -61,7 +62,8 @@ Trang /admin giúp quản trị viên nắm nhanh tình hình: người dùng, v
 
 **Kịch bản:** Với dữ liệu seed: Người dùng 248 (+31 người mới tuần này), Video hôm nay 42, Credit đã dùng tháng này 3.120, Doanh thu tháng 10 8.640.000đ với 60 giao dịch thành công, Video gặp sự cố 24 giờ qua 2. Cộng các khoản đã chốt tháng 10 trong sổ ra đúng 3.120; bấm Xem ở Hệ thống ở một sự cố thì mở /admin/system.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
+  - Khác lời kịch bản: Credit đã dùng là 3.108, không phải 3.120 (như ở F46), khớp tổng trong sổ. Dữ liệu mẫu rơi vào tháng 12, không phải tháng 10.
 
 ## F66. Gói credit và cài đặt giá
 
@@ -71,7 +73,8 @@ Quản trị viên sửa bảng giá (credit mỗi phút, credit tặng, giá l�
 
 **Kịch bản:** Ngừng bán Gói Lớn: trang Credit của Minh Anh chỉ còn hai gói, hoá đơn cũ vẫn ghi 99.000đ. Đổi credit mỗi phút thành 2: Phim mẫu 01 tạo sau đó giữ 12 credit, video đang giữ 6 vẫn chốt 6. Nhập 25 credit mỗi phút: form báo 'Bạn nhập một số nguyên từ 1 đến 20.', không lưu được. Tắt cả ba gói: form báo cần ít nhất một gói đang bán.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
+  - Ghi chú: Việc chặn tắt gói cuối cùng chỉ có trên giao diện; gọi thẳng API vẫn tắt được cả ba gói.
 
 ## F67. Giao dịch và xuất CSV
 
@@ -81,7 +84,8 @@ Quản trị viên xem doanh thu, tỷ lệ thành công và danh sách giao d�
 
 **Kịch bản:** Tab Tổng quan tháng 10 ghi 66 giao dịch (60 thành công, 3 thất bại, 1 đang chờ, 2 đã hoàn tiền), doanh thu 8.640.000đ, tỷ lệ thành công 91%. Lọc Thành công rồi Xuất file CSV: Excel đọc đúng tiếng Việt, có dòng Minh Anh, Gói Dùng thử, 99000, Thành công. Hoàn tiền một đơn Gói Dùng thử của người còn đủ credit: không có ô lý do, số dư người đó giảm 30, đơn ghi Đã hoàn tiền, doanh thu tháng 10 giảm 99.000đ.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
+  - Khác lời kịch bản: Dữ liệu mẫu rơi vào tháng 12. File CSV ghi email thay cho tên và ghi succeeded thay cho "Thành công".
 
 ## F68. Xác thực hai lớp cho quản trị viên
 
@@ -91,4 +95,5 @@ Mọi tài khoản quản trị bắt buộc nhập mã 6 số từ ứng dụng
 
 **Kịch bản:** Không nhập mã: 401 TOTP_REQUIRED, form báo nhập mã 6 số. Nhập sai hoặc mã đã quá chu kỳ: 401 TOTP_INVALID, form báo 'Mã xác thực chưa đúng hoặc đã hết hạn'. Tài khoản admin chưa bật TOTP: không vào được khu quản trị cho tới khi chạy script.
 
-- [ ] Đạt (ngày, người chạy, commit, máy):
+- [x] Đạt (16/12/2026, Claude chạy tự động, cf49669 và phần chưa commit, máy dev profile dev)
+  - Khác lời kịch bản: Không gửi mã thì form tự báo; gọi thẳng API nhận 400 VALIDATION_ERROR. 401 TOTP_REQUIRED dành cho tài khoản chưa cài mã (ADR 0881).

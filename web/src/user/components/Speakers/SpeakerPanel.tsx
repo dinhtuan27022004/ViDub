@@ -1,27 +1,31 @@
-import { Button, TextInput } from '@mantine/core';
+import { Button, Checkbox, Menu, TextInput } from '@mantine/core';
 import { useRef, useState, type KeyboardEvent } from 'react';
 
-import type { SpeakerMergeResponse, Voice } from '@/api/speakers';
-import type { Segment, Speaker, VoiceMode } from '@/api/types';
+import type { SpeakerEditResponse, SpeakerMergeResponse, SpeakerPatch, Voice } from '@/api/speakers';
+import type { Segment, Speaker } from '@/api/types';
+import { IconChevronDown, IconClose } from '@/shared/components/icons';
 import { LoadingState } from '@/shared/components/LoadingState';
 import { Notice } from '@/shared/components/Notice';
-import { ToneBadge } from '@/shared/components/ToneBadge';
 
 import { MiniPlayer } from './AudioChannel';
 import { MergeTool, type MergeCandidate } from './MergeTool';
-import { SamplePicker } from './SamplePicker';
 import { SaveAsVoice } from './SaveAsVoice';
 import { SpeakerAvatar } from './SpeakerAvatar';
+import { SpeakerLines } from './SpeakerLines';
 import {
   fallbackName,
+  nameToSave,
   noisySampleSegments,
+  PER_LINE_HINT,
+  PER_LINE_TITLE,
   sampleCaption,
   speakerInitials,
   speakerMetaLine,
   SPEAKER_NAME_MAX,
-  VOICE_MODES,
-  type SpeakerDraft,
-  type VoiceUse,
+  voiceSourceOf,
+  voiceUse,
+  VOICE_SOURCES,
+  type VoiceSource,
 } from './speakerModel';
 import classes from './Speakers.module.css';
 import { TryListen } from './TryListen';
@@ -35,56 +39,41 @@ export interface SpeakerPanelProps {
   speaker: Speaker;
   /** Vị trí của nhân vật trên trang (màu vòng tròn). */
   colorIndex: number;
-  /** Tên đang hiện (bản nháp, trống thì tên mặc định). */
-  name: string;
-  draft: SpeakerDraft;
-  dirty: boolean;
-  use: VoiceUse;
   hidden: boolean;
-  onDraft: (patch: Partial<SpeakerDraft>) => void;
-  onRevert: () => void;
-  /** Câu của nhân vật (đoạn mẫu, câu gợi ý nghe thử); undefined khi đang tải. */
-  clips: readonly Segment[] | undefined;
+  /** Câu của nhân vật theo thời gian; undefined khi đang tải. */
+  lines: readonly Segment[] | undefined;
   voices: readonly Voice[] | undefined;
   voicesLoading: boolean;
   voicesError: unknown;
   onRetryVoices: () => void;
-  /** Thư viện giọng có (không thì ẩn lựa chọn "Chọn một giọng có sẵn"). */
+  /** Thư viện giọng có (không thì ẩn lựa chọn "Giọng có sẵn"). */
   voiceLibrary: boolean;
-  /** Video dùng Giọng đọc chuẩn (adapter không clone): ba chế độ bị khoá. */
+  /** Video dùng Giọng đọc chuẩn (adapter không clone): chưa chọn được giọng riêng. */
   standardVoice: boolean;
   needsRefText: boolean;
   /** Video đang được xử lý: chưa sửa được. */
   readOnly: boolean;
+  /** Đang lưu một thay đổi của nhân vật này. */
+  saving: boolean;
   others: readonly MergeCandidate[];
   savedVoice: Voice | null;
+  /** Lưu ngay một thay đổi tên hoặc giọng (PATCH). */
+  onPatch: (body: SpeakerPatch) => void;
+  /** Báo một việc đã xong (đổi đoạn mẫu). */
+  onNotice: (text: string) => void;
   onMerged: (result: SpeakerMergeResponse, info: { source: string; target: string; moved: number }) => void;
+  onMoved: (result: SpeakerEditResponse, message: string) => void;
 }
 
-/** Biểu tượng ↺ của nút "Hoàn tác". */
-function IconUndo() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
-      <path d="M4 4v4.5h4.5" />
-    </svg>
-  );
-}
+type Tool = 'merge' | 'save';
 
 /**
- * Thẻ của một nhân vật (tabpanel) theo artboard: vòng tròn lớn và tên, ô tên (gợi ý chỉ cho trình đọc màn hình), ba
- * chế độ Giọng Việt dạng thẻ radio (mô tả ở title), trình phát giọng gốc (chú thích đoạn mẫu ở title), thư viện giọng,
- * chọn đoạn mẫu, nghe thử, lưu giọng và gộp.
+ * Chi tiết một nhân vật (tabpanel, UC07 bước 3–5), từ trên xuống:
+ * - đầu thẻ: tên sửa tại chỗ (lưu khi rời ô hoặc Enter), giới tính, số câu, thời gian nói; menu "Thêm" mở Gộp vào nhân
+ *   vật khác và Lưu vào Giọng đọc ngay dưới đầu thẻ;
+ * - Giọng Việt: giọng gốc của nhân vật (đoạn mẫu, ô tích lấy mẫu theo từng câu) hoặc giọng có sẵn; chọn là lưu ngay,
+ *   riêng "Giọng có sẵn" chỉ lưu khi đã chọn một giọng; nghe thử một câu bằng giọng đang chọn;
+ * - Câu thoại: tích câu để làm đoạn mẫu, chuyển sang nhân vật khác hoặc tách thành nhân vật mới.
  */
 export function SpeakerPanel({
   jobId,
@@ -92,14 +81,8 @@ export function SpeakerPanel({
   sourceLang,
   speaker,
   colorIndex,
-  name,
-  draft,
-  dirty,
-  use,
   hidden,
-  onDraft,
-  onRevert,
-  clips,
+  lines,
   voices,
   voicesLoading,
   voicesError,
@@ -108,182 +91,249 @@ export function SpeakerPanel({
   standardVoice,
   needsRefText,
   readOnly,
+  saving,
   others,
   savedVoice,
+  onPatch,
+  onNotice,
   onMerged,
+  onMoved,
 }: SpeakerPanelProps) {
-  const [refMessage, setRefMessage] = useState<string | null>(null);
-  const pickerHeading = useRef<HTMLHeadingElement>(null);
-  const noisy = clips ? noisySampleSegments(speaker.ref, clips) : [];
-  const sampleBad = !standardVoice && use.usesSample && noisy.length > 0;
-  const modes = VOICE_MODES.filter((m) => m.value !== 'voice' || voiceLibrary || draft.voice_mode === 'voice');
+  const name = speaker.name;
+  // null: ô tên hiện tên đã lưu (đổi theo khi lưu xong, hoàn tác hay SSE); chuỗi: đang gõ.
+  const [typed, setTyped] = useState<string | null>(null);
+  const nameInput = typed ?? name;
+  // Đã bấm "Giọng có sẵn" mà chưa chọn giọng nào: chưa lưu gì; lưu giọng xong thì tự hết.
+  const [libraryClicked, setLibraryClicked] = useState(false);
+  const pickingLibrary = libraryClicked && speaker.voice_mode !== 'voice';
+  const [tool, setTool] = useState<Tool | null>(null);
+  const linesHeading = useRef<HTMLHeadingElement>(null);
+  /** Esc: bỏ chữ đang gõ, lần rời ô ngay sau đó không lưu. */
+  const cancelName = useRef(false);
+
+  const source: VoiceSource = pickingLibrary ? 'library' : voiceSourceOf(speaker.voice_mode);
+  const choice = pickingLibrary ? { voice_mode: 'voice' as const, voice_id: null } : speaker;
+  const use = voiceUse(choice, name, voices, standardVoice);
+  const sources = VOICE_SOURCES.filter((m) => m.value !== 'library' || voiceLibrary || source === 'library');
+  const locked = standardVoice || readOnly;
+  const noisy = lines ? noisySampleSegments(speaker.ref, lines) : [];
+  const sampleBad = !standardVoice && source === 'original' && noisy.length > 0;
   const ref = speaker.ref;
   const refUrl = ref?.audio_url
     ? `${ref.audio_url}${ref.audio_url.includes('?') ? '&' : '?'}v=${encodeURIComponent(
         `${ref.source}-${ref.duration ?? 0}-${ref.spans.map((s) => s.start).join('_')}`,
       )}`
     : null;
-  const tryText = clips?.find((c) => c.vi?.trim())?.vi?.trim() ?? '';
+  const caption = sampleCaption(ref, name);
+  const tryText = lines?.find((c) => c.vi?.trim())?.vi?.trim() ?? '';
 
-  const openRepick = () => {
-    const heading = pickerHeading.current;
+  const commitName = () => {
+    if (cancelName.current) {
+      cancelName.current = false;
+      return;
+    }
+    const next = nameToSave(nameInput, speaker);
+    setTyped(null);
+    if (next !== name) onPatch({ name: next });
+  };
+
+  const pickSource = (value: VoiceSource) => {
+    if (value === source) return;
+    if (value === 'library') {
+      setLibraryClicked(true);
+      return;
+    }
+    setLibraryClicked(false);
+    if (speaker.voice_mode === 'voice') onPatch({ voice_mode: 'clone', voice_id: null });
+  };
+
+  // Nhóm radio: mũi tên chuyển và chọn luôn nguồn kế bên (ARIA radiogroup).
+  const onSourceKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const step =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const nextIndex = (index + step + sources.length) % sources.length;
+    const next = sources[nextIndex];
+    if (!next) return;
+    pickSource(next.value);
+    e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[nextIndex]?.focus();
+  };
+
+  const toLines = () => {
+    const heading = linesHeading.current;
     if (!heading) return;
     heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
     heading.focus({ preventScroll: true });
   };
 
-  const modeLabelId = `giong-lbl-${speaker.id}`;
-  const caption = sampleCaption(ref, name);
-  const modeDisabled = standardVoice || readOnly;
+  const sourceLabelId = `giong-lbl-${speaker.id}`;
   const checkedIndex = Math.max(
     0,
-    modes.findIndex((m) => m.value === draft.voice_mode),
+    sources.findIndex((m) => m.value === source),
   );
-
-  const pickMode = (mode: VoiceMode) => {
-    if (mode === draft.voice_mode) return;
-    onDraft({ voice_mode: mode, voice_id: mode === 'voice' ? draft.voice_id : null });
-  };
-
-  // Nhóm radio: mũi tên chuyển và chọn luôn chế độ kế bên (ARIA radiogroup).
-  const onModeKey = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const step =
-      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) return;
-    e.preventDefault();
-    const nextIndex = (index + step + modes.length) % modes.length;
-    const next = modes[nextIndex];
-    if (!next) return;
-    pickMode(next.value);
-    const group = e.currentTarget.parentElement;
-    group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[nextIndex]?.focus();
-  };
 
   return (
     <section
       id={`nv-${speaker.id}`}
       role="tabpanel"
       aria-labelledby={`tab-${speaker.id}`}
-      tabIndex={0}
       hidden={hidden}
       className={classes.panel}
     >
       <div className={classes.panelHead}>
-        <SpeakerAvatar text={speakerInitials(name)} colorIndex={colorIndex} size={68} />
+        <SpeakerAvatar text={speakerInitials(name)} colorIndex={colorIndex} size={44} />
         <div className={classes.panelTitleWrap}>
-          <h2 className={classes.panelTitle}>{name}</h2>
-          <p className={`${classes.meta} vd-num`}>{speakerMetaLine(speaker)}</p>
-        </div>
-        {dirty ? (
-          <span className={classes.dirty}>
-            <ToneBadge tone="warning" size="md" dot>
-              Chưa lưu
-            </ToneBadge>
-            <button
-              type="button"
-              className={classes.linkAction}
-              aria-label={`Hoàn tác thay đổi chưa lưu của ${name}`}
-              onClick={onRevert}
-            >
-              <IconUndo />
-              Hoàn tác
-            </button>
-          </span>
-        ) : null}
-      </div>
-
-      <section aria-label="Tên và giọng gốc" className={classes.section}>
-        <div className={`${classes.field} ${classes.nameField}`}>
           <TextInput
             id={`ten-${speaker.id}`}
             label="Tên nhân vật"
-            size="lg"
-            classNames={{ label: classes.label, description: 'vd-sr-only' }}
-            value={draft.name}
+            size="md"
+            classNames={{ label: 'vd-sr-only', input: classes.nameInput }}
+            value={nameInput}
             maxLength={SPEAKER_NAME_MAX}
             placeholder={fallbackName(speaker)}
-            description={
-              draft.name.trim()
-                ? 'Tên hiện trong phụ đề và danh sách câu thoại.'
-                : `Để trống thì hiện là “${fallbackName(speaker)}”.`
-            }
             disabled={readOnly}
-            onChange={(e) => onDraft({ name: e.currentTarget.value })}
+            onChange={(e) => setTyped(e.currentTarget.value)}
+            onBlur={commitName}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') {
+                cancelName.current = true;
+                setTyped(null);
+                e.currentTarget.blur();
+              }
+            }}
           />
+          <p className={`${classes.meta} vd-num`}>
+            {speakerMetaLine(speaker)}
+            {saving ? <span className={classes.savingNote}> · Đang lưu…</span> : null}
+          </p>
         </div>
+        <Menu position="bottom-end" withinPortal shadow="md">
+          <Menu.Target>
+            <Button variant="default" size="sm" rightSection={<IconChevronDown size={16} />} disabled={readOnly}>
+              Thêm
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Item disabled={others.length === 0} onClick={() => setTool('merge')}>
+              Gộp vào nhân vật khác…
+            </Menu.Item>
+            <Menu.Item onClick={() => setTool('save')}>Lưu giọng vào Giọng đọc…</Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+      </div>
 
+      {tool ? (
+        <section aria-label={tool === 'merge' ? 'Gộp nhân vật' : 'Lưu vào Giọng đọc'} className={classes.toolBox}>
+          <button
+            type="button"
+            className={classes.toolClose}
+            aria-label="Đóng"
+            onClick={() => setTool(null)}
+          >
+            <IconClose size={18} />
+          </button>
+          {tool === 'merge' ? (
+            <MergeTool
+              jobId={jobId}
+              speaker={speaker}
+              name={name}
+              colorIndex={colorIndex}
+              others={others}
+              disabled={readOnly}
+              onMerged={(result, info) => {
+                setTool(null);
+                onMerged(result, info);
+              }}
+            />
+          ) : (
+            <SaveAsVoice
+              jobId={jobId}
+              jobTitle={jobTitle}
+              speakerId={speaker.id}
+              name={name}
+              savedVoice={savedVoice}
+              disabled={readOnly}
+            />
+          )}
+        </section>
+      ) : null}
+
+      <section aria-label="Giọng Việt" className={classes.section}>
         <div className={classes.field}>
-          <span className={classes.label} id={modeLabelId}>
+          <span className={classes.label} id={sourceLabelId}>
             Giọng Việt
           </span>
-          <div className={classes.modes} role="radiogroup" aria-labelledby={modeLabelId}>
-            {modes.map((m, index) => {
-              const checked = m.value === draft.voice_mode;
-              return (
-                <button
-                  key={m.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  tabIndex={index === checkedIndex ? 0 : -1}
-                  title={m.description}
-                  className={classes.mode}
-                  disabled={modeDisabled}
-                  onClick={() => pickMode(m.value)}
-                  onKeyDown={(e) => onModeKey(e, index)}
-                >
-                  <span aria-hidden="true" className={classes.radio} />
-                  <span className={classes.modeText}>
-                    <strong className={classes.modeTitle}>{m.title}</strong>
-                    {m.badge ? <ToneBadge tone="info">{m.badge}</ToneBadge> : null}
-                    <span className="vd-sr-only">{m.description}</span>
-                  </span>
-                </button>
-              );
-            })}
+          <div className={classes.modes} role="radiogroup" aria-labelledby={sourceLabelId}>
+            {sources.map((m, index) => (
+              <button
+                key={m.value}
+                type="button"
+                role="radio"
+                aria-checked={m.value === source}
+                tabIndex={index === checkedIndex ? 0 : -1}
+                className={classes.mode}
+                disabled={locked || saving}
+                onClick={() => pickSource(m.value)}
+                onKeyDown={(e) => onSourceKey(e, index)}
+              >
+                <span aria-hidden="true" className={classes.radio} />
+                <span className={classes.modeText}>
+                  <strong className={classes.modeTitle}>{m.title}</strong>
+                  <span className={classes.modeDesc}>{m.description}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
-        {!standardVoice && draft.voice_mode === 'clone_per_line' ? (
-          <Notice tone="info" role="none" title="Giọng gốc theo từng câu">
-            Câu quá ngắn hoặc ồn sẽ dùng đoạn mẫu chung bên dưới.
-          </Notice>
-        ) : null}
-
-        <div className={classes.original}>
-          {refUrl ? (
-            <MiniPlayer
-              sourceKey={`goc:${speaker.id}`}
-              url={refUrl}
-              durationHint={ref?.duration ?? null}
-              title={`Giọng gốc của ${name}`}
-              playLabel={`Nghe giọng gốc của ${name}`}
-              pauseLabel={`Tạm dừng giọng gốc của ${name}`}
-              tooltip={caption}
-            />
-          ) : null}
-          <p className="vd-sr-only">{caption}</p>
-          {refMessage ? <Notice tone="success" title={refMessage} /> : null}
-        </div>
-
-        {sampleBad ? (
-          <Notice
-            tone="warning"
-            role="none"
-            title="Đoạn mẫu có tiếng ồn, lời chưa rõ"
-            actions={
-              <Button variant="default" size="sm" onClick={openRepick} disabled={readOnly}>
-                Chọn đoạn mẫu khác
-              </Button>
-            }
-          >
-            Giọng Việt của {name} có thể bị rè. Bạn chọn đoạn mẫu khác rõ lời hơn nhé.
-          </Notice>
-        ) : null}
-      </section>
-
-      {!standardVoice && draft.voice_mode === 'voice' ? (
-        <section aria-label="Giọng Việt" className={classes.section}>
+        {source === 'original' ? (
+          <div className={classes.original}>
+            {refUrl ? (
+              <MiniPlayer
+                sourceKey={`goc:${speaker.id}`}
+                url={refUrl}
+                durationHint={ref?.duration ?? null}
+                title={`Đoạn mẫu giọng của ${name}`}
+                playLabel={`Nghe đoạn mẫu giọng của ${name}`}
+                pauseLabel={`Tạm dừng đoạn mẫu giọng của ${name}`}
+                tooltip={caption}
+              />
+            ) : (
+              <Notice tone="warning" role="none" title={`${name} chưa có đoạn mẫu giọng`}>
+                Bạn tích vài câu rõ lời ở mục Câu thoại rồi bấm Dùng làm đoạn mẫu, hoặc chọn Giọng có sẵn.
+              </Notice>
+            )}
+            <p className="vd-sr-only">{caption}</p>
+            {sampleBad ? (
+              <Notice
+                tone="warning"
+                role="none"
+                title="Đoạn mẫu có tiếng ồn, lời chưa rõ"
+                actions={
+                  <Button variant="default" size="sm" onClick={toLines} disabled={readOnly}>
+                    Chọn đoạn mẫu khác
+                  </Button>
+                }
+              >
+                Giọng Việt của {name} có thể bị rè. Bạn chọn đoạn mẫu khác rõ lời hơn nhé.
+              </Notice>
+            ) : null}
+            {!standardVoice ? (
+              <Checkbox
+                className={classes.perLine}
+                label={PER_LINE_TITLE}
+                description={PER_LINE_HINT}
+                checked={speaker.voice_mode === 'clone_per_line'}
+                disabled={locked || saving}
+                onChange={(e) =>
+                  onPatch({ voice_mode: e.currentTarget.checked ? 'clone_per_line' : 'clone', voice_id: null })
+                }
+              />
+            ) : null}
+          </div>
+        ) : (
           <VoiceGallery
             speakerId={speaker.id}
             name={name}
@@ -291,63 +341,41 @@ export function SpeakerPanel({
             loading={voicesLoading}
             error={voicesError}
             onRetry={onRetryVoices}
-            selectedId={draft.voice_id}
-            onSelect={(voiceId) => onDraft({ voice_mode: 'voice', voice_id: voiceId })}
+            selectedId={speaker.voice_mode === 'voice' ? speaker.voice_id : null}
+            onSelect={(voiceId) => onPatch({ voice_mode: 'voice', voice_id: voiceId })}
             needsRefText={needsRefText}
-            disabled={readOnly}
+            disabled={locked || saving}
           />
-        </section>
-      ) : null}
-
-      <section aria-label="Công cụ khác" className={`${classes.section} ${classes.tools}`}>
-        {draft.voice_mode !== 'clone_per_line' || standardVoice ? (
-          clips ? (
-            <SamplePicker
-              jobId={jobId}
-              speaker={speaker}
-              name={name}
-              clips={clips}
-              sourceLang={sourceLang}
-              disabled={readOnly}
-              onReplaced={setRefMessage}
-              headingRef={pickerHeading}
-            />
-          ) : (
-            <LoadingState variant="inline" label="Đang tải các câu của nhân vật…" />
-          )
-        ) : null}
+        )}
 
         <TryListen
           key={tryText ? 'co-cau' : 'trong'}
           jobId={jobId}
           speakerId={speaker.id}
-          mode={draft.voice_mode}
-          voiceId={draft.voice_id}
+          mode={choice.voice_mode}
+          voiceId={choice.voice_id}
           use={use}
           initialText={tryText}
         />
+      </section>
 
-        <div className={classes.toolsGrid}>
-          <SaveAsVoice
-            jobId={jobId}
-            jobTitle={jobTitle}
-            speakerId={speaker.id}
-            name={name}
-            savedVoice={savedVoice}
-            disabled={readOnly}
-          />
-
-          <MergeTool
+      <section aria-label="Câu thoại" className={classes.section}>
+        {lines ? (
+          <SpeakerLines
             jobId={jobId}
             speaker={speaker}
             name={name}
-            colorIndex={colorIndex}
-            dirty={dirty}
-            others={others}
+            lines={lines}
+            sourceLang={sourceLang}
+            others={others.map((o) => ({ id: o.speaker.id, name: o.name, colorIndex: o.colorIndex }))}
             disabled={readOnly}
-            onMerged={onMerged}
+            onSampleReplaced={onNotice}
+            onMoved={onMoved}
+            headingRef={linesHeading}
           />
-        </div>
+        ) : (
+          <LoadingState variant="inline" label="Đang tải các câu của nhân vật…" />
+        )}
       </section>
     </section>
   );

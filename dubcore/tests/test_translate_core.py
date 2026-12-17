@@ -177,7 +177,7 @@ def test_vi_max_chars(start: float, end: float, cps: float, expected: int) -> No
 
 
 def test_batches_order_progress_and_on_batch() -> None:
-    segs = make_segments(20, dur=1.2)  # 1,2 giây ở 0,24 s/âm tiết: 4–5 âm tiết
+    segs = make_segments(20, dur=0.95)  # gốc nói rất nhanh: 0,95 / 0,24 × 1,3 = 5 âm tiết, tối thiểu 4
     tr = Scripted(lambda it, n, c: f"Anh ở đâu {it.id}?")  # "Anh ở đâu mười một?" 5 âm tiết
     batches: list[list[dict[str, Any]]] = []
     events: list[tuple[float, str | None]] = []
@@ -194,7 +194,7 @@ def test_batches_order_progress_and_on_batch() -> None:
     assert [len(c["items"]) for c in tr.calls] == [8, 8, 4]
     assert [len(b) for b in batches] == [8, 8, 4]
     assert [r["id"] for r in out] == list(range(1, 21))
-    assert out[0] == {"id": 1, "vi": "Anh ở đâu 1?", "vi_max_chars": 20, "vi_max_syllables": 5,
+    assert out[0] == {"id": 1, "vi": "Anh ở đâu 1?", "vi_max_chars": 16, "vi_max_syllables": 5,
                       "vi_min_syllables": 4, "too_long": False, "too_short": False}
     assert events[0] == (0.0, "Đã dịch 0/20 câu") and events[-1] == (1.0, "Đã dịch 20/20 câu")
     assert (0.4, "Đã dịch 8/20 câu") in events
@@ -301,7 +301,7 @@ LONG_VI = "Anh ơi, anh đang đi đâu vậy hả anh?"  # 9 âm tiết
 
 
 def test_shorten_up_to_two_attempts_keeps_fewest_syllables() -> None:
-    segs = make_segments(2, dur=1.0)  # floor(1,0 / 0,24) = 4 âm tiết tối đa, 3 tối thiểu
+    segs = make_segments(2, dur=0.8)  # floor(0,8 / 0,24 × 1,3) = 4 âm tiết tối đa, 3 tối thiểu
 
     def shorten_fn(it: TranslateItem, vi: str, n: int) -> str:
         return {1: "Anh đi đâu vậy hả anh?", 2: "Anh đi đâu vậy hả?"}[n] if it.id == 1 else "Anh đi đâu?"
@@ -318,7 +318,7 @@ def test_shorten_up_to_two_attempts_keeps_fewest_syllables() -> None:
 
 def test_shorten_counts_syllables_not_characters() -> None:
     """Bản "ngắn hơn" về ký tự nhưng cùng số âm tiết không được nhận; số đọc thành chữ ("19" là 2 âm tiết)."""
-    segs = make_segments(1, dur=1.0)  # tối đa 4 âm tiết
+    segs = make_segments(1, dur=0.8)  # tối đa 4 âm tiết
     tr = ScriptedSuggester(lambda it, n, c: "Có 19 người ở đó.",   # 6 âm tiết
                            lambda it, vi, n: "Có 19 người." if n == 1 else "Mười chín người.")
     out = translate_segments(tr, segs, "en", {}, max_expand=0, min_fill=0.7)
@@ -335,7 +335,7 @@ def test_shorten_candidate_breaking_address_is_rejected() -> None:
 
 
 def test_shorten_via_translate_when_not_suggester() -> None:
-    segs = make_segments(1, dur=1.0)
+    segs = make_segments(1, dur=0.8)
     tr = Scripted(lambda it, n, c: "Anh đi đâu?" if SHORTER_NOTE in c.notes else LONG_VI)
     out = translate_segments(tr, segs, "en", address_for(segs), min_fill=0.7)
     assert out[0]["vi"] == "Anh đi đâu?" and len(tr.calls) == 2

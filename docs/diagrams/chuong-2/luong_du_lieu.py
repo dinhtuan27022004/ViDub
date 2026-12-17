@@ -1,4 +1,4 @@
-"""Hình 2.31 — luồng dữ liệu qua 7 khâu của lõi lồng tiếng dubcore (Chương II, mục 2.5.1).
+"""Hình 2.25 — luồng dữ liệu qua 7 khâu của lõi lồng tiếng dubcore (Chương II, mục 2.5.1).
 
 Chạy: python luong_du_lieu.py <thư mục ra>  → luong_du_lieu.svg
 Chụp PNG: node ../chuong-3/render.cjs <thư mục ra> (cần PW_MODULE, FONT_DIR như các hình khác).
@@ -64,7 +64,7 @@ def build() -> Svg:
     stage(s, XS[1], ROW2, "7. mix", "Trộn, ghép video", "ffmpeg",
           ["giọng Việt + nền", "+ tiếng gốc giữ lại"])
     stage(s, XS[0], ROW2, "Kết quả", "của mỗi lượt chạy", "output/r{n}/",
-          ["dubbed.mp4, preview.mp4", "subtitles.srt"], fill=IO_FILL)
+          ["dubbed.mp4, preview.mp4", "dubbed_subtitled.mp4", "vi_audio.wav"], fill=IO_FILL)
     y2 = ROW2 + 85
     for x0, x1 in [(XS[3], XS[2] + BW), (XS[2], XS[1] + BW), (XS[1], XS[0] + BW)]:
         s.line(x0, y2, x1 + 2, y2, end="filled")
@@ -97,9 +97,10 @@ def build() -> Svg:
     s.text(lx + lw / 2, ly + 62, "Dịch vụ LLM", size=19, weight=700, anchor="middle")
     s.text(lx + lw / 2, ly + 88, "API kiểu OpenAI", size=15, anchor="middle", fill=GRAY)
     cx = lx + lw / 2
-    s.line(cx, ly - 4, cx, ROW1 + BH + 4, stroke=INK, sw=1.6, dash="6 5", end="open")
-    s.line(cx, ly + lh + 4, cx, ROW2 - 4, stroke=INK, sw=1.6, dash="6 5", end="open")
-    s.text(cx + 10, ROW1 + BH + 46, "gán người nói", size=14, fill=GRAY)
+    s.line(cx, ly - 4, cx, ROW1 + BH + 4, stroke=INK, sw=1.6, end="open", start="open")
+    s.line(cx, ly + lh + 4, cx, ROW2 - 4, stroke=INK, sw=1.6, end="open", start="open")
+    s.text(cx + 8, ROW1 + BH + 36, "đọc kịch bản: câu", size=14, fill=GRAY)
+    s.text(cx + 8, ROW1 + BH + 56, "không lời, dấu câu", size=14, fill=GRAY)
     s.text(cx + 10, ROW2 - 40, "đọc kịch bản, xưng hô,", size=14, fill=GRAY)
     s.text(cx + 10, ROW2 - 20, "dịch, soát bản dịch", size=14, fill=GRAY)
 
@@ -118,6 +119,8 @@ def build() -> Svg:
     s.line(nx + nw / 2, ROW2 + BH + 4, nx + nw / 2, ny - 2, stroke=DASH_GRAY, sw=1.4, dash="4 4")
 
     # ---- chú giải
+    s.line(40, 798, 90, 798, sw=1.6, end="open", start="open")
+    s.text(100, 804, "gọi và nhận kết quả", size=14, fill=GRAY)
     s.line(40, 830, 90, 830, stroke=DASH_GRAY, sw=1.6, dash="6 5", end="open-gray", start="open-gray")
     s.text(100, 836, "đọc, ghi job.json", size=14, fill=GRAY)
     s.line(40, 862, 90, 862, sw=2, end="filled")

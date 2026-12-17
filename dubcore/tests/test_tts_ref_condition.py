@@ -23,6 +23,7 @@ from dubcore.tts.ref_condition import (
     cond_path_for,
     condition_ref,
     frame_db,
+    looped_ref,
     speech_activity,
 )
 
@@ -268,3 +269,18 @@ def test_repo_config_enables_conditioning(pipeline_cfg: dict[str, Any]) -> None:
         pol = RefConditioning.from_cfg(st)
         assert pol.enabled and pol.max_gap_s == 0.25 and pol.target_dbfs == -23.0
     assert RefConditioning.from_cfg(resolve_stage(pipeline_cfg, "tts", "dev")).enabled
+
+
+def test_very_short_ref_has_looped_retake_copy(tmp_path: Path) -> None:
+    """Mẫu dưới loop_below_s giây lời có bản lặp hai lần cho lần sinh lại (ADR 1039); mẫu đủ dài thì không."""
+    sr = 24_000
+    t = np.arange(sr) / sr
+    src = tmp_path / "SPK_3.wav"
+    sf.write(src, (0.2 * np.sin(2 * np.pi * 200 * t)).astype(np.float32), sr)
+    pol = RefConditioning()
+    cond = condition_ref(VoiceRef(src, text="hey", lang="en"), tmp_path / "SPK_3.cond.wav", pol)
+    loop = looped_ref(cond, pol)
+    assert loop is not None and Path(loop.wav_path).name == "SPK_3.loop.cond.wav" and loop.text == "hey hey"
+    assert sf.info(str(loop.wav_path)).duration == pytest.approx(2 * cond.duration + pol.join_gap_s, abs=0.01)
+    assert looped_ref(cond, RefConditioning(loop_below_s=0.0)) is None
+    assert looped_ref(cond, RefConditioning(loop_below_s=0.5)) is None

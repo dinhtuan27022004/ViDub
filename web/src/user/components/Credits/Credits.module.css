@@ -1076,7 +1076,13 @@ main.page {
   border-top: 0;
 }
 
+.ex li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .ex strong {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 

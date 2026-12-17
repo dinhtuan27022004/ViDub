@@ -116,8 +116,9 @@ class PiecePolicy:
 
 @dataclass
 class RenderInput(MixInput):
-    """MixInput kèm phần riêng của một job: thư mục file tạm (mix/), độ dài timeline, kế hoạch từng câu và chỗ
-    ghi bản xem trước 480p (out_preview, chỉ khi có hình).
+    """MixInput kèm phần riêng của một job: thư mục file tạm (mix/), độ dài timeline, kế hoạch từng câu, chỗ
+    ghi bản xem trước 480p (out_preview, chỉ khi có hình) và bản có phụ đề Việt trong hình (out_subtitled cùng
+    subtitled_srt, docs/adr/1037).
 
     Adapter đọc các trường này bằng getattr nên vẫn nhận MixInput thường (khi đó tự tính kế hoạch, dùng
     thư mục tạm cạnh out_audio và không ghi bản xem trước)."""
@@ -128,6 +129,8 @@ class RenderInput(MixInput):
     out_preview: Path | None = None
     keep_spans: list[tuple[float, float]] | None = None   # giây trên timeline: phát lại giọng gốc (ADR 0997)
     vocals: Path | None = None                            # stems/vocals.wav
+    out_subtitled: Path | None = None                     # output/r{n}/dubbed_subtitled.mp4
+    subtitled_srt: Path | None = None                     # phụ đề ghép vào out_subtitled
 
 
 def _num(value: Any) -> float | None:
@@ -526,8 +529,10 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
                    burn_subtitles: bool = False, progress: ProgressFn | None = None,
                    original_fallback: bool = True, level_match: Any = None,
                    loudness_target: str = "fixed", tone: Any = None,
-                   vocal_sounds: Any = None, pieces: Any = None) -> dict[str, Any]:
-    """Trộn giọng Việt của job với nhạc nền, ghép vào video; trả {run_no, video, preview, dubbed_audio,
+                   vocal_sounds: Any = None, pieces: Any = None,
+                   subtitled_copy: bool = True) -> dict[str, Any]:
+    """Trộn giọng Việt của job với nhạc nền, ghép vào video; trả {run_no, video, video_subtitled, preview,
+    dubbed_audio,
     loudness_lufs, applied_speed, overflow, timing, keep_spans, original_voice} (đường dẫn tương đối với thư
     mục job; preview None khi không có bản xem trước). keep_spans là mọi khoảng phát lại giọng gốc;
     original_voice {spans: [{start, end}], segment_ids: câu chưa có giọng Việt được phát giọng gốc}
@@ -542,7 +547,12 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
     (stages.mix.tone, dubcore.mix.tone): khớp màu tiếng theo nhân vật (ADR 1018). vocal_sounds
     (stages.mix.vocal_sounds, dubcore.mix.sounds; None là mặc định, bật; False tắt): phát giọng gốc ở tiếng
     không lời giữa các câu (ADR 1023); original_voice có thêm sounds [{start, end}]. pieces
-    (stages.mix.pieces, PiecePolicy): cách đặt mảnh của câu nói theo cụm (ADR 1016, 1025)."""
+    (stages.mix.pieces, PiecePolicy): cách đặt mảnh của câu nói theo cụm (ADR 1016, 1025).
+
+    subtitled_copy (stages.mix.subtitled_copy, mặc định bật): job có hình thì ghi thêm
+    output/r{n}/dubbed_subtitled.mp4, cùng video nhưng có phụ đề Việt trong hình, để người dùng chọn lúc tải
+    về (docs/adr/1037); video_subtitled None khi tắt, không có hình, đã đốt phụ đề vào video chính
+    (burn_subtitles) hoặc ffmpeg không ghép được."""
     prog = progress or null_progress
     job_dir = Path(job_dir)
     if int(run_no) < 1:
@@ -628,6 +638,9 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
     preview_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_PREVIEW)
     preview_path = jobfile.abs_path(job_dir, preview_rel)
     preview_path.unlink(missing_ok=True)     # của lần trộn trước cùng lượt: không trả nhầm bản cũ
+    subtitled_rel = jobfile.output_rel(int(run_no), jobfile.OUTPUT_VIDEO_SUBTITLED)
+    subtitled_path = jobfile.abs_path(job_dir, subtitled_rel)
+    subtitled_path.unlink(missing_ok=True)
     work = job_dir / jobfile.MIX_DIR
     work.mkdir(parents=True, exist_ok=True)
     subtitles: Path | None = None
@@ -637,12 +650,18 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
         else:
             subtitles = work / SUBTITLES_NAME
             jobfile.atomic_write_text(subtitles, render_subtitles(job.get("segments") or [], "srt", "vi"))
+    subtitled_srt: Path | None = None
+    if subtitled_copy and video is not None and subtitles is None:
+        subtitled_srt = work / SUBTITLES_NAME
+        jobfile.atomic_write_text(subtitled_srt, render_subtitles(job.get("segments") or [], "srt", "vi"))
     inp = RenderInput(background=background, clips=clips, out_audio=jobfile.abs_path(job_dir, audio_rel),
                       video=video, out_video=jobfile.abs_path(job_dir, video_rel) if video_rel else None,
                       ducking_db=effective_duck, max_total_speedup=budget, loudnorm_i=target_lufs,
                       subtitles=subtitles, work_dir=work, plan=plan,
                       out_preview=preview_path if video_rel else None,
-                      keep_spans=spans or None, vocals=vocals if spans else None)
+                      keep_spans=spans or None, vocals=vocals if spans else None,
+                      out_subtitled=subtitled_path if subtitled_srt is not None else None,
+                      subtitled_srt=subtitled_srt)
     mixer.load()
     try:
         mixer.mix(inp, scaled(prog, 0.0, 0.96))
@@ -657,6 +676,7 @@ def mix_and_render(mixer: Mixer, job: dict[str, Any], job_dir: Path, run_no: int
     return {
         "run_no": int(run_no),
         "video": video_rel,
+        "video_subtitled": subtitled_rel if subtitled_srt is not None and subtitled_path.is_file() else None,
         "preview": preview_rel if video_rel and preview_path.is_file() else None,
         "dubbed_audio": audio_rel,
         "loudness_lufs": round(loud.integrated, 1) if math.isfinite(loud.integrated) else None,

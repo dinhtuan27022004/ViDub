@@ -43,8 +43,9 @@ function app(name, extra = {}) {
 const worker = { treekill: false, kill_timeout: 30000 };
 
 // Tunnel Cloudflare đưa giao diện ra Internet nên chỉ có khi bật rõ ràng:
-//   DUB_TUNNEL=1 pm2 start ecosystem.config.cjs --only vidub-tunnel
-const tunnel = process.env.DUB_TUNNEL === '1' ? [app('tunnel')] : [];
+//   DUB_TUNNEL=1 pm2 start ecosystem.config.cjs --only vidub-web-public,vidub-tunnel
+// Tunnel chỉ trỏ vào vidub-web-public (bản build tĩnh web/dist, cổng 15174), không bao giờ vào Vite dev 15173.
+const tunnel = process.env.DUB_TUNNEL === '1' ? [app('web-public'), app('tunnel')] : [];
 
 module.exports = {
   apps: [app('api'), app('worker-cpu', worker), app('worker-gpu', worker), app('web'), ...tunnel],

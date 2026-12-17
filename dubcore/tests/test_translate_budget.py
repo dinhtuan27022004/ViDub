@@ -20,6 +20,7 @@ from dubcore.translate.budget import (
     is_vietnamese_syllable,
     length_flags,
     min_fill_of,
+    pace_gain,
     resolve_sec_per_syllable,
     sec_per_syllable_of,
     segment_syllable_budget,
@@ -180,9 +181,22 @@ def test_max_follows_speech_rate_of_both_languages() -> None:
     # diễn viên nói nhanh hơn giọng: tối đa theo nhịp câu gốc (12 âm tiết / 2,4 giây = 5/giây, 1,2 lần)
     assert syllable_budget(0.0, 3.0, 0.24, 0.7, speech=2.4, source_syllables=12) == (7, 12)
     # rất nhanh (15 âm tiết / 1,91 giây = 7,9/giây): giọng Việt tăng tốc không quá MAX_RATE_GAIN (1,3) lần
-    assert syllable_budget(0.0, 3.0, 0.24, 0.7, speech=1.91, source_syllables=15) == (5, 10)
-    # không vượt trần của khe (nói kín khe 2,4 giây = 10 âm tiết)
-    assert syllable_budget(0.0, 2.4, 0.24, 0.7, speech=2.4, source_syllables=15) == (7, 10)
+    assert syllable_budget(0.0, 3.0, 0.24, 0.7, speech=1.91, source_syllables=15) == (7, 10)
+    # nói kín khe vẫn được theo nhịp diễn viên (ADR 1038): 6,25/giây trong 2,4 giây, trước đây kẹp ở 10
+    assert syllable_budget(0.0, 2.4, 0.24, 0.7, speech=2.4, source_syllables=15) == (8, 13)
+
+
+def test_budget_follows_fast_actor() -> None:
+    """job_80kb0q0t câu 1: 26 âm tiết nói kín 3,82 giây (6,8/giây). Trước đây tối đa 15 nên bản dịch bỏ
+    "didn't he" và giọng Việt (bám nhịp diễn viên) dứt sớm 1,2 giây (docs/adr/1038)."""
+    seg = {"start": 0.0, "end": 3.82, "words": [],
+           "text": "Lieutenant Kendrick ordered the Code Red, didn't he? Because that's what you told "
+                   "Lieutenant Kendrick to do."}
+    low, top, target = compute_syllable_plan(seg, 0.24, 0.85)
+    assert top == 20 and 18 <= target <= 19 and low >= 16
+    assert pace_gain(8, 2.0) == 1.0 and pace_gain(None, 2.0) == 1.0 and pace_gain(8, 0.0) == 1.0
+    assert pace_gain(13, 2.0) == pytest.approx(1.2)
+    assert pace_gain(40, 2.0) == 1.3
 
 
 def test_resolve_sec_per_syllable_follows_profile_and_preset(pipeline_cfg: dict[str, Any]) -> None:

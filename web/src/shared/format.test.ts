@@ -125,6 +125,8 @@ describe('chữ', () => {
     expect(initials('Quản trị viên')).toBe('QV');
     expect(initials('Lê Thu Hà')).toBe('LH');
     expect(initials('đức')).toBe('ĐỨ');
+    expect(initials('Nhân vật 1 (clip_29m13)')).toBe('NC');
+    expect(initials('(( ))')).toBe('?');
     expect(initials('  ')).toBe('?');
     expect(initials(null)).toBe('?');
   });

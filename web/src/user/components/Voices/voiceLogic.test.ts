@@ -64,7 +64,7 @@ describe('nhãn giọng', () => {
     expect(voiceSourceLine(voice({}))).toBe('Nhóm thu âm · thêm ngày 28/09/2026');
     expect(
       voiceSourceLine(voice({ is_builtin: false, source: { type: 'speaker', job_id: 'job_7k2m9qxa', speaker_id: 'spk_0' } })),
-    ).toBe('Lưu từ trang Thông tin nhân vật · ngày 28/09/2026');
+    ).toBe('Lưu từ trang Nhân vật và giọng · ngày 28/09/2026');
     expect(voiceSourceLine(voice({ is_builtin: false }))).toBe('Bạn tải lên · ngày 28/09/2026');
   });
 

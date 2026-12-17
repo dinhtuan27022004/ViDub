@@ -285,8 +285,30 @@ export function baseRoutes(job: ReturnType<typeof makeJob> | (() => ReturnType<t
     // Ảnh chụp job.status lúc kết nối theo đúng job hiện tại.
     [`GET ${API}/events`]: () => sse(current().status, current().outputs_stale),
     [`GET ${API}/speakers`]: { body: SPEAKERS },
+    // Nút xưng hô ở đầu thẻ câu đọc ma trận (docs/adr/1033).
+    [`GET ${API}/address-matrix`]: { body: ADDRESS_MATRIX },
   };
 }
+
+/** Ma trận xưng hô version 2 đã duyệt của job mẫu: Lão Trương gọi Nhân vật 2 là "anh", Nhân vật 2 gọi lại "ông". */
+export const ADDRESS_MATRIX = {
+  job_id: JOB_ID,
+  version: 2,
+  status: 'ready',
+  approved_version: 2,
+  speakers: [
+    { id: 'spk_0', name: 'Lão Trương', relation: { age_group: 'older', gender: 'male', role: null } },
+    { id: 'spk_1', name: 'Nhân vật 2', relation: { age_group: 'younger', gender: 'male', role: null } },
+  ],
+  self_terms: { spk_0: 'tôi', spk_1: 'tôi' },
+  suggested_self_terms: { spk_0: 'tôi', spk_1: 'tôi' },
+  cells: [
+    { from: 'spk_0', to: 'spk_1', term: 'anh', suggested_term: 'anh', edited: false, line_count: 2 },
+    { from: 'spk_0', to: 'all', term: null, suggested_term: null, edited: false, line_count: 0 },
+    { from: 'spk_1', to: 'spk_0', term: 'ông', suggested_term: 'ông', edited: false, line_count: 2 },
+    { from: 'spk_1', to: 'all', term: 'mọi người', suggested_term: 'mọi người', edited: false, line_count: 0 },
+  ],
+};
 
 export function task(id: string, action: string, status: 'queued' | 'done' | 'failed', result: unknown = null) {
   return {

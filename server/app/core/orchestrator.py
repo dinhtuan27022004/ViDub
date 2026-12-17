@@ -465,22 +465,21 @@ def _pause_for_fix(db: Session, job: Job, stages: Mapping[StageName, JobStage], 
 
 def _auto_prepare_speakers(db: Session, job: Job) -> None:
     """diarize vừa xong: nhân vật chưa có giọng (không cắt được đoạn mẫu, hoặc giọng mặc định đã bị xoá) thì
-    máy gán một giọng có sẵn cùng giới tính, không có thì giọng có sẵn đầu tiên (docs/adr/1010). Thư viện
-    không có giọng có sẵn nào thì để nguyên: trước khâu tts job dừng chờ sửa (speakers_without_voice).
-    Adapter TTS không clone thì không cần giọng."""
+    máy gán giọng có sẵn đầu tiên (docs/adr/1010). Không chọn theo giới tính: giới tính chỉ dùng cho xưng hô
+    (docs/adr/1036). Thư viện không có giọng có sẵn nào thì để nguyên: trước khâu tts job dừng chờ sửa
+    (speakers_without_voice). Adapter TTS không clone thì không cần giọng."""
     if not adapter_clones(str((job.options.get("tts") or {}).get("adapter"))):
         return
     speakers = db.scalars(select(Speaker).where(Speaker.job_id == job.id).order_by(Speaker.label)).all()
     missing = [sp for sp in speakers if not review.speaker_has_voice(job.id, sp)]
     if not missing:
         return
-    builtin = db.scalars(
-        select(Voice).where(Voice.owner_id.is_(None)).order_by(Voice.created_at, Voice.id)
-    ).all()
-    if not builtin:
+    voice = db.scalars(
+        select(Voice).where(Voice.owner_id.is_(None)).order_by(Voice.created_at, Voice.id).limit(1)
+    ).first()
+    if voice is None:
         return
     for sp in missing:
-        voice = next((v for v in builtin if sp.gender is not None and v.gender == sp.gender), builtin[0])
         sp.voice_mode = VoiceMode.VOICE.value
         sp.voice_id = voice.id
         logger.info("job %s: %s chưa có giọng, máy gán giọng có sẵn %s", job.id, sp.label, voice.id)
@@ -1362,10 +1361,10 @@ def approve_address_matrix(
       kế translate; phát address_matrix.updated, job.status sau commit, rồi advance_job. Trả
       AddressApproveQueued.
     - awaiting_review hoặc completed: trạng thái job giữ nguyên; approved_version = version; câu
-      translation.stale=true chưa sửa tay gom vào MỘT task retranslate (tasks.create_task, 503 GPU_UNAVAILABLE
-      khi worker GPU offline); câu vi_edited=true không bị ghi đè, chỉ gắn address_mismatch=true và
-      translation.stale=false (kept_manual_edits); không có câu stale thì tasks rỗng. Trả
-      AddressApproveRetranslate.
+      translation.stale=true gom vào MỘT task retranslate (tasks.create_task, 503 GPU_UNAVAILABLE khi worker
+      GPU offline); câu vi_edited=true đi cùng lô với params readdress {seg_id: true}: worker chỉ đổi từ gọi
+      và từ tự xưng, giữ lời người dùng (kept_manual_edits, docs/adr/1033); không có câu stale thì tasks
+      rỗng. Trả AddressApproveRetranslate.
     """
     locked = lock_job(db, job.id)
     if locked is None:
@@ -1416,11 +1415,16 @@ def approve_address_matrix(
         .where(Segment.job_id == job.id, Segment.vi_stale.is_(True))
         .order_by(Segment.start_sec, Segment.idx)
     ).all()
-    to_retranslate = [seg.idx for seg in stale if not seg.vi_edited]
-    kept = [seg for seg in stale if seg.vi_edited]
+    to_retranslate = [seg.idx for seg in stale]
+    kept = [seg for seg in stale if seg.vi_edited and (seg.vi or "").strip()]
     batches: list[RetranslateBatch] = []
     if to_retranslate:
-        queued = task_service.create_task(db, job, TaskAction.RETRANSLATE, to_retranslate, {}, owner)
+        # Câu đã sửa tay đi cùng lô với cờ readdress: chỉ đổi từ gọi, từ tự xưng, giữ lời người dùng viết
+        # (docs/adr/1033).
+        params: dict[str, Any] = {}
+        if kept:
+            params["readdress"] = {segment_id(seg.idx): True for seg in kept}
+        queued = task_service.create_task(db, job, TaskAction.RETRANSLATE, to_retranslate, params, owner)
         batches.append(
             RetranslateBatch(
                 task_id=queued.task.id,
@@ -1428,24 +1432,10 @@ def approve_address_matrix(
                 status=TaskStatus(queued.task.status),
             )
         )
-    for seg in kept:
-        seg.address_mismatch = True
-        seg.vi_stale = False
-        seg.version = (seg.version or 1) + 1
     matrix.approved_version = version
     matrix.approved_at = utcnow()
     job.data_version = (job.data_version or 0) + 1
     db.flush()
-    if kept:
-        outs = segments_out(db, job, [seg.idx for seg in kept])
-        for seg in kept:
-            events.segment_updated(
-                job.id,
-                segment_id=segment_id(seg.idx),
-                fields=["flags", "translation"],
-                segment=outs[seg.idx].model_dump(mode="json", by_alias=True),
-                after_commit=db,
-            )
     _emit_matrix([segment_id(idx) for idx in to_retranslate])
     return AddressApproveRetranslate(
         job_id=job.id,

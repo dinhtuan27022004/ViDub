@@ -1,11 +1,11 @@
 /**
- * Logic thuần của trang Ma trận xưng hô (prototype Address.dc.html, F73): dòng mô tả quan hệ, giá trị đang hiện
- * của từng ô theo chỗ người dùng vừa sửa, body của PUT /address-matrix và câu "Ví dụ: …".
+ * Logic thuần của Cách xưng hô (docs/adr/1033, 1035): dòng mô tả quan hệ, giá trị đang hiện của từng ô theo chỗ
+ * người dùng vừa sửa và body của PUT /address-matrix.
  *
  * Chỗ sửa chưa lưu giữ nguyên chuỗi người dùng gõ: chuỗi rỗng hoặc trùng gợi ý nghĩa là về gợi ý; null là đã
  * bấm "Về gợi ý".
  */
-import type { AddressCellUpdate, AddressMatrixUpdate } from '@/api/address';
+import type { AddressCellUpdate, AddressMatrixUpdate, SpeakerGender } from '@/api/address';
 import type { AddressCell, AddressMatrix, SpeakerRelation } from '@/api/types';
 
 /** Cột "Cả nhóm" (to là "all"). */
@@ -17,6 +17,8 @@ export interface PendingEdits {
   cells: Readonly<Record<string, string | null>>;
   /** Khoá speaker_id. */
   self: Readonly<Record<string, string | null>>;
+  /** Giới tính đang chọn, khoá speaker_id (docs/adr/1036); lưu ngay khi bấm. */
+  genders?: Readonly<Record<string, SpeakerGender>>;
 }
 
 export const NO_EDITS: PendingEdits = { cells: {}, self: {} };
@@ -25,26 +27,27 @@ export function cellKey(from: string, to: string): string {
   return `${from}>${to}`;
 }
 
-/** Khoá ô tự xưng (đường chéo) trong focus của banner ví dụ. */
-export function selfKey(speakerId: string): string {
-  return cellKey(speakerId, speakerId);
-}
-
 export function hasPending(edits: PendingEdits): boolean {
-  return Object.keys(edits.cells).length > 0 || Object.keys(edits.self).length > 0;
+  return (
+    Object.keys(edits.cells).length > 0 ||
+    Object.keys(edits.self).length > 0 ||
+    Object.keys(edits.genders ?? {}).length > 0
+  );
 }
 
-/** "Nam · lớn tuổi", "Nam · trẻ hơn", "Chưa rõ · cấp trên". */
-export function relationMeta(relation: SpeakerRelation | null): string {
-  const gender = relation?.gender === 'male' ? 'Nam' : relation?.gender === 'female' ? 'Nữ' : 'Chưa rõ';
-  const parts = [gender];
-  if (relation?.age_group === 'older') parts.push('lớn tuổi');
-  else if (relation?.age_group === 'younger') parts.push('trẻ hơn');
-  else if (relation?.age_group === 'peer') parts.push('ngang tuổi');
-  if (relation?.role === 'superior') parts.push('cấp trên');
-  else if (relation?.role === 'subordinate') parts.push('cấp dưới');
-  else if (relation?.role === 'peer' && relation.age_group !== 'peer') parts.push('ngang hàng');
-  return parts.join(' · ');
+/** Giới tính đang hiện của nhân vật: chỗ vừa bấm, rồi giới tính trên máy chủ. */
+export function genderValue(matrix: AddressMatrix, speakerId: string, edits: PendingEdits): SpeakerGender {
+  const pending = edits.genders ?? {};
+  if (speakerId in pending) return pending[speakerId] ?? null;
+  return matrix.speakers.find((s) => s.id === speakerId)?.relation?.gender ?? null;
+}
+
+/** Vai vế hiện cạnh tên ("cấp trên", "cấp dưới", "ngang hàng"); rỗng khi chưa rõ. Giới tính sửa bằng nút riêng. */
+export function roleLabel(relation: SpeakerRelation | null): string {
+  if (relation?.role === 'superior') return 'cấp trên';
+  if (relation?.role === 'subordinate') return 'cấp dưới';
+  if (relation?.role === 'peer') return 'ngang hàng';
+  return '';
 }
 
 export function findCell(matrix: AddressMatrix, from: string, to: string): AddressCell | undefined {
@@ -114,8 +117,14 @@ export function buildUpdate(matrix: AddressMatrix, edits: PendingEdits): Address
     const next = trimmed === '' ? suggested : trimmed;
     if (next !== (matrix.self_terms[speakerId] ?? suggested)) selfTerms[speakerId] = next;
   }
-  if (cells.length === 0 && Object.keys(selfTerms).length === 0) return null;
+  const genders: Record<string, SpeakerGender> = {};
+  for (const [speakerId, gender] of Object.entries(edits.genders ?? {})) {
+    const speaker = matrix.speakers.find((s) => s.id === speakerId);
+    if (speaker && (speaker.relation?.gender ?? null) !== gender) genders[speakerId] = gender;
+  }
+  if (cells.length === 0 && Object.keys(selfTerms).length === 0 && Object.keys(genders).length === 0) return null;
   const body: AddressMatrixUpdate = { version: matrix.version };
+  if (Object.keys(genders).length > 0) body.genders = genders;
   if (cells.length > 0) body.cells = cells;
   if (Object.keys(selfTerms).length > 0) body.self_terms = selfTerms;
   return body;
@@ -131,37 +140,32 @@ export function dropSent(current: PendingEdits, sent: PendingEdits): PendingEdit
   for (const [key, value] of Object.entries(current.self)) {
     if (!(key in sent.self) || sent.self[key] !== value) self[key] = value;
   }
-  return { cells, self };
-}
-
-/** Ô chọn sẵn cho banner ví dụ: cặp nói với nhau nhiều câu nhất. */
-export function defaultFocus(matrix: AddressMatrix): string | null {
-  const best = matrix.cells
-    .filter((c) => c.line_count > 0 && c.to !== GROUP_ID)
-    .sort((a, b) => b.line_count - a.line_count)[0];
-  if (best) return cellKey(best.from, best.to);
-  const first = matrix.speakers[0];
-  return first ? selfKey(first.id) : null;
-}
-
-export interface ExampleParts {
-  from: string;
-  /** null với tự xưng. */
-  to: string | null;
-  verb: 'gọi' | 'tự xưng';
-  term: string;
-}
-
-/** "Ví dụ: Nhân vật 2 gọi Lão Trương là “ông”." theo ô đang chọn. */
-export function exampleParts(matrix: AddressMatrix, focus: string | null, edits: PendingEdits): ExampleParts | null {
-  if (!focus) return null;
-  const [from, to] = focus.split('>');
-  if (!from || !to) return null;
-  const nameOf = (id: string) => (id === GROUP_ID ? GROUP_NAME : (matrix.speakers.find((s) => s.id === id)?.name ?? ''));
-  if (from === to) {
-    return { from: nameOf(from), to: null, verb: 'tự xưng', term: selfValue(matrix, from, edits).trim() || '…' };
+  const sentGenders = sent.genders ?? {};
+  const genders: Record<string, SpeakerGender> = {};
+  for (const [key, value] of Object.entries(current.genders ?? {})) {
+    if (!(key in sentGenders) || sentGenders[key] !== value) genders[key] = value;
   }
-  const cell = findCell(matrix, from, to);
-  if (!cell) return null;
-  return { from: nameOf(from), to: nameOf(to), verb: 'gọi', term: cellValue(cell, edits).trim() || '…' };
+  return Object.keys(genders).length > 0 ? { cells, self, genders } : { cells, self };
 }
+
+/**
+ * Dòng báo sau khi đổi giới tính của một nhân vật (docs/adr/1036): các từ máy chủ vừa đổi theo, ví dụ
+ * "Đã đổi theo giới tính mới: Nhân vật 2 gọi “ông” → “bà”, tự xưng “anh” → “chị”."
+ */
+export function genderChangeNote(before: AddressMatrix, after: AddressMatrix, speakerId: string): string {
+  const nameOf = (id: string) =>
+    id === GROUP_ID ? GROUP_NAME.toLowerCase() : (after.speakers.find((s) => s.id === id)?.name ?? id);
+  const changes: string[] = [];
+  for (const cell of after.cells) {
+    if (cell.to !== speakerId || cell.line_count === 0) continue;
+    const old = findCell(before, cell.from, cell.to)?.term ?? null;
+    if (old && cell.term && old !== cell.term) changes.push(`${nameOf(cell.from)} gọi “${old}” → “${cell.term}”`);
+  }
+  const oldSelf = selfValue(before, speakerId, NO_EDITS);
+  const newSelf = selfValue(after, speakerId, NO_EDITS);
+  if (oldSelf !== newSelf) changes.push(`tự xưng “${oldSelf}” → “${newSelf}”`);
+  return changes.length > 0
+    ? `Đã đổi theo giới tính mới: ${changes.join(', ')}.`
+    : 'Các từ gọi đang dùng không phân biệt nam nữ nên giữ nguyên.';
+}
+

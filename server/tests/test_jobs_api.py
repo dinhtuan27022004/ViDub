@@ -169,6 +169,9 @@ def test_list_filters_search_sort_and_counts(
     assert filtered["status_counts"]["failed"] == 1  # không phụ thuộc bộ lọc
     assert [i["id"] for i in client.get("/api/v1/jobs?q=PHIM_MAU").json()["items"]] == [b]
     assert [i["id"] for i in client.get("/api/v1/jobs?q=mẫu").json()["items"]] == [a]
+    # Gõ không dấu ra cả tên có dấu (F30); gõ có dấu thì khớp đúng dấu.
+    assert [i["id"] for i in client.get("/api/v1/jobs?q=phim mau").json()["items"]] == [a]
+    assert {i["id"] for i in client.get("/api/v1/jobs?q=MAU").json()["items"]} == {a, b}
     assert client.get("/api/v1/jobs?q=%25").json()["total"] == 0
     paged = client.get("/api/v1/jobs?page=2&page_size=2").json()
     assert [i["id"] for i in paged["items"]] == [a] and paged["total"] == 3

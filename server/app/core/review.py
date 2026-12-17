@@ -35,6 +35,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.enums import JobStatus, MatrixStatus, StageName, StageStatus, VoiceMode
+from app.core.job_views import api_speaker_reason
 from app.core.storage import ref_audio_path, resolve_in_job
 from app.db.models import Job, JobAddressMatrix, JobStage, Segment, Speaker
 from app.errors import ApiError
@@ -363,7 +364,7 @@ def segment_out(
         speaker=to_api_ref(seg.speaker_label) if seg.speaker_label else None,
         speaker_source=seg.speaker_source,  # type: ignore[arg-type]
         speaker_confidence=seg.speaker_confidence,
-        speaker_reason=seg.speaker_reason,
+        speaker_reason=api_speaker_reason(seg.speaker_reason),
         addressee=to_api_ref(seg.addressee) if seg.addressee else None,
         text=seg.text,
         words=_words(seg.words),

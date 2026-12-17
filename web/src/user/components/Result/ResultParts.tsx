@@ -10,6 +10,7 @@ import { IconFilm } from '@/shared/components/icons';
 import { formatFileSize } from '@/shared/format';
 
 import { clock } from '../Editor/editorModel';
+import { SlideTabs } from '../Voices/SlideTabs';
 
 import classes from './Result.module.css';
 
@@ -61,18 +62,33 @@ export function ResultHero({ medal, langLine }: { medal: ResultMedal; langLine: 
   );
 }
 
-/** Thẻ Tải về: ảnh thu nhỏ, file MP4 của bản mới nhất, nút tải (mũi tên nhún khi bấm). */
+type SubtitleChoice = 'plain' | 'subtitled';
+
+const SUBTITLE_CHOICES = [
+  { value: 'plain', label: 'Không phụ đề' },
+  { value: 'subtitled', label: 'Kèm phụ đề' },
+] as const;
+
+/**
+ * Thẻ Tải về: ảnh thu nhỏ, file MP4 của bản mới nhất, nút tải (mũi tên nhún khi bấm). Lượt mix có bản kèm phụ đề
+ * Việt trong hình (video_subtitled, docs/adr/1037) thì cho chọn tải bản nào; mặc định bản không phụ đề.
+ */
 export function DownloadCard({
   video,
+  subtitled,
   thumbnail,
   duration,
   stale,
 }: {
   video: OutputItem;
+  /** Bản kèm phụ đề cùng lượt với video; null khi lượt này không có. */
+  subtitled: OutputItem | null;
   thumbnail: string | null;
   duration: number;
   stale: boolean;
 }) {
+  const [choice, setChoice] = useState<SubtitleChoice>('plain');
+  const file = choice === 'subtitled' && subtitled ? subtitled : video;
   const [bounce, setBounce] = useState(0);
   const [thumbBroken, setThumbBroken] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -101,18 +117,29 @@ export function DownloadCard({
           <IconFilm size={24} strokeWidth={2} />
         </span>
         <span className={classes.fileText}>
-          <span className={classes.fileTitle}>Video lồng tiếng Việt</span>
+          <span className={classes.fileTitle}>
+            {file === video ? 'Video lồng tiếng Việt' : 'Video lồng tiếng Việt kèm phụ đề'}
+          </span>
           <span className={`${classes.fileMeta} vd-mono`}>
-            {video.filename}
-            {video.size !== null ? ` · ${formatFileSize(video.size)}` : ''}
+            {file.filename}
+            {file.size !== null ? ` · ${formatFileSize(file.size)}` : ''}
           </span>
           {stale ? <span className={classes.staleChip}>Chưa có câu vừa sửa</span> : null}
         </span>
       </div>
+      {subtitled ? (
+        <SlideTabs
+          kind="radio"
+          aria-label="Phụ đề trong video tải về"
+          options={SUBTITLE_CHOICES}
+          value={choice}
+          onChange={setChoice}
+        />
+      ) : null}
       <Button
         component="a"
-        href={video.url}
-        download={video.filename}
+        href={file.url}
+        download={file.filename}
         size="lg"
         fullWidth
         className={classes.download}

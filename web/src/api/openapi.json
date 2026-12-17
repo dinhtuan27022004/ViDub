@@ -460,7 +460,7 @@
           "auth"
         ],
         "summary": "Gửi thư đặt lại mật khẩu",
-        "description": "Luôn cùng một câu dù email có tài khoản hay không. Tài khoản user đang có: token mới (băm trong\nauth_tokens, 30 phút, một lần), token cũ hết hiệu lực, thư vào hộp thư cục bộ. Admin và tài khoản hệ thống\nkhông nhận thư. Quá 3 lần mỗi giờ cho một email: 429.",
+        "description": "Luôn cùng một câu dù email có tài khoản hay không. Tài khoản user đang có: token mới (băm trong\nauth_tokens, 30 phút, một lần), token cũ hết hiệu lực, thư gửi qua SMTP (chưa cấu hình thì vào hộp thư cục\nbộ, ADR 1031). Admin và tài khoản hệ thống không nhận thư. Quá 3 lần mỗi giờ cho một email: 429.",
         "operationId": "password_reset_request_api_v1_auth_password_reset_request_post",
         "requestBody": {
           "content": {
@@ -4100,10 +4100,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Tìm không phân biệt hoa thường trong title và tên file gốc",
+              "description": "Tìm trong title và tên file gốc, không phân biệt hoa thường; gõ không dấu cũng được",
               "title": "Q"
             },
-            "description": "Tìm không phân biệt hoa thường trong title và tên file gốc"
+            "description": "Tìm trong title và tên file gốc, không phân biệt hoa thường; gõ không dấu cũng được"
           },
           {
             "name": "sort",
@@ -7099,7 +7099,7 @@
           "address"
         ],
         "summary": "Lưu từ gọi của các ô và từ tự xưng; job đã dịch thì đánh dấu câu cần dịch lại",
-        "description": "Lưu ngay, không tạo task: version tăng, phát address_matrix.updated. from hoặc to không thuộc nhân vật\ncủa job: 400 VALIDATION_ERROR. 409 VERSION_CONFLICT (details.current), TASK_ALREADY_PENDING (status\nsuggesting), JOB_NOT_REVIEWABLE (queued, running), JOB_ARCHIVED. Job đã qua translate: câu của cặp có từ\ngọi đổi và mọi câu của người nói có tự xưng đổi được đặt translation.stale=true (stale_segments).",
+        "description": "Lưu ngay, không tạo task: version tăng, phát address_matrix.updated. from hoặc to không thuộc nhân vật\ncủa job: 400 VALIDATION_ERROR. 409 VERSION_CONFLICT (details.current), TASK_ALREADY_PENDING (status\nsuggesting), JOB_NOT_REVIEWABLE (queued, running), JOB_ARCHIVED. Job đã qua translate: câu của cặp có từ\ngọi đổi và mọi câu của người nói có tự xưng đổi được đặt translation.stale=true (stale_segments).\n\ngenders (docs/adr/1036) áp trước: ghi relation.gender, speakers.gender và story.characters của nhân\nvật, đổi từ người khác gọi nhân vật đó và từ tự xưng (cả bản gợi ý) theo giới tính mới; ô và self_terms\ngửi cùng body áp sau nên ghi đè được kết quả đổi.",
         "operationId": "put_address_matrix_api_v1_jobs__job_id__address_matrix_put",
         "security": [
           {
@@ -8591,7 +8591,7 @@
           "outputs"
         ],
         "summary": "Liệt kê file kết quả hiện có của job, gồm các lần mix còn giữ và adapter TTS của từng lần",
-        "description": "Chỉ file đã có: source và job_json luôn có, thumbnail và source_preview sau extract, vocals và\nbackground sau separate, vtt khi đã có bản dịch, video, dubbed_audio và preview sau mix (mỗi run_no còn\ngiữ một mục, mới nhất trước).",
+        "description": "Chỉ file đã có: source và job_json luôn có, thumbnail và source_preview sau extract, vocals và\nbackground sau separate, vtt khi đã có bản dịch, video, video_subtitled (có phụ đề Việt trong hình,\ndocs/adr/1037), dubbed_audio và preview sau mix (mỗi run_no còn giữ một mục, mới nhất trước).",
         "operationId": "list_outputs_api_v1_jobs__job_id__outputs_get",
         "security": [
           {
@@ -9580,6 +9580,22 @@
             "type": "object",
             "title": "Self Terms"
           },
+          "suggested_self_terms": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Suggested Self Terms",
+            "description": "Tự xưng gợi ý (đổi theo khi sửa giới tính)"
+          },
+          "speakers": {
+            "items": {
+              "$ref": "#/components/schemas/AddressSpeaker"
+            },
+            "type": "array",
+            "title": "Speakers",
+            "description": "Nhân vật kèm relation (giới tính vừa sửa)"
+          },
           "cells": {
             "items": {
               "$ref": "#/components/schemas/AddressCell"
@@ -9601,11 +9617,13 @@
           "status",
           "approved_version",
           "self_terms",
+          "suggested_self_terms",
+          "speakers",
           "cells",
           "stale_segments"
         ],
         "title": "AddressMatrixSaved",
-        "description": "Response của PUT: ma trận sau khi lưu (cells đủ mọi ô như GET) kèm số câu bị translation.stale."
+        "description": "Response của PUT: ma trận sau khi lưu (cells, speakers đủ như GET) kèm số câu bị translation.stale."
       },
       "AddressMatrixUpdate": {
         "properties": {
@@ -9649,6 +9667,36 @@
             "type": "array",
             "maxItems": 400,
             "title": "Cells"
+          },
+          "genders": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "male",
+                    "female"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "propertyNames": {
+              "description": "ID nhân vật trong job (label viết thường)",
+              "examples": [
+                "spk_0"
+              ]
+            },
+            "type": "object",
+            "title": "Genders",
+            "description": "Giới tính người dùng sửa (null là chưa rõ), docs/adr/1036: ghi relation.gender của nhân vật, đổi từ người khác gọi nhân vật đó và từ tự xưng của nhân vật đó theo giới tính mới (anh ↔ chị, ông ↔ bà…) trước khi áp các ô và self_terms gửi cùng",
+            "examples": [
+              {
+                "spk_0": "male"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -10887,6 +10935,7 @@
         "type": "string",
         "enum": [
           "video",
+          "video_subtitled",
           "dubbed_audio",
           "preview",
           "vtt",
@@ -16296,7 +16345,7 @@
               }
             ],
             "title": "Run No",
-            "description": "Lần mix (video, dubbed_audio, preview), null với kind khác"
+            "description": "Lần mix (video, video_subtitled, dubbed_audio, preview), null với kind khác"
           },
           "tts_adapter": {
             "anyOf": [

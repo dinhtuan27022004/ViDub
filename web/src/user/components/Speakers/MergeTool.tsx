@@ -25,8 +25,6 @@ export interface MergeToolProps {
   name: string;
   /** Vị trí của nhân vật này trên trang (màu vòng tròn trong hộp xác nhận). */
   colorIndex: number;
-  /** Nhân vật này đang có thay đổi chưa lưu (sẽ bị bỏ khi gộp). */
-  dirty: boolean;
   /** Các nhân vật khác còn trên trang. */
   others: readonly MergeCandidate[];
   disabled: boolean;
@@ -57,7 +55,7 @@ function IconMerge() {
  * "Gộp nhân vật" (F25): khi hệ thống tách nhầm một người thành hai nhân vật, chuyển mọi câu của nhân vật này
  * sang nhân vật được chọn (POST speakers/merge). Nhân vật giữ lại giữ nguyên tên, đoạn mẫu và giọng.
  */
-export function MergeTool({ jobId, speaker, name, colorIndex, dirty, others, disabled, onMerged }: MergeToolProps) {
+export function MergeTool({ jobId, speaker, name, colorIndex, others, disabled, onMerged }: MergeToolProps) {
   const client = useQueryClient();
   const [targetId, setTargetId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -74,12 +72,12 @@ export function MergeTool({ jobId, speaker, name, colorIndex, dirty, others, dis
 
   return (
     <div className={classes.stack}>
-      <h3 className={classes.h3}>Gộp nhân vật</h3>
+      <h3 className={classes.h3}>Gộp {name} vào nhân vật khác</h3>
       {others.length === 0 ? (
         <p className={classes.plain}>Chỉ còn một nhân vật nên không có ai để gộp.</p>
       ) : (
         <>
-          <p className={classes.caption}>Khi một người bị tách thành hai nhân vật.</p>
+          <p className={classes.caption}>Dùng khi máy tách nhầm một người thành hai nhân vật: mọi câu của {name} chuyển sang nhân vật được chọn.</p>
           <div role="group" aria-label={`Gộp ${name} vào nhân vật nào?`} className={classes.mergeOptions}>
             {others.map((o) => (
               <button
@@ -121,7 +119,7 @@ export function MergeTool({ jobId, speaker, name, colorIndex, dirty, others, dis
               tone="danger"
               icon="info"
               title={`Gộp ${name} vào ${target.name}?`}
-              description={`${formatNumber(speaker.segment_count)} câu thoại của ${name} sẽ chuyển sang ${target.name}, nên ${target.name} có ${formatNumber(speaker.segment_count + target.speaker.segment_count)} câu. ${target.name} giữ nguyên tên, đoạn mẫu và giọng.${dirty ? ` Thay đổi chưa lưu của ${name} sẽ bị bỏ.` : ''} Sau khi gộp, bạn không tách lại được.`}
+              description={`${formatNumber(speaker.segment_count)} câu thoại của ${name} sẽ chuyển sang ${target.name}, nên ${target.name} có ${formatNumber(speaker.segment_count + target.speaker.segment_count)} câu. ${target.name} giữ nguyên tên, đoạn mẫu và giọng. Muốn tách lại, bạn tích các câu ở mục Câu thoại rồi chuyển sang nhân vật mới.`}
               confirmLabel="Gộp nhân vật"
               cancelLabel="Giữ riêng"
               loading={merge.isPending}

@@ -298,7 +298,7 @@ def fig_screens() -> Svg:
     s.poly([(992, 622), (992, 650), (1160, 650), (1160, 678)], stroke=gray, end="open-gray")
     s.poly([(742, 740), (522, 740), (522, 624)], stroke=gray, dash="6 5", end="open-gray")
     s.text(548, 728, "← Về video", size=17, fill="#555550")
-    s.text(1088, 570, "Cách xưng hô: ngăn kéo", size=16, fill="#555550")
+    s.text(1088, 570, "Xưng hô: sửa ngay", size=16, fill="#555550")
     s.text(1088, 592, "trong Sửa phụ đề", size=16, fill="#555550")
     # Khu quản trị
     zone(28, 840, 1288, 312, "Khu quản trị /admin/* (tải riêng khi cần)")
@@ -320,130 +320,147 @@ def fig_screens() -> Svg:
 # ============================================================ Hình 3.14 khung Sửa phụ đề
 def appbar(s: Svg, y=70) -> None:
     s.rect(42, y, 1260, 64, rx=16, fill="#ededeb", stroke=INK, sw=2)
-    s.rect(64, y + 14, 98, 36, rx=8, fill="#d6deea", stroke=BLUE, sw=1.5)
-    s.text(113, y + 39, "ViDub", size=18, weight=700, anchor="middle")
-    s.text(192, y + 39, "Dự án của tôi · Giọng đọc · Credit", size=18)
+    s.rect(64, y + 14, 172, 36, rx=8, fill="#d6deea", stroke=BLUE, sw=1.5)
+    s.text(150, y + 39, "Lồng Tiếng Việt", size=18, weight=700, anchor="middle")
+    s.text(262, y + 39, "Dự án của tôi · Giọng đọc · Credit", size=18)
     s.text(1280, y + 39, "sáng/tối · số dư credit · tài khoản", size=18, anchor="end", fill=GRAY)
 
 
 def fig_editor() -> Svg:
-    s = Svg(1344, 900, "Khung giao diện trang Sửa phụ đề (bố cục Bảng)")
+    s = Svg(1344, 900, "Khung giao diện trang Sửa phụ đề (bố cục Kịch bản hai cột)")
     s.rect(42, 70, 1260, 800, rx=16)
     appbar(s)
-    # thanh công cụ của trang
+    # đầu trang
     s.rect(70, 154, 140, 44, rx=10, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
     s.text(140, 183, "← Về video", size=18, weight=700, anchor="middle")
     s.text(232, 174, "Sửa phụ đề", size=22, weight=800)
     s.text(232, 198, "Sửa lời Việt, nghe thử giọng mới; câu đã sửa được đọc lại khi tạo lại video", size=15,
            fill=GRAY)
-    s.rect(970, 154, 310, 44, rx=10, fill=BLUE, stroke=BLUE, sw=1)
-    s.text(1125, 183, "Tạo lại video với các thay đổi", size=18, weight=700, anchor="middle", fill="#ffffff")
-    # thanh của danh sách
-    s.text(70, 246, "Phụ đề tiếng Việt · 142 câu · 7 câu nên xem lại", size=18, weight=600)
-    s.rect(780, 224, 96, 34, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.5)
-    s.text(828, 247, "Xưng hô", size=16, anchor="middle")
-    s.text(896, 247, "Bố cục:", size=16, fill=GRAY)
-    for x, w, t, on in ((960, 84, "Bảng", True), (1046, 104, "Kịch bản", False), (1152, 100, "Từng câu", False)):
-        s.rect(x, 224, w, 34, rx=8, fill="#e4e4e1" if on else "#ffffff", stroke="#c4c3bd", sw=1.5)
-        s.text(x + w / 2, 247, t, size=16, weight=700 if on else 400, anchor="middle")
-    # video
-    s.rect(70, 278, 566, 318, rx=10, fill="#e6e6e4", stroke="#c4c3bd", sw=1.6)
-    s.text(86, 306, "Video và trình phát (Tiếng Việt / Tiếng gốc)", size=17, fill=GRAY)
-    s.polygon([(336, 410), (386, 437), (336, 464)], fill="#55554f", stroke="#55554f", sw=1)
-    s.text(353, 540, "lời gốc", size=17, anchor="middle")
-    s.text(353, 566, "phụ đề tiếng Việt", size=18, weight=700, anchor="middle")
-    # bảng câu
-    s.rect(664, 278, 610, 318, rx=10, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
-    s.text(680, 306, "Thời gian", size=17, weight=700)
-    s.text(800, 306, "Phụ đề tiếng Việt (kèm lời gốc)", size=17, weight=700)
-    s.text(1262, 306, "Lồng tiếng", size=17, weight=700, anchor="end")
-    s.line(664, 320, 1274, 320, stroke="#e2e2df", sw=1.2)
-    s.text(680, 348, "00:12 · câu đã có giọng Việt", size=16, fill=GRAY)
-    s.rect(665, 362, 608, 168, rx=0, fill="#eef3fa", stroke="#eef3fa", sw=0)
-    s.text(680, 388, "Câu đang mở: khung sửa ngay trong bảng", size=17, weight=700)
-    w = s.chip(680, 400, "Máy đã sửa", "#dfeafb", "#1f5fb8")
-    s.chip(680 + w + 8, 400, "Giọng đọc chưa khớp lời", "#fdf0dc", "#8a4a06")
-    s.rect(680, 440, 460, 44, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.5)
-    s.text(694, 468, "ô Lời tiếng Việt, báo độ dài câu", size=16, fill=GRAY)
-    s.text(680, 516, "Dùng lại bản trước · Rút gọn giúp tôi · Tạo giọng mới và nghe thử · Giữ tiếng gốc",
-           size=14, fill=GRAY)
-    s.line(664, 530, 1274, 530, stroke="#e2e2df", sw=1.2)
-    s.text(680, 556, "00:19 · câu tiếp theo", size=16, fill=GRAY)
-    s.text(680, 584, "Alt + ↑/↓: câu trước, câu sau", size=15, fill=GRAY)
-    # dòng thời gian
-    s.rect(70, 618, 1204, 230, rx=10, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
-    s.text(86, 648, "Dòng thời gian: mỗi nhân vật một track, Âm thanh nền ở cuối", size=17, weight=700)
-    rows = [("Lão Trương", 690, "#f7cdb9", "#e46c3c", [(248, 372), (530, 690), (920, 1026)]),
-            ("Cô Lan", 734, "#bfe6d4", "#3aa77a", [(388, 506), (724, 894)])]
+    s.rect(890, 154, 390, 44, rx=10, fill=BLUE, stroke=BLUE, sw=1)
+    s.text(1085, 183, "Tạo lại video với các thay đổi · Miễn phí", size=18, weight=700, anchor="middle",
+           fill="#ffffff")
+    # cột trái: video và trình phát
+    s.rect(70, 222, 586, 330, rx=10, fill="#e6e6e4", stroke="#c4c3bd", sw=1.6)
+    s.text(86, 250, "Video và trình phát", size=17, fill=GRAY)
+    s.polygon([(343, 340), (393, 367), (343, 394)], fill="#55554f", stroke="#55554f", sw=1)
+    s.text(363, 450, "lời gốc", size=17, anchor="middle")
+    s.text(363, 476, "phụ đề tiếng Việt", size=18, weight=700, anchor="middle")
+    s.line(70, 498, 656, 498, stroke="#c4c3bd", sw=1.2)
+    s.text(86, 532, "▶ 0:12 / 5:12 · Tiếng Việt / Tiếng gốc · Phụ đề · Âm lượng · Phóng to", size=15, fill=GRAY)
+    # cột trái: dòng thời gian
+    s.rect(70, 572, 586, 276, rx=10, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
+    s.text(86, 602, "Dòng thời gian: mỗi nhân vật một track", size=17, weight=700)
+    s.line(206, 622, 640, 622, stroke="#e2e2df", sw=1.2)
+    rows = [("Lão Trương", 656, "#f7cdb9", "#e46c3c", [(214, 270), (352, 430), (560, 612)]),
+            ("Cô Lan", 702, "#bfe6d4", "#3aa77a", [(280, 342), (452, 548)])]
     for name, y, fill, stroke, spans in rows:
-        s.text(86, y + 6, name, size=17)
+        s.text(86, y + 6, name, size=16)
         for a, b in spans:
             s.rect(a, y - 11, b - a, 22, rx=5, fill=fill, stroke=stroke, sw=1.4)
-        s.line(240, y + 22, 1258, y + 22, stroke="#ecece9", sw=1)
-    s.text(86, 800, "Âm thanh nền", size=17)
-    s.rect(248, 784, 1004, 22, rx=6, fill="#e8e8e5", stroke="#c4c3bd", sw=1.2)
-    s.line(583, 668, 583, 830, stroke=BLUE, sw=2.5)
+        s.line(206, y + 22, 640, y + 22, stroke="#ecece9", sw=1)
+    s.text(86, 754, "Âm thanh nền", size=16)
+    s.rect(214, 738, 418, 22, rx=6, fill="#e8e8e5", stroke="#c4c3bd", sw=1.2)
+    s.line(391, 630, 391, 772, stroke=BLUE, sw=2.5)
+    s.text(86, 802, "Bấm vào đâu trên dòng thời gian, câu ở chỗ đó", size=15, fill=GRAY)
+    s.text(86, 826, "mở ngay ở cột phải và video tua tới đó", size=15, fill=GRAY)
+    # cột phải: kịch bản
+    s.rect(688, 222, 586, 626, rx=10, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
+    s.text(706, 256, "Phụ đề tiếng Việt · 142 câu · 3 câu hơi dài", size=17, weight=700)
+    s.rect(1166, 234, 92, 34, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.5)
+    s.text(1212, 257, "Xưng hô", size=16, anchor="middle")
+    s.line(688, 280, 1274, 280, stroke="#e2e2df", sw=1.2)
+    s.rect(689, 281, 584, 46, rx=0, fill="#f4f4f2", stroke="#f4f4f2", sw=0)
+    s.text(706, 310, "Còn 3 câu hơi dài", size=16, weight=700, fill="#8a4a06")
+    s.rect(1076, 289, 182, 30, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.4)
+    s.text(1167, 309, "Rút gọn giúp tôi", size=15, anchor="middle")
+    s.line(688, 327, 1274, 327, stroke="#e2e2df", sw=1.2)
+    s.text(706, 360, "0:08", size=15, fill=GRAY)
+    s.text(790, 360, "Lời Việt chữ lớn như kịch bản", size=18)
+    s.text(790, 384, "lời gốc nhỏ bên dưới", size=14, fill=GRAY)
+    # câu đang mở
+    s.rect(700, 402, 562, 330, rx=10, fill="#eef3fa", stroke=BLUE, sw=1.6)
+    s.text(716, 432, "Lão Trương ▾  0:12–0:15", size=17, weight=700)
+    s.text(1246, 432, "Đã lưu · Giữ tiếng gốc", size=14, fill=GRAY, anchor="end")
+    s.text(716, 466, "Xưng hô", size=15, weight=700)
+    s.rect(790, 448, 330, 28, rx=14, fill="#ffffff", stroke="#c4c3bd", sw=1.3)
+    s.text(804, 467, "với Cô Lan: gọi “cô” · xưng “tôi” ▾", size=14)
+    s.rect(716, 484, 530, 26, rx=13, fill="#ffffff", stroke="#e2e2df", sw=1.2)
+    s.text(730, 502, "▶ Tiếng gốc · nghe đoạn gốc, lời gốc bên dưới", size=14, fill=GRAY)
+    s.rect(716, 514, 530, 26, rx=13, fill="#ffffff", stroke="#e2e2df", sw=1.2)
+    s.text(730, 532, "▶ Tiếng Việt · nghe giọng Việt của câu", size=14, fill=GRAY)
+    s.rect(716, 542, 530, 54, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.5)
+    s.text(730, 574, "ô Lời tiếng Việt", size=16, fill=GRAY)
+    s.rect(716, 606, 530, 8, rx=4, fill="#e4e4e1", stroke="#e4e4e1", sw=0)
+    s.rect(716, 606, 380, 8, rx=4, fill="#3aa77a", stroke="#3aa77a", sw=0)
+    w = s.chip(716, 626, "Vừa khít · 9 / 9 âm tiết", "#dff3e9", "#1d7a50")
+    s.chip(716 + w + 8, 626, "Cần đọc lại giọng", "#f4f4f2", "#55554f")
+    s.rect(716, 664, 530, 52, rx=8, fill="#fff4e5", stroke="#f0c48a", sw=1.2)
+    s.text(730, 686, "Thẻ cờ của máy, ví dụ Hơi dài", size=15, weight=700, fill="#8a4a06")
+    s.text(730, 706, "mỗi thẻ có nút riêng", size=14, fill=GRAY)
+    s.rect(1086, 676, 146, 28, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.3)
+    s.text(1159, 695, "Rút gọn giúp tôi", size=14, anchor="middle")
+    s.text(706, 766, "0:15", size=15, fill=GRAY)
+    s.text(790, 766, "Câu tiếp theo", size=18)
+    s.text(790, 790, "lời gốc", size=14, fill=GRAY)
+    s.line(700, 806, 1262, 806, stroke="#ecece9", sw=1)
+    s.text(706, 834, "0:19", size=15, fill=GRAY)
+    s.text(790, 834, "…", size=18)
+    # bấm dòng thời gian mở câu ở cột phải
+    s.poly([(391, 630), (391, 612), (672, 612), (672, 420), (696, 420)], stroke=BLUE, sw=1.8, dash="6 5",
+           end="filled")
     return s
 
 
-# ============================================================ Hình 3.15 trang video và ngăn kéo Cài đặt
+# ============================================================ Hình 3.15 trang video khi mở nút Cài đặt
 def fig_result() -> Svg:
-    s = Svg(1344, 860, "Khung giao diện trang video và ngăn kéo Cài đặt")
-    s.rect(42, 70, 1260, 770, rx=16)
+    s = Svg(1344, 840, "Khung giao diện trang video khi mở nút Cài đặt")
+    s.rect(42, 70, 1260, 690, rx=16)
     appbar(s)
-    # đầu trang
+    # đầu trang: kết quả và nút Cài đặt
     s.circle(98, 186, 26, fill="#1f9d63", stroke="#1f9d63")
     s.poly([(86, 187), (95, 196), (111, 177)], stroke="#ffffff", sw=3.5)
     s.text(140, 180, "Đã lồng tiếng xong", size=22, weight=800)
     s.text(140, 205, "Tiếng Anh → Tiếng Việt · 5:12", size=16, fill=GRAY)
-    s.rect(640, 162, 130, 44, rx=10, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
-    s.text(705, 191, "⚙ Cài đặt", size=18, weight=700, anchor="middle")
-    s.rect(70, 230, 700, 54, rx=10, fill="#e8f0fb", stroke="#b8cdea", sw=1.4)
+    s.rect(1124, 162, 150, 44, rx=10, fill="#e8f0fb", stroke=BLUE, sw=1.8)
+    s.text(1199, 191, "⚙ Cài đặt", size=18, weight=700, anchor="middle")
+    # thông báo câu nên xem lại
+    s.rect(70, 230, 850, 54, rx=10, fill="#e8f0fb", stroke="#b8cdea", sw=1.4)
     s.text(88, 263, "Máy đánh dấu 7 câu nên xem lại", size=17, weight=700)
-    s.rect(610, 240, 146, 34, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.4)
-    s.text(683, 263, "Xem các câu này", size=15, anchor="middle")
-    s.rect(70, 302, 700, 400, rx=12, fill="#1d1d1f", stroke="#1d1d1f", sw=1)
-    s.polygon([(398, 470), (448, 497), (398, 524)], fill="#e6e6e4", stroke="#e6e6e4", sw=1)
-    s.text(420, 640, "lời gốc", size=16, anchor="middle", fill="#d6d6d2")
-    s.text(420, 666, "phụ đề tiếng Việt", size=18, weight=700, anchor="middle", fill="#ffffff")
-    s.rect(88, 318, 196, 34, rx=17, fill="#3a3a3d", stroke="#3a3a3d", sw=1)
-    s.text(186, 341, "Tiếng Việt · Tiếng gốc", size=15, anchor="middle", fill="#ffffff")
-    s.rect(70, 720, 700, 96, rx=12, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
-    s.text(90, 756, "Tải về", size=18, weight=700)
-    s.text(90, 786, "phim_mau_01_vi.mp4 · 48,2 MB", size=16, fill=GRAY)
-    s.rect(610, 746, 140, 44, rx=10, fill=BLUE, stroke=BLUE, sw=1)
-    s.text(680, 775, "Tải MP4", size=17, weight=700, anchor="middle", fill="#ffffff")
-    # lớp mờ và ngăn kéo
-    s.rect(43, 135, 1258, 704, rx=0, fill="#000000", stroke="none", sw=0, opacity=0.08)
-    s.rect(800, 135, 500, 704, rx=0, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
-    s.text(828, 178, "Cài đặt video", size=22, weight=800)
-    s.text(1272, 178, "×", size=24, anchor="end", fill=GRAY)
-
-    def section(y, t):
-        s.text(828, y, t, size=13, weight=800, fill=GRAY)
-
-    def item(y, title, hint):
-        s.rect(828, y, 444, 56, rx=12, fill="#ffffff", stroke="#c4c3bd", sw=1.4)
-        s.text(846, y + 24, title, size=17, weight=700)
-        s.text(846, y + 45, hint, size=14, fill=GRAY)
-        s.text(1252, y + 35, "›", size=24, anchor="end", fill=GRAY)
-
-    section(214, "CHỈNH SỬA")
-    item(224, "Nhân vật và giọng", "Đổi tên, chọn giọng, gộp hoặc tách nhân vật")
-    item(288, "Sửa phụ đề", "Sửa lời Việt, nghe thử, rút gọn câu dài")
-    item(352, "Cách xưng hô", "Sửa cách gọi nhau, máy dịch lại câu liên quan")
-    section(436, "CÂU NÊN XEM LẠI")
-    s.text(828, 462, "Máy đánh dấu 7 câu nên xem lại:", size=15, weight=700)
-    s.lines(842, 486, ["• 2 câu giọng đọc chưa khớp lời", "• 3 câu xưng hô có thể chưa khớp",
-                       "• 2 câu dài so với lúc nhân vật nói"], size=14, anchor="start", gap=21)
-    s.rect(828, 546, 150, 32, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.4)
-    s.text(903, 567, "Xem các câu này", size=14, anchor="middle")
-    section(612, "LÀM LẠI")
-    item(622, "Nhận lại nhân vật", "Nhận lại người nói, dịch và lồng lại · miễn phí")
-    item(686, "Dịch lại cả video", "Đọc lại kịch bản, dịch và lồng lại · miễn phí")
-    s.line(800, 756, 1300, 756, stroke="#e2e2df", sw=1.2)
-    s.rect(828, 772, 444, 46, rx=10, fill="#9fbbe3", stroke="#9fbbe3", sw=1)
-    s.text(1050, 801, "Tạo lại video với các thay đổi", size=17, weight=700, anchor="middle", fill="#ffffff")
+    s.rect(756, 240, 150, 34, rx=8, fill="#ffffff", stroke="#c4c3bd", sw=1.4)
+    s.text(831, 263, "Xem các câu này", size=15, anchor="middle")
+    # trình phát
+    s.rect(70, 312, 790, 420, rx=12, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
+    s.text(90, 346, "Xem video lồng tiếng", size=18, weight=700)
+    s.rect(90, 364, 750, 348, rx=10, fill="#1d1d1f", stroke="#1d1d1f", sw=1)
+    s.polygon([(445, 500), (495, 527), (445, 554)], fill="#e6e6e4", stroke="#e6e6e4", sw=1)
+    s.text(465, 660, "lời gốc", size=16, anchor="middle", fill="#d6d6d2")
+    s.text(465, 686, "phụ đề tiếng Việt", size=18, weight=700, anchor="middle", fill="#ffffff")
+    s.rect(624, 378, 200, 34, rx=17, fill="#3a3a3d", stroke="#3a3a3d", sw=1)
+    s.text(724, 401, "Tiếng Việt · Tiếng gốc", size=15, anchor="middle", fill="#ffffff")
+    # tải về
+    s.rect(890, 312, 384, 420, rx=12, fill="#ffffff", stroke="#c4c3bd", sw=1.6)
+    s.text(910, 346, "Tải về", size=18, weight=700)
+    s.rect(910, 364, 344, 194, rx=10, fill="#e6e6e4", stroke="#e6e6e4", sw=1)
+    s.text(910, 596, "Video lồng tiếng Việt", size=17, weight=700)
+    s.text(910, 622, "phim_mau_01_vi.mp4 · 48,2 MB", size=15, fill=GRAY)
+    s.rect(910, 662, 344, 48, rx=10, fill=BLUE, stroke=BLUE, sw=1)
+    s.text(1082, 693, "Tải video MP4", size=17, weight=700, anchor="middle", fill="#ffffff")
+    # hàng biểu tượng bật ra dưới nút Cài đặt
+    s.rect(1000, 216, 274, 72, rx=14, fill="#ffffff", stroke="#9a9993", sw=1.6)
+    xs = [1016, 1072, 1150, 1206]
+    for i, x in enumerate(xs):
+        hl = i == 0
+        s.rect(x, 230, 44, 44, rx=10, fill="#e8f0fb" if hl else "#f4f4f2",
+               stroke=BLUE if hl else "#d8d7d2", sw=1.4)
+        s.text(x + 22, 259, "①②③④"[i], size=20, weight=700, anchor="middle")
+    s.line(1132, 232, 1132, 272, stroke="#d8d7d2", sw=1.4)
+    s.rect(950, 296, 176, 32, rx=8, fill="#1d1d1f", stroke="#1d1d1f", sw=1)
+    s.text(1038, 318, "Nhân vật và giọng", size=15, weight=700, anchor="middle", fill="#ffffff")
+    # chú thích các biểu tượng
+    s.text(42, 796, "Chỉnh sửa: ① Nhân vật và giọng · ② Sửa phụ đề và xưng hô.   Làm lại: ③ Nhận lại nhân vật · ④ Dịch lại cả video.",
+           size=16, weight=700)
+    s.text(42, 822, "Rê chuột vào biểu tượng để hiện tên; ③ và ④ hiện giá và hỏi xác nhận trước khi chạy lại.",
+           size=15, fill=GRAY)
     return s
 
 

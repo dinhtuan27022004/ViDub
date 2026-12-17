@@ -118,6 +118,8 @@ def _mix_filename(base: str, kind: str, run_no: int, latest: int) -> str:
     suffix = "" if run_no == latest else f"_r{run_no}"
     if kind == OutputKind.PREVIEW:
         return f"{base}_vi_480p{suffix}.mp4"
+    if kind == OutputKind.VIDEO_SUBTITLED:
+        return f"{base}_vi_phude{suffix}.mp4"
     ext = "mp4" if kind == OutputKind.VIDEO else "wav"
     return f"{base}_vi{suffix}.{ext}"
 
@@ -168,13 +170,13 @@ def _item(
 )
 def list_outputs(job: OwnedJob, db: DbSession) -> OutputList:
     """Chỉ file đã có: source và job_json luôn có, thumbnail và source_preview sau extract, vocals và
-    background sau separate, vtt khi đã có bản dịch, video, dubbed_audio và preview sau mix (mỗi run_no còn
-    giữ một mục, mới nhất trước)."""
+    background sau separate, vtt khi đã có bản dịch, video, video_subtitled (có phụ đề Việt trong hình,
+    docs/adr/1037), dubbed_audio và preview sau mix (mỗi run_no còn giữ một mục, mới nhất trước)."""
     base = output_base_name(job)
     items: list[OutputItem] = []
     mixes = _mix_outputs(db, job)
     latest = _latest_runs(mixes)
-    for kind in (OutputKind.VIDEO, OutputKind.DUBBED_AUDIO, OutputKind.PREVIEW):
+    for kind in (OutputKind.VIDEO, OutputKind.VIDEO_SUBTITLED, OutputKind.DUBBED_AUDIO, OutputKind.PREVIEW):
         for row, path in mixes:
             if row.kind != kind:
                 continue
@@ -297,7 +299,7 @@ def get_output(
         if preview.is_file():
             return media_file_response(request, preview, media_type=MIME_MP4, filename=f"{base}_480p.mp4")
         api_kind = ApiOutputKind.SOURCE  # job cũ chưa có bản xem trước: video gốc
-    if api_kind in (ApiOutputKind.VIDEO, ApiOutputKind.DUBBED_AUDIO):
+    if api_kind in (ApiOutputKind.VIDEO, ApiOutputKind.VIDEO_SUBTITLED, ApiOutputKind.DUBBED_AUDIO):
         mixes = [(row, path) for row, path in _mix_outputs(db, job) if row.kind == api_kind.value]
         if not mixes:
             raise ApiError("OUTPUT_NOT_FOUND", details={"kind": api_kind.value})
@@ -310,7 +312,7 @@ def get_output(
         return media_file_response(
             request,
             path,
-            media_type=row.mime or (MIME_MP4 if api_kind == ApiOutputKind.VIDEO else MIME_WAV),
+            media_type=row.mime or (MIME_WAV if api_kind == ApiOutputKind.DUBBED_AUDIO else MIME_MP4),
             filename=_mix_filename(base, api_kind.value, row.run_no, latest),
             disposition="attachment",
         )

@@ -70,6 +70,11 @@ os.environ.update(
         "PASSWORD_HASH_PARALLELISM": "1",
     }
 )
+# .env của máy có thể bật Gmail SMTP thật: test không bao giờ gửi thư thật (các địa chỉ @example.com bị Gmail
+# trả thư báo lỗi "Mail Delivery Subsystem" về hộp thư người gửi). Thư ghi vào hộp thư cục bộ; test_mail tự
+# dựng máy chủ SMTP giả khi cần.
+for _name in [n for n in os.environ if n.startswith("SMTP_")] + ["MAIL_FROM"]:
+    os.environ.pop(_name, None)
 
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

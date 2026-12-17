@@ -2,9 +2,9 @@
 
 Tên biến giữ đúng như `.env.example` của kế hoạch: DATABASE_URL, MIGRATION_DATABASE_URL, REDIS_URL,
 SECRET_KEY, API_KEY, DUB_DATA_DIR, DUB_PROFILE, DUB_CONFIG, GPU_MODE, DUB_TRACE, PAYMENT_PROVIDER,
-PAYMENT_WEBHOOK_SECRET, SEPAY_BANK, SEPAY_ACCOUNT_NUMBER, SEPAY_ACCOUNT_NAME, COOKIE_SECURE. Các giới hạn lấy
-theo Hợp đồng API (mục Quy ước chung) và Thiết kế hệ thống (Yêu cầu phi chức năng); đổi được bằng biến
-môi trường cùng tên nhưng mặc định là số của kế hoạch.
+PAYMENT_WEBHOOK_SECRET, SEPAY_BANK, SEPAY_ACCOUNT_NUMBER, SEPAY_ACCOUNT_NAME, SMTP_*, MAIL_FROM,
+PUBLIC_BASE_URL, COOKIE_SECURE. Các giới hạn lấy theo Hợp đồng API (mục Quy ước chung) và Thiết kế hệ thống
+(Yêu cầu phi chức năng); đổi được bằng biến môi trường cùng tên nhưng mặc định là số của kế hoạch.
 
 Dùng `get_settings()` (có cache) ở mọi nơi; test gọi `get_settings.cache_clear()` sau khi đổi biến môi
 trường.
@@ -70,6 +70,23 @@ class Settings(BaseSettings):
     SEPAY_BANK: str | None = None
     SEPAY_ACCOUNT_NUMBER: str | None = None
     SEPAY_ACCOUNT_NAME: str | None = None
+
+    # ---- Gửi thư (docs/adr/1031) ----
+    # Để trống SMTP_HOST: thư ghi vào hộp thư thử {DUB_DATA_DIR}/mail/outbox (máy dev, test).
+    # Gmail: smtp.gmail.com, 587, starttls; SMTP_USERNAME là địa chỉ Gmail, SMTP_PASSWORD là mật khẩu ứng
+    # dụng (App password).
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_SECURITY: Literal["starttls", "ssl", "none"] = "starttls"
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: SecretStr | None = None
+    SMTP_TIMEOUT_SEC: float = 20.0
+    SMTP_MAX_ATTEMPTS: int = 3
+    # Người gửi; nhiều máy chủ (Gmail) chỉ nhận địa chỉ trùng tài khoản đăng nhập SMTP.
+    MAIL_FROM: str = "ViDub <no-reply@vidub.local>"
+    # Địa chỉ web người dùng mở, dùng cho liên kết trong thư (ví dụ https://vidub.example.com); để trống thì
+    # lấy theo request (đúng khi đi qua Nginx hoặc Vite giữ Host).
+    PUBLIC_BASE_URL: str | None = None
 
     # ---- Cookie ----
     # None (hoặc "auto") = thêm cờ Secure khi request đi qua HTTPS (uvicorn --proxy-headers).
@@ -154,6 +171,10 @@ class Settings(BaseSettings):
         "SEPAY_BANK",
         "SEPAY_ACCOUNT_NUMBER",
         "SEPAY_ACCOUNT_NAME",
+        "SMTP_HOST",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "PUBLIC_BASE_URL",
         mode="before",
     )
     @classmethod
