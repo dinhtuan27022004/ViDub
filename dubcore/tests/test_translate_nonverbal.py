@@ -95,14 +95,14 @@ def test_translate_prompt_has_spoken_style_rules_and_examples() -> None:
     assert "\"hiểm họa\" → \"mối nguy\"" in system
     assert "\"Tôi mang ký ức của cậu ấy\"" in system and "\"một cách\"" in system and "\"của\"" in system
     assert "độ mạnh của cảm xúc và câu chửi" in system
-    assert 4 <= len(P.STYLE_EXAMPLES) <= 6
+    assert 4 <= len(P.STYLE_EXAMPLES) <= 12
     assert any(P.has_han(src) for src, _, _ in P.STYLE_EXAMPLES)                     # có nguồn tiếng Trung
     assert any(src.isascii() for src, _, _ in P.STYLE_EXAMPLES)                     # và tiếng Anh
     for src, stiff, good in P.STYLE_EXAMPLES:
         assert f"Gốc: {src} | Tránh: {stiff} | Nên: {good}" in system
         assert "một cách" not in good
     # vẫn giữ các luật cũ: xưng hô, âm tiết, thuật ngữ, JSON
-    assert "gọi người nghe ĐÚNG" in system and "TUYỆT ĐỐI không vượt quá số âm tiết tối đa" in system
+    assert "đã gọi người nghe thì ĐÚNG" in system and "TUYỆT ĐỐI không vượt quá số âm tiết tối đa" in system
     assert "Giữ đúng thuật ngữ" in system and "Chỉ trả về một đối tượng JSON" in system
     assert KEEP_MARKER in system and "\"9\": \"<GIỮ>\"" in system
 

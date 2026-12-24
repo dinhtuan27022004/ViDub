@@ -1,10 +1,13 @@
 /**
- * Dữ liệu tĩnh của trang giới thiệu (prototype HomeGold.dc.html): 3 phim mẫu cho phần Video demo, ảnh nền phần
- * giới thiệu và hai hàng băng phim trượt. Mỗi phim mẫu có một đoạn trích 24 giây (4 câu, mỗi câu 6 giây) để phát
- * minh hoạ khi file video demo chưa có trên máy chủ.
+ * Dữ liệu tĩnh của trang giới thiệu (prototype HomeGold.dc.html): phần Video demo, ảnh nền phần giới thiệu và hai
+ * hàng băng phim trượt.
  *
- * Ảnh là poster và khung hình phim mở của Blender Foundation (web/public/films/, ghi nguồn ở CREDITS.md và chân
- * trang giới thiệu).
+ * Video demo là kết quả lồng tiếng thật của hệ thống (bốn job đã hoàn tất, file ở web/public/demo/, xuất bằng
+ * scripts/make_home_demo.sh): mỗi phim có bản tiếng gốc, bản lồng tiếng Việt và ảnh bìa. Câu thoại (thời điểm, lời gốc,
+ * lời Việt) chép từ bảng segments của job đó, để hiện phụ đề theo giây đang phát.
+ *
+ * Ảnh băng phim là poster và khung hình phim mở của Blender Foundation (web/public/films/, ghi nguồn ở CREDITS.md và
+ * chân trang giới thiệu).
  */
 
 export type DemoMode = 'vi' | 'orig';
@@ -16,6 +19,9 @@ export interface DemoSpeaker {
 }
 
 export interface DemoLine {
+  /** Giây bắt đầu và kết thúc câu trong phim gốc. */
+  start: number;
+  end: number;
   /** Chỉ số trong `who`. */
   speaker: number;
   orig: string;
@@ -24,15 +30,17 @@ export interface DemoLine {
 
 export interface Demo {
   key: string;
+  /** Job đã lồng tiếng ra video này (để truy lại nguồn). */
+  jobId: string;
   title: string;
   /** "Tiếng Trung", "Tiếng Anh". */
   lang: string;
   langCode: 'zh' | 'en';
-  /** Thời lượng phim mẫu, ví dụ "5:12". */
+  /** Thời lượng đoạn phim, ví dụ "0:32". */
   length: string;
   kind: string;
-  /** Khung hình minh hoạ (ảnh trong web/public/films/). */
-  image: string;
+  /** Phim gốc đã in sẵn phụ đề trên hình: khi nghe tiếng gốc thì không chồng thêm phụ đề. */
+  hardsub: boolean;
   who: DemoSpeaker[];
   lines: DemoLine[];
 }
@@ -105,85 +113,134 @@ export function promoPhaseAt(t: number): PromoPhase {
   return t < PROMO_VIDEO.afterStartsAt ? 'before' : 'after';
 }
 
-/** Độ dài đoạn trích minh hoạ (giây) và độ dài mỗi câu. */
-export const DEMO_CLIP_SECONDS = 24;
-export const DEMO_LINE_SECONDS = 6;
-
 export const DEMOS: readonly Demo[] = [
   {
-    key: 'phim-mau-01',
-    title: 'Phim mẫu 01',
-    lang: 'Tiếng Trung',
-    langCode: 'zh',
-    length: '5:12',
-    kind: 'Phim truyện, 2 nhân vật',
-    image: filmUrl('still-tos-1'),
-    who: [
-      { name: 'Lão Trương', color: '#8EA6F5' },
-      { name: 'Nhân vật 2', color: '#F2A66B' },
-    ],
-    lines: [
-      { speaker: 0, orig: '都几点了，怎么还不来？', vi: 'Mấy giờ rồi mà vẫn chưa thấy đâu.' },
-      { speaker: 1, orig: '老张，你还在等我吗？', vi: 'Lão Trương, ông vẫn còn đợi tôi à?' },
-      { speaker: 0, orig: '你怎么现在才来？', vi: 'Sao giờ anh mới tới?' },
-      { speaker: 1, orig: '路上堵车了，对不起。', vi: 'Đường kẹt xe quá, xin lỗi nhé.' },
-    ],
-  },
-  {
-    key: 'phim-mau-02',
-    title: 'Phim mẫu 02',
+    key: 'gladiator',
+    jobId: 'job_mqxhbcrd',
+    title: 'Gladiator',
     lang: 'Tiếng Anh',
     langCode: 'en',
-    length: '3:40',
-    kind: 'Phiêu lưu, 2 nhân vật',
-    image: filmUrl('still-sintel-1'),
-    who: [
-      { name: 'Nhân vật 1', color: '#8EA6F5' },
-      { name: 'Nhân vật 2', color: '#5CC8BA' },
-    ],
+    length: '0:32',
+    kind: 'Phim sử thi, 1 nhân vật',
+    hardsub: false,
+    who: [{ name: 'Maximus', color: '#F2A66B' }],
     lines: [
-      { speaker: 0, orig: 'Are you sure this is the right place?', vi: 'Anh chắc đây đúng chỗ chứ?' },
-      { speaker: 1, orig: 'The map says it’s right behind that door.', vi: 'Bản đồ ghi nó ở ngay sau cánh cửa kia.' },
-      { speaker: 0, orig: 'Then let’s go before it gets dark.', vi: 'Vậy đi thôi, kẻo trời tối.' },
-      { speaker: 1, orig: 'Wait. Did you hear that?', vi: 'Khoan. Anh có nghe thấy gì không?' },
+      { start: 5.84, end: 16.0, speaker: 0, orig: 'My name is Maximus Decimus Meridius, Commander of the Armies of the North, General of the Felix Legions, loyal servant to the true Emperor Marcus Aurelius,', vi: 'Tên ta là Maximus Decimus Meridius, Thống soái Đạo quân phương Bắc, Đại tướng Binh đoàn Felix, bề tôi trung thành của Hoàng đế chân chính Marcus Aurelius,' },
+      { start: 17.94, end: 26.68, speaker: 0, orig: 'father to a murdered son, husband to a murdered wife, and I will have my vengeance, in this life or the next.', vi: 'cha của đứa con bị sát hại, chồng của người vợ bị giết hại, và ta sẽ báo thù, ở kiếp này hay kiếp sau.' },
     ],
   },
   {
-    key: 'phim-mau-03',
-    title: 'Phim mẫu 03',
-    lang: 'Tiếng Trung',
-    langCode: 'zh',
-    length: '1:58',
-    kind: 'Văn phòng, 2 nhân vật',
-    image: filmUrl('still-elephants-dream'),
+    key: 'a-few-good-men',
+    jobId: 'job_q6kn26kn',
+    title: 'A Few Good Men',
+    lang: 'Tiếng Anh',
+    langCode: 'en',
+    length: '0:28',
+    kind: 'Phim toà án, 4 nhân vật',
+    hardsub: false,
     who: [
-      { name: 'Trưởng phòng', color: '#F2A66B' },
-      { name: 'Tiểu Lý', color: '#8EA6F5' },
+      { name: 'Kaffee', color: '#8EA6F5' },
+      { name: 'Jessup', color: '#F2A66B' },
+      { name: 'Thẩm phán', color: '#5CC8BA' },
+      { name: 'Công tố viên', color: '#D99BE8' },
     ],
     lines: [
-      { speaker: 0, orig: '今天的会议改到下午三点。', vi: 'Cuộc họp hôm nay dời sang ba giờ chiều.' },
-      { speaker: 1, orig: '那我先把资料准备好。', vi: 'Vậy tôi chuẩn bị tài liệu trước.' },
-      { speaker: 0, orig: '记得通知小王。', vi: 'Nhớ báo cho Tiểu Vương nhé.' },
-      { speaker: 1, orig: '好的，我马上打电话。', vi: 'Được, tôi gọi ngay đây.' },
+      { start: 0.79, end: 2.44, speaker: 0, orig: 'Lieutenant Kendrick ordered the Code Red, didn’t he?', vi: 'Trung úy Kendrick ra Lệnh Đỏ chứ?' },
+      { start: 2.52, end: 4.59, speaker: 0, orig: 'Because that’s what you told Lieutenant Kendrick to do.', vi: 'Vì chính ông đã lệnh cho Kendrick làm thế.' },
+      { start: 4.61, end: 5.01, speaker: 3, orig: 'Object!', vi: 'Phản đối!' },
+      { start: 5.06, end: 7.68, speaker: 0, orig: 'And when it went bad, you cut these guys loose!', vi: 'Khi hỏng chuyện, ông biến họ thành tốt thí!' },
+      { start: 7.73, end: 8.21, speaker: 3, orig: 'Your Honor,', vi: 'Kính thưa ông!' },
+      { start: 8.23, end: 9.97, speaker: 0, orig: 'you had Markinson sign a phony transfer order!', vi: 'Ông ép Markinson ký lệnh chuyển giả!' },
+      { start: 10.02, end: 10.4, speaker: 3, orig: 'Your Honor,', vi: 'Kính thưa ông!' },
+      { start: 10.42, end: 11.44, speaker: 0, orig: 'you doctored the logbook!', vi: 'Ông sửa sổ nhật ký!' },
+      { start: 11.49, end: 11.92, speaker: 2, orig: 'Damn it, Cappy!', vi: 'Kaffee, thôi!' },
+      { start: 11.94, end: 12.7, speaker: 0, orig: 'You coerced the doctor!', vi: 'Ông đã ép bác sĩ!' },
+      { start: 12.75, end: 14.12, speaker: 2, orig: 'Consider yourself in contempt!', vi: 'Tôi phạt anh tội khinh tòa!' },
+      { start: 14.19, end: 17.17, speaker: 0, orig: 'Colonel Jessup, did you order the Code Red?', vi: 'Đại tá Jessup, có phải ông ra lệnh Code Red không?' },
+      { start: 17.22, end: 18.58, speaker: 2, orig: 'You don’t have to answer that question.', vi: 'Ông không cần trả lời câu đó.' },
+      { start: 18.78, end: 20.12, speaker: 1, orig: 'I’ll answer the question.', vi: 'Tôi sẽ trả lời câu đó.' },
+      { start: 20.99, end: 21.94, speaker: 1, orig: 'You want answers?', vi: 'Anh muốn biết chứ?' },
+      { start: 22.06, end: 22.97, speaker: 0, orig: 'I think I’m entitled to them.', vi: 'Tôi có quyền biết!' },
+      { start: 23.02, end: 24.13, speaker: 1, orig: 'You want answers!', vi: 'Anh muốn biết hả!' },
+      { start: 24.18, end: 25.32, speaker: 0, orig: 'I want the truth!', vi: 'Tôi muốn sự thật!' },
+      { start: 25.44, end: 27.12, speaker: 1, orig: 'You can’t handle the truth!', vi: 'Anh không chịu nổi sự thật đâu!' },
+    ],
+  },
+  {
+    key: 'chan-hoan-truyen',
+    jobId: 'job_ne30fq5x',
+    title: 'Hậu cung Chân Hoàn truyện',
+    lang: 'Tiếng Trung',
+    langCode: 'zh',
+    length: '0:58',
+    kind: 'Phim cổ trang, 1 nhân vật',
+    hardsub: true,
+    who: [{ name: 'Người cha', color: '#F2A66B' }],
+    lines: [
+      { start: 9.52, end: 14.5, speaker: 0, orig: '看你这几日照顾安孝竹行事分当', vi: 'Cha thấy mấy hôm nay con chăm sóc An Hiếu Trúc rất là đúng mực đấy.' },
+      { start: 16.17, end: 20.52, speaker: 0, orig: '为父知道我的还儿依然长大成人了', vi: 'Cha biết con gái của cha giờ đây đã thực sự trưởng thành rồi.' },
+      { start: 22.35, end: 29.32, speaker: 0, orig: '有句话为父本不便当面叮嘱你可是事到如今我顾不得了', vi: 'Có một điều cha không tiện dặn dò con trực tiếp, nhưng đến nước này thì cha không thể không nói nữa.' },
+      { start: 30.29, end: 45.14, speaker: 0, orig: '你要切记若无完全把握获得皇上恩宠你可一定要韬光养晦脸疯吗为父不指望你日后大富大贵能重观六宫', vi: 'Con phải ghi nhớ, nếu không chắc chắn có được sự sủng ái của Hoàng thượng, con nhất định phải ẩn mình, đừng quá phô trương. Cha không mong con sau này giàu sang phú quý, được cai quản lục cung đâu.' },
+      { start: 46.63, end: 48.6, speaker: 0, orig: '但愿我的掌上明珠', vi: 'Chỉ mong con gái của cha,' },
+      { start: 50.39, end: 55.02, speaker: 0, orig: '能属心快乐平安诸老', vi: 'Chỉ cần con sống vui vẻ, bình an là đủ rồi.' },
+    ],
+  },
+  {
+    key: 'de-dan-bay',
+    jobId: 'job_mf0ecd1r',
+    title: 'Để đạn bay',
+    lang: 'Tiếng Trung',
+    langCode: 'zh',
+    length: '0:22',
+    kind: 'Phim hài hành động, 3 nhân vật',
+    hardsub: true,
+    who: [
+      { name: 'Nhân vật 1', color: '#8EA6F5' },
+      { name: 'Nhân vật 2', color: '#F2A66B' },
+      { name: 'Nhân vật 3', color: '#5CC8BA' },
+    ],
+    lines: [
+      { start: 1.19, end: 3.14, speaker: 0, orig: '翻译翻译什么叫惊喜？', vi: 'Anh giải thích thế nào là bất ngờ?' },
+      { start: 3.52, end: 4.34, speaker: 1, orig: '这还用翻译？', vi: 'Cần thiết à?' },
+      { start: 4.6, end: 8.13, speaker: 0, orig: '我让你翻译给我听什么叫惊喜！', vi: 'Tôi bảo anh giải thích cho tôi nghe bất ngờ là gì!' },
+      { start: 8.18, end: 9.36, speaker: 1, orig: '不用翻译，就是', vi: 'Không cần thiết, mà...' },
+      { start: 9.36, end: 10.44, speaker: 2, orig: '惊喜，难道你听不懂什么叫', vi: 'Bất ngờ, anh không hiểu à?' },
+      { start: 10.44, end: 13.8, speaker: 0, orig: '惊喜？我就想让你翻译翻译什么叫惊喜！', vi: 'Bất ngờ? Tôi chỉ muốn anh giải thích bất ngờ là gì!' },
+      { start: 13.85, end: 14.49, speaker: 1, orig: '惊喜！', vi: 'Bất ngờ!' },
+      { start: 14.54, end: 15.76, speaker: 0, orig: '翻译出来给我听！', vi: 'Giải thích cho tôi nghe!' },
+      { start: 16.14, end: 18.4, speaker: 0, orig: '什么他妈的叫惊喜？！', vi: 'Cái quái gì gọi là bất ngờ hả anh?' },
+      { start: 18.44, end: 19.03, speaker: 1, orig: '什么？', vi: 'Cái gì?' },
+      { start: 19.08, end: 21.66, speaker: 0, orig: '什么他妈的叫他妈的？！', vi: 'Cái quái gì gọi là cái quái bất ngờ?' },
     ],
   },
 ];
 
-/** Câu đang nói ở giây `t` của đoạn trích (giây cuối vẫn là câu cuối). */
-export function demoLineAt(demo: Demo, t: number): { line: DemoLine; speaker: DemoSpeaker } {
-  const clamped = Math.min(Math.max(t, 0), DEMO_CLIP_SECONDS - 0.01);
-  const index = Math.min(demo.lines.length - 1, Math.floor(clamped / DEMO_LINE_SECONDS));
-  const line = demo.lines[index] ?? demo.lines[0];
-  if (!line) throw new Error(`Phim mẫu ${demo.key} không có câu thoại`);
+/** Giữ phụ đề thêm chừng này giây sau khi câu kết thúc (không quá câu kế tiếp), cho kịp đọc. */
+export const DEMO_SUB_HOLD = 0.6;
+
+/** Lời gốc dài hơn chừng này ký tự thì không hiện dòng nhỏ phía trên phụ đề Việt, kẻo che quá nửa khung hình. */
+export const DEMO_ORIG_SUB_MAX = 90;
+
+/** Câu đang nói ở giây `t` (tính cả lúc giữ phụ đề sau câu), hoặc null khi không ai nói. */
+export function demoLineAt(demo: Demo, t: number): { line: DemoLine; speaker: DemoSpeaker } | null {
+  const index = demo.lines.findIndex((line, i) => {
+    const next = demo.lines[i + 1];
+    const until = Math.min(line.end + DEMO_SUB_HOLD, next ? next.start : Infinity);
+    return t >= line.start && t < Math.max(until, line.end);
+  });
+  const line = demo.lines[index];
+  if (!line) return null;
   const speaker = demo.who[line.speaker] ?? demo.who[0];
-  if (!speaker) throw new Error(`Phim mẫu ${demo.key} không có nhân vật`);
+  if (!speaker) throw new Error(`Phim demo ${demo.key} không có nhân vật`);
   return { line, speaker };
 }
 
-/**
- * File video demo tĩnh (đặt ở web/public/demo/ khi có): bản lồng tiếng Việt và bản tiếng gốc của từng phim mẫu.
- * Chưa có file thì trình phát dùng khung hình minh hoạ và phụ đề có sẵn ở trên.
- */
+/** File video demo tĩnh trong web/public/demo/: bản lồng tiếng Việt hoặc bản tiếng gốc. */
 export function demoVideoUrl(demo: Demo, mode: DemoMode): string {
   return `/demo/${demo.key}.${mode}.mp4`;
+}
+
+/** Ảnh bìa của phim demo (một khung hình của chính video). */
+export function demoPosterUrl(demo: Demo): string {
+  return `/demo/${demo.key}.jpg`;
 }

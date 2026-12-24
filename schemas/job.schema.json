@@ -327,6 +327,7 @@
         },
         "tone": {"enum": ["formal", "neutral", "informal", null]},
         "address_style": {"type": ["string", "null"], "description": "Gợi ý xưng hô chung theo bối cảnh, ví dụ ta – ngươi."},
+        "dub_style": {"type": ["string", "null"], "description": "Văn phong lồng tiếng Việt hợp với phim (ADR 1040)."},
         "characters": {
           "type": "object",
           "propertyNames": {"$ref": "#/$defs/speakerLabel"},
@@ -348,7 +349,8 @@
         },
         "age_group": {"enum": ["child", "teen", "young_adult", "adult", "middle_aged", "elderly", null]},
         "role": {"type": ["string", "null"]},
-        "description": {"type": ["string", "null"]}
+        "description": {"type": ["string", "null"]},
+        "speech_style": {"type": ["string", "null"], "description": "Nhân vật nói thế nào nếu là người Việt: nhịp câu, lớp từ, lễ phép hay cộc lốc (ADR 1040)."}
       }
     },
     "storyRelation": {

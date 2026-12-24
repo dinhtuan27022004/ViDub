@@ -35,6 +35,14 @@ MOS_RESULTS_CSV_COLUMNS: tuple[str, ...] = (
 )
 
 
+# ---- Bộ khảo sát (công khai) ----
+class MosSetPublicStatus(ApiModel):
+    """GET /eval/mos/sets/{set_id}/status: trang khảo sát kiểm tra link ngay khi mở; không lộ tên bộ."""
+
+    set_id: str = Field(examples=["set_4m8q2x7c"])
+    status: MosSetStatusName
+
+
 # ---- Bộ khảo sát (quản trị) ----
 class MosSetOut(ApiModel):
     id: str = Field(examples=["set_4m8q2x7c"])

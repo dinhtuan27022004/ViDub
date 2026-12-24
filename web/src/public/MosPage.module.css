@@ -376,7 +376,7 @@
   margin: 32px 0 0;
 }
 
-/* Nút chữ "Xem trước 3 câu hỏi bạn sẽ trả lời". */
+/* Nút chữ "Xem trước các câu hỏi bạn sẽ trả lời". */
 .textBtn:global(.mantine-Button-root) {
   height: auto;
   min-height: 44px;
@@ -1807,4 +1807,39 @@
 
 .textBtn :global(.mantine-Button-label) {
   text-align: left;
+}
+
+/* Link sai hoặc bộ đã đóng: báo ngay khi mở trang, thay cho màn chào (docs/adr/1041). */
+.linkProblem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 720px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.linkProblemIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  color: var(--vd-color-danger);
+  background: rgba(255, 156, 151, 0.12);
+  border: 1px solid rgba(255, 156, 151, 0.3);
+}
+
+.linkProblemCode {
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: var(--mos-sub);
+  overflow-wrap: anywhere;
+}
+
+.linkProblemCode code {
+  font-family: var(--vd-font-mono);
+  color: var(--mos-soft-text);
 }

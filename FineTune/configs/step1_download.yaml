@@ -1,0 +1,106 @@
+# Bước 1: tải audio YouTube cho fine-tune IndexTTS 2.5 (đọc từ IndexTTS2_Finetune_YouTube_Dataset.xlsx).
+# Mọi thứ ghi vào ổ 2T; không ghi gì lớn lên "/".
+
+xlsx: FineTune/IndexTTS2_Finetune_YouTube_Dataset.xlsx      # tính từ gốc repo
+out_dir: /data2t/ViDub/finetune/youtube                    # raw/, manifest/, logs/ nằm dưới đây
+ytdlp_cache_dir: /data2t/ViDub/cache/yt-dlp
+
+# Lọc theo sheet Tong_Quan: duration >= 10 & duration <= 45000 & !is_live.
+# Video lẻ được chọn tay nên chỉ bỏ live; ngưỡng này áp cho video lấy từ playlist/kênh.
+min_duration_s: 10
+max_duration_s: 45000
+
+# MAX_PER_CHANNEL = 60–80 (sheet Tong_Quan).
+max_videos_per_source: 80
+# Khi liệt kê kênh/playlist chỉ đọc tối đa ngần này mục (kênh có thể có hàng nghìn video).
+list_limit: 400
+# Kênh dạng /playlists hoặc /podcasts trả về danh sách playlist: mở tối đa ngần này playlist con.
+max_nested_playlists: 15
+
+# Ngân sách audio THÔ theo miền (giờ), gồm cả video lẻ. Sheet Tong_Quan: cần ~450–600 h thô,
+# tỉ lệ giữ sạch ~50–60% => thô ≈ mục tiêu sạch tối đa / 0,55.
+domain_raw_hours:
+  dubbing_vi: 220   # sạch 100–120 h
+  tvc_vi: 90        # sạch 40–50 h
+  sports_vi: 90     # sạch 30–50 h
+  drama_en: 90      # sạch 40–50 h
+  drama_zh: 90      # sạch 40–50 h (video lẻ đã ~71 h)
+
+# Trần riêng từng nguồn (giờ thô), theo cột Ghi chú của sheet Danh_Sach_Playlist.
+source_max_hours:
+  ch_truyensen3s: 3        # "Giới hạn tối đa 1–2 giờ/giọng để tránh overfit"
+  ch_blv_quanghuy: 15      # "Giới hạn 5–8 giờ sạch cho mỗi BLV"
+  ch_blv_anhquan: 15
+  ch_cambongda: 15
+  ch_tuyenvanhoa: 15
+  ch_quanthethao: 20       # podcast 2 người nói
+
+# Bỏ video có tiêu đề khớp (mọi playlist/kênh): nhạc, karaoke, hướng dẫn, giọng ngoại ngữ, quảng cáo dịch vụ.
+title_exclude: "karaoke|\\bMV\\b|nhạc|bài hát|hướng dẫn|cho thuê|tiếng anh|tiếng trung|english|chinese|bản xứ|trailer|\\bintro\\b|remix|lyric|ca khúc|sáng tác|tốt nghiệp|cô dâu|vlog|livestream|#shorts|giảng viên"
+
+# Nguồn bổ sung ngoài xlsx (18/12/2026): bù miền tvc_vi, vì nguồn TVC trong xlsx chỉ có ~7,6 h thô.
+# Đã liệt kê toàn bộ kênh; giờ ghi chú = giờ còn lại sau title_exclude (và sau loop_exclude nếu bật).
+# Tuỳ chọn mỗi nguồn: max_hours, max_videos, list_limit, order (channel | spread), extra_exclude (regex),
+# skip_loops (bỏ video "phát loa/khai trương/rao bán": thường lặp một câu quảng cáo nhiều lần).
+loop_exclude: "phát loa|khai trương|rao bán|hàng rong|xả hàng|đồng giá"
+extra_sources:
+  - {source_id: ch_radioad, domain: tvc_vi, lang: vi, title: "Thu âm quảng cáo | Radio Ad (cả kênh)",
+     url: "https://www.youtube.com/channel/UCn-FhrlDsGvyTbxC_aP2LJw/videos", max_hours: 30, max_videos: 1500,
+     list_limit: 3000, order: spread, skip_loops: true,
+     note: "Kênh nhiều MC nam/nữ 3 miền, mỗi video đọc một lượt; 91 h sau lọc"}
+  - {source_id: ch_tvc24_phimdn, domain: tvc_vi, lang: vi, title: "TVC24 sản xuất video / phim doanh nghiệp",
+     url: "https://www.youtube.com/channel/UCOttpLqnZkN5z6ohxznaaYA/videos", max_hours: 12, max_videos: 400,
+     list_limit: 1000, order: spread, skip_loops: true,
+     note: "Phim doanh nghiệp có lời bình (mảng 'Lời bình DN'); 27 h sau lọc"}
+  - {source_id: ch_tvc24, domain: tvc_vi, lang: vi, title: "Thu âm quảng cáo TVC24 (cả kênh)",
+     url: "https://www.youtube.com/channel/UCKnzEGalRo2usUgGxff3FZA/videos", max_hours: 8, max_videos: 400,
+     list_limit: 3000, order: spread, skip_loops: true,
+     note: "Nhiều video khuyến mại có lặp lời: chỉ lấy ít; 87 h sau lọc"}
+  - {source_id: ch_tvc24_khaitruong, domain: tvc_vi, lang: vi, title: "Thu âm quảng cáo khai trương TVC24",
+     url: "https://www.youtube.com/channel/UChPBXvtveV_ri_pGzjVxTnQ/videos", max_hours: 4, max_videos: 200,
+     list_limit: 3000, order: spread, skip_loops: true,
+     note: "Cùng studio TVC24, giọng trùng: lấy ít; 58 h sau lọc"}
+  - {source_id: ch_ycn_media, domain: tvc_vi, lang: vi, title: "YCN MEDIA",
+     url: "https://www.youtube.com/channel/UCmGZdZPa2T8fY67JAThGHeg/videos", max_hours: 8, max_videos: 400,
+     list_limit: 2000, order: spread, skip_loops: true,
+     note: "Thu âm quảng cáo, giọng miền Bắc; kênh lẫn video dịch vụ quay chụp; 60 h sau lọc"}
+  - {source_id: ch_tav, domain: tvc_vi, lang: vi, title: "TAV - Thu âm quảng cáo (cả kênh)",
+     url: "https://www.youtube.com/channel/UCEwGmkwzf4yIzcTPL7Z9oSg/videos", max_hours: 11, max_videos: 300,
+     list_limit: 1000, order: channel,
+     note: "Có video tổng hợp giọng 45–70 phút; trùng 4 playlist TAV trong xlsx sẽ tự bỏ; 12 h sau lọc"}
+  - {source_id: ch_trungvoice, domain: tvc_vi, lang: vi, title: "Trung Voice Thu Âm (Trung Zep Audio)",
+     url: "https://www.youtube.com/channel/UCrxhxCDe86PjKbDjt-uKBiQ/videos", max_hours: 7, max_videos: 300,
+     list_limit: 1000, order: channel,
+     note: "Voice talent nam giọng Bắc: lời bình, phim DN, TVC; 7,6 h sau lọc"}
+  - {source_id: ch_tanphong, domain: tvc_vi, lang: vi, title: "Thu âm Quảng cáo Lồng tiếng (Tân Phong Promotion)",
+     url: "https://www.youtube.com/channel/UCAd-6_CJRzt4rJntNRzF2cg/videos", max_hours: 6, max_videos: 300,
+     list_limit: 1000, order: channel, extra_exclude: "tập \\d+",
+     note: "Mẫu giọng nam/nữ 3 miền, lời bình; 9 h sau lọc"}
+  - {source_id: ch_vnvo, domain: tvc_vi, lang: vi, title: "VNVO Studio",
+     url: "https://www.youtube.com/channel/UCmT4B2ERe_3-LYAmGBdyHSg/videos", max_hours: 5, max_videos: 400,
+     list_limit: 1000, order: channel, skip_loops: true, note: "Studio thu âm, nhiều clip ngắn; 6 h sau lọc"}
+  - {source_id: ch_3sm_voice, domain: tvc_vi, lang: vi, title: "Thu âm quảng cáo - 3SM Voice",
+     url: "https://www.youtube.com/channel/UCFoI-lEWPzjTDDHmQ0Scbnw/videos", max_hours: 3, max_videos: 200,
+     list_limit: 500, order: channel, skip_loops: true, note: "3 h sau lọc"}
+  - {source_id: ch_tiengvang, domain: tvc_vi, lang: vi, title: "Thu âm quảng cáo Tiếng Vang",
+     url: "https://www.youtube.com/channel/UCV3MMCXdDJ__wZcAMsuEJAw/videos", max_hours: 4, max_videos: 200,
+     list_limit: 500, order: channel, skip_loops: true, note: "5,7 h sau lọc"}
+  - {source_id: ch_thuamphatloa, domain: tvc_vi, lang: vi, title: "Thu Âm Phát Loa (chỉ video không lặp)",
+     url: "https://www.youtube.com/channel/UCzOdniXGlOHlLAdNadUznjg/videos", max_hours: 5, max_videos: 200,
+     list_limit: 1000, order: spread, skip_loops: true, note: "16 h sau lọc lặp"}
+  - {source_id: ch_thuam_giare, domain: tvc_vi, lang: vi, title: "Thu âm quảng cáo giá rẻ (chỉ video không lặp)",
+     url: "https://www.youtube.com/channel/UCo-oi-8FSVnJKT1xLAmYtXg/videos", max_hours: 4, max_videos: 200,
+     list_limit: 500, order: spread, skip_loops: true, note: "12 h sau lọc lặp"}
+  - {source_id: ch_thuam_khaitruong, domain: tvc_vi, lang: vi, title: "Thu Âm Khai Trương Khuyến Mại (chỉ video không lặp)",
+     url: "https://www.youtube.com/channel/UCJTTL8ih4dUgNJKi66Ffx4w/videos", max_hours: 3, max_videos: 200,
+     list_limit: 500, order: spread, skip_loops: true, note: "10 h sau lọc lặp"}
+
+# Tốc độ: tải tuần tự, nghỉ giữa các video để tránh bị YouTube chặn IP.
+sleep_interval_s: 3
+max_sleep_interval_s: 8
+sleep_requests_s: 1
+retries: 10
+# Số lượt tải lại các video lỗi (403 thoáng qua do không có bộ giải JS của YouTube).
+retry_passes: 3
+# Để trống. Nếu YouTube đòi đăng nhập/xác minh bot, điền đường dẫn file cookies.txt (định dạng Netscape).
+cookies_file: ""

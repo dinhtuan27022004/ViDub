@@ -81,12 +81,32 @@ def test_translate_prompt_strict_and_without_address() -> None:
     strict = P.translate_messages(
         [item(1, "You again?")], "en", [], TranslateContext(names=NAMES, strict_address=True)
     )
-    assert "BẮT BUỘC: gọi người nghe là “anh”, tự xưng là “tôi”." in user_text(strict)
+    must = "BẮT BUỘC: nếu gọi người nghe thì gọi là “anh”, nếu tự xưng thì xưng là “tôi”."
+    assert must in user_text(strict)
     assert "sai cách xưng hô" in strict[0]["content"] and "tiếng Anh" in strict[0]["content"]
     plain = P.translate_messages(
         [TranslateItem(id=1, text="You again?", max_chars=0, speaker="SPK_0")], "en", []
     )
     assert "[1] Người nói: SPK_0." in user_text(plain) and "Tối đa" not in user_text(plain)
+
+
+def test_prompts_localize_for_vietnamese_speakers() -> None:
+    """Dịch và soát đều có luật Việt hoá; story đưa văn phong và giọng nhân vật vào prompt (ADR 1040)."""
+    story = {"dub_style": "Hài đường phố, đốp chát.",
+             "characters": {"SPK_0": {"role": "trùm xã hội đen", "speech_style": "cộc lốc, hay nạt"}}}
+    ctx = TranslateContext(names=NAMES, story=story)
+    translate = P.translate_messages([item(1, "You again?")], "en", [], ctx)
+    review = P.review_messages([item(1, "You again?")], ["Lại là anh à?"], "en", [], ctx)
+    for msgs in (translate, review):
+        assert P.LOCALIZE_RULE in msgs[0]["content"]
+        assert "Văn phong lồng tiếng: Hài đường phố, đốp chát." in user_text(msgs)
+        assert "Giọng nói: cộc lốc, hay nạt" in user_text(msgs)
+    assert "đừng nhét từ gọi" in translate[0]["content"]
+    assert "còn mùi dịch" in review[0]["content"]
+    system = P.story_messages(["[1] SPK_0: You again?"], ["SPK_0"], "en")[0]["content"]
+    assert "dub_style" in system and "speech_style" in system
+    terms = P.term_messages({("SPK_0", "SPK_1"): ["You again?"]}, {("SPK_0", "SPK_1"): 1}, {"SPK_0": {}}, ctx)
+    assert "tôi – mày" in terms[0]["content"]
 
 
 def test_shorten_prompt() -> None:

@@ -251,7 +251,7 @@ def test_plain_adapter_gets_skeleton_call_without_address() -> None:
     segs = make_segments(3)
     tr = Plain(lambda it: "Cậu ở đâu?")
     out = translate_segments(
-        tr, segs, "en", address_for(segs), glossary=[{"src": "老张", "vi": "Lão Trương"}]
+        tr, segs, "en", address_for(segs), glossary=[{"src": "老张", "vi": "Lão Trương"}], other_terms=OTHER
     )
     assert all(it.address_term is None and it.self_term is None for it in tr.items)
     assert len(tr.items) == 3  # không dịch lại khi lệch
@@ -276,7 +276,8 @@ def test_address_retry_with_strict_reminder_fixes_line() -> None:
         return f"Cậu đi đâu {it.id}?" if it.id == 2 else f"Anh đi {it.id}."
 
     tr = Scripted(fn)
-    out = translate_segments(tr, segs, "en", address_for(segs), max_expand=0, min_fill=0.7)
+    out = translate_segments(tr, segs, "en", address_for(segs), max_expand=0, min_fill=0.7,
+                             other_terms=OTHER)
     assert [c["context"].strict_address for c in tr.calls] == [False, True]
     assert [it.id for it in tr.calls[1]["items"]] == [2]
     assert out[1] == {"id": 2, "vi": "Anh đi đâu 2?", "vi_max_chars": 46, "vi_max_syllables": 11,
@@ -286,7 +287,7 @@ def test_address_retry_with_strict_reminder_fixes_line() -> None:
 def test_address_retry_still_wrong_flags_and_keeps_first() -> None:
     segs = make_segments(2)
     tr = Scripted(lambda it, n, c: "Mày đi đâu?" if c.strict_address else "Cậu đi đâu?")
-    out = translate_segments(tr, segs, "en", address_for(segs))
+    out = translate_segments(tr, segs, "en", address_for(segs), other_terms=OTHER)
     assert all(r["vi"] == "Cậu đi đâu?" and r["address_mismatch"] is True for r in out)
 
 
@@ -329,8 +330,8 @@ def test_shorten_counts_syllables_not_characters() -> None:
 
 def test_shorten_candidate_breaking_address_is_rejected() -> None:
     segs = make_segments(1, dur=1.0)
-    tr = ScriptedSuggester(lambda it, n, c: LONG_VI, lambda it, vi, n: "Đi đâu vậy?")  # mất từ gọi "anh"
-    out = translate_segments(tr, segs, "en", address_for(segs))
+    tr = ScriptedSuggester(lambda it, n, c: LONG_VI, lambda it, vi, n: "Cậu đi đâu?")  # gọi sai "cậu"
+    out = translate_segments(tr, segs, "en", address_for(segs), other_terms=OTHER)
     assert out[0]["vi"] == LONG_VI and "address_mismatch" not in out[0] and out[0]["too_long"] is True
 
 
@@ -396,7 +397,7 @@ def test_fuller_candidate_over_max_or_breaking_address_is_rejected() -> None:
             return "Anh đi à?"
         return "Anh ơi, anh đang đi đâu vậy hả anh?" if it.id == 1 else "Cậu đi đâu đấy hả?"
 
-    out = translate_segments(Scripted(fn), segs, "en", address_for(segs))
+    out = translate_segments(Scripted(fn), segs, "en", address_for(segs), other_terms=OTHER)
     assert out[0]["vi"] == "Anh đi à?" and out[0]["too_short"] is True  # bản mới 9 > 6 âm tiết: bỏ
     assert out[1]["vi"] == "Anh đi à?" and "address_mismatch" not in out[1]  # bản mới gọi sai "cậu": bỏ
 

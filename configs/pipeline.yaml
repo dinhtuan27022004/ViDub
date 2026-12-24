@@ -94,7 +94,9 @@ stages:
     adapter: llm_api
     params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
              model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
-             temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+             temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4,
+             reasoning_tokens: 4096}   # chừa chỗ cho phần suy luận, khỏi bị cắt rồi gửi lại (ADR 1040)
+    batch_size: 20                     # dịch 20 câu một lượt: LLM thấy cả màn đối đáp, đỡ lượt gọi (ADR 1040)
     story: {enabled: true}             # LLM đọc hiểu cả kịch bản và vai vế trước khi gợi ý xưng hô (ADR 1011)
     review: {enabled: true, window: 25, context_lines: 3}   # LLM soát lại bản dịch theo cửa sổ 25 câu (ADR 1012);
                                        # adapter không có LLM (nllb200) bỏ qua cả hai
@@ -231,12 +233,12 @@ presets:                               # --preset <tên>, hoặc options.tts.ada
       adapter: llm_api
       params: {provider: xah, base_url: "https://api.xah.io/v1", api_key_env: XAH_API_KEY,
                model: "${XAH_MODEL:-dungcsnd113/gemini-flash-3.8}", batch_lines: 20, context_lines: 3,
-               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4, reasoning_tokens: 4096}
     openrouter:
       adapter: llm_api
       params: {provider: openrouter, base_url: "https://openrouter.ai/api/v1", api_key_env: OPENROUTER_API_KEY,
                model: "${OPENROUTER_MODEL:-google/gemini-3.8-flash}", batch_lines: 20, context_lines: 3,
-               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
+               temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4, reasoning_tokens: 4096}
     xai:
       adapter: llm_api
       params: {provider: xai, base_url: "https://api.x.ai/v1", api_key_env: XAI_API_KEY,
@@ -244,6 +246,7 @@ presets:                               # --preset <tên>, hoặc options.tts.ada
                temperature: 0.3, max_new_tokens: 2048, timeout_s: 120, max_retries: 4}
     qwen25_hf:                         # Qwen2.5-7B cục bộ trên GPU (bản gốc của kế hoạch)
       adapter: qwen25_hf
+      batch_size: 8                    # ngữ cảnh 8192 token của bản GGUF (--degrade 1): giữ lô 8 câu
       params: {model: "${DUB_DATA_DIR:-/data}/models/Qwen2.5-7B-Instruct", quant: nf4, batch_lines: 20, context_lines: 3,
                temperature: 0.3, max_new_tokens: 1024}
       oom_fallback:                      # hạ 1 bậc = đổi sang GGUF (canon mục 10)

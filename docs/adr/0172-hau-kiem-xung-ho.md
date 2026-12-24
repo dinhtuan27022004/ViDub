@@ -1,6 +1,6 @@
 # 0172. Hậu kiểm xưng hô: khớp theo âm tiết, loại ngôi thứ ba và từ ghép
 
-- Trạng thái: chấp nhận
+- Trạng thái: chấp nhận; luật "thiếu từ gọi là lệch" đã bỏ ở ADR 1040
 - Phạm vi: dubcore.translate.address (check_address, has_phrase, find_terms, other_terms_for)
 
 ## Bối cảnh

@@ -7,9 +7,10 @@ import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { paths } from '@/shared/routes';
 
 import {
-  DEMO_CLIP_SECONDS,
+  DEMO_ORIG_SUB_MAX,
   DEMOS,
   demoLineAt,
+  demoPosterUrl,
   demoVideoUrl,
   FILM_CREDIT,
   HERO_SLIDES,
@@ -471,9 +472,8 @@ function FilmStrip({ films, kind }: { films: readonly FilmImage[]; kind: 'poster
 /* ------------------------------------------------------------------ Video demo */
 
 /**
- * Trình phát demo: một khung, chọn phim mẫu, chuyển Tiếng Việt / Tiếng gốc mà vẫn ở cùng giây. Bấm phát thì thử
- * nạp file video tĩnh của phim mẫu; chưa có file (hoặc trình duyệt không phát được) thì phát đoạn minh hoạ 24 giây
- * trên khung hình phim kèm phụ đề.
+ * Trình phát demo: một khung, chọn phim, chuyển Tiếng Việt / Tiếng gốc mà vẫn ở cùng giây. Video là kết quả lồng
+ * tiếng thật của hệ thống (web/public/demo/); phụ đề Việt hiện theo thời điểm câu thoại của job đó.
  */
 function DemoSection() {
   const firstDemo = DEMOS[0];
@@ -481,137 +481,112 @@ function DemoSection() {
   const [mode, setMode] = useState<DemoMode>('vi');
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(0);
-  /** Người xem đã bấm phát phim này: lúc đó mới nạp file video. */
-  const [activated, setActivated] = useState(false);
-  /** File video không nạp được (theo URL). */
-  const [missing, setMissing] = useState<Readonly<Record<string, true>>>({});
-  const [ready, setReady] = useState(false);
   const [duration, setDuration] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  /** Đổi bản nghe: giây cần tua tới và có phát tiếp hay không, áp dụng khi file mới nạp xong. */
+  const resume = useRef<{ at: number; play: boolean } | null>(null);
 
   const demo = DEMOS.find((item) => item.key === demoKey) ?? firstDemo;
-  const src = demo ? demoVideoUrl(demo, mode) : '';
-  const useVideo = activated && !missing[src];
-  const real = useVideo && ready;
-  const total = real && duration ? duration : DEMO_CLIP_SECONDS;
-  const ended = !real && t >= DEMO_CLIP_SECONDS;
-  const isPlaying = playing && !ended;
-
-  // Đoạn minh hoạ: đồng hồ giả chạy 0,25 giây một nhịp khi không có video thật.
-  useEffect(() => {
-    if (!isPlaying || real) return undefined;
-    const timer = setInterval(() => setT((prev) => Math.min(DEMO_CLIP_SECONDS, prev + 0.25)), 250);
-    return () => clearInterval(timer);
-  }, [isPlaying, real]);
-
   if (!demo) return null;
-  const { line, speaker } = demoLineAt(demo, t);
+  const src = demoVideoUrl(demo, mode);
   const vi = mode === 'vi';
-  const pct = Math.min(100, Math.round((t / total) * 100));
+  const current = demoLineAt(demo, t);
+  const total = duration ?? 0;
+  const pct = total > 0 ? Math.min(100, Math.round((t / total) * 100)) : 0;
 
   const togglePlay = () => {
     const video = videoRef.current;
-    if (isPlaying) {
-      setPlaying(false);
-      video?.pause();
-      return;
-    }
-    if (ended) setT(0);
-    setActivated(true);
-    setPlaying(true);
-    if (real && video) void video.play().catch(() => setPlaying(false));
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => setPlaying(false));
+    else video.pause();
   };
 
   const switchMode = (next: DemoMode) => {
     if (next === mode) return;
+    const video = videoRef.current;
+    resume.current = video ? { at: video.currentTime, play: !video.paused } : null;
     setMode(next);
-    // Bản kia là một file khác: nạp lại rồi tua tới đúng giây đang xem.
-    setReady(false);
   };
 
   const pick = (key: string) => {
     if (key === demoKey) return;
     videoRef.current?.pause();
+    resume.current = null;
     setDemoKey(key);
     setPlaying(false);
     setT(0);
-    setActivated(false);
-    setReady(false);
     setDuration(null);
+    setFailed(false);
   };
 
   return (
     <div className={classes.demoLayout}>
       <section aria-label={`Trình phát video demo: ${demo.title}`} className={classes.player}>
-        <div className={classes.stage} data-playing={isPlaying || undefined}>
-          {DEMOS.map((item) => (
-            <div key={item.key} className={classes.shot} data-on={item.key === demo.key || undefined}>
-              <img src={item.image} alt={item.key === demo.key ? `Khung hình minh hoạ của ${item.title}` : ''} />
-            </div>
-          ))}
-          {useVideo ? (
-            <video
-              key={src}
-              ref={videoRef}
-              src={src}
-              preload="auto"
-              playsInline
-              className={classes.video}
-              data-ready={ready || undefined}
-              onLoadedMetadata={(event) => {
-                const video = event.currentTarget;
-                setDuration(Number.isFinite(video.duration) ? video.duration : null);
-                if (t > 0 && t < video.duration) video.currentTime = t;
-              }}
-              onCanPlay={(event) => {
-                if (ready) return;
-                setReady(true);
-                if (playing) void event.currentTarget.play().catch(() => setPlaying(false));
-              }}
-              onTimeUpdate={(event) => {
-                if (ready) setT(event.currentTarget.currentTime);
-              }}
-              onEnded={() => setPlaying(false)}
-              onError={() => {
-                setMissing((prev) => ({ ...prev, [src]: true }));
-                setReady(false);
-              }}
-            />
-          ) : null}
-          {real ? null : (
-            <>
-              {!isPlaying && t === 0 ? (
-                <div aria-hidden="true" className={classes.pause}>
-                  <span>
-                    <PlayRound size={34} />
-                  </span>
-                </div>
-              ) : null}
-              <span className={`${classes.frameTag} ${classes.stageTag}`}>Khung hình minh hoạ</span>
-              <span className={`${classes.frameWho} ${classes.stageWho}`}>
-                <span
-                  aria-hidden="true"
-                  className={isPlaying ? `${classes.whoDot} ${classes.live}` : classes.whoDot}
-                  style={{ background: speaker.color }}
-                />
-                {speaker.name}
-                {vi ? ' · giọng Việt' : ' · giọng gốc'}
-                {isPlaying ? <Wave /> : null}
+        <div className={classes.stage} data-playing={playing || undefined}>
+          <video
+            key={demo.key}
+            ref={videoRef}
+            src={src}
+            poster={demoPosterUrl(demo)}
+            preload="metadata"
+            playsInline
+            className={classes.video}
+            aria-label={`${demo.title}, ${vi ? 'bản lồng tiếng Việt' : 'bản tiếng gốc'}`}
+            onClick={togglePlay}
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget;
+              setDuration(Number.isFinite(video.duration) ? video.duration : null);
+              setFailed(false);
+              const pending = resume.current;
+              resume.current = null;
+              if (!pending) return;
+              if (pending.at > 0 && pending.at < video.duration) video.currentTime = pending.at;
+              if (pending.play) void video.play().catch(() => setPlaying(false));
+            }}
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
+            onTimeUpdate={(event) => setT(event.currentTarget.currentTime)}
+            onError={() => setFailed(true)}
+          />
+          {vi && demo.hardsub ? <div aria-hidden="true" className={classes.hardsubMask} /> : null}
+          {!playing && t === 0 ? (
+            <div aria-hidden="true" className={classes.pause}>
+              <span>
+                <PlayRound size={34} />
               </span>
-              <div aria-live="polite" className={classes.stageSubs}>
-                <div key={`${demo.key}|${line.orig}|${mode}`} className={classes.subIn}>
-                  {vi ? (
-                    <span lang={demo.langCode} className={classes.subSmall}>
-                      {line.orig}
-                    </span>
-                  ) : null}
-                  <span lang={vi ? 'vi' : demo.langCode} className={classes.subBig}>
-                    {vi ? line.vi : line.orig}
+            </div>
+          ) : null}
+          <span className={`${classes.frameTag} ${classes.stageTag}`}>
+            {failed ? 'Không tải được video' : vi ? 'Lồng tiếng Việt' : `Tiếng gốc · ${demo.lang.toLowerCase()}`}
+          </span>
+          {current ? (
+            <span className={`${classes.frameWho} ${classes.stageWho}`}>
+              <span
+                aria-hidden="true"
+                className={playing ? `${classes.whoDot} ${classes.live}` : classes.whoDot}
+                style={{ background: current.speaker.color }}
+              />
+              {current.speaker.name}
+              {vi ? ' · giọng Việt' : ' · giọng gốc'}
+              {playing ? <Wave /> : null}
+            </span>
+          ) : null}
+          <div aria-live="polite" className={classes.stageSubs}>
+            {current && (vi || !demo.hardsub) ? (
+              <div key={`${demo.key}|${current.line.start}|${mode}`} className={classes.subIn}>
+                {vi && !demo.hardsub && current.line.orig.length <= DEMO_ORIG_SUB_MAX ? (
+                  <span lang={demo.langCode} className={classes.subSmall}>
+                    {current.line.orig}
                   </span>
-                </div>
+                ) : null}
+                <span lang={vi ? 'vi' : demo.langCode} className={classes.subBig}>
+                  {vi ? current.line.vi : current.line.orig}
+                </span>
               </div>
-            </>
-          )}
+            ) : null}
+          </div>
         </div>
         <div
           role="progressbar"
@@ -627,13 +602,13 @@ function DemoSection() {
           <button
             type="button"
             className={classes.playButton}
-            aria-label={isPlaying ? 'Tạm dừng' : 'Phát đoạn demo'}
+            aria-label={playing ? 'Tạm dừng' : 'Phát video demo'}
             onClick={togglePlay}
           >
-            {isPlaying ? <PauseGlyph size={22} /> : <PlayRound size={22} />}
+            {playing ? <PauseGlyph size={22} /> : <PlayRound size={22} />}
           </button>
           <span className={`${classes.time} vd-mono`}>
-            {formatDuration(t)} / {formatDuration(total)}
+            {formatDuration(t)} / {total > 0 ? formatDuration(total) : demo.length}
           </span>
           <span role="group" aria-label="Nghe bản" className={classes.modeGroup} data-mode={mode}>
             <span aria-hidden="true" className={classes.modeIndicator} />
@@ -658,7 +633,7 @@ function DemoSection() {
                 onClick={() => pick(item.key)}
               >
                 <span aria-hidden="true" className={classes.thumb}>
-                  <img src={item.image} alt="" loading="lazy" decoding="async" />
+                  <img src={demoPosterUrl(item)} alt="" loading="lazy" decoding="async" />
                   <span className={`${classes.thumbLength} vd-mono`}>{item.length}</span>
                 </span>
                 <span className={classes.demoMeta}>

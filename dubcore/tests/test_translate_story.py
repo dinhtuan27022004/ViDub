@@ -45,6 +45,7 @@ STORY_JSON = {
             "age_group": "young adult",
             "role": "sinh viên",
             "description": "Con trai, nóng tính.",
+            "speech_style": "cãi nhanh, cộc lốc",
         },
         "SPK_1": {"name": "Nhân vật 2", "gender": "male", "age_group": "middle-aged", "role": "kỹ sư"},
         "SPK_9": {"name": "Người lạ"},
@@ -87,6 +88,7 @@ def test_parse_story_cleans_values_and_labels() -> None:
         "age_group": "young_adult",
         "role": "sinh viên",
         "description": "Con trai, nóng tính.",
+        "speech_style": "cãi nhanh, cộc lốc",
     }
     assert c1["name"] is None and c1["age_group"] == "middle_aged"  # tên mặc định không phải tên
     assert len(got["relations"]) == 1
@@ -136,6 +138,7 @@ def test_parse_story_rejects_bad_values() -> None:
         "age_group": None,
         "role": None,
         "description": None,
+        "speech_style": None,
     }  # tên chữ Hán bị bỏ
     assert got["characters"]["SPK_1"]["name"] is None
     rel = got["relations"][0]

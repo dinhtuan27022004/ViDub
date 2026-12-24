@@ -16,9 +16,10 @@ Dạng khối trong job.json (mọi trường có thể null):
     "story": {"version": 1, "fingerprint": "<sha1>", "source_lang": "zh", "adapter": "llm_api",
               "created_at": "2026-11-24T10:00:00Z", "chunks": 1,
               "summary": "...", "setting": "...", "genre": "...", "era": "ancient", "tone": "formal",
-              "address_style": "ta – ngươi",
+              "address_style": "ta – ngươi", "dub_style": "cổ trang nghiêm, lời gọn, không dùng tiếng lóng",
               "characters": {"SPK_0": {"name": "Lão Trương", "gender": "male", "age_group": "elderly",
-                                       "role": "chủ quán trà", "description": "..."}},
+                                       "role": "chủ quán trà", "description": "...",
+                                       "speech_style": "chậm rãi, hay răn dạy, xen lời than"}},
               "relations": [{"a": "SPK_0", "b": "SPK_1", "type": "family", "detail": "cha con",
                              "senior": "SPK_0", "formality": "informal", "a_calls_b": "con",
                              "b_calls_a": "bố", "a_self": "bố", "b_self": "con"}]}
@@ -48,7 +49,8 @@ GENDERS: tuple[str, ...] = ("male", "female")
 MAX_STORY_PAIRS = 15             # cặp nhân vật hỏi quan hệ (nhiều lượt đối đáp nhất)
 MAX_RELATIONS = 40
 SUMMARY_CHARS = 600
-TEXT_CHARS = 160                 # setting, genre, address_style, description
+TEXT_CHARS = 160                 # setting, genre, address_style, description, speech_style
+DUB_STYLE_CHARS = 240            # văn phong lồng tiếng Việt của cả phim (docs/adr/1040)
 NAME_CHARS = 40
 LINE_CHARS = 300                 # mỗi câu trong kịch bản gửi LLM
 DEFAULT_CHUNK_CHARS = 6000       # vừa ngữ cảnh 8192 token của bản GGUF (như RELATION_PROMPT_CHARS)
@@ -132,7 +134,8 @@ def _clean_character(v: Mapping[str, Any]) -> dict[str, Any]:
             "gender": _enum(v.get("gender"), GENDERS, "gender"),
             "age_group": _enum(v.get("age_group") or v.get("age"), AGE_GROUPS, "age_group"),
             "role": _text(v.get("role") or v.get("occupation"), TEXT_CHARS),
-            "description": _text(v.get("description"), TEXT_CHARS)}
+            "description": _text(v.get("description"), TEXT_CHARS),
+            "speech_style": _text(v.get("speech_style"), TEXT_CHARS)}
 
 
 def _first(v: Mapping[str, Any], *keys: str) -> Any:
@@ -196,6 +199,7 @@ def clean_story(data: Any, labels: Sequence[str]) -> dict[str, Any] | None:
         "era": _enum(data.get("era"), ERAS, "era"),
         "tone": _enum(data.get("tone"), TONES, "tone"),
         "address_style": _text(data.get("address_style"), TEXT_CHARS),
+        "dub_style": _text(data.get("dub_style"), DUB_STYLE_CHARS),
         "characters": {lab: characters[lab] for lab in sorted(characters, key=label_key)},
         "relations": _clean_relations(data.get("relations"), wanted),
     }
@@ -318,7 +322,7 @@ def merge_partials(parts: Sequence[Mapping[str, Any]], labels: Sequence[str]) ->
                 if isinstance(p.get("characters"), Mapping) and isinstance(p["characters"].get(lab), Mapping)]
         if rows:
             chars[lab] = {k: vote(r.get(k) for r in rows)
-                          for k in ("name", "gender", "age_group", "role", "description")}
+                          for k in ("name", "gender", "age_group", "role", "description", "speech_style")}
     rels: dict[frozenset[str], list[Mapping[str, Any]]] = {}
     for p in parts:
         for r in p.get("relations") or []:
@@ -333,7 +337,7 @@ def merge_partials(parts: Sequence[Mapping[str, Any]], labels: Sequence[str]) ->
             merged[k] = vote(r.get(k) for r in same)
         relations.append(merged)
     data: dict[str, Any] = {"summary": summary, "characters": chars, "relations": relations}
-    for k in ("setting", "genre", "era", "tone", "address_style"):
+    for k in ("setting", "genre", "era", "tone", "address_style", "dub_style"):
         data[k] = vote(p.get(k) for p in parts)
     return clean_story(data, labels)
 

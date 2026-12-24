@@ -2,7 +2,7 @@
 
 Endpoint:
 - AdminUser: GET /eval/mos/sets, GET /eval/mos/results, DELETE /admin/eval/mos/responses/{response_code};
-- công khai: POST /eval/mos/sessions, GET /eval/mos/sessions/{session_id},
+- công khai: GET /eval/mos/sets/{set_id}/status, POST /eval/mos/sessions, GET /eval/mos/sessions/{session_id},
   POST /eval/mos/sessions/{session_id}/ratings, GET /eval/mos/items/{item_id}/audio.
 
 Bộ khảo sát tạo bằng `python -m app.eval.build_mos_set`, đóng mở bằng `python -m app.eval.close_set`; web
@@ -11,6 +11,7 @@ không có API tạo bộ. Logic dùng chung nằm ở app.eval.mos. Response c�
 
 from __future__ import annotations
 
+import logging
 import random
 import secrets
 from collections import defaultdict
@@ -46,10 +47,12 @@ from app.schemas.eval import (
     MosSessionCreateRequest,
     MosSetList,
     MosSetOut,
+    MosSetPublicStatus,
 )
 from app.schemas.voices import file_responses
 
 router = APIRouter(tags=["eval"])
+logger = logging.getLogger(__name__)
 
 MOS_MEDIA_CACHE = "private, max-age=3600"
 
@@ -60,6 +63,8 @@ def _load_set_or_400(db: Session, set_id: str, *, for_update: bool = False) -> M
     if is_valid_id(set_id, IdPrefix.MOS_SET):
         mos_set = get_for_update(db, MosSet, set_id) if for_update else db.get(MosSet, set_id)
     if mos_set is None:
+        # Ghi lại mã nhận được: người nghe mở link sai thì biết sai chỗ nào (cắt ngắn, bỏ ký tự điều khiển).
+        logger.warning("Không có bộ khảo sát MOS set_id=%r", set_id[:64])
         raise validation_error([("set_id", "Không có bộ khảo sát này")])
     return mos_set
 
@@ -199,6 +204,19 @@ def delete_mos_response(response_code: str, request: Request, admin: AdminUser, 
 
 
 # ---- Công khai ----
+@router.get(
+    "/eval/mos/sets/{set_id}/status",
+    response_model=MosSetPublicStatus,
+    summary="Kiểm tra link khảo sát: bộ có tồn tại không và đang mở hay đã đóng",
+    responses=error_responses(400),
+)
+def get_mos_set_status(set_id: str, db: DbSession) -> MosSetPublicStatus:
+    """Trang /eval/{set_id} gọi ngay khi mở để báo link sai trước khi người nghe bấm Bắt đầu. set_id không tồn
+    tại: 400 VALIDATION_ERROR (field set_id), như POST /eval/mos/sessions (ADR 0645)."""
+    mos_set = _load_set_or_400(db, set_id)
+    return MosSetPublicStatus(set_id=mos_set.id, status=mos_set.status)  # type: ignore[arg-type]
+
+
 @router.post(
     "/eval/mos/sessions",
     status_code=status.HTTP_201_CREATED,

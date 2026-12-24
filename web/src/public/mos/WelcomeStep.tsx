@@ -59,6 +59,10 @@ export function WelcomeStep({
   startError,
   onStart,
 }: WelcomeStepProps) {
+  // Câu hỏi khớp khẩu hình chỉ có ở câu thoại kèm đoạn phim; trước khi tạo phiên chưa biết bộ có phim không,
+  // nên chỉ đếm các câu hỏi mọi câu thoại đều có.
+  const always = questions.filter((q) => q.key !== 'sync');
+  const hasSync = always.length < questions.length;
   const [nick, setNick] = useState('');
   const [guideOpen, setGuideOpen] = useState(false);
   const nickCount = charLength(nick);
@@ -74,8 +78,9 @@ export function WelcomeStep({
           Bạn sẽ được hỏi gì
         </h2>
         <p className={classes.muted14}>
-          Mỗi câu thoại có {questions.length} câu hỏi (câu nào không kèm đoạn phim thì chỉ có {questions.length - 1}).
-          Bạn chọn một mức từ 1 (Rất kém) đến 5 (Rất tốt).
+          Mỗi câu thoại có {always.length} câu hỏi
+          {hasSync ? '; câu thoại nào kèm đoạn phim thì có thêm câu hỏi về khớp khẩu hình' : ''}. Bạn chọn một mức từ
+          1 (Rất kém) đến 5 (Rất tốt).
         </p>
         <ol className={classes.guideList}>
           {questions.map((q, i) => (
@@ -85,6 +90,7 @@ export function WelcomeStep({
               </span>
               <span className={classes.guideText}>
                 <span className={classes.strong15}>{q.question}</span>
+                {q.key === 'sync' ? <span className={classes.muted13}>Chỉ hỏi khi câu thoại kèm đoạn phim.</span> : null}
                 <span className={classes.small14}>{q.tip}</span>
                 <span className={classes.muted13}>
                   1: {q.lo} · 5: {q.hi}
@@ -137,7 +143,7 @@ export function WelcomeStep({
             </h1>
             <p className={classes.lead}>
               Nhóm Lồng Tiếng Việt đang thử các cách lồng tiếng Việt tự động cho phim và rất cần đôi tai của bạn. Bạn
-              nghe từng câu thoại ngắn rồi trả lời {questions.length} câu hỏi, mỗi câu hỏi chọn một mức từ Rất kém đến
+              nghe từng câu thoại ngắn rồi trả lời {always.length} câu hỏi, mỗi câu hỏi chọn một mức từ Rất kém đến
               Rất tốt.
             </p>
             <div className={classes.facts}>
@@ -164,7 +170,7 @@ export function WelcomeStep({
                   <IconSliders size={22} />
                 </span>
                 <span className={classes.factText}>
-                  <span className={classes.factMain}>{questions.length} câu hỏi</span>
+                  <span className={classes.factMain}>{always.length} câu hỏi</span>
                   <span className={classes.factSub}>chọn mức từ 1 đến 5</span>
                 </span>
               </div>
@@ -198,7 +204,7 @@ export function WelcomeStep({
               rightSection={<IconChevronRight size={16} />}
               onClick={() => setGuideOpen(true)}
             >
-              Xem trước {questions.length} câu hỏi bạn sẽ trả lời
+              Xem trước các câu hỏi bạn sẽ trả lời
             </Button>
           </div>
 

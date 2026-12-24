@@ -15,6 +15,10 @@ lượng từ châu Á, 25/11/2026).
 
 Cấu hình (configs/pipeline.yaml): adapter llm_api, preset openrouter (mặc định) hoặc xai.
 
+reasoning_tokens (mặc định 0): phần max_tokens chừa thêm cho model có suy luận. Model như gemini-3.8-flash
+tính cả phần suy luận vào max_tokens, không chừa thì câu trả lời bị cắt và phải gửi lại, trả tiền hai lần
+(docs/adr/1040).
+
 Model qua API có ngữ cảnh lớn nên đọc hiểu kịch bản (docs/adr/1011) trong một lượt tới story_chunk_chars ký tự
 (mặc định 60000, đủ cho video 30 phút); dài hơn thì đọc từng phần rồi gộp như bản cục bộ.
 """
@@ -36,6 +40,9 @@ from dubcore.translate.llm import ChatTranslator, chat_capabilities
 log = logging.getLogger(__name__)
 
 RETRY_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+# OpenRouter giữ chỗ tiền theo max_tokens của các yêu cầu đang chạy: số dư thấp thì 402 kèm lý do này, chờ
+# yêu cầu khác xong là gửi được (docs/adr/1040). Khác 402 hết tiền thật.
+IN_FLIGHT_402 = "in_flight_budget_exhausted"
 STORY_CHUNK_CHARS = 60000      # ký tự kịch bản mỗi lượt đọc hiểu (docs/adr/1011)
 LENGTH_RETRY_CAP = 16384       # trần max_tokens khi gửi lại câu trả lời bị cắt (docs/adr/1024)
 
@@ -99,7 +106,7 @@ class LLMApiTranslator(ChatTranslator, AdapterBase):
                  max_new_tokens: int = 2048, timeout_s: float = 120.0, max_retries: int = 4,
                  extra_body: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
                  story_chunk_chars: int = STORY_CHUNK_CHARS, backup_key_env: str | None = None,
-                 proxy_env: str = "LLM_PROXY") -> None:
+                 proxy_env: str = "LLM_PROXY", reasoning_tokens: int = 0) -> None:
         super().__init__(batch_lines=batch_lines, context_lines=context_lines,
                          temperature=temperature, max_new_tokens=max_new_tokens,
                          story_chunk_chars=story_chunk_chars)
@@ -115,6 +122,7 @@ class LLMApiTranslator(ChatTranslator, AdapterBase):
         self.provider = provider
         self.timeout_s = float(timeout_s)
         self.max_retries = max(0, int(max_retries))
+        self.reasoning_tokens = max(0, int(reasoning_tokens))
         self.extra_body = dict(extra_body or {})
         self.headers = dict(headers or {})
         self._client: Any = None
@@ -175,7 +183,8 @@ class LLMApiTranslator(ChatTranslator, AdapterBase):
     def chat(self, messages: list[prompts.Message], *, max_new_tokens: int, temperature: float) -> str:
         if self._client is None:
             raise AdapterError("MODEL_NOT_LOADED", "llm_api chưa load()")
-        body = {"model": self.model, "messages": list(messages), "max_tokens": int(max_new_tokens),
+        body = {"model": self.model, "messages": list(messages),
+                "max_tokens": int(max_new_tokens) + self.reasoning_tokens,
                 "temperature": float(temperature), **self.extra_body}
         last = ""
         attempt = 0
@@ -202,6 +211,8 @@ class LLMApiTranslator(ChatTranslator, AdapterBase):
                             body = {**body, "max_tokens": grown}
                             continue
                         return str(msg.get("content") or "")
+                elif r.status_code == 402 and IN_FLIGHT_402 in r.text:
+                    last = f"HTTP 402: {r.text[:300]}"
                 elif self._rejects_key(r.status_code, r.text) and self._switch_to_backup(r.status_code):
                     continue                 # gửi lại ngay bằng khoá dự phòng, không tính là một lần thử
                 elif r.status_code in (401, 403):

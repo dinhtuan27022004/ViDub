@@ -185,17 +185,17 @@ def other_terms_for(matrix: Mapping[str, Any] | None) -> set[str]:
 
 
 def check_address(src: str, vi: str, ctx: AddressCtx, other_terms: set[str], source_lang: str) -> bool:
-    """True là lệch: câu gốc có ngôi thứ hai mà lời Việt thiếu từ gọi của ô, hoặc lời Việt dùng từ gọi/tự xưng
-    của cặp khác. Ví dụ src "你怎么现在才来？", term "anh": "Sao giờ cậu mới tới?" -> True,
-    "Sao giờ anh mới tới?" -> False."""
+    """True là lệch: lời Việt dùng từ gọi/tự xưng của cặp khác. Ví dụ src "你怎么现在才来？", term "anh": "Sao
+    giờ cậu mới tới?" -> True, "Sao giờ anh mới tới?" -> False.
+
+    Lời Việt không có từ gọi nào thì không lệch ("Sao giờ mới tới?"), kể cả khi câu gốc có you/你: người Việt
+    thường lược đại từ, bắt phải có thì câu dịch bị nhét từ gọi nghe rất gượng (docs/adr/1040)."""
     raw_term, raw_self = ctx.get("term"), ctx.get("self_term")
     term = norm(raw_term) if raw_term else None
     self_term = norm(raw_self) if raw_self else None
     second = has_second_person(src, source_lang)
     found = find_terms(vi or "", {norm(t) for t in other_terms} | {t for t in (term, self_term) if t},
                        ignore_capitalized=not second)
-    if term and second and term not in found:
-        return True                                    # thiếu từ gọi của ô
     wrong = found - {term, self_term}
     return bool(wrong)                                 # dùng từ của cặp khác
 

@@ -8312,6 +8312,49 @@
         }
       }
     },
+    "/api/v1/eval/mos/sets/{set_id}/status": {
+      "get": {
+        "tags": [
+          "eval"
+        ],
+        "summary": "Kiểm tra link khảo sát: bộ có tồn tại không và đang mở hay đã đóng",
+        "description": "Trang /eval/{set_id} gọi ngay khi mở để báo link sai trước khi người nghe bấm Bắt đầu. set_id không tồn\ntại: 400 VALIDATION_ERROR (field set_id), như POST /eval/mos/sessions (ADR 0645).",
+        "operationId": "get_mos_set_status_api_v1_eval_mos_sets__set_id__status_get",
+        "parameters": [
+          {
+            "name": "set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MosSetPublicStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Lỗi (VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/eval/mos/sessions": {
       "post": {
         "tags": [
@@ -15890,6 +15933,32 @@
           "closed_at"
         ],
         "title": "MosSetOut"
+      },
+      "MosSetPublicStatus": {
+        "properties": {
+          "set_id": {
+            "type": "string",
+            "title": "Set Id",
+            "examples": [
+              "set_4m8q2x7c"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "set_id",
+          "status"
+        ],
+        "title": "MosSetPublicStatus",
+        "description": "GET /eval/mos/sets/{set_id}/status: trang khảo sát kiểm tra link ngay khi mở; không lộ tên bộ."
       },
       "MosSystemResult": {
         "properties": {

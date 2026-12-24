@@ -224,8 +224,10 @@ test('khu quản trị: thanh bên sáng với 5 mục; đường cũ /system ch
 });
 
 test('trang khảo sát công khai /eval/:setId không cần đăng nhập', async ({ page }) => {
-  const api = await mockApi(page, {});
+  const api = await mockApi(page, {
+    'GET /api/v1/eval/mos/sets/set_4m8q2x7c/status': { body: { set_id: 'set_4m8q2x7c', status: 'open' } },
+  });
   await page.goto('/eval/set_4m8q2x7c');
   await expect(page.getByRole('heading', { level: 1, name: 'Khảo sát giọng lồng tiếng' })).toBeVisible();
-  expect(api.calls).toEqual([]);
+  expect(new Set(api.calls)).toEqual(new Set(['GET /api/v1/eval/mos/sets/set_4m8q2x7c/status']));
 });

@@ -4,6 +4,9 @@ import { errorBody, mockApi } from './mockApi';
 import { mockAudio, MOS_SESSION_ID, MOS_SET, mosSession } from './fixtures/voicesCreditsMos';
 
 const STORAGE_KEY = `vidub.mos.${MOS_SET}`;
+/** Trang kiểm tra link ngay khi mở (docs/adr/1041). */
+const SET_STATUS = `GET /api/v1/eval/mos/sets/${MOS_SET}/status`;
+const SET_OPEN = { [SET_STATUS]: { body: { set_id: MOS_SET, status: 'open' } } };
 
 async function rememberSession(page: Page) {
   await page.addInitScript(
@@ -21,6 +24,7 @@ test('khảo sát từ đầu trên điện thoại: biệt danh, kiểm tra tai
   let created: unknown = null;
   const ratings: unknown[] = [];
   const api = await mockApi(page, {
+    ...SET_OPEN,
     'POST /api/v1/eval/mos/sessions': (req: Request) => {
       created = req.postDataJSON();
       return { status: 201, body: mosSession([], null), headers: { Location: `/api/v1/eval/mos/sessions/${MOS_SESSION_ID}` } };
@@ -38,7 +42,7 @@ test('khảo sát từ đầu trên điện thoại: biệt danh, kiểm tra tai
   // Không cuộn ngang trên điện thoại.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  await page.getByRole('button', { name: /Xem trước 3 câu hỏi/ }).click();
+  await page.getByRole('button', { name: /Xem trước các câu hỏi/ }).click();
   await expect(page.getByRole('heading', { name: 'Bạn sẽ được hỏi gì' })).toBeVisible();
   await page.getByRole('button', { name: 'Quay lại' }).click();
 
@@ -107,6 +111,7 @@ test('khảo sát từ đầu trên điện thoại: biệt danh, kiểm tra tai
 test('mở lại link trên cùng máy: làm tiếp từ câu chưa trả lời', async ({ page }) => {
   await rememberSession(page);
   const api = await mockApi(page, {
+    ...SET_OPEN,
     [`GET /api/v1/eval/mos/sessions/${MOS_SESSION_ID}`]: { body: mosSession(['mi_q7w2k9ze']) },
   });
   await mockAudio(page);
@@ -130,6 +135,7 @@ test('bắt đầu lại từ đầu giữ phần cũ và tạo phiên mới', a
   await rememberSession(page);
   let posts = 0;
   await mockApi(page, {
+    ...SET_OPEN,
     [`GET /api/v1/eval/mos/sessions/${MOS_SESSION_ID}`]: { body: mosSession(['mi_q7w2k9ze']) },
     'POST /api/v1/eval/mos/sessions': () => {
       posts += 1;
@@ -150,6 +156,7 @@ test('bắt đầu lại từ đầu giữ phần cũ và tạo phiên mới', a
 test('phiên cũ đã bị xoá: báo không tìm thấy phần làm dở, bắt đầu lại được', async ({ page }) => {
   await rememberSession(page);
   const api = await mockApi(page, {
+    ...SET_OPEN,
     [`GET /api/v1/eval/mos/sessions/${MOS_SESSION_ID}`]: {
       status: 404,
       body: errorBody('MOS_SESSION_NOT_FOUND', 'Không có phiên'),
@@ -168,6 +175,7 @@ test('mạng chập chờn khi nộp: giữ lựa chọn, Thử lại gửi lầ
   await rememberSession(page);
   let calls = 0;
   await mockApi(page, {
+    ...SET_OPEN,
     [`GET /api/v1/eval/mos/sessions/${MOS_SESSION_ID}`]: { body: mosSession(['mi_q7w2k9ze']) },
     [`POST /api/v1/eval/mos/sessions/${MOS_SESSION_ID}/ratings`]: () => {
       calls += 1;
@@ -190,8 +198,36 @@ test('mạng chập chờn khi nộp: giữ lựa chọn, Thử lại gửi lầ
   expect(calls).toBe(2);
 });
 
-test('khảo sát đã đóng: báo bằng lời khi bấm Bắt đầu', async ({ page }) => {
+test('link sai: báo ngay khi mở, không hiện màn chào', async ({ page }) => {
+  const bad = `${MOS_SET}.`;
+  const api = await mockApi(page, {
+    [`GET /api/v1/eval/mos/sets/${encodeURIComponent(bad)}/status`]: {
+      status: 400,
+      body: errorBody('VALIDATION_ERROR', 'Dữ liệu gửi lên không hợp lệ.', {
+        fields: [{ field: 'set_id', issue: 'Không có bộ khảo sát này' }],
+      }),
+    },
+  });
+  await page.goto(`/eval/${bad}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Link khảo sát không đúng' })).toBeVisible();
+  await expect(page.getByText(bad, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bắt đầu' })).toHaveCount(0);
+  await expect(page.getByText('VALIDATION_ERROR')).toHaveCount(0);
+  expect(api.unexpected).toEqual([]);
+  // StrictMode ở dev gắn lại component nên có thể gọi hai lần; chỉ cần không có POST tạo phiên.
+  expect(new Set(api.calls)).toEqual(new Set([`GET /api/v1/eval/mos/sets/${encodeURIComponent(bad)}/status`]));
+});
+
+test('khảo sát đã đóng: báo ngay khi mở', async ({ page }) => {
+  await mockApi(page, { [SET_STATUS]: { body: { set_id: MOS_SET, status: 'closed' } } });
+  await page.goto(`/eval/${MOS_SET}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Khảo sát đã đóng' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bắt đầu' })).toHaveCount(0);
+});
+
+test('khảo sát đóng sau khi mở trang: báo bằng lời khi bấm Bắt đầu', async ({ page }) => {
   await mockApi(page, {
+    ...SET_OPEN,
     'POST /api/v1/eval/mos/sessions': { status: 409, body: errorBody('MOS_SET_CLOSED', 'Bộ đã đóng') },
   });
   await page.goto(`/eval/${MOS_SET}`);

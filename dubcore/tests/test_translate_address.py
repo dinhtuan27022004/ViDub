@@ -88,8 +88,10 @@ def test_check_address_spec_examples() -> None:
     assert A.check_address(src, "Sao giờ anh mới tới?", ctx("anh"), OTHER, "zh") is False
 
 
-def test_check_address_missing_term_only_when_source_has_second_person() -> None:
-    assert A.check_address("你怎么现在才来？", "Sao giờ mới tới?", ctx("anh"), OTHER, "zh") is True
+def test_check_address_dropped_term_is_not_a_mismatch() -> None:
+    """Người Việt thường lược đại từ: câu gốc có you/你 mà lời Việt nói trống thì không lệch (ADR 1040)."""
+    assert A.check_address("你怎么现在才来？", "Sao giờ mới tới?", ctx("anh"), OTHER, "zh") is False
+    assert A.check_address("Your Honor", "Thưa quý toà!", ctx("ông"), OTHER, "en") is False
     assert (
         A.check_address("路上堵车了，对不起。", "Đường kẹt xe quá, xin lỗi nhé.", ctx("ông"), OTHER, "zh")
         is False

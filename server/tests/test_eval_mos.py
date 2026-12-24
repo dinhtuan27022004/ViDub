@@ -255,6 +255,20 @@ def test_create_session_errors(client: TestClient) -> None:
     assert client.post(SESSIONS, json={"set_id": open_set.set_id, "rater_name": "x" * 41}).status_code == 400
 
 
+def test_set_status_public(client: TestClient) -> None:
+    open_set = seed_set()
+    closed = seed_set(status="closed")
+    response = client.get(f"/api/v1/eval/mos/sets/{open_set.set_id}/status")
+    assert response.status_code == 200
+    assert response.json() == {"set_id": open_set.set_id, "status": "open"}
+    assert client.get(f"/api/v1/eval/mos/sets/{closed.set_id}/status").json()["status"] == "closed"
+    for bad in ("set_00000000", "set_0avz7tkq.", "SET_0AVZ7TKQ", "khong-phai-ma"):
+        missing = client.get(f"/api/v1/eval/mos/sets/{bad}/status")
+        assert missing.status_code == 400, bad
+        assert _code(missing) == "VALIDATION_ERROR"
+        assert missing.json()["error"]["details"]["fields"][0]["field"] == "set_id"
+
+
 def test_sessions_rotate_latin_rows(client: TestClient) -> None:
     seeded = seed_set()
     seen: Counter[str] = Counter()

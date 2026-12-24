@@ -1,0 +1,80 @@
+# Tiền xử lý dữ liệu YouTube cho fine-tune IndexTTS 2.5 (Bước 2–8). Đầu vào: manifest/downloaded.tsv của Bước 1.
+# Mọi file lớn ghi vào ổ 2T. Các bước chạy TUẦN TỰ, mỗi bước nạp model một lần rồi chạy hết các video còn thiếu;
+# chạy lại an toàn (video đã xong có file .done thì bỏ qua).
+
+root: /data2t/ViDub/finetune/youtube
+work_dir: /data2t/ViDub/finetune/youtube/work         # work/<video_id>/: vocals, asr, utts, verify, quality
+seg_dir: /data2t/ViDub/finetune/youtube/segments      # segments/<domain>/<source_id>/<video_id>/<id>_<nnnn>.wav
+final_dir: /data2t/ViDub/finetune/youtube/final       # manifest cuối + thống kê
+domain_order: [dubbing_vi, tvc_vi, sports_vi, drama_en, drama_zh]
+tmp_dir: /data2t/ViDub/cache/tmp/ft_prep              # file tạm lớn (WAV 44,1 kHz, stem float)
+models: /data2t/ViDub/data/models
+
+# Bước 2: vùng có lời (Silero VAD v6 trên audio gốc, venv speech, CPU). Ngưỡng thấp để không sót lời dưới nhạc.
+vad:
+  threshold: 0.35
+  min_silence_ms: 300
+  speech_pad_ms: 200
+  min_speech_ms: 250
+  pad_s: 0.3              # nới thêm mỗi bên
+  join_gap_s: 1.0         # hai vùng cách nhau < 1 s thì gộp
+  min_region_s: 0.5
+  cond_gap_s: 0.3         # im lặng chèn giữa các vùng trong audio "nén"
+
+# Bước 3: tách giọng (venv demucs, GPU) chỉ trên vùng có lời, xuất vocals 24 kHz mono FLAC 16-bit (audio "nén").
+# Đo trên RTX 3060 (chung GPU với dịch vụ khác), 5 phút audio: BS-RoFormer viperx RTF 0,25 (batch 2 hay 4 như nhau);
+# htdemucs RTF 0,062. RoFormer cho hai miền tiếng Việt chính nhiều nhạc nền; htdemucs cho phần còn lại.
+separate:
+  model_by_domain: {dubbing_vi: roformer, tvc_vi: roformer, default: htdemucs}   # roformer | htdemucs | none
+  roformer: {model: bs_roformer_viperx_1297, num_overlap: 2, batch_size: 2, fp16: true}
+  htdemucs: {model: htdemucs, segment: 7, shifts: 0, overlap: 0.25}
+  out_sr: 24000
+
+# Bước 4: ASR + cắt câu (venv speech). faster-whisper large-v3 + Silero VAD v6 bên trong, mốc theo từ.
+asr:
+  model: faster-whisper-large-v3
+  compute_type: int8_float16
+  batch_size: 4           # GPU còn ~6 GB (dịch vụ khác giữ 5,5 GB): lô 8 hết VRAM
+  beam_size: 5
+  # Cắt câu theo dấu câu và khoảng lặng giữa các từ, trong khoảng [min_s, max_s] (sheet Tong_Quan).
+  # Lệch xlsx: kịch truyền thanh là hội thoại, câu 3 s thường gộp hai nhân vật (đổi lượt không có khoảng lặng),
+  # nên hạ còn 1,5 s để luôn tách được ở dấu kết câu.
+  min_s: {dubbing_vi: 1.0, drama_zh: 1.5, drama_en: 1.5, default: 3.0}
+  max_s: 12.0
+  split_pause_s: 0.35     # khoảng lặng giữa hai từ đủ để cắt khi câu đã quá dài
+  hard_pause_s: 0.8       # khoảng lặng chắc chắn cắt (khác lượt thoại)
+  pad_s: 0.12             # đệm hai đầu khi cắt audio (không lấn sang từ kế bên)
+  min_cut_gap_s: 0.06     # chỉ cắt ở chỗ hai từ cách nhau ít nhất ngần này (không cắt cụt âm)
+  min_word_prob: 0.80     # "WhisperX large-v3 (confidence >= 0.80)": trung bình xác suất từ của câu
+  max_no_speech: 0.6      # như Whisper: bỏ khi no_speech > 0,6 VÀ avg_logprob < -1 (chế độ batch cho no_speech
+  ns_logprob: -1.0        # ~0,6 cả ở câu chép tốt, nên không dùng riêng no_speech)
+  initial_prompt:         # mồi để Whisper chép tiếng Trung có dấu câu, chữ giản thể
+    zh: "以下是普通话的句子，使用标点符号。"
+  min_rate: 1.5           # âm tiết (zh: chữ) mỗi giây; ngoài khoảng này thường là mốc từ sai hoặc ảo giác
+  max_rate: 10.0
+
+# Bước 5: đối chiếu chéo bằng PhoWhisper-large (chỉ tiếng Việt), CER giữa hai bản chép.
+verify:
+  # Bản fp16 safetensors chuyển từ data/models/PhoWhisper-large (bản gốc .bin fp32 6 GB nạp vượt trần RAM 10 GB).
+  # Đã thử CTranslate2 int8: không nhanh hơn trên GPU này (tính đặc trưng trên CPU), nên giữ transformers.
+  model_path: /data2t/ViDub/finetune/models/PhoWhisper-large-fp16
+  batch_size: 8           # ~0,27 s/câu; hết VRAM thì tự chia đôi lô (không lui về CPU)
+  max_cer: 0.10           # đợt 1 dùng 0,10 (Parakeet); giữ nguyên
+
+# Bước 6: chất lượng + người nói (venv bench): UTMOS, ECAPA, gom cụm người nói trong từng video.
+quality:
+  utmos_drop_frac: 0.12   # bỏ 12% UTMOS thấp nhất, tính theo từng miền (như đợt 1)
+  spk_threshold: 0.55     # khoảng cách cosine tối đa khi gom cụm ECAPA (average linkage)
+  half_cos_min: 0.25      # câu >= 3 s: cosine ECAPA nửa đầu / nửa sau thấp hơn ngưỡng = lẫn hai người nói, bỏ
+
+# Bước 7: cảm xúc Emotion2Vec+ (venv emotion, tuỳ chọn). Không có venv thì bỏ qua, các bước khác không phụ thuộc.
+emotion:
+  model: emotion2vec_plus_large
+
+# Bước 8: chốt manifest.
+finalize:
+  min_utts_per_speaker: 2           # ghép được cặp giọng mẫu / câu đích
+  dedupe_text_in_video: true        # TVC phát loa/khuyến mại lặp lời: giữ một bản mỗi câu
+  # Trần giờ SẠCH mỗi người nói (theo cột Ghi chú của xlsx) để tránh overfit một giọng.
+  max_hours_per_speaker: {sports_vi: 8.0, default: 6.0}
+  max_hours_per_source: {ch_truyensen3s: 2.0}

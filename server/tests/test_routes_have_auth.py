@@ -84,6 +84,7 @@ SPEC_ROUTES: dict[tuple[str, str], Auth] = {
     ("GET", "/api/v1/system/capabilities"): "user",
     ("POST", "/api/v1/system/cleanup"): "admin",
     ("GET", "/api/v1/eval/mos/sets"): "admin",
+    ("GET", "/api/v1/eval/mos/sets/{set_id}/status"): "public",
     ("POST", "/api/v1/eval/mos/sessions"): "public",
     ("GET", "/api/v1/eval/mos/sessions/{session_id}"): "public",
     ("POST", "/api/v1/eval/mos/sessions/{session_id}/ratings"): "public",
@@ -141,6 +142,7 @@ CONVENTION_PUBLIC: set[tuple[str, str]] = {
     ("POST", "/api/v1/auth/password-reset/request"),
     ("POST", "/api/v1/auth/password-reset/confirm"),
     ("POST", "/api/v1/auth/verify-email"),
+    ("GET", "/api/v1/eval/mos/sets/{set_id}/status"),
     ("POST", "/api/v1/eval/mos/sessions"),
     ("GET", "/api/v1/eval/mos/sessions/{session_id}"),
     ("POST", "/api/v1/eval/mos/sessions/{session_id}/ratings"),
@@ -205,9 +207,9 @@ def real_app() -> FastAPI:
 def test_spec_table_is_complete() -> None:
     api_routes = [key for key in SPEC_ROUTES if key[1].startswith("/api/v1/")]
     assert (
-        len(api_routes) == 89
+        len(api_routes) == 90
     )  # +assign, split (docs/adr/1005); −speakers/confirm (docs/adr/1010); −jobs/import (docs/adr/1019);
-    # +bank-transfers, bank-transfers/resolve (docs/adr/1029)
+    # +bank-transfers, bank-transfers/resolve (docs/adr/1029); +eval/mos/sets/{set_id}/status (docs/adr/1041)
     public = {key for key, auth in SPEC_ROUTES.items() if auth == "public"}
     assert public == CONVENTION_PUBLIC
 

@@ -194,3 +194,24 @@ def test_length_cut_at_cap_returns_as_is(api: tuple[FakeAPI, str]) -> None:
         assert tr.chat([{"role": "user", "content": "x"}], max_new_tokens=LENGTH_RETRY_CAP,
                        temperature=0) == "cụt"
     assert len(fake.requests) == 1
+
+
+def test_reasoning_tokens_added_to_budget(api: tuple[FakeAPI, str]) -> None:
+    """reasoning_tokens chừa chỗ cho phần suy luận, câu trả lời không bị cắt rồi gửi lại (ADR 1040)."""
+    fake, url = api
+    fake.queue.append(reply("ok"))
+    with make(url, reasoning_tokens=4096) as tr:
+        tr.chat([{"role": "user", "content": "hi"}], max_new_tokens=64, temperature=0.2)
+    assert fake.requests[0]["max_tokens"] == 64 + 4096
+
+
+def test_in_flight_402_is_retried_not_fatal(api: tuple[FakeAPI, str],
+                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    """402 vì tiền đang giữ chỗ cho yêu cầu khác: chờ rồi gửi lại, không đổi khoá (ADR 1040)."""
+    monkeypatch.setenv("TEST_LLM_KEY_BACKUP", "sk-backup")
+    fake, url = api
+    body = {"error": {"code": 402, "metadata": {"reason": "in_flight_budget_exhausted"}}}
+    fake.queue += [(402, body), reply("ok")]
+    with make(url) as tr:
+        assert tr.chat([{"role": "user", "content": "hi"}], max_new_tokens=64, temperature=0.2) == "ok"
+    assert [h["Authorization"] for h in fake.headers] == ["Bearer sk-test", "Bearer sk-test"]

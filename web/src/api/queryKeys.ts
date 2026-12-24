@@ -112,6 +112,8 @@ export const qk = {
     capabilities: () => ['system', 'capabilities'] as const,
   },
   eval: {
+    /** Link khảo sát công khai GET /api/v1/eval/mos/sets/{set_id}/status. */
+    setStatus: (setId: string) => ['eval', 'set-status', setId] as const,
     /** Phiên chấm công khai GET /api/v1/eval/mos/sessions/{session_id}. */
     session: (sessionId: string) => ['eval', 'session', sessionId] as const,
   },

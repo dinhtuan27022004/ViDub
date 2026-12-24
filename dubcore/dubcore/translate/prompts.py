@@ -192,6 +192,8 @@ def story_block(ctx: TranslateContext, labels: Sequence[str | None] | None = Non
         lines.append("- " + "; ".join(meta) + ".")
     if story.get("address_style"):
         lines.append(f"- Xưng hô chung: {story['address_style']}")
+    if story.get("dub_style"):
+        lines.append(f"- Văn phong lồng tiếng: {story['dub_style']}")
     chars = story.get("characters") if isinstance(story.get("characters"), Mapping) else {}
     assert isinstance(chars, Mapping)
     wanted = list(dict.fromkeys(str(x) for x in (labels if labels is not None else chars)
@@ -205,6 +207,8 @@ def story_block(ctx: TranslateContext, labels: Sequence[str | None] | None = Non
         line = f"- Nhân vật {ctx.name_of(lab)} ({lab})" + (f": {desc}." if desc else ".")
         if c.get("description"):
             line += f" {c['description']}"
+        if c.get("speech_style"):
+            line += f" Giọng nói: {c['speech_style']}"
         lines.append(line)
     keep = set(wanted)
     for r in story.get("relations") or []:
@@ -236,6 +240,34 @@ SPOKEN_STYLE = (
     "- Giữ nguyên độ mạnh của cảm xúc và câu chửi, không làm nhẹ đi hay nặng thêm.\n"
     "- Dịch theo ý: được đổi trật tự, tách hay gộp ý cho thuận miệng, miễn đúng nghĩa và đúng ngữ cảnh."
 )
+# Việt hoá (docs/adr/1040): đúng nghĩa mà giữ cách nói của nước khác thì người Việt nghe vẫn lạ tai. Ví dụ tự
+# đặt, không lấy từ phim thật để khỏi lệch đánh giá.
+LOCALIZE_RULE = (
+    "VIỆT HOÁ: đúng nghĩa chưa đủ, mỗi nước có cách nói riêng. Hãy viết như biên kịch người Việt viết thoại "
+    "cho nhân vật này: với mỗi câu, tự hỏi \"người Việt ở vai này, trong tình huống này, muốn nói ý này thì "
+    "buột miệng nói câu gì?\" rồi viết câu đó.\n"
+    "- Câu cửa miệng, lời chào, cảm ơn, khen, động viên, từ chối, thúc giục, doạ nạt: dùng câu người Việt "
+    "thật sự nói trong tình huống đó: \"I'm so proud of you\" (mẹ nói với con) → \"Con mẹ giỏi quá!\"; "
+    "\"辛苦了\" → \"Vất vả cho anh rồi\".\n"
+    "- Thành ngữ, nói lóng, chơi chữ, câu đùa, câu mỉa: thay bằng cách nói Việt cùng ý, cùng sắc thái; câu "
+    "đùa phải còn buồn cười, câu mỉa phải còn cay. Không có cách nói tương đương thì nói thẳng ý. "
+    "TUYỆT ĐỐI không dịch thành ngữ từng chữ: \"一石二鸟\" → \"Một mũi tên trúng hai đích\" (không "
+    "nói \"một hòn đá hai con chim\").\n"
+    "- Nghi thức, khẩu lệnh, danh xưng chức vụ (toà án, quân đội, trường học, bệnh viện, cung đình): dùng "
+    "câu cố định của người Việt, không dịch từng chữ: \"Sir, yes, sir!\" → \"Rõ!\"; \"Class, stand up!\" → "
+    "\"Cả lớp, đứng!\".\n"
+    "- Chửi, than, bực: chửi và than như người Việt, giữ đúng độ nặng, không bỏ mất: \"Damn it, Tom!\" → "
+    "\"Mẹ kiếp, Tom!\"; người đang chửi, đang quát thì không thêm \"ạ\", \"nhé\", \"hả anh\".\n"
+    "- Lược đại từ như người Việt: hỏi đáp nhanh, quát, ra lệnh, nói với người thân quen thường không cần "
+    "\"tôi\", \"anh\": \"Do you understand me?\" → \"Nghe rõ chưa?\". Riêng khi nói với người trên thì "
+    "không nói trống không: giữ từ gọi, hoặc thêm \"dạ\", \"thưa\", \"ạ\".\n"
+    "- Mỗi nhân vật một giọng: bám tuổi, nghề, tính cách và mục \"Giọng nói\" của nhân vật; lão nông, luật "
+    "sư, trẻ con, dân anh chị không nói giống nhau. Giọng một người giữ nhất quán từ đầu tới cuối.\n"
+    "- KHÔNG đổi câu chuyện: giữ tên người, nơi chốn, đồ vật, món ăn, tiền tệ, sự kiện của phim; không thêm "
+    "ý, "
+    "không thêm câu đùa hay tiếng lóng mạng, không dùng thứ chỉ Việt Nam mới có (địa danh, nhân vật, ca dao "
+    "nhắc tên Việt) làm người xem thấy lạc bối cảnh."
+)
 # Cặp ví dụ cứng -> tự nhiên (chỉ bản "Nên" là câu trả lời); không lấy từ phim thật để khỏi lệch đánh giá.
 STYLE_EXAMPLES: tuple[tuple[str, str, str], ...] = (
     ("I don't think that's a good idea.", "Tôi không nghĩ đó là một ý tưởng tốt.", "Tôi thấy không ổn đâu."),
@@ -248,6 +280,13 @@ STYLE_EXAMPLES: tuple[tuple[str, str, str], ...] = (
     ("我已经尽力了，你还想怎么样？", "Tôi đã cố gắng hết sức rồi, anh còn muốn như thế nào nữa?",
      "Tôi cố hết sức rồi, anh còn muốn gì nữa hả?"),
     ("这件事你别管了。", "Việc này anh đừng quản nữa.", "Chuyện này anh kệ đi."),
+    # Việt hoá (docs/adr/1040): đổi hẳn cách nói, không chỉ đổi chữ.
+    ("Tell me about it. My boss is a nightmare.", "Hãy kể cho tôi về nó. Sếp của tôi là một cơn ác mộng.",
+     "Còn phải nói! Sếp tôi mới gọi là ác ôn."),
+    ("You think you can just waltz in here?", "Anh nghĩ anh có thể cứ thế bước vào đây sao?",
+     "Tưởng đây là cái chợ chắc?"),
+    ("少跟我来这套！", "Bớt đến với tôi bộ này đi!", "Đừng có giở trò với tôi!"),
+    ("你行你上啊。", "Anh được thì anh lên đi.", "Giỏi thì làm đi!"),
 )
 
 
@@ -281,7 +320,8 @@ def asr_note(src_lang: str) -> str:
 # Thứ tự ưu tiên khi dịch (docs/adr/1024): model hay lấp đủ âm tiết bằng tiểu từ mà bỏ ý của câu gốc.
 PRIORITY_RULE = (
     "Thứ tự ưu tiên khi phải chọn: (1) đúng và ĐỦ các ý của câu gốc (ai làm gì, điều kiện, mức độ, lời "
-    "hứa, lời doạ); (2) đúng xưng hô; (3) vừa số âm tiết; (4) văn nói tự nhiên. Tiểu từ cuối câu và từ đệm "
+    "hứa, lời doạ); (2) đúng xưng hô; (3) vừa số âm tiết; (4) văn nói tự nhiên. Đủ ý là đủ Ý, không phải đủ "
+    "chữ: cách nói Việt ngắn hơn mà người nghe hiểu cùng một ý là đạt cả bốn. Tiểu từ cuối câu và từ đệm "
     "(nha, đó, nhé, đấy) chỉ thêm khi đã đủ ý mà còn dư âm tiết."
 )
 # Ngân sách chật: nói gọn mà vẫn đủ ý chính, không bỏ ý cho vừa (docs/adr/1024).
@@ -360,12 +400,16 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
         "xúc và giọng điệu của câu gốc. Lời dịch sẽ được đọc lồng tiếng vào đúng khoảng thời gian câu gốc "
         "nói.\n"
         + asr_note(src_lang)
-        + SPOKEN_STYLE + "\n"
+        + SPOKEN_STYLE + "\n" + LOCALIZE_RULE + "\n"
         "Quy tắc:\n"
         "1. Chỉ dịch các câu ở mục \"Câu cần dịch\"; câu ngữ cảnh chỉ để hiểu mạch truyện.\n"
-        "2. Mỗi câu ghi người nói, người nghe và cách xưng hô: gọi người nghe ĐÚNG bằng từ sau "
-        "\"gọi là\", tự xưng ĐÚNG bằng từ sau \"tự xưng\"; không thay bằng đại từ khác (bạn, cậu, mày, "
-        "tôi...). Câu không nhắc tới người nghe hay bản thân thì không cần thêm từ xưng hô.\n"
+        "2. Mỗi câu ghi người nói, người nghe và cách xưng hô: đã gọi người nghe thì ĐÚNG bằng từ sau "
+        "\"gọi là\", đã tự xưng thì ĐÚNG bằng từ sau \"tự xưng\"; không thay bằng đại từ khác (bạn, cậu, "
+        "mày, "
+        "tôi...). Không bắt buộc câu nào cũng phải có từ xưng hô: câu gốc có \"you\", \"你\" mà tiếng Việt "
+        "nói trống nghe thuận hơn thì lược, đừng nhét từ gọi vào cho đủ. Câu hô theo nghi thức dùng danh "
+        "xưng "
+        "cố định của nghi thức đó thay cho từ gọi.\n"
         "3. Độ dài tính bằng ÂM TIẾT: mỗi tiếng tiếng Việt là một âm tiết, số đọc thành chữ (\"19\" là "
         "\"mười chín\", 2 âm tiết), dấu câu không tính. Mỗi câu ghi số âm tiết nên nhắm tới (đọc vừa khít "
         "thời gian nhân vật nói) và khoảng được phép: cố viết ĐÚNG hoặc sát con số nhắm tới để lời Việt dài "
@@ -381,8 +425,9 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
         + (TRANSLATE_EXAMPLE if ctx.allow_keep else TRANSLATE_EXAMPLE_NO_KEEP)
     )
     if ctx.strict_address:
-        system += ("\nLần dịch trước dùng sai cách xưng hô. Lần này bắt buộc dùng đúng từ gọi và từ tự xưng "
-                   "được ghi cho từng câu.")
+        system += ("\nLần dịch trước dùng sai cách xưng hô. Lần này không dùng từ gọi hay từ tự xưng nào "
+                   "khác "
+                   "từ được ghi cho từng câu.")
     texts = [it.text for it in items] + [ln["text"] for ln in [*ctx.before, *ctx.after]]
     user: list[str] = []
     user += _glossary_block(_glossary_list(glossary), texts)
@@ -399,9 +444,9 @@ def translate_messages(items: Sequence[TranslateItem], src_lang: str, glossary: 
         if ctx.strict_address and (it.address_term or it.self_term):
             must = []
             if it.address_term:
-                must.append(f"gọi người nghe là {_quote(it.address_term)}")
+                must.append(f"nếu gọi người nghe thì gọi là {_quote(it.address_term)}")
             if it.self_term:
-                must.append(f"tự xưng là {_quote(it.self_term)}")
+                must.append(f"nếu tự xưng thì xưng là {_quote(it.self_term)}")
             user.append("BẮT BUỘC: " + ", ".join(must) + ".")
         user.append(f"Lời gốc: {it.text}")
     user.append("")
@@ -423,7 +468,8 @@ def shorten_messages(items: Sequence[TranslateItem], current_vi: Sequence[str],
         "Bạn là biên tập viên lồng tiếng phim. Viết lại mỗi lời Việt cho ngắn hơn, giữ nghĩa và cảm xúc, "
         "vẫn là lời thoại tự nhiên theo văn nói đời thường (không cắt cụt thành văn tắt, không chuyển "
         "sang văn viết hay từ Hán Việt nặng nề; được dùng khẩu ngữ và tiểu từ cuối câu như à, nhé, đấy, "
-        "mà, thôi).\n"
+        "mà, thôi). Rút gọn bằng cách nói Việt ngắn hơn cho cùng ý (lược đại từ, dùng câu cửa miệng), không "
+        "bỏ câu chửi hay sắc thái mỉa, giận, đùa.\n"
         "Quy tắc:\n"
         "1. Độ dài tính bằng âm tiết (mỗi tiếng là một âm tiết, số đọc thành chữ, dấu câu không tính). Không "
         "vượt quá số âm tiết tối đa của câu và phải ít âm tiết hơn lời hiện tại; nếu được thì vẫn giữ trong "
@@ -536,6 +582,12 @@ def term_messages(pairs: Mapping[tuple[str, str], Sequence[str]], counts: Mappin
         "Khoá \"self\" ghi từ tự xưng chung của từng nhân vật (tôi, ta, anh, em, con, bố, mẹ, tớ, tao...): "
         "chỉ chọn khác \"tôi\" khi nhân vật xưng như vậy với hầu hết người nghe (ví dụ cổ trang \"ta\", trẻ "
         "con nói với người lớn \"con\"); không chắc thì \"tôi\".\n"
+        "Từ gọi và từ tự xưng của một người phải đi thành cặp người Việt thật sự dùng: gọi \"mày\" thì xưng "
+        "\"tao\"; gọi \"cậu\" thì xưng \"tớ\" hoặc \"tôi\"; gọi \"ngươi\" thì xưng \"ta\"; gọi \"con\" thì "
+        "xưng "
+        "\"bố\", \"mẹ\"; nam gọi người yêu là \"em\" thì xưng \"anh\". Không có kiểu \"tôi – mày\". Mỗi "
+        "nhân vật "
+        "chỉ có MỘT từ tự xưng, nên từ gọi chọn cho mọi người nghe của họ phải đi được với từ đó.\n"
         "Có phần \"Bối cảnh phim\" thì dựa vào thời đại, vai vế và gợi ý cách gọi trong đó (cổ trang dùng "
         "\"ta\", \"ngươi\", \"huynh\", \"muội\"...; hiện đại dùng \"tôi\", \"anh\", \"em\"...).\n"
         "Chỉ trả về một đối tượng JSON, khoá dạng \"SPK_0->SPK_1\", giá trị là từ gọi, ví dụ "
@@ -572,9 +624,10 @@ def single_line_messages(item: TranslateItem, src_lang: str, glossary: Sequence[
 
 STORY_SCHEMA = (
     '{"summary": "...", "setting": "...", "genre": "...", "era": "modern", "tone": "informal", '
-    '"address_style": "...", "characters": {"SPK_0": {"name": "Hùng", "gender": "male", '
-    '"age_group": "adult", "role": "cảnh sát", "description": "..."}, "SPK_1": {"name": null, '
-    '"gender": "female", "age_group": "teen", "role": null, "description": "..."}}, '
+    '"address_style": "...", "dub_style": "...", "characters": {"SPK_0": {"name": "Hùng", "gender": "male", '
+    '"age_group": "adult", "role": "cảnh sát", "description": "...", "speech_style": "..."}, '
+    '"SPK_1": {"name": null, "gender": "female", "age_group": "teen", "role": null, "description": "...", '
+    '"speech_style": "..."}}, '
     '"relations": [{"a": "SPK_0", "b": "SPK_1", "type": "family", "detail": "anh em ruột", '
     '"senior": "SPK_0", "formality": "informal", "a_calls_b": "em", "b_calls_a": "anh", "a_self": "anh", '
     '"b_self": "em"}]}'
@@ -586,12 +639,20 @@ STORY_FIELDS = (
     "\"fantasy\" (giả tưởng) hoặc null; tone: \"formal\", \"neutral\" hoặc \"informal\".\n"
     "- address_style: một câu gợi ý cách xưng hô tiếng Việt chung hợp bối cảnh (cổ trang: \"ta – ngươi\", "
     "\"thần – bệ hạ\"; hiện đại thân mật: \"tớ – cậu\", \"anh – em\").\n"
+    "- dub_style: 1–2 câu dặn người viết lời Việt: phim kiểu này người Việt lồng tiếng thì nói giọng gì, "
+    "dùng "
+    "lớp từ nào, tránh gì, câu đùa hay câu chửi xử lý ra sao (ví dụ \"Hài đường phố: nói nhanh, đốp chát, "
+    "chửi "
+    "tục nhẹ; tránh lời sách vở\"); kể cả câu nghi thức người Việt quen dùng trong bối cảnh đó nếu có.\n"
     "- characters: MỖI nhãn SPK_n một mục: name (tên nhân vật như người khác gọi trong lời thoại; tên tiếng "
     "Trung viết theo âm Hán Việt, tên phương Tây giữ nguyên; null nếu lời thoại không nhắc tên), gender "
     "(\"male\", \"female\" hoặc null; dựa vào đại từ he/she, him/her, 他/她, danh xưng Mr./Mrs./Miss, "
     "先生/小姐/哥/姐 và cách người khác gọi), age_group (\"child\", \"teen\", \"young_adult\", \"adult\", "
     "\"middle_aged\", \"elderly\" hoặc null), role (nghề nghiệp hay vai trò, ngắn), description (tối đa 20 "
-    "từ tiếng Việt).\n"
+    "từ tiếng Việt), speech_style (tối đa 20 từ: nếu là người Việt thì nhân vật này nói thế nào: nhịp câu, "
+    "lớp "
+    "từ, hay đệm từ gì, chửi hay lễ phép; suy từ lời thoại, ví dụ \"cộc lốc, hay nạt, chửi thề\", \"lễ phép, "
+    "rào đón, hay dạ thưa\").\n"
     "- relations: mỗi cặp nhân vật có nói chuyện với nhau: a, b (nhãn), type (\"family\", \"work\", "
     "\"teacher_student\", \"friends\", \"romantic\", \"hostile\", \"strangers\", \"other\"), detail (ngắn, "
     "ví dụ \"cha con\", \"sếp và nhân viên\"), senior (nhãn người vai trên: lớn tuổi hơn, bề trên trong nhà, "
@@ -668,15 +729,23 @@ def story_merge_messages(parts: Sequence[str], speakers: Sequence[str], src_lang
 # ---- soát bản dịch (docs/adr/1012) ----
 
 REVIEW_RULES = (
-    "Chỉ sửa câu có LỖI RÕ RÀNG thuộc một trong các loại (ghi mã ở \"category\"):\n"
+    "Sửa mọi câu thuộc một trong các loại sau (ghi mã ở \"category\"):\n"
     "- \"meaning\": sai nghĩa, hiểu nhầm ý, nhầm chủ thể hay đối tượng, sai thì, sai phủ định;\n"
     "- \"address\": sai xưng hô: không gọi người nghe bằng từ đã ghi sau \"gọi là\", không tự xưng bằng từ "
     "sau \"tự xưng\", nhầm ngôi;\n"
     "- \"omission\": sót ý quan trọng của câu gốc hoặc thêm ý không có trong câu gốc;\n"
     "- \"terminology\": sai tên riêng, tên nhân vật hay thuật ngữ đã cho;\n"
-    "- \"naturalness\": câu cứng, dịch kiểu máy, sai ngữ pháp, không giống lời người Việt nói.\n"
+    "- \"naturalness\": câu còn mùi dịch: người Việt ở vai đó, tình huống đó không ai nói vậy. Gồm: bê cấu "
+    "trúc hay thành ngữ nước ngoài, dịch mặt chữ câu cửa miệng và câu nghi thức, câu đùa mất buồn cười, câu "
+    "chửi bị bỏ hoặc làm nhẹ, nhét từ gọi vào chỗ người Việt không ai gọi, "
+    "đang giận mà thêm tiểu từ ngọt, nói trống không với người trên, lệch giọng nhân vật, sai ngữ pháp.\n"
     "Quy tắc:\n"
-    "1. Câu đúng và nghe tự nhiên thì KHÔNG đưa vào câu trả lời; không sửa chỉ vì thích cách nói khác.\n"
+    "1. Nhẩm đọc to TỪNG câu như diễn viên lồng tiếng: nghe như người Việt nói thật và ăn khớp với câu đối "
+    "đáp "
+    "trước nó thì KHÔNG đưa vào câu trả lời; nghe ra là phim dịch thì sửa. Đọc theo từng cặp hỏi "
+    "đáp: câu đáp phải bắt đúng câu hỏi, nhân vật nhại lại hay gằn lại lời nhau thì lời Việt cũng nhại, gằn "
+    "như vậy. Không đổi câu đã thuận miệng chỉ vì "
+    "thích chữ khác.\n"
     "2. Bản sửa giữ đúng từ gọi người nghe và từ tự xưng đã ghi cho câu, giữ văn nói đời thường, KHÔNG vượt "
     "số âm tiết tối đa và nên nằm trong khoảng âm tiết đã ghi (mỗi tiếng là một âm tiết, số đọc thành chữ); "
     "bản sửa dài quá tối đa sẽ bị bỏ. " + COMPACT_RULE + "\n"
@@ -697,9 +766,15 @@ def review_messages(items: Sequence[TranslateItem], current_vi: Sequence[str | N
     lời Việt hiện tại; câu có id trong fixed (người dùng đã sửa, giữ tiếng gốc, đã soát) ghi "(không sửa)"."""
     ctx = ctx or TranslateContext()
     system = (
-        f"Bạn là biên tập viên soát bản dịch lồng tiếng phim từ {lang_name(src_lang)} sang tiếng Việt. Đọc "
-        "lời gốc và lời Việt của từng câu trong đoạn, đối chiếu với bối cảnh phim và câu trước, câu sau.\n"
-        + asr_note(src_lang) + REVIEW_RULES + "\n" + SPOKEN_STYLE
+        "Bạn là biên kịch lồng tiếng người Việt, nhận bản dịch nháp lời thoại phim từ "
+        f"{lang_name(src_lang)} và chốt lời cho diễn viên đọc. Bản nháp thường đúng nghĩa nhưng còn cách "
+        "nói của "
+        "nước ngoài. Làm hai việc: (A) sửa chỗ sai so với lời gốc; (B) viết lại câu còn mùi dịch thành câu "
+        "người "
+        "Việt thật sự nói. Đọc lời gốc và lời Việt của từng câu trong đoạn, đối chiếu với bối cảnh phim, "
+        "giọng "
+        "nói của nhân vật và câu trước, câu sau.\n"
+        + asr_note(src_lang) + REVIEW_RULES + "\n" + SPOKEN_STYLE + "\n" + LOCALIZE_RULE
     )
     texts = [it.text for it in items] + [v or "" for v in current_vi]
     user: list[str] = []
@@ -955,7 +1030,8 @@ def parse_self_terms(text: str, speakers: Sequence[str]) -> dict[str, str]:
 
 
 __all__ = [
-    "HAN_RE", "KEEP_MARKER", "KEEP_RULE", "MUST_TRANSLATE_NOTE", "NO_KEEP_RULE", "SPOKEN_STYLE",
+    "HAN_RE", "KEEP_MARKER", "KEEP_RULE", "LOCALIZE_RULE", "MUST_TRANSLATE_NOTE", "NO_KEEP_RULE",
+    "SPOKEN_STYLE",
     "STYLE_EXAMPLES", "TRANSLATE_EXAMPLE", "TRANSLATE_EXAMPLE_NO_KEEP", "Message", "style_examples_text",
     "addressee_messages", "budget_text", "clean_text",
     "extract_json", "has_han",

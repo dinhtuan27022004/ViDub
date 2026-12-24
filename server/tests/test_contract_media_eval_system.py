@@ -39,6 +39,7 @@ EXPECTED_STATUS: dict[tuple[str, str], int] = {
     ("GET", "/api/v1/system/capabilities"): 200,
     ("POST", "/api/v1/system/cleanup"): 200,
     ("GET", "/api/v1/eval/mos/sets"): 200,
+    ("GET", "/api/v1/eval/mos/sets/{set_id}/status"): 200,
     ("POST", "/api/v1/eval/mos/sessions"): 201,
     ("GET", "/api/v1/eval/mos/sessions/{session_id}"): 200,
     ("POST", "/api/v1/eval/mos/sessions/{session_id}/ratings"): 200,

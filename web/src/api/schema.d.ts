@@ -1683,6 +1683,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/eval/mos/sets/{set_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kiểm tra link khảo sát: bộ có tồn tại không và đang mở hay đã đóng
+         * @description Trang /eval/{set_id} gọi ngay khi mở để báo link sai trước khi người nghe bấm Bắt đầu. set_id không tồn
+         *     tại: 400 VALIDATION_ERROR (field set_id), như POST /eval/mos/sessions (ADR 0645).
+         */
+        get: operations["get_mos_set_status_api_v1_eval_mos_sets__set_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/eval/mos/sessions": {
         parameters: {
             query?: never;
@@ -4989,6 +5010,22 @@ export interface components {
             created_at: string;
             /** Closed At */
             closed_at: string | null;
+        };
+        /**
+         * MosSetPublicStatus
+         * @description GET /eval/mos/sets/{set_id}/status: trang khảo sát kiểm tra link ngay khi mở; không lộ tên bộ.
+         */
+        MosSetPublicStatus: {
+            /**
+             * Set Id
+             * @example set_4m8q2x7c
+             */
+            set_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "closed";
         };
         /** MosSystemResult */
         MosSystemResult: {
@@ -12236,6 +12273,37 @@ export interface operations {
             };
         };
     };
+    get_mos_set_status_api_v1_eval_mos_sets__set_id__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MosSetPublicStatus"];
+                };
+            };
+            /** @description Lỗi (VALIDATION_ERROR) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     create_mos_session_api_v1_eval_mos_sessions_post: {
         parameters: {
             query?: never;
@@ -12758,4 +12826,3 @@ export interface operations {
         };
     };
 }
-

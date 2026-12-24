@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { ApiError, hasErrorCode } from '@/api/client';
-import { createMosSession, getMosSession, type MosSession } from '@/api/mos';
+import { createMosSession, getMosSession, getMosSetStatus, type MosSession } from '@/api/mos';
 import { qk } from '@/api/queryKeys';
-import { IconRefresh } from '@/shared/components/icons';
+import { IconAlertCircle, IconRefresh } from '@/shared/components/icons';
 import { Logo } from '@/shared/components/Logo';
 import { Notice } from '@/shared/components/Notice';
 import { friendlyError, type FriendlyError } from '@/shared/errors';
@@ -48,6 +48,11 @@ function startErrorText(error: unknown): FriendlyError {
   return friendlyError(error);
 }
 
+/** Link sai: bộ không tồn tại (400 VALIDATION_ERROR, ADR 0645), không thử lại. */
+function isBadLink(error: unknown): boolean {
+  return hasErrorCode(error, 'VALIDATION_ERROR');
+}
+
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
@@ -83,6 +88,22 @@ function MosSurvey({ setId }: { setId: string }) {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
+  // Chưa có phiên trên máy này: kiểm tra link ngay khi mở để báo link sai hay bộ đã đóng trước khi bấm Bắt đầu
+  // (docs/adr/1041). Lỗi mạng thì vẫn hiện màn chào, lỗi thật sẽ báo khi bấm Bắt đầu.
+  const fresh = stored === null && session === null;
+  const setQ = useQuery({
+    queryKey: qk.eval.setStatus(setId),
+    queryFn: ({ signal }) => getMosSetStatus(setId, signal),
+    enabled: fresh,
+    retry: (count, error) => !isBadLink(error) && count < 2,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+  const checkingLink = fresh && setQ.isPending;
+  let linkProblem: 'bad' | 'closed' | null = null;
+  if (fresh && isBadLink(setQ.error)) linkProblem = 'bad';
+  else if (fresh && setQ.data?.status === 'closed') linkProblem = 'closed';
+
   const remote = stored !== null ? remoteQ.data : undefined;
   const remoteRated = remote ? new Set(remote.rated_item_ids) : null;
   const remoteDone = remote && remoteRated ? ratedCount(remote.items, remoteRated) >= remote.items.length : false;
@@ -156,7 +177,47 @@ function MosSurvey({ setId }: { setId: string }) {
   if (shownStep === 'done') savedTail = 'Bạn đã làm xong, không cần làm gì thêm.';
 
   let body;
-  if (loadingStored) {
+  if (checkingLink) {
+    body = (
+      <div role="status" className={`${classes.card} ${classes.loading}`}>
+        <span className={classes.loadingLabel}>
+          <Loader size={22} />
+          Đang mở khảo sát…
+        </span>
+        <span aria-hidden="true" className={classes.skel} style={{ height: 44, width: 360, maxWidth: '100%' }} />
+        <span aria-hidden="true" className={classes.skel} style={{ height: 120 }} />
+      </div>
+    );
+  } else if (linkProblem) {
+    body = (
+      <section role="alert" aria-labelledby="link-problem-title" className={`${classes.card} ${classes.linkProblem}`}>
+        <span aria-hidden="true" className={classes.linkProblemIcon}>
+          <IconAlertCircle size={26} />
+        </span>
+        {linkProblem === 'bad' ? (
+          <>
+            <h1 id="link-problem-title" className={classes.title}>
+              Link khảo sát không đúng
+            </h1>
+            <p className={classes.lead}>
+              Không tìm thấy khảo sát nào theo link này. Có thể link bị thiếu hoặc thừa ký tự khi sao chép, ví dụ
+              dính thêm dấu chấm ở cuối. Bạn mở lại đúng link người chia sẻ đã gửi, hoặc nhờ họ gửi lại nhé.
+            </p>
+            <p className={classes.linkProblemCode}>
+              Mã trong link bạn đang mở: <code>{setId || '(trống)'}</code>
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 id="link-problem-title" className={classes.title}>
+              Khảo sát đã đóng
+            </h1>
+            <p className={classes.lead}>Khảo sát này không nhận thêm người nghe mới. Cảm ơn bạn đã quan tâm.</p>
+          </>
+        )}
+      </section>
+    );
+  } else if (loadingStored) {
     body = (
       <div role="status" className={`${classes.card} ${classes.loading}`}>
         <span className={classes.loadingLabel}>
@@ -266,10 +327,12 @@ function MosSurvey({ setId }: { setId: string }) {
 
         {body}
 
-        <p className={classes.reassure}>
-          <IconMonitor size={16} />
-          <span>Tiến độ của bạn được lưu trên máy này. {savedTail}</span>
-        </p>
+        {linkProblem ? null : (
+          <p className={classes.reassure}>
+            <IconMonitor size={16} />
+            <span>Tiến độ của bạn được lưu trên máy này. {savedTail}</span>
+          </p>
+        )}
       </main>
     </div>
   );

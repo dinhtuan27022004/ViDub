@@ -12,10 +12,16 @@ export type MosCriterionKey = MosCriterion['key'];
 export type MosItem = ApiSchemas['MosSessionItem'];
 export type MosRating = ApiSchemas['MosRatingIn'];
 export type MosRatingsResult = ApiSchemas['MosRatingsResponse'];
+export type MosSetStatus = ApiSchemas['MosSetPublicStatus'];
 
 /** Biệt danh tối đa 40 ký tự; nhận xét tối đa 500 ký tự. */
 export const MOS_RATER_NAME_MAX = 40;
 export const MOS_COMMENT_MAX = 500;
+
+/** GET /api/v1/eval/mos/sets/{set_id}/status: kiểm tra link ngay khi mở trang. 400 VALIDATION_ERROR khi không có bộ. */
+export function getMosSetStatus(setId: string, signal?: AbortSignal): Promise<MosSetStatus> {
+  return api.get<MosSetStatus>(apiPath`/eval/mos/sets/${setId}/status`, { signal, skipAuthRedirect: true });
+}
 
 /** POST /api/v1/eval/mos/sessions: 201 phiên mới với 30 bài đã xáo. 409 MOS_SET_CLOSED, 400 bộ không tồn tại. */
 export function createMosSession(setId: string, raterName: string | null): Promise<MosSessionCreated> {

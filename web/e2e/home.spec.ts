@@ -26,7 +26,7 @@ test('trang giới thiệu: đủ các phần, không gọi API nào', async ({ 
   await expect(page.getByText('Bảng giá')).toHaveCount(0);
 
   const demos = page.getByRole('list', { name: 'Chọn video demo' }).getByRole('button');
-  await expect(demos).toHaveCount(3);
+  await expect(demos).toHaveCount(4);
   await expect(demos.first()).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('heading', { level: 2, name: 'Lồng tiếng video đầu tiên của bạn' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Tham gia khảo sát giọng lồng tiếng' })).toHaveAttribute(
@@ -40,32 +40,31 @@ test('trang giới thiệu: đủ các phần, không gọi API nào', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('video demo: chọn phim mẫu, phát, chuyển Tiếng gốc vẫn ở cùng đoạn', async ({ page }) => {
+test('video demo: phim lồng tiếng thật, chọn phim, chuyển Tiếng gốc đổi sang file gốc', async ({ page }) => {
   await mockApi(page, {});
   await page.goto('/');
   const player = page.getByRole('region', { name: /Trình phát video demo/ });
+  const video = player.locator('video');
 
-  await page.getByRole('button', { name: /Phim mẫu 02/ }).click();
-  await expect(player).toHaveAccessibleName('Trình phát video demo: Phim mẫu 02');
-  await expect(player.getByText('Anh chắc đây đúng chỗ chứ?')).toBeVisible();
-  await expect(player.getByText('Are you sure this is the right place?')).toBeVisible();
-  await expect(player.getByText('0:00 / 0:24')).toBeVisible();
+  await expect(player).toHaveAccessibleName('Trình phát video demo: Gladiator');
+  await expect(video).toHaveAttribute('src', '/demo/gladiator.vi.mp4');
+  await expect(video).toHaveAttribute('poster', '/demo/gladiator.jpg');
 
-  // Chưa có file video demo: phát đoạn minh hoạ trên khung hình vẽ sẵn.
-  await player.getByRole('button', { name: 'Phát đoạn demo' }).click();
-  await expect(player.getByRole('button', { name: 'Tạm dừng' })).toBeVisible();
-  await expect(player.getByText(/^0:0[1-9] \/ 0:24$/)).toBeVisible({ timeout: 5000 });
+  await page.getByRole('button', { name: /A Few Good Men/ }).click();
+  await expect(player).toHaveAccessibleName('Trình phát video demo: A Few Good Men');
+  await expect(video).toHaveAttribute('src', '/demo/a-few-good-men.vi.mp4');
+  await expect(player.getByText('Lồng tiếng Việt', { exact: true })).toBeVisible();
 
   await player.getByRole('button', { name: 'Tiếng gốc' }).click();
   await expect(player.getByRole('button', { name: 'Tiếng gốc' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(player.getByText('Nhân vật 1 · giọng gốc')).toBeVisible();
-  await expect(player.getByText('Anh chắc đây đúng chỗ chứ?')).toHaveCount(0);
-  await expect(player.getByText(/^0:0[1-9] \/ 0:24$/)).toBeVisible();
+  await expect(video).toHaveAttribute('src', '/demo/a-few-good-men.orig.mp4');
+  await expect(player.getByText('Tiếng gốc · tiếng anh')).toBeVisible();
 
-  await player.getByRole('button', { name: 'Tạm dừng' }).click();
-  await expect(player.getByRole('button', { name: 'Phát đoạn demo' })).toBeVisible();
-  await player.getByRole('button', { name: 'Tiếng Việt' }).click();
-  await expect(player.getByText('Nhân vật 1 · giọng Việt')).toBeVisible();
+  // Cả hai bản và ảnh bìa đều được máy chủ web phục vụ.
+  for (const path of ['/demo/a-few-good-men.vi.mp4', '/demo/a-few-good-men.orig.mp4', '/demo/a-few-good-men.jpg']) {
+    const response = await page.request.get(path);
+    expect(response.ok(), path).toBe(true);
+  }
 });
 
 test('nút Đăng nhập trên thanh đầu trang mở /login; Dùng thử mở tab Tạo tài khoản', async ({ page }) => {
